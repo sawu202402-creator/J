@@ -11,7 +11,14 @@
       "entry": "/apps/wow-quest-log/index.html",
       "version": "1.0.0",
       "updatedAt": "2026-12-10T20:41:00+05:30",
-      "versions": []
+      "versions": [
+        {
+          "version": "1.0.0",
+          "label": "v1.0.0 初版",
+          "note": "初始功能完整版快照",
+          "createdAt": "2026-12-10T20:58:43+05:30"
+        }
+      ]
     }
   ]
 }

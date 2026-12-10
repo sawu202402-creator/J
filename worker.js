@@ -1863,6 +1863,62 @@ async function handleMediaServe(request, url, env, cors) {
     return new Response("Not Found", { status: 404, headers: cors });
 }
 
+const AI_IMAGE_MODEL_CHAIN = [
+    "@cf/black-forest-labs/flux-1-schnell",
+    "@cf/leonardo/phoenix-1.0",
+    "@cf/bytedance/stable-diffusion-xl-lightning"
+];
+
+async function generateAiImageFast(aiBinding, { prompt, width = 1024, height = 1024, steps = 6 } = {}) {
+    if (!aiBinding || typeof aiBinding.run !== "function") {
+        throw new Error("ai_binding_unavailable");
+    }
+    const cleanPrompt = cleanStr(prompt, 1600);
+    if (!cleanPrompt) {
+        throw new Error("empty_prompt");
+    }
+
+    const errors = [];
+    for (const modelId of AI_IMAGE_MODEL_CHAIN) {
+        try {
+            let payload;
+            if (modelId.includes("flux-1-schnell")) {
+                payload = {
+                    prompt: cleanPrompt,
+                    steps: Math.min(8, Math.max(4, Math.floor(Number(steps) || 6)))
+                };
+            } else {
+                payload = {
+                    prompt: cleanPrompt,
+                    width: Math.min(1280, Math.max(256, Math.floor(Number(width) || 1024))),
+                    height: Math.min(1280, Math.max(256, Math.floor(Number(height) || 1024))),
+                    num_steps: Math.min(25, Math.max(4, Math.floor(Number(steps) || 16)))
+                };
+            }
+
+            const res = await aiBinding.run(modelId, payload);
+            if (res && typeof res === "object" && typeof res.image === "string" && res.image.length > 64) {
+                return { imageBase64: res.image, mime: "image/jpeg", model: modelId };
+            }
+            if (res instanceof ReadableStream || (res && typeof res.getReader === "function")) {
+                const ab = await new Response(res).arrayBuffer();
+                if (ab.byteLength > 64) {
+                    return { imageBase64: uint8ToBase64(new Uint8Array(ab)), mime: "image/png", model: modelId };
+                }
+            }
+            if (res instanceof ArrayBuffer && res.byteLength > 64) {
+                return { imageBase64: uint8ToBase64(new Uint8Array(res)), mime: "image/png", model: modelId };
+            }
+            if (res instanceof Uint8Array && res.byteLength > 64) {
+                return { imageBase64: uint8ToBase64(res), mime: "image/png", model: modelId };
+            }
+        } catch (err) {
+            errors.push(`${modelId}: ${err?.message || err}`);
+        }
+    }
+    throw new Error(`ai_image_generation_failed (${errors.join("; ")})`);
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
@@ -1913,6 +1969,37 @@ export default {
         }
 
         if (url.pathname.startsWith("/api/mailbox")) {
+            if (request.method === "POST" && url.pathname === "/api/mailbox/generate-image") {
+                if (!checkRateLimit(EDGE_RATE_LIMITS, `aiimg:${clientIp}`, 35)) {
+                    return jsonResponse({ ok: false, error: "rate_limited" }, 429, cors);
+                }
+                const parsed = await readJsonBounded(request);
+                if (!parsed.ok) return jsonResponse({ ok: false, error: parsed.error }, parsed.status, cors);
+                const access = await checkInteractiveAccess(request, url, env, parsed.body);
+                if (!access.allowed) {
+                    return jsonResponse({ ok: false, error: access.error || "unauthorized", accessCodeRequired: true }, access.status || 401, cors);
+                }
+                try {
+                    const result = await generateAiImageFast(env?.AI, {
+                        prompt: parsed.body?.prompt,
+                        width: parsed.body?.width,
+                        height: parsed.body?.height,
+                        steps: parsed.body?.steps
+                    });
+                    return jsonResponse({
+                        ok: true,
+                        imageBase64: result.imageBase64,
+                        mime: result.mime,
+                        model: result.model
+                    }, 200, cors);
+                } catch (err) {
+                    return jsonResponse({
+                        ok: false,
+                        error: String(err && err.message ? err.message : err)
+                    }, 500, cors);
+                }
+            }
+
             if (request.method === "POST" && url.pathname === "/api/mailbox/transcribe") {
                 if (!checkRateLimit(EDGE_RATE_LIMITS, `transcribe:${clientIp}`, 20)) {
                     return jsonResponse({ ok: false, error: "rate_limited" }, 429, cors);

@@ -1,0 +1,1762 @@
+/* apps/wow-quest-log/styles.css - 《魔兽世界》史诗奇幻黑金雕花 + 羊皮纸任务日志视觉主题 */
+:root {
+    --stone-dark: #0b0d13;
+    --stone-panel: #141822;
+    --stone-card: #1b202e;
+    --stone-hover: #242b3d;
+    --gold-bright: #f8cc53;
+    --gold-mid: #c89b3c;
+    --gold-dim: #785a28;
+    --gold-glow: rgba(248, 204, 83, 0.35);
+    --crimson-btn: linear-gradient(180deg, #991b1b 0%, #5c0c0c 100%);
+    --crimson-hover: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+    --parchment-bg: linear-gradient(165deg, #efe1c0 0%, #dfc798 55%, #cfb179 100%);
+    --parchment-ink: #2b1d0e;
+    --parchment-sub: #5c4023;
+    --parchment-border: #8c6635;
+    --text-light: #f1ead8;
+    --text-muted: #a39b8b;
+    --rarity-common: #e2e8f0;
+    --rarity-rare: #38bdf8;
+    --rarity-epic: #c084fc;
+    --rarity-legendary: #fb923c;
+    --xp-purple: linear-gradient(90deg, #5b21b6 0%, #9333ea 55%, #c084fc 100%);
+    --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% 0%, #1d2334 0%, var(--stone-dark) 75%);
+    color: var(--text-light);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-x: hidden;
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* App Container */
+.wow-shell {
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 12px 16px 36px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Top Hero HUD */
+.hero-hud {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 12px 16px;
+    background: linear-gradient(180deg, rgba(27, 32, 46, 0.96) 0%, rgba(15, 18, 26, 0.98) 100%);
+    border: 1.5px solid var(--gold-dim);
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(248, 204, 83, 0.18);
+}
+
+.hero-profile {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+.hero-portrait-ring {
+    position: relative;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-bright);
+    box-shadow: 0 0 12px var(--gold-glow);
+    background: #101522;
+    flex-shrink: 0;
+}
+
+.hero-portrait-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.hero-level-orb {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: radial-gradient(circle, #3b2609 0%, #1a1104 100%);
+    border: 1.5px solid var(--gold-bright);
+    color: var(--gold-bright);
+    font-size: 11px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.hero-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.hero-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.hero-name {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--gold-bright);
+    cursor: pointer;
+}
+
+.hero-rank-badge {
+    font-size: 11.5px;
+    color: #e2d1a8;
+    background: rgba(200, 155, 60, 0.16);
+    border: 1px solid rgba(200, 155, 60, 0.4);
+    padding: 1px 8px;
+    border-radius: 999px;
+}
+
+.xp-bar-wrap {
+    width: 220px;
+    max-width: 56vw;
+    height: 13px;
+    background: #090b10;
+    border: 1px solid #475569;
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+}
+
+.xp-bar-fill {
+    height: 100%;
+    background: var(--xp-purple);
+    transition: width 0.35s ease;
+}
+
+.xp-bar-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    color: #f8fafc;
+    text-shadow: 0 1px 2px #000;
+}
+
+.hud-currencies {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.points-vault {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    background: radial-gradient(circle at 20% 20%, rgba(248, 204, 83, 0.2) 0%, rgba(20, 24, 34, 0.95) 100%);
+    border: 1.5px solid var(--gold-mid);
+    border-radius: 10px;
+}
+
+.points-coin {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fef08a 0%, #eab308 60%, #a16207 100%);
+    border: 1px solid #fef9c3;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #422006;
+    font-weight: 900;
+    font-size: 12px;
+    box-shadow: 0 0 8px rgba(250, 204, 21, 0.45);
+}
+
+.points-num {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    letter-spacing: 0.01em;
+}
+
+.points-unit {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* WoW Buttons */
+.wow-btn-crimson, .wow-btn-gold, .wow-btn-stone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 15px;
+    border-radius: 7px;
+    font-weight: 700;
+    font-size: 13.5px;
+    transition: transform 0.12s ease, filter 0.15s ease, opacity 0.15s ease;
+    white-space: nowrap;
+}
+
+.wow-btn-crimson {
+    background: var(--crimson-btn);
+    color: var(--gold-bright);
+    border: 1.5px solid var(--gold-mid);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.wow-btn-crimson:hover:not(:disabled) {
+    background: var(--crimson-hover);
+    filter: brightness(1.08);
+}
+
+.wow-btn-gold {
+    background: linear-gradient(180deg, #f6cf65 0%, #c89429 100%);
+    color: #231404;
+    border: 1.5px solid #fde68a;
+    box-shadow: 0 3px 12px rgba(200, 155, 60, 0.3);
+}
+
+.wow-btn-gold:hover:not(:disabled) {
+    filter: brightness(1.07);
+}
+
+.wow-btn-stone {
+    background: var(--stone-card);
+    color: var(--text-light);
+    border: 1px solid var(--gold-dim);
+}
+
+.wow-btn-stone:hover:not(:disabled) {
+    background: var(--stone-hover);
+    border-color: var(--gold-mid);
+}
+
+.wow-btn-sm {
+    padding: 5px 11px;
+    font-size: 12px;
+}
+
+button:disabled {
+    opacity: 0.46;
+    cursor: not-allowed;
+}
+
+/* Navigation Tabs */
+.wow-nav {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 2px;
+}
+
+.wow-tab {
+    flex: 1 1 auto;
+    min-width: 128px;
+    padding: 10px 14px;
+    background: var(--stone-panel);
+    color: var(--text-muted);
+    border: 1px solid rgba(200, 155, 60, 0.25);
+    border-radius: 9px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+}
+
+.wow-tab:hover {
+    color: var(--text-light);
+    border-color: var(--gold-dim);
+}
+
+.wow-tab.is-active {
+    background: linear-gradient(180deg, #272015 0%, #171822 100%);
+    color: var(--gold-bright);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 15px rgba(248, 204, 83, 0.15);
+}
+
+.tab-pill-count {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: rgba(248, 204, 83, 0.18);
+    color: var(--gold-bright);
+    font-size: 11.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* View 1: Interactive Stronghold Camp Stage */
+.camp-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.camp-stage {
+    position: relative;
+    width: 100%;
+    height: clamp(320px, 48vh, 470px);
+    border-radius: 14px;
+    border: 2px solid var(--gold-mid);
+    overflow: hidden;
+    background: #121722 url("/apps/wow-quest-log/assets/camp-bg.webp") center center / cover no-repeat;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    cursor: crosshair;
+    user-select: none;
+}
+
+.camp-stage::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 50% 55%, transparent 40%, rgba(7, 9, 14, 0.58) 100%);
+    pointer-events: none;
+}
+
+.camp-hint-bar {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 6;
+}
+
+.camp-hint-pill {
+    background: rgba(11, 13, 19, 0.82);
+    border: 1px solid rgba(248, 204, 83, 0.4);
+    color: #efe2c4;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    backdrop-filter: blur(6px);
+}
+
+/* NPC & Hero Tokens on Camp Map */
+.camp-npc {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 8;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    transition: transform 0.16s ease;
+}
+
+.camp-npc:hover {
+    transform: translate(-50%, -54%) scale(1.05);
+}
+
+.npc-overhead-marker {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1;
+    margin-bottom: 4px;
+    text-shadow: 0 3px 8px rgba(0, 0, 0, 0.95), 0 0 14px rgba(248, 204, 83, 0.85);
+    animation: floatMarker 1.6s ease-in-out infinite;
+}
+
+.npc-overhead-marker.is-turnin {
+    color: #fde047;
+    font-size: 32px;
+    filter: drop-shadow(0 0 10px #facc15);
+}
+
+.npc-overhead-marker.is-active-silver {
+    color: #cbd5e1;
+    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
+}
+
+.npc-overhead-marker.is-available {
+    color: #facc15;
+}
+
+.npc-overhead-marker.is-shop {
+    color: #fbbf24;
+    font-size: 24px;
+}
+
+@keyframes floatMarker {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+}
+
+.npc-avatar-disc {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2.5px solid var(--gold-bright);
+    background: #141925;
+    overflow: hidden;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.8);
+    position: relative;
+}
+
+.camp-npc.has-turnin .npc-avatar-disc {
+    box-shadow: 0 0 22px #facc15, 0 6px 18px rgba(0, 0, 0, 0.85);
+}
+
+.npc-avatar-disc img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.npc-nameplate {
+    margin-top: 5px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(11, 13, 19, 0.88);
+    border: 1px solid var(--gold-dim);
+    color: var(--gold-bright);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.npc-subplate {
+    font-size: 10.5px;
+    color: #cbd5e1;
+    text-shadow: 0 1px 3px #000;
+    white-space: nowrap;
+}
+
+/* Player Hero Token on Map */
+.camp-hero {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 9;
+    pointer-events: none;
+    transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-token-disc {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 2.5px solid #38bdf8;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.7), 0 6px 14px rgba(0, 0, 0, 0.85);
+    background: radial-gradient(circle, #1e3a8a 0%, #0f172a 100%);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+}
+
+.hero-token-disc img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hero-token-tag {
+    margin-top: 3px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid #38bdf8;
+    color: #bae6fd;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.turnin-beam {
+    position: absolute;
+    width: 110px;
+    height: 260px;
+    transform: translate(-50%, -82%);
+    background: linear-gradient(180deg, rgba(254, 240, 138, 0) 0%, rgba(250, 204, 21, 0.55) 65%, rgba(254, 249, 195, 0.92) 100%);
+    filter: blur(6px);
+    border-radius: 50px;
+    pointer-events: none;
+    z-index: 10;
+    animation: beamBurst 1.3s ease-out forwards;
+}
+
+@keyframes beamBurst {
+    0% { opacity: 0; transform: translate(-50%, -75%) scaleX(0.3); }
+    25% { opacity: 1; transform: translate(-50%, -82%) scaleX(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -92%) scaleX(0.6); }
+}
+
+.floating-gain {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    color: #fde047;
+    font-weight: 900;
+    font-size: 20px;
+    text-shadow: 0 2px 8px #000;
+    pointer-events: none;
+    z-index: 12;
+    animation: floatGainUp 1.5s ease-out forwards;
+}
+
+@keyframes floatGainUp {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.8); }
+    20% { opacity: 1; transform: translate(-50%, -18px) scale(1.08); }
+    100% { opacity: 0; transform: translate(-50%, -68px) scale(1); }
+}
+
+/* Quick NPC Cards Row below Camp Stage */
+.npc-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.npc-quick-card {
+    background: var(--stone-panel);
+    border: 1px solid rgba(200, 155, 60, 0.32);
+    border-radius: 11px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.npc-quick-card:hover {
+    background: var(--stone-card);
+    border-color: var(--gold-bright);
+}
+
+.npc-quick-card img {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-mid);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.npc-quick-info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.npc-quick-info h3 {
+    margin: 0 0 2px;
+    font-size: 14.5px;
+    color: var(--gold-bright);
+}
+
+.npc-quick-info p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* View 2: Classic Two-Column WoW Quest Log */
+.quest-log-layout {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.quest-list-pane {
+    background: var(--stone-panel);
+    border: 1.5px solid var(--gold-dim);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.filter-pills {
+    display: flex;
+    gap: 6px;
+}
+
+.filter-pill {
+    flex: 1 1 auto;
+    padding: 6px 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(200, 155, 60, 0.25);
+    background: var(--stone-card);
+    color: var(--text-muted);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+.filter-pill.is-active {
+    background: rgba(200, 155, 60, 0.22);
+    color: var(--gold-bright);
+    border-color: var(--gold-mid);
+}
+
+.quest-items-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 540px;
+    overflow-y: auto;
+}
+
+.quest-row-btn {
+    width: 100%;
+    text-align: left;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--stone-card);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    color: var(--text-light);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    transition: all 0.14s ease;
+}
+
+.quest-row-btn:hover {
+    background: var(--stone-hover);
+}
+
+.quest-row-btn.is-selected {
+    border-color: var(--gold-bright);
+    background: linear-gradient(90deg, rgba(248, 204, 83, 0.16) 0%, rgba(27, 32, 46, 0.95) 100%);
+}
+
+.q-symbol {
+    font-weight: 900;
+    font-size: 16px;
+    width: 18px;
+    flex-shrink: 0;
+}
+
+.q-symbol.is-ready {
+    color: #fde047;
+}
+
+.q-symbol.is-progress {
+    color: #94a3b8;
+}
+
+.q-symbol.is-done {
+    color: #34d399;
+}
+
+.q-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.q-row-title {
+    font-weight: 700;
+    font-size: 13.5px;
+    margin-bottom: 3px;
+    word-break: break-word;
+}
+
+.rarity-common { color: var(--rarity-common); }
+.rarity-rare { color: var(--rarity-rare); }
+.rarity-epic { color: var(--rarity-epic); }
+.rarity-legendary { color: var(--rarity-legendary); }
+
+.q-row-sub {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.q-row-pts {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    white-space: nowrap;
+}
+
+/* Aged Parchment Detail Scroll */
+.parchment-pane {
+    background: var(--parchment-bg);
+    color: var(--parchment-ink);
+    border: 3px solid var(--parchment-border);
+    border-radius: 12px;
+    padding: 22px 24px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55), inset 0 0 36px rgba(120, 74, 22, 0.25);
+    min-height: 380px;
+}
+
+.parchment-head {
+    border-bottom: 1.5px solid rgba(120, 74, 22, 0.35);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+}
+
+.parchment-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.parchment-tag {
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    background: rgba(92, 64, 35, 0.14);
+    color: var(--parchment-sub);
+    border: 1px solid rgba(92, 64, 35, 0.28);
+}
+
+.parchment-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    color: #1f1307;
+}
+
+.parchment-section-title {
+    margin: 16px 0 8px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #3d2610;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+}
+
+.parchment-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #362310;
+    white-space: pre-wrap;
+}
+
+.objectives-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.objective-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 11px;
+    border-radius: 7px;
+    background: rgba(255, 250, 240, 0.45);
+    border: 1px solid rgba(120, 74, 22, 0.25);
+    cursor: pointer;
+}
+
+.objective-item input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: #854d0e;
+    cursor: pointer;
+}
+
+.objective-item.is-done span {
+    text-decoration: line-through;
+    color: #6b5335;
+}
+
+.parchment-reward-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 8px;
+    background: rgba(59, 38, 14, 0.12);
+    border: 1.5px solid rgba(120, 74, 22, 0.45);
+    font-weight: 800;
+    color: #422006;
+}
+
+.parchment-actions {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 1.5px solid rgba(120, 74, 22, 0.3);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* Proof Gallery inside Completed Quest / Archive */
+.proof-thumbs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-top: 8px;
+}
+
+.proof-thumb-card {
+    border: 2px solid var(--parchment-border);
+    border-radius: 8px;
+    overflow: hidden;
+    aspect-ratio: 16 / 11;
+    background: #1c1917;
+    cursor: zoom-in;
+    padding: 0;
+}
+
+.proof-thumb-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* View 3: Quartermaster Real-Life Gift Shop */
+.shop-header-card {
+    background: var(--stone-panel);
+    border: 1.5px solid var(--gold-mid);
+    border-radius: 12px;
+    padding: 16px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+}
+
+.shop-npc-lead {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.shop-npc-lead img {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 2px solid var(--gold-bright);
+    object-fit: cover;
+}
+
+.shop-npc-lead h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    color: var(--gold-bright);
+}
+
+.shop-npc-lead p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.rewards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+}
+
+.reward-card {
+    background: var(--stone-panel);
+    border: 1.5px solid rgba(200, 155, 60, 0.35);
+    border-radius: 12px;
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.reward-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--gold-bright);
+}
+
+.reward-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.reward-icon-slot {
+    width: 48px;
+    height: 48px;
+    border-radius: 9px;
+    background: #0d1017;
+    border: 2px solid var(--gold-mid);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+}
+
+.reward-title {
+    margin: 0 0 3px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.reward-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    flex: 1 1 auto;
+}
+
+.reward-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+
+.reward-cost {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--gold-bright);
+}
+
+.redemption-log-box {
+    margin-top: 22px;
+    background: var(--stone-panel);
+    border: 1px solid var(--gold-dim);
+    border-radius: 12px;
+    padding: 16px;
+}
+
+.redemption-log-box h3 {
+    margin: 0 0 12px;
+    color: var(--gold-bright);
+    font-size: 15px;
+}
+
+.redemption-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.redemption-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: var(--stone-card);
+    border: 1px solid rgba(148, 163, 184, 0.14);
+    font-size: 13px;
+}
+
+/* View 4: Check-In Trophy Wall */
+.wall-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+    gap: 14px;
+}
+
+.trophy-card {
+    background: var(--stone-panel);
+    border: 1.5px solid var(--gold-dim);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.trophy-img-wrap {
+    height: 175px;
+    background: #090b10;
+    cursor: zoom-in;
+    overflow: hidden;
+}
+
+.trophy-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.trophy-body {
+    padding: 13px 15px;
+}
+
+.trophy-body h3 {
+    margin: 0 0 5px;
+    font-size: 15px;
+    color: var(--gold-bright);
+}
+
+/* Modals (NPC Turn-In Dialog, Create Quest Modal, Create Reward Modal, Lightbox) */
+.wow-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 7, 12, 0.82);
+    backdrop-filter: blur(5px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow-y: auto;
+}
+
+.wow-modal-card {
+    width: 100%;
+    max-width: 560px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: var(--stone-panel);
+    border: 2px solid var(--gold-bright);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
+}
+
+.wow-modal-card.is-parchment {
+    background: var(--parchment-bg);
+    color: var(--parchment-ink);
+    border: 3px solid var(--gold-mid);
+}
+
+.npc-dialog-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 1.5px solid rgba(120, 74, 22, 0.35);
+}
+
+.npc-dialog-banner img {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 2.5px solid #854d0e;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.npc-dialog-quote {
+    font-size: 13px;
+    color: var(--parchment-sub);
+    font-style: italic;
+    margin: 3px 0 0;
+}
+
+.proof-upload-zone {
+    border: 2px dashed #8c6635;
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+    background: rgba(255, 251, 235, 0.5);
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.proof-upload-zone:hover {
+    background: rgba(255, 251, 235, 0.8);
+}
+
+.staged-proofs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.staged-proof-item {
+    position: relative;
+    width: 88px;
+    height: 66px;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 2px solid #854d0e;
+}
+
+.staged-proof-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.staged-proof-rm {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.78);
+    color: #fff;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.settle-box {
+    margin-top: 14px;
+    padding: 13px;
+    border-radius: 10px;
+    background: rgba(92, 64, 35, 0.12);
+    border: 1.5px solid rgba(120, 74, 22, 0.38);
+}
+
+.multiplier-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 10px;
+}
+
+.mult-chip {
+    padding: 4px 9px;
+    border-radius: 6px;
+    border: 1px solid #8c6635;
+    background: rgba(255, 251, 235, 0.65);
+    color: #3d2610;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.mult-chip:hover {
+    background: #fde68a;
+}
+
+.settle-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.settle-points-input {
+    width: 120px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 2px solid #854d0e;
+    background: #fffbeb;
+    color: #422006;
+    font-size: 18px;
+    font-weight: 900;
+    text-align: center;
+}
+
+/* Form Fields inside Dark Stone Modals */
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+
+.form-group label {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--gold-bright);
+}
+
+.wow-input, .wow-select, .wow-textarea {
+    width: 100%;
+    padding: 8px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--gold-dim);
+    background: #0d1017;
+    color: var(--text-light);
+    outline: none;
+}
+
+.wow-input:focus, .wow-select:focus, .wow-textarea:focus {
+    border-color: var(--gold-bright);
+}
+
+.form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.modal-footer-btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+/* Epic Loot Toast Banner */
+.loot-toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: linear-gradient(180deg, #251b38 0%, #130f1e 100%);
+    border: 2px solid #c084fc;
+    border-radius: 12px;
+    padding: 12px 20px;
+    color: #f3e8ff;
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.85), 0 0 24px rgba(192, 132, 252, 0.35);
+    z-index: 140;
+    font-weight: 700;
+    text-align: center;
+    max-width: calc(100vw - 28px);
+}
+
+/* Lightbox */
+.img-lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.92);
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.img-lightbox img {
+    max-width: 100%;
+    max-height: 84dvh;
+    border: 2px solid var(--gold-mid);
+    border-radius: 8px;
+}
+
+@media (max-width: 900px) {
+    .npc-quick-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .quest-log-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .form-row-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 560px) {
+    .wow-shell {
+        padding: 8px 10px 28px;
+    }
+
+    .camp-stage {
+        height: 300px;
+    }
+
+    .npc-avatar-disc {
+        width: 54px;
+        height: 54px;
+    }
+
+    .hero-token-disc {
+        width: 44px;
+        height: 44px;
+    }
+
+    .parchment-pane {
+        padding: 16px;
+    }
+}
+
+/* ================= Upgraded Modules: Monthly History, Skills Radar, File Vault, Golden Celebration ================= */
+
+/* Monthly Summary Bar */
+.monthly-summary-bar {
+    background: var(--stone-panel);
+    border: 1.5px solid var(--gold-mid);
+    border-radius: 12px;
+    padding: 13px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.month-picker-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    color: var(--gold-bright);
+}
+
+.month-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.month-stat-pill {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--stone-card);
+    border: 1px solid rgba(248, 204, 83, 0.35);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-light);
+}
+
+/* Skill Plan Grid inside Quest Form & Turn-In Modal */
+.skill-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+}
+
+.skill-plan-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 9px;
+    border-radius: 7px;
+    background: rgba(13, 16, 23, 0.72);
+    border: 1px solid rgba(200, 155, 60, 0.3);
+    font-size: 12.5px;
+}
+
+.skill-plan-chip.is-parchment-chip {
+    background: rgba(255, 251, 235, 0.72);
+    border-color: #8c6635;
+    color: #2b1d0e;
+    font-weight: 700;
+}
+
+.skill-plan-chip input[type="number"] {
+    width: 54px;
+    padding: 3px 6px;
+    border-radius: 5px;
+    border: 1px solid var(--gold-dim);
+    background: #090c12;
+    color: var(--gold-bright);
+    font-weight: 800;
+    text-align: center;
+}
+
+.skill-plan-chip.is-parchment-chip input[type="number"] {
+    background: #ffffff;
+    border-color: #854d0e;
+    color: #422006;
+}
+
+/* Character Sheet & Skill Dimensions Layout */
+.skills-layout {
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.radar-card, .dimensions-pane {
+    background: var(--stone-panel);
+    border: 1.5px solid var(--gold-dim);
+    border-radius: 12px;
+    padding: 18px;
+}
+
+.radar-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.radar-svg-wrap {
+    width: 100%;
+    max-width: 320px;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.dimensions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.dim-row-card {
+    background: var(--stone-card);
+    border: 1px solid rgba(200, 155, 60, 0.28);
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+
+.dim-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 7px;
+}
+
+.dim-title-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+}
+
+.dim-lv-badge {
+    font-size: 11.5px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.dim-prof-track {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: #090b10;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    overflow: hidden;
+    position: relative;
+}
+
+.dim-prof-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+/* Standalone Proof File Vault */
+.vault-toolbar {
+    background: var(--stone-panel);
+    border: 1.5px solid var(--gold-mid);
+    border-radius: 12px;
+    padding: 15px 18px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.vault-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.vault-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 14px;
+}
+
+.vault-file-card {
+    background: var(--stone-panel);
+    border: 1px solid rgba(200, 155, 60, 0.35);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.vault-file-card:hover {
+    border-color: var(--gold-bright);
+    transform: translateY(-2px);
+}
+
+.vault-preview-box {
+    height: 155px;
+    background: #0a0d14;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    cursor: pointer;
+    overflow: hidden;
+    position: relative;
+}
+
+.vault-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vault-ext-badge {
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--gold-bright);
+    padding: 8px 16px;
+    border-radius: 10px;
+    background: rgba(248, 204, 83, 0.12);
+    border: 1.5px solid var(--gold-mid);
+}
+
+.vault-card-body {
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+}
+
+.vault-file-name {
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--text-light);
+    word-break: break-all;
+}
+
+.vault-file-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.vault-file-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+/* Multi-Format File Preview Modal */
+.preview-modal-header {
+    width: min(960px, 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+}
+
+.preview-modal-body {
+    width: min(960px, 100%);
+    max-height: 80dvh;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #0d111a;
+    border: 1.5px solid var(--gold-dim);
+    border-radius: 10px;
+    padding: 16px;
+}
+
+.preview-text-pre {
+    width: 100%;
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #e2e8f0;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Staged File Chip for Non-Image Files in NPC Turn-In */
+.staged-file-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 11px;
+    border-radius: 8px;
+    background: #fffbeb;
+    border: 1.5px solid #854d0e;
+    color: #2b1d0e;
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+/* EPIC FULLSCREEN GOLDEN FLASH & LEVEL-UP CELEBRATION OVERLAY */
+.celebration-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.28) 0%, rgba(7, 9, 15, 0.90) 70%);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    animation: goldenFlashIn 0.55s ease-out;
+}
+
+@keyframes goldenFlashIn {
+    0% {
+        background: rgba(254, 249, 195, 0.92);
+    }
+    100% {
+        background: radial-gradient(circle at 50% 45%, rgba(250, 204, 21, 0.28) 0%, rgba(7, 9, 15, 0.90) 70%);
+    }
+}
+
+.celebration-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.celebration-banner-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 540px;
+    background: linear-gradient(180deg, rgba(36, 26, 12, 0.96) 0%, rgba(16, 18, 27, 0.98) 100%);
+    border: 2.5px solid #fde047;
+    border-radius: 18px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(250, 204, 21, 0.55), 0 24px 64px rgba(0, 0, 0, 0.9);
+    animation: bannerPop 0.48s cubic-bezier(0.18, 1.25, 0.4, 1);
+}
+
+@keyframes bannerPop {
+    0% { opacity: 0; transform: scale(0.72) translateY(24px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.celeb-eyebrow {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.14em;
+    color: #fde047;
+    text-shadow: 0 0 14px rgba(250, 204, 21, 0.8);
+    margin-bottom: 6px;
+}
+
+.celeb-headline {
+    margin: 0 0 6px;
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 900;
+    background: linear-gradient(180deg, #ffffff 0%, #fef08a 45%, #eab308 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 3px 10px rgba(234, 179, 8, 0.45));
+}
+
+.celeb-quest-name {
+    margin: 0 0 16px;
+    color: #e2d1a8;
+    font-size: 14.5px;
+}
+
+.celeb-levelup-box {
+    margin: 0 auto 16px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: linear-gradient(90deg, rgba(234, 179, 8, 0.18) 0%, rgba(250, 204, 21, 0.34) 50%, rgba(234, 179, 8, 0.18) 100%);
+    border: 1.5px solid #fde047;
+    color: #fef9c3;
+    font-size: 16px;
+    font-weight: 900;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.35);
+}
+
+.celeb-rewards-row, .celeb-skills-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.celeb-gain-pill {
+    padding: 7px 14px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1.5px solid var(--gold-mid);
+    font-weight: 800;
+    font-size: 14px;
+    color: #fde047;
+}
+
+.celeb-skill-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+@media (max-width: 920px) {
+    .skills-layout {
+        grid-template-columns: 1fr;
+    }
+}
