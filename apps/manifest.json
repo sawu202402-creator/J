@@ -1,3 +1,17 @@
 {
-  "apps": []
+  "apps": [
+    {
+      "id": "wow-quest-log",
+      "title": "艾泽拉斯现实委托录",
+      "description": "魔兽世界风格现实任务成长 RPG：玩家自建任务、上传各类文件/截图向营地 NPC 交任务、自主核算金币/经验与多维能力点数（体魄/格局/专项技能/沟通/家庭等可扩展），带升级金光音效演出、独立打卡资料库、按月历史检索与军需官现实礼物兑换。",
+      "category": "gamified-productivity",
+      "categoryLabel": "游戏化成长",
+      "icon": "⚜",
+      "cover": "/apps/wow-quest-log/assets/cover.webp",
+      "entry": "/apps/wow-quest-log/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-10T20:41:00+05:30",
+      "versions": []
+    }
+  ]
 }

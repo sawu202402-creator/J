@@ -1,12 +1,19 @@
 {
-  "version": "1.0.0",
-  "build": 1,
-  "activeAppId": "",
-  "silent": true,
-  "announcement": "",
-  "summary": "J Studio 空白多项目 AI 协作工作台初始化上线",
-  "updatedAt": "2026-12-10T09:18:00+05:30",
+  "version": "1.1.0",
+  "build": 2,
+  "activeAppId": "wow-quest-log",
+  "silent": false,
+  "announcement": "「艾泽拉斯现实委托录」v1.0.0 已上线：支持自建任务、各类文件打卡资料库、按月检索历史、升级金光音效演出、多维技能成长与现实礼物兑换！",
+  "summary": "上线魔兽世界风格现实任务与角色同步成长游戏「艾泽拉斯现实委托录」v1.0.0",
+  "updatedAt": "2026-12-10T20:41:00+05:30",
   "history": [
+    {
+      "version": "1.1.0",
+      "build": 2,
+      "appId": "wow-quest-log",
+      "summary": "上线「艾泽拉斯现实委托录」v1.0.0：支持自建任务、任意格式打卡文件与独立资料库、按月历史检索、升级金光一闪与交响音效演出、可扩展多维专业技能及军需官现实礼物兑换",
+      "updatedAt": "2026-12-10T20:41:00+05:30"
+    },
     {
       "version": "1.0.0",
       "build": 1,
