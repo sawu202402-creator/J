@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "build": 1,
+  "activeAppId": "",
+  "silent": true,
+  "announcement": "",
+  "summary": "J Studio 空白多项目 AI 协作工作台初始化上线",
+  "updatedAt": "2026-12-10T09:18:00+05:30",
+  "history": [
+    {
+      "version": "1.0.0",
+      "build": 1,
+      "appId": "",
+      "summary": "初始化 J Studio 空白多项目工作台与图片/视频多模态协作通道",
+      "updatedAt": "2026-12-10T09:18:00+05:30"
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "name": "j-studio",
+  "main": "worker.js",
+  "compatibility_date": "2026-09-01",
+  "ai": {
+    "binding": "AI"
+  },
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "j-studio-media"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "STUDIO_MAILBOX",
+        "class_name": "StudioMailboxDO"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_sqlite_classes": [
+        "StudioMailboxDO"
+      ]
+    }
+  ]
+}

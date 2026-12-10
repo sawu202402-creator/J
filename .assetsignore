@@ -1,0 +1,14 @@
+.git
+.gitignore
+.wrangler
+.mailbox-config.json
+.mailbox-cache
+node_modules
+package.json
+package-lock.json
+scripts
+worker.js
+wrangler.jsonc
+*.md
+.DS_Store
+__pycache__

@@ -1,0 +1,17 @@
+{
+  "name": "j-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "J Studio — 基于 Cloudflare Workers + R2 + Durable Objects 的多模态 AI 共创工作台",
+  "scripts": {
+    "dev": "node scripts/dev_server.mjs",
+    "dev:cf": "npx wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "npx wrangler deploy",
+    "check": "python3 scripts/self_check.py",
+    "mailbox:pull": "node scripts/mailbox_cli.mjs pull --pending --download",
+    "mailbox:guard": "node scripts/mailbox_cli.mjs guard",
+    "mailbox:watch": "node scripts/mailbox_cli.mjs watch --exit-on-guard-off",
+    "mailbox:passcode": "node scripts/mailbox_cli.mjs passcode"
+  }
+}
