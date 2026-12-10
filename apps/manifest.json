@@ -2,20 +2,20 @@
   "apps": [
     {
       "id": "wow-quest-log",
-      "title": "艾泽拉斯现实委托录",
-      "description": "魔兽世界风格现实任务成长 RPG：玩家自建任务、上传各类文件/截图向营地 NPC 交任务、自主核算金币/经验与多维能力点数（体魄/格局/专项技能/沟通/家庭等可扩展），带升级金光音效演出、独立打卡资料库、按月历史检索与军需官现实礼物兑换。",
+      "title": "森友晴空小屋 · 森活委托录",
+      "description": "动森风全 AI 3D 微缩景观现实生活委托系统：花溪小院与温馨小屋双场景联动、原声吉他溪流鸟鸣温馨音乐、屋内猫头鹰管家交主线工作、小院柴犬伙伴交运动日常、大树上小松鼠兑换现实礼物，配备独立个人属性面板、全格式打卡资料库、按月历史检索与金光升级庆典。",
       "category": "gamified-productivity",
-      "categoryLabel": "游戏化成长",
-      "icon": "⚜",
+      "categoryLabel": "森活成长",
+      "icon": "森",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "1.0.0",
-      "updatedAt": "2026-12-10T20:41:00+05:30",
+      "version": "2.0.0",
+      "updatedAt": "2026-12-10T21:30:00+05:30",
       "versions": [
         {
           "version": "1.0.0",
-          "label": "v1.0.0 初版",
-          "note": "初始功能完整版快照",
+          "label": "v1.0.0 初版快照",
+          "note": "初代魔兽主题完整版存档快照",
           "createdAt": "2026-12-10T20:58:43+05:30"
         }
       ]
