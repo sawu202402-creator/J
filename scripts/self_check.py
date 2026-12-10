@@ -79,7 +79,7 @@ def check_json_and_files():
         assert (ROOT / entry_rel).is_file(), f"子项目入口文件不存在: {entry_rel}"
 
     wrangler = json.loads((ROOT / "wrangler.jsonc").read_text(encoding="utf-8"))
-    assert wrangler.get("name") == "j-studio", "wrangler.jsonc name 应为 j-studio"
+    assert wrangler.get("name") in ("j", "j-studio"), "wrangler.jsonc name 应为 j 或 j-studio"
     print("✅ [1/4] JSON 结构与静态文件完整性检查通过")
     return manifest["apps"]
 

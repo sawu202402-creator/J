@@ -1,5 +1,5 @@
 {
-  "name": "j-studio",
+  "name": "j",
   "main": "worker.js",
   "compatibility_date": "2026-09-01",
   "ai": {
@@ -9,12 +9,6 @@
     "directory": ".",
     "binding": "ASSETS"
   },
-  "r2_buckets": [
-    {
-      "binding": "MEDIA_BUCKET",
-      "bucket_name": "j-studio-media"
-    }
-  ],
   "durable_objects": {
     "bindings": [
       {

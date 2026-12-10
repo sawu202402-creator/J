@@ -1043,17 +1043,23 @@ export class StudioMailboxDO extends DurableObject {
 
                 if (request.method === "PUT" && pathname === "/internal/media-chunk") {
                     const key = url.searchParams.get("key") || "";
-                    const idx = Number(url.searchParams.get("index") || 0);
+                    const baseIdx = Number(url.searchParams.get("index") || 0);
                     const ab = await request.arrayBuffer();
-                    this.ctx.storage.sql.exec(
-                        `INSERT INTO media_chunks (r2_key, chunk_index, data)
-                         VALUES (?, ?, ?)
-                         ON CONFLICT(r2_key, chunk_index) DO UPDATE SET data = excluded.data`,
-                        key,
-                        idx,
-                        ab
-                    );
-                    return jsonResponse({ ok: true });
+                    const bytes = new Uint8Array(ab);
+                    let subIdx = 0;
+                    for (let offset = 0; offset < bytes.byteLength; offset += DO_FALLBACK_SLICE_BYTES) {
+                        const slice = bytes.subarray(offset, Math.min(bytes.byteLength, offset + DO_FALLBACK_SLICE_BYTES));
+                        this.ctx.storage.sql.exec(
+                            `INSERT INTO media_chunks (r2_key, chunk_index, data)
+                             VALUES (?, ?, ?)
+                             ON CONFLICT(r2_key, chunk_index) DO UPDATE SET data = excluded.data`,
+                            key,
+                            baseIdx + subIdx,
+                            slice
+                        );
+                        subIdx += 1;
+                    }
+                    return jsonResponse({ ok: true, chunksWritten: subIdx });
                 }
 
                 if (request.method === "GET" && pathname === "/internal/media-meta") {
@@ -1079,34 +1085,37 @@ export class StudioMailboxDO extends DurableObject {
                     }
                     const total = Number(metaRows[0].size) || 0;
                     const actualEnd = end >= 0 ? Math.min(end, total - 1) : total - 1;
-                    if (total === 0) {
+                    if (total === 0 || actualEnd < start) {
                         return new Response(new Uint8Array(0), { status: 200 });
                     }
                     const firstChunk = Math.floor(start / DO_FALLBACK_SLICE_BYTES);
                     const lastChunk = Math.floor(actualEnd / DO_FALLBACK_SLICE_BYTES);
-                    const chunkRows = this.ctx.storage.sql.exec(
-                        `SELECT chunk_index AS idx, data FROM media_chunks
-                         WHERE r2_key = ? AND chunk_index >= ? AND chunk_index <= ?
-                         ORDER BY chunk_index ASC`,
-                        key,
-                        firstChunk,
-                        lastChunk
-                    ).toArray();
-                    const outLen = actualEnd - start + 1;
-                    const out = new Uint8Array(outLen);
-                    let written = 0;
-                    for (const row of chunkRows) {
-                        const chunkStart = Number(row.idx) * DO_FALLBACK_SLICE_BYTES;
-                        const buf = new Uint8Array(row.data);
-                        const sliceFrom = Math.max(0, start - chunkStart);
-                        const sliceTo = Math.min(buf.byteLength, actualEnd - chunkStart + 1);
-                        if (sliceTo > sliceFrom) {
-                            const sub = buf.subarray(sliceFrom, sliceTo);
-                            out.set(sub, written);
-                            written += sub.byteLength;
+                    const sql = this.ctx.storage.sql;
+                    let curChunk = firstChunk;
+                    const stream = new ReadableStream({
+                        pull(controller) {
+                            if (curChunk > lastChunk) {
+                                controller.close();
+                                return;
+                            }
+                            const rows = sql.exec(
+                                `SELECT data FROM media_chunks WHERE r2_key = ? AND chunk_index = ? LIMIT 1`,
+                                key,
+                                curChunk
+                            ).toArray();
+                            const chunkStart = curChunk * DO_FALLBACK_SLICE_BYTES;
+                            curChunk += 1;
+                            if (rows.length > 0 && rows[0].data) {
+                                const buf = new Uint8Array(rows[0].data);
+                                const sliceFrom = Math.max(0, start - chunkStart);
+                                const sliceTo = Math.min(buf.byteLength, actualEnd - chunkStart + 1);
+                                if (sliceTo > sliceFrom) {
+                                    controller.enqueue(buf.slice(sliceFrom, sliceTo));
+                                }
+                            }
                         }
-                    }
-                    return new Response(out.subarray(0, written), { status: 200 });
+                    });
+                    return new Response(stream, { status: 200 });
                 }
             }
 
@@ -1530,16 +1539,10 @@ async function handleDirectMediaUpload(request, url, env, cors) {
         if (!stub) {
             return jsonResponse({ ok: false, error: "storage_unavailable" }, 503, cors);
         }
-        const bytes = new Uint8Array(ab);
-        let chunkIdx = 0;
-        for (let offset = 0; offset < bytes.byteLength; offset += DO_FALLBACK_SLICE_BYTES) {
-            const slice = bytes.subarray(offset, Math.min(bytes.byteLength, offset + DO_FALLBACK_SLICE_BYTES));
-            await stub.fetch(`https://do.internal/internal/media-chunk?key=${encodeURIComponent(key)}&index=${chunkIdx}`, {
-                method: "PUT",
-                body: slice
-            });
-            chunkIdx += 1;
-        }
+        await stub.fetch(`https://do.internal/internal/media-chunk?key=${encodeURIComponent(key)}&index=0`, {
+            method: "PUT",
+            body: ab
+        });
     }
 
     const media = {
@@ -1651,19 +1654,13 @@ async function handleMultipartMediaUpload(request, url, env, cors) {
         }
         const slicesPerPart = Math.floor(MULTIPART_CHUNK_BYTES / DO_FALLBACK_SLICE_BYTES);
         const baseSliceIndex = (partNumber - 1) * slicesPerPart;
-        const bytes = new Uint8Array(ab);
-        let subIdx = 0;
-        for (let offset = 0; offset < bytes.byteLength; offset += DO_FALLBACK_SLICE_BYTES) {
-            const slice = bytes.subarray(offset, Math.min(bytes.byteLength, offset + DO_FALLBACK_SLICE_BYTES));
-            await stub.fetch(`https://do.internal/internal/media-chunk?key=${encodeURIComponent(key)}&index=${baseSliceIndex + subIdx}`, {
-                method: "PUT",
-                body: slice
-            });
-            subIdx += 1;
-        }
+        await stub.fetch(`https://do.internal/internal/media-chunk?key=${encodeURIComponent(key)}&index=${baseSliceIndex}`, {
+            method: "PUT",
+            body: ab
+        });
         return jsonResponse({
             ok: true,
-            part: { partNumber, etag: `do_etag_${partNumber}_${bytes.byteLength}` }
+            part: { partNumber, etag: `do_etag_${partNumber}_${ab.byteLength}` }
         }, 200, cors);
     }
 
