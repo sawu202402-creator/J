@@ -3,15 +3,21 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "金鸣 43 年《心回家的路》先行预览篇（丁天惠分享）：借鉴《松赞23年｜一条回家的路》人文开篇与高山电影滤镜，包含上传山居图 AI 晨雾暖阳重绘片头、两段附件环绕视频 AI 超清化松赞调色重制、丁天惠逐字画外音与大气中式器乐同步成片。",
+      "description": "金鸣 43 年《心回家的路》第一+二段连贯预览篇（丁天惠分享）：统一借鉴《松赞23年｜一条回家的路》高山冷蓝与破晓暖金电影质感，串联开篇 AI 重绘片头、两段超清环绕致辞，以及新增第二段「黄鹤楼大景 → 黄鹤楼脚下胭脂路路口推进 → 美化后的金鸣服饰旗袍门头推镜」与同步画外音。",
       "category": "ai-video",
       "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "2.0.0",
-      "updatedAt": "2026-12-11T14:00:27+05:30",
+      "version": "2.1.0",
+      "updatedAt": "2026-12-11T20:12:05+05:30",
       "versions": [
+        {
+          "version": "2.0.0",
+          "label": "v2.0.0 第一段先行预览版",
+          "note": "续接第二段黄鹤楼与胭脂路金鸣服饰前的第一段快照",
+          "createdAt": "2026-12-11T19:59:35+05:30"
+        },
         {
           "version": "1.0.1",
           "label": "v1.0.1 自然秘境版",
