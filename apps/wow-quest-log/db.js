@@ -11,6 +11,7 @@ export const ASSET_ICONS = {
     goldCoin: "/apps/wow-quest-log/assets/icon-gold-coin.webp",
     questScroll: "/apps/wow-quest-log/assets/icon-quest-scroll.webp",
     talentBg: "/apps/wow-quest-log/assets/talent-bg.webp",
+    chroniclerAvatar: "/apps/wow-quest-log/assets/npc-chronicler.webp",
     markerTurnIn: "/apps/wow-quest-log/assets/marker-turnin.png",
     markerExcl: "/apps/wow-quest-log/assets/marker-excl.png",
     skills: {
@@ -210,7 +211,8 @@ export function createDefaultState() {
                 stock: 1
             }
         ],
-        redemptions: []
+        redemptions: [],
+        dailyLogs: {}
     };
 }
 
@@ -286,6 +288,9 @@ function normalizeLoadedState(state) {
                 existingTiger.stock = 0;
             }
         }
+    }
+    if (!state.dailyLogs || typeof state.dailyLogs !== "object" || Array.isArray(state.dailyLogs)) {
+        state.dailyLogs = {};
     }
     return state;
 }

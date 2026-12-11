@@ -98,8 +98,10 @@ button {
 }
 
 .wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] {
-    padding-top: calc(10px + var(--app-safe-top));
-    padding-bottom: calc(10px + var(--app-safe-bottom));
+    max-width: 100vw;
+    width: 100vw;
+    padding: var(--app-safe-top) 0 var(--app-safe-bottom) 0;
+    gap: 0;
 }
 
 .top-chrome-frame {
@@ -426,8 +428,12 @@ button:disabled {
 }
 
 .wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] .camp-stage {
-    height: calc(100dvh - 24px - var(--app-safe-top) - var(--app-safe-bottom));
+    width: 100vw;
+    height: calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom));
     min-height: 440px;
+    border-radius: 0;
+    border-width: 0;
+    outline: none;
 }
 
 .stage-utility-group {
@@ -2244,8 +2250,11 @@ button:disabled {
     }
 
     .wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] .camp-stage {
-        height: calc(100dvh - 20px - var(--app-safe-top) - var(--app-safe-bottom));
+        width: 100vw;
+        height: calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom));
         min-height: 420px;
+        border-radius: 0;
+        border-width: 0;
     }
 
     .scene-switch-group {
@@ -2291,5 +2300,683 @@ button:disabled {
         padding: 18px 15px;
         border-radius: 20px;
         max-height: calc(90dvh - var(--app-safe-top));
+    }
+}
+
+/* ============================================================================
+   1:1 AUTHENTIC WORLD OF WARCRAFT CLASSIC UI FRAMES (Zero SVG!)
+   1) Classic NPC Gossip & Quest Parchment Frame (m6ok3 & u3q2i)
+   2) Classic "L" Key Quest Log Dark Frame (fcryp & l03ky)
+   3) Classic Monthly Daily Chronicle Calendar Frame (o8qw0 & snn93)
+   ============================================================================ */
+
+/* Shared Classic WoW Top-Right Crimson Square Close [X] Button */
+.wow-classic-close-x {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #a81c1c 0%, #5c0b0b 100%);
+    border: 1.5px solid #c59b47;
+    color: #ffd100;
+    font-weight: 900;
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.7);
+    flex-shrink: 0;
+}
+
+.wow-classic-close-x:hover {
+    filter: brightness(1.18);
+}
+
+/* Shared Classic WoW Bottom Beveled Dark-Crimson Button (再见 / 接受 / 拒绝 / 完成任务) */
+.wow-classic-red-btn {
+    min-width: 96px;
+    height: 28px;
+    padding: 0 16px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #7c1313 0%, #460707 100%);
+    border: 1.5px solid #967844;
+    color: #ffd100;
+    font-weight: 800;
+    font-size: 13.5px;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255, 190, 150, 0.24), 0 2px 5px rgba(0, 0, 0, 0.75);
+}
+
+.wow-classic-red-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #9b1919 0%, #5e0b0b 100%);
+    border-color: #e2b857;
+}
+
+/* 1. Classic WoW NPC Gossip & Specific Quest Detail Window */
+.wow-classic-npc-frame {
+    position: relative;
+    width: min(445px, 94vw);
+    max-height: min(690px, calc(90dvh - var(--app-safe-top)));
+    background: linear-gradient(180deg, #211912 0%, #15100b 100%);
+    border: 2.5px solid #7c6337;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 0 1.5px #2e2315;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: visible;
+}
+
+.wow-classic-npc-portrait {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 3.5px solid #b89047;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #2b1d0c;
+    background: #1a120a;
+    object-fit: cover;
+    z-index: 4;
+}
+
+.wow-classic-npc-topbar {
+    height: 38px;
+    padding: 0 8px 0 66px;
+    background: linear-gradient(180deg, #1b130c 0%, #0e0a06 100%);
+    border-bottom: 2px solid #6b532c;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wow-classic-npc-title {
+    flex: 1 1 auto;
+    text-align: center;
+    color: #ffd100;
+    font-weight: 800;
+    font-size: 15.5px;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 3px #000000;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wow-classic-parchment-wrap {
+    margin: 18px 10px 8px 10px;
+    flex: 1 1 auto;
+    min-height: 370px;
+    max-height: 520px;
+    overflow-y: auto;
+    border-radius: 4px;
+    background:
+        radial-gradient(circle at 30% 25%, rgba(247, 224, 178, 0.55) 0%, transparent 55%),
+        radial-gradient(circle at 75% 75%, rgba(173, 128, 68, 0.45) 0%, transparent 60%),
+        linear-gradient(180deg, #dec08d 0%, #cfa96e 52%, #c2985a 100%);
+    border: 2px solid #3c2610;
+    box-shadow: inset 0 0 22px rgba(48, 25, 5, 0.72), inset 0 0 5px rgba(28, 14, 2, 0.85);
+    padding: 20px 20px 24px 22px;
+    color: #1f1306;
+}
+
+.wow-classic-parchment-wrap::-webkit-scrollbar {
+    width: 12px;
+}
+
+.wow-classic-parchment-wrap::-webkit-scrollbar-track {
+    background: #140e09;
+    border-left: 1.5px solid #4a371e;
+}
+
+.wow-classic-parchment-wrap::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #7c6236, #4b391d);
+    border: 1px solid #a8884c;
+    border-radius: 3px;
+}
+
+.wow-gossip-greeting {
+    margin: 0 0 18px 0;
+    font-size: 15px;
+    line-height: 1.62;
+    color: #211407;
+    font-weight: 600;
+}
+
+.wow-gossip-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.wow-gossip-option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: #1b0f03;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: background 0.12s ease;
+}
+
+.wow-gossip-option-btn:hover,
+.wow-gossip-option-btn.is-highlighted {
+    background: linear-gradient(90deg, rgba(255, 232, 128, 0.78) 0%, rgba(255, 224, 102, 0.52) 68%, rgba(255, 224, 102, 0.05) 100%);
+}
+
+.wow-gossip-sym {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13.5px;
+    flex-shrink: 0;
+}
+
+.wow-gossip-sym.is-excl {
+    color: #eab308;
+    text-shadow: 0 1px 2px #3b2104, 0 0 4px rgba(120, 68, 8, 0.65);
+    font-size: 17px;
+}
+
+.wow-gossip-sym.is-turnin {
+    color: #d97706;
+    background: rgba(254, 240, 138, 0.55);
+    border: 1.5px solid #92400e;
+}
+
+.wow-gossip-sym.is-silver {
+    color: #475569;
+    background: rgba(226, 232, 240, 0.65);
+    border: 1.5px solid #475569;
+}
+
+.wow-gossip-sym.is-bag {
+    background: #443726;
+    color: #fde68a;
+    border: 1.5px solid #785c34;
+    font-size: 11px;
+}
+
+/* Specific Quest Detail Parchment Typography (u3q2i) */
+.wow-qdetail-title {
+    margin: 0 0 10px 0;
+    font-size: 19.5px;
+    font-weight: 900;
+    color: #180d03;
+}
+
+.wow-qdetail-desc {
+    margin: 0 0 16px 0;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: #241506;
+    font-weight: 600;
+    white-space: pre-line;
+}
+
+.wow-qdetail-h {
+    margin: 16px 0 8px 0;
+    font-size: 17.5px;
+    font-weight: 900;
+    color: #180d03;
+}
+
+.wow-qdetail-reward-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #211305;
+    margin: 5px 0;
+}
+
+.wow-qdetail-num {
+    font-weight: 900;
+    font-size: 16px;
+    color: #ffffff;
+    text-shadow:
+        -1.2px -1.2px 0 #1a1005,
+         1.2px -1.2px 0 #1a1005,
+        -1.2px  1.2px 0 #1a1005,
+         1.2px  1.2px 0 #1a1005,
+         0 1.5px 2px #000000;
+}
+
+.wow-classic-npc-bottombar {
+    height: 40px;
+    padding: 0 10px;
+    background: linear-gradient(180deg, #1a130c 0%, #0d0905 100%);
+    border-top: 1.5px solid #574323;
+    border-radius: 0 0 8px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.wow-classic-npc-bottombar.is-right-only {
+    justify-content: flex-end;
+}
+
+/* 2. Classic WoW "L" Key Quest Log Dark Frame (fcryp & l03ky) */
+.wow-llog-frame {
+    width: min(530px, 95vw);
+    max-height: min(640px, calc(88dvh - var(--app-safe-top)));
+    background: linear-gradient(180deg, #1b1611 0%, #100d0a 100%);
+    border: 2.5px solid #6e5a3a;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88), inset 0 0 0 1.5px #2b2216;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 8px;
+}
+
+.wow-llog-toprow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wow-llog-search-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 10px;
+    background: #0b0907;
+    border: 1.5px solid #594a33;
+    border-radius: 5px;
+}
+
+.wow-llog-search-icon {
+    color: #8f8270;
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.wow-llog-search-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #f3ead8;
+    font-size: 13.5px;
+}
+
+.wow-llog-search-input::placeholder {
+    color: #6f6558;
+}
+
+.wow-llog-count-box {
+    height: 32px;
+    padding: 0 12px;
+    background: #0b0907;
+    border: 1.5px solid #594a33;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.wow-llog-count-box .lbl {
+    color: #ffd100;
+}
+
+.wow-llog-count-box .val {
+    color: #ffffff;
+}
+
+.wow-llog-scroll {
+    flex: 1 1 auto;
+    min-height: 290px;
+    max-height: 490px;
+    overflow-y: auto;
+    background: radial-gradient(circle at 50% 40%, #211910 0%, #120e09 100%);
+    border: 1.5px solid #453723;
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wow-llog-zone-header {
+    width: 100%;
+    height: 30px;
+    padding: 0 12px;
+    background: linear-gradient(180deg, #2b1d10 0%, #191008 100%);
+    border: 1.5px solid #574122;
+    border-radius: 4px;
+    color: #9e9180;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wow-llog-zone-header .minus {
+    color: #eab308;
+    font-weight: 900;
+    font-size: 16px;
+}
+
+.wow-llog-item {
+    padding: 5px 8px;
+    border-radius: 4px;
+    transition: background 0.12s ease;
+}
+
+.wow-llog-item:hover,
+.wow-llog-item.is-selected {
+    background: linear-gradient(90deg, rgba(234, 179, 8, 0.28) 0%, rgba(234, 179, 8, 0.12) 65%, transparent 100%);
+}
+
+.wow-llog-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.wow-llog-title-btn {
+    flex: 1 1 auto;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.wow-llog-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #a88844;
+    background: #2b190d;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    flex-shrink: 0;
+}
+
+.wow-llog-circle.is-ready {
+    color: #ffd100;
+    font-size: 14px;
+    border-color: #eab308;
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.45);
+}
+
+.wow-llog-circle.is-prog {
+    color: #facc15;
+    letter-spacing: -1px;
+}
+
+.wow-llog-qcolor-common { color: #4ade80; }
+.wow-llog-qcolor-rare { color: #ffd100; }
+.wow-llog-qcolor-epic { color: #fb923c; }
+.wow-llog-qcolor-legendary { color: #f87171; }
+
+.wow-llog-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    border: 1.5px solid #5b5247;
+    background: #0d0b09;
+    color: #ffd100;
+    font-size: 12px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.wow-llog-objs {
+    padding-left: 33px;
+    margin-top: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.wow-llog-obj-line {
+    color: #f8fafc;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+/* 3. Classic WoW Monthly Daily Chronicle Calendar Frame (o8qw0 & snn93) */
+.wow-cal-frame {
+    width: min(920px, 96vw);
+    max-height: calc(92dvh - var(--app-safe-top));
+    overflow-y: auto;
+    background: linear-gradient(180deg, #1b150e 0%, #100c08 100%);
+    border: 2.5px solid #7d6236;
+    border-radius: 10px;
+    box-shadow: 0 26px 66px rgba(0, 0, 0, 0.9);
+    display: flex;
+    flex-direction: column;
+}
+
+.wow-cal-topbar {
+    padding: 8px 10px;
+    background: linear-gradient(180deg, #16110b 0%, #0b0805 100%);
+    border-bottom: 2px solid #6b5128;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.wow-cal-month-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 auto;
+}
+
+.wow-cal-arrow-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: 1.5px solid #8a6d3b;
+    background: linear-gradient(180deg, #253b6e 0%, #142042 100%);
+    color: #fde047;
+    font-weight: 900;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wow-cal-month-box {
+    min-width: 156px;
+    padding: 2px 18px;
+    background: #090705;
+    border: 1.5px solid #6e5730;
+    border-radius: 5px;
+    text-align: center;
+    line-height: 1.18;
+}
+
+.wow-cal-month-box .m-name {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 900;
+}
+
+.wow-cal-month-box .m-year {
+    color: #f59e0b;
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.wow-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: linear-gradient(180deg, #8f4e1b 0%, #572b0a 100%);
+    border-bottom: 2px solid #301805;
+}
+
+.wow-cal-weekdays div {
+    padding: 6px 4px;
+    text-align: center;
+    color: #fde68a;
+    font-weight: 800;
+    font-size: 13px;
+    border-right: 1px solid rgba(43, 21, 5, 0.55);
+}
+
+.wow-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: #1a140d;
+    border-bottom: 2px solid #6b5128;
+}
+
+.wow-cal-cell {
+    min-height: 76px;
+    padding: 5px 6px;
+    border: 1px solid #3c2b15;
+    background:
+        radial-gradient(circle at 40% 35%, rgba(235, 208, 155, 0.35), transparent 70%),
+        linear-gradient(180deg, #c6a66d 0%, #b18f54 100%);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: filter 0.12s ease;
+}
+
+.wow-cal-cell:hover {
+    filter: brightness(1.08);
+}
+
+.wow-cal-cell.is-other-month {
+    background: linear-gradient(180deg, #251e15 0%, #18130d 100%);
+    color: #6b6154;
+}
+
+.wow-cal-cell.has-records:not(.is-other-month) {
+    background:
+        linear-gradient(180deg, rgba(109, 40, 217, 0.48) 0%, rgba(30, 20, 12, 0.72) 100%),
+        linear-gradient(180deg, #b8985f 0%, #876a3b 100%);
+}
+
+.wow-cal-cell.is-today {
+    box-shadow: inset 0 0 0 2px #fde047;
+}
+
+.wow-cal-cell.is-selected {
+    box-shadow: inset 0 0 0 2.5px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.wow-cal-daynum {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+}
+
+.wow-cal-cell.is-other-month .wow-cal-daynum {
+    color: #6a6052;
+    text-shadow: none;
+}
+
+.wow-cal-events {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.wow-cal-ev-line {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 3px #000000;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wow-cal-ev-line.is-quest {
+    color: #fde047;
+}
+
+.wow-cal-editor {
+    padding: 12px 14px;
+    background: #14100b;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.wow-cal-entry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.wow-cal-entry-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(255, 236, 179, 0.08);
+    border: 1px solid rgba(197, 155, 71, 0.35);
+    font-size: 13px;
+    color: #fef3c7;
+}
+
+@media (max-width: 640px) {
+    .wow-cal-cell {
+        min-height: 56px;
+        padding: 3px 4px;
+    }
+    .wow-cal-daynum {
+        font-size: 11.5px;
+    }
+    .wow-cal-ev-line {
+        font-size: 10px;
     }
 }

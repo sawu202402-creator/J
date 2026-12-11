@@ -112,6 +112,7 @@
                 <div class="camp-hint-bar">
                     <div class="stage-utility-group">
                         <button id="toggleTopFrameBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">展开菜单 ▼</button>
+                        <button id="openLQuestLogBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">任务 (L)</button>
                         <button id="openManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">
                             <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
                             <span>冒险手册</span>
@@ -280,24 +281,20 @@
         </section>
     </div>
 
-    <!-- Modal 1: NPC Interaction Dialog -->
+    <!-- Modal 1: 1:1 Classic WoW NPC Gossip & Specific Quest Detail Parchment Frame (m6ok3 & u3q2i) -->
     <div id="npcDialogModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="npcModalName">
-        <div class="wow-modal-card" style="max-width: 620px;">
-            <div class="npc-dialog-banner">
-                <img id="npcModalAvatar" src="/apps/wow-quest-log/assets/npc-indoor.webp" alt="NPC" />
-                <div style="flex: 1 1 auto; min-width: 0;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <strong id="npcModalName" style="font-size: 18px; color: var(--wood-dark);">治安官·杜汉</strong>
-                            <span id="npcModalLocBadge" class="npc-loc-chip">狮王之傲旅馆·大厅</span>
-                        </div>
-                        <button id="closeNpcModalBtn" class="wow-btn-stone wow-btn-sm" type="button">关闭</button>
-                    </div>
-                    <p id="npcModalQuote" class="npc-dialog-quote"></p>
-                </div>
+        <div class="wow-classic-npc-frame">
+            <img id="npcModalAvatar" class="wow-classic-npc-portrait" src="/apps/wow-quest-log/assets/npc-indoor.webp" alt="NPC" />
+            <div class="wow-classic-npc-topbar">
+                <strong id="npcModalName" class="wow-classic-npc-title">治安官·杜汉</strong>
+                <span id="npcModalLocBadge" class="is-hidden"></span>
+                <button id="closeNpcModalBtn" class="wow-classic-close-x" type="button" aria-label="关闭">✕</button>
             </div>
-
-            <div id="npcDialogBody"></div>
+            <p id="npcModalQuote" class="is-hidden"></p>
+            <div id="npcDialogBody" class="wow-classic-parchment-wrap"></div>
+            <div id="npcClassicFooter" class="wow-classic-npc-bottombar is-right-only">
+                <button id="npcGoodbyeBtn" class="wow-classic-red-btn" type="button">再见</button>
+            </div>
         </div>
     </div>
 
@@ -583,18 +580,19 @@
                 </article>
 
                 <article class="manual-page is-hidden" data-mpage="home">
-                    <h4>1. 过桥回家 · 三大宅邸互动</h4>
+                    <h4>1. 过桥回家 · 四大宅邸互动</h4>
                     <ul>
-                        <li><strong>奥术属性星盘台</strong>：点击或走近宅邸中央的星盘魔镜台，可在家中随时检视英雄等级、奥术星盘与多维属性熟练度。</li>
+                        <li><strong>红篷木轮记事小摊 · 博丁 &lt;每日记事&gt;</strong>：点击家里的红篷木轮马车小摊商人博丁，即可打开仿魔兽世界原版<strong>月历记事本</strong>，记录并查阅每天做了什么事情（同时自动同步每日完成的委托战绩）。</li>
+                        <li><strong>奥术属性星盘台</strong>：点击宅邸中央的星盘魔镜台，可在家中随时检视英雄等级、奥术星盘与多维属性熟练度。</li>
                         <li><strong>壁炉软垫躺椅</strong>：点击壁炉旁的红绒长椅，主角会走过去惬意躺平休息；点击地面、移动方向键或再次点击躺椅即可起身。</li>
                         <li><strong>家养灵猫·咪咪（3 种叫声 · 5% 稀有彩蛋）</strong>：点击抚摸绒垫上的猫咪，咪咪会开心跃起摇尾并发出叫声——共有 <strong>3 种不同叫声</strong>（软萌撒娇喵呜、慵懒呼噜咪嗷，以及仅有 <strong>5% 几率触发</strong>的传说级奥术三连颤音喵歌！）。</li>
                     </ul>
                 </article>
 
                 <article class="manual-page is-hidden" data-mpage="ui">
-                    <h4>1. 上下框体一键隐藏与展开</h4>
+                    <h4>1. 全屏可行走、按 L 查看任务日志与单键菜单</h4>
                     <ul>
-                        <li>为突出 3D 游戏主体，顶部状态导航栏与底部快捷栏默认全部隐藏，呈现纯净无遮挡的 3D 魔兽世界画面。</li>
+                        <li><strong>全屏行走与经典 L 键任务日志</strong>：3D 世界默认铺满全屏且全屏草地/室内均可自由行走；随时按键盘 <code>L</code>（或点击左上角「任务 (L)」）即可打开魔兽原版暗金框任务日志查看所有任务与进度。</li>
                         <li>点击左上角唯一开关按键<strong>「展开菜单 ▼」</strong>即可同时展开上下框体，再次点击<strong>「收起菜单 ▲」</strong>即可一键全部收起。</li>
                     </ul>
                     <h4>2. 本地持久化与存档备份</h4>
@@ -602,6 +600,74 @@
                         <li>所有角色等级、属性、委托记录、撸猫稀有统计及打卡资料均持久保存在本机浏览器数据库中，展开菜单点击「存档备份」可随时导出或恢复 JSON 备份文件。</li>
                     </ul>
                 </article>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 8: 1:1 Classic WoW "L" Key Quest Log Panel (fcryp & l03ky) -->
+    <div id="wowQuestLogModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="任务日志">
+        <div class="wow-llog-frame">
+            <div class="wow-llog-toprow">
+                <div class="wow-llog-search-wrap">
+                    <span class="wow-llog-search-icon">⌕</span>
+                    <input id="lLogSearchInput" class="wow-llog-search-input" type="search" placeholder="搜索任务日志" />
+                </div>
+                <div class="wow-llog-count-box">
+                    <span class="lbl">任务：</span>
+                    <span id="lLogCountText" class="val">0/40</span>
+                </div>
+                <button id="lLogNewQuestBtn" class="wow-classic-red-btn" type="button" style="min-width:66px;height:30px;padding:0 10px;font-size:12.5px;">+ 新建</button>
+                <button id="closeLQuestLogBtn" class="wow-classic-close-x" type="button" aria-label="关闭任务日志">✕</button>
+            </div>
+            <div id="wowLLogList" class="wow-llog-scroll"></div>
+        </div>
+    </div>
+
+    <!-- Modal 9: 1:1 Classic WoW Monthly Daily Chronicle Calendar (o8qw0 & snn93) -->
+    <div id="wowCalendarModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="每日记事日历">
+        <div class="wow-cal-frame">
+            <div class="wow-cal-topbar">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <img src="/apps/wow-quest-log/assets/npc-chronicler.webp" alt="博丁" style="width:32px;height:32px;border-radius:50%;border:1.5px solid #c59b47;object-fit:cover;" />
+                    <strong style="color:#ffd100;font-size:13.5px;">博丁 · 每日记事日历</strong>
+                </div>
+                <div class="wow-cal-month-nav">
+                    <button id="calPrevMonthBtn" class="wow-cal-arrow-btn" type="button" aria-label="上个月">◀</button>
+                    <div class="wow-cal-month-box">
+                        <div id="calMonthNameText" class="m-name">12月</div>
+                        <div id="calYearText" class="m-year">2026</div>
+                    </div>
+                    <button id="calNextMonthBtn" class="wow-cal-arrow-btn" type="button" aria-label="下个月">▶</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button id="calTodayBtn" class="wow-classic-red-btn" type="button" style="min-width:60px;height:26px;padding:0 10px;font-size:12px;">今天</button>
+                    <button id="calFilterBtn" class="wow-btn-stone wow-btn-sm" type="button" style="height:26px;padding:0 10px;font-size:12px;">过滤: 全部 ▸</button>
+                    <button id="closeWowCalendarBtn" class="wow-classic-close-x" type="button" aria-label="关闭日历">✕</button>
+                </div>
+            </div>
+
+            <div class="wow-cal-weekdays">
+                <div>周日</div>
+                <div>周一</div>
+                <div>周二</div>
+                <div>周三</div>
+                <div>周四</div>
+                <div>周五</div>
+                <div>周六</div>
+            </div>
+
+            <div id="wowCalGrid" class="wow-cal-grid"></div>
+
+            <div class="wow-cal-editor">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <strong id="calSelectedDateHeading" style="color:#ffd100;font-size:14.5px;">2026-12-11 · 当日记录</strong>
+                    <span style="color:#94a3b8;font-size:12px;">点击上方日历任意日期即可切换并记录当天做了什么事情</span>
+                </div>
+                <form id="wowCalAddForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input id="wowCalNoteInput" class="wow-input" type="text" maxlength="120" placeholder="记录这一天做了什么事情（例如：完成方案评审 / 健身40分钟 / 读书两章）..." style="flex:1 1 260px;" required />
+                    <button class="wow-btn-gold wow-btn-sm" type="submit" style="padding:8px 16px;">+ 记录事项</button>
+                </form>
+                <div id="wowCalEntryList" class="wow-cal-entry-list"></div>
             </div>
         </div>
     </div>
