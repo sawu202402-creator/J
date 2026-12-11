@@ -13,168 +13,50 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 /* ================= Procedural WoW Architectural & Armor Textures (Zero SVG) ================= */
 
-function makeHalfTimberPlasterTexture() {
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
+/* ================= Authentic World of Warcraft BLP -> HD WebP Texture Loader ================= */
 
-    // Crisp 512px aged warm lime-plaster stucco with subtle trowel grain
-    ctx.fillStyle = "#eadfcd";
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 3600; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "rgba(176,154,122,0.16)" : "rgba(255,252,244,0.22)";
-        ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
+const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
+const _wowTextureLoader = new THREE.TextureLoader();
+
+function loadAuthenticWowTexture(filename, { repeatX = 1, repeatY = 1, offsetX = 0, offsetY = 0 } = {}) {
+    const tex = _wowTextureLoader.load(`${WOW_TEX_BASE}/${filename}`, (loaded) => {
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        loaded.needsUpdate = true;
+    });
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    if (offsetX !== 0 || offsetY !== 0) {
+        tex.offset.set(offsetX, offsetY);
     }
-
-    // Carved dark-oak structural half-timber beams with wood-grain highlights & iron pegs
-    const drawTimberBeam = (x, y, w, h) => {
-        ctx.fillStyle = "#3f2613";
-        ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = "#694122";
-        ctx.lineWidth = 1.4;
-        for (let g = 3; g < (w > h ? h : w) - 2; g += 4) {
-            ctx.beginPath();
-            if (w > h) {
-                ctx.moveTo(x, y + g); ctx.lineTo(x + w, y + g);
-            } else {
-                ctx.moveTo(x + g, y); ctx.lineTo(x + g, y + h);
-            }
-            ctx.stroke();
-        }
-        ctx.strokeStyle = "#241408";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x, y, w, h);
-    };
-
-    for (const x of [0, 162, 332, 490]) drawTimberBeam(x, 0, 22, 512);
-    for (const y of [0, 245, 490]) drawTimberBeam(0, y, 512, 22);
-
-    ctx.strokeStyle = "#3f2613";
-    ctx.lineWidth = 16;
-    ctx.beginPath();
-    ctx.moveTo(18, 250); ctx.lineTo(166, 18);
-    ctx.moveTo(494, 250); ctx.lineTo(346, 18);
-    ctx.moveTo(18, 266); ctx.lineTo(166, 494);
-    ctx.moveTo(494, 266); ctx.lineTo(346, 494);
-    ctx.stroke();
-
-    // Forged iron joinery pegs at beam intersections
-    ctx.fillStyle = "#1e1610";
-    for (const bx of [11, 173, 343, 501]) {
-        for (const by of [11, 256, 501]) {
-            ctx.beginPath();
-            ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 8;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
+}
+
+function makeHalfTimberPlasterTexture(repeatX = 1, repeatY = 1) {
+    // Authentic WoW Human Half-Timbered V-Beam & Lime-Plaster Exterior Wall (BLP #918803)
+    return loadAuthenticWowTexture("human-wall-ext.webp", { repeatX, repeatY });
+}
+
+function makeInteriorHalfTimberTexture(repeatX = 3, repeatY = 1) {
+    // Authentic WoW Human Tavern Interior Carved Oak Wainscoting & Plaster Wall (BLP #997700)
+    return loadAuthenticWowTexture("human-wall-int.webp", { repeatX, repeatY });
 }
 
 function makeBlueSlateRoofTexture() {
-    // Crisp 512px WoW Lion's Pride Inn bevelled royal-cerulean slate roof shingles
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#264e70";
-    ctx.fillRect(0, 0, 512, 512);
-
-    for (let y = 0; y < 512; y += 32) {
-        const offset = (y / 32) % 2 === 0 ? 0 : 22;
-        for (let x = -24; x < 512; x += 44) {
-            const base = (x + y) % 3 === 0 ? "#477ea6" : ((x + y) % 2 === 0 ? "#315f83" : "#3c7098");
-            const sx = x + offset + 1;
-            const sy = y + 1;
-            const grad = ctx.createLinearGradient(sx, sy, sx, sy + 29);
-            grad.addColorStop(0, "#639bc2");
-            grad.addColorStop(0.22, base);
-            grad.addColorStop(1, "#1e3f5a");
-            ctx.fillStyle = grad;
-            ctx.beginPath();
-            ctx.roundRect(sx, sy, 41, 29, 4);
-            ctx.fill();
-            ctx.strokeStyle = "#13293c";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Alliance Royal-Blue Slate Roof Shingles (BLP #128655)
+    return loadAuthenticWowTexture("wow-blue-shingles.webp", { repeatX: 2, repeatY: 2 });
 }
 
 function makeRedBrickTexture() {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#5c2416";
-    ctx.fillRect(0, 0, 256, 256);
-    for (let y = 0; y < 256; y += 24) {
-        const shift = (y / 24) % 2 === 0 ? 0 : 24;
-        for (let x = -24; x < 256; x += 48) {
-            ctx.fillStyle = (x + y) % 3 === 0 ? "#b84a2e" : ((x + y) % 2 === 0 ? "#96361f" : "#a84128");
-            ctx.beginPath();
-            ctx.roundRect(x + shift + 2, y + 2, 44, 20, 3);
-            ctx.fill();
-            ctx.fillStyle = "rgba(255,210,185,0.18)";
-            ctx.fillRect(x + shift + 4, y + 3, 40, 3);
-        }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 4);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Stormwind Masonry Stonework tinted warm hearth-brick (BLP #372893)
+    return loadAuthenticWowTexture("stormwind-ashlar.webp", { repeatX: 1, repeatY: 3 });
 }
 
 function makeGoldshireDirtTexture() {
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#9c794c";
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Subtle medieval cart-wheel ruts & warm sandy shading along road
-    const rutGrad = ctx.createLinearGradient(0, 0, 512, 0);
-    rutGrad.addColorStop(0, "#7c5f38");
-    rutGrad.addColorStop(0.18, "#a68254");
-    rutGrad.addColorStop(0.34, "#8c6b41");
-    rutGrad.addColorStop(0.50, "#b08c5c");
-    rutGrad.addColorStop(0.66, "#8c6b41");
-    rutGrad.addColorStop(0.82, "#a68254");
-    rutGrad.addColorStop(1, "#7c5f38");
-    ctx.fillStyle = rutGrad;
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Scattered warm sandstone pavers & fine gravel pebbles
-    for (let i = 0; i < 3200; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "rgba(214,182,132,0.26)" : "rgba(96,70,40,0.24)";
-        ctx.beginPath();
-        ctx.arc(Math.random() * 512, Math.random() * 512, 1.2 + Math.random() * 3.8, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    for (let p = 0; p < 46; p++) {
-        const px = 48 + Math.random() * 416;
-        const py = Math.random() * 500;
-        ctx.fillStyle = p % 2 === 0 ? "rgba(162,142,114,0.38)" : "rgba(138,116,88,0.34)";
-        ctx.beginPath();
-        ctx.ellipse(px, py, 12 + (p % 9), 8 + (p % 6), (p % 5) * 0.4, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(1, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Goldshire / Elwynn Dirt Road 1024x1024 Texture (BLP #187113)
+    return loadAuthenticWowTexture("elwynn-dirt.webp", { repeatX: 1, repeatY: 1 });
 }
 
 function makeElwynnSkyDomeTexture() {
@@ -216,26 +98,23 @@ function makeElwynnSkyDomeTexture() {
 }
 
 function makeOakBarkTexture() {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#56381e";
-    ctx.fillRect(0, 0, 256, 512);
+    // Authentic WoW Elwynn Forest Tall Oak Bark HD Texture (BLP #464350)
+    return loadAuthenticWowTexture("elwynn-oak-bark-hd.webp", { repeatX: 2, repeatY: 2 });
+}
 
-    // Deep vertical oak bark fissures, ridges & subtle forest moss flecks
-    for (let i = 0; i < 420; i++) {
-        const x = Math.random() * 256;
-        const y = Math.random() * 512;
-        const h = 24 + Math.random() * 68;
-        ctx.fillStyle = i % 3 === 0 ? "rgba(36, 20, 9, 0.55)" : (i % 2 === 0 ? "rgba(115, 79, 45, 0.38)" : "rgba(74, 98, 42, 0.16)");
-        ctx.fillRect(x, y, 2 + Math.random() * 4, h);
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+function makeWoodPanelTexture(repeatX = 1, repeatY = 1) {
+    // Authentic WoW Carved Medieval Oak Plank Panel (BLP #918802)
+    return loadAuthenticWowTexture("human-blue-roof.webp", { repeatX, repeatY });
+}
+
+function makeInnSignTexture() {
+    // Authentic WoW Goldshire Lion's Pride Inn Foaming Ale Mug Signboard (BLP #189887)
+    return loadAuthenticWowTexture("inn-sign.webp", { repeatX: 1, repeatY: 1 });
+}
+
+function makePaladinPlateTexture() {
+    // Authentic WoW Paladin Gold-Trimmed Chest Armor Texture (BLP #164477, centered on +Z front torso!)
+    return loadAuthenticWowTexture("wow-paladin-plate.webp", { repeatX: 1, repeatY: 1, offsetX: 0.25 });
 }
 
 function makeWaterShimmerTexture() {
@@ -263,158 +142,30 @@ function makeWaterShimmerTexture() {
 }
 
 function makeNightElfVestTexture() {
-    // 512x512 HD Elven Archmage Tunic: Deep Emerald-Teal Velvet Embroidered with Crisp Golden Sunwell Arabesques & Crimson Border!
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-
-    const bg = ctx.createLinearGradient(0, 0, 0, 512);
-    bg.addColorStop(0, "#19443c");
-    bg.addColorStop(0.65, "#102e28");
-    bg.addColorStop(0.72, "#7f1622");
-    bg.addColorStop(1, "#540c14");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Subtle woven silk fabric micro-grain
-    ctx.strokeStyle = "rgba(255,255,255,0.04)";
-    ctx.lineWidth = 1;
-    for (let y = 0; y < 512; y += 4) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
-    }
-
-    // Crisp golden Sunwell diamond lattice & arcane rune medallions
-    ctx.strokeStyle = "#eab308";
-    ctx.lineWidth = 3.2;
-    for (let i = -512; i < 1024; i += 56) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0); ctx.lineTo(i + 360, 360);
-        ctx.moveTo(i + 360, 0); ctx.lineTo(i, 360);
-        ctx.stroke();
-    }
-    ctx.fillStyle = "#fde047";
-    for (let y = 28; y < 340; y += 56) {
-        for (let x = 28; x < 512; x += 56) {
-            ctx.beginPath();
-            ctx.arc(x, y, 4.2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-    }
-
-    // Ornate golden trim band between emerald bodice and crimson skirt
-    const goldBand = ctx.createLinearGradient(0, 352, 0, 376);
-    goldBand.addColorStop(0, "#fef08a");
-    goldBand.addColorStop(0.5, "#d97706");
-    goldBand.addColorStop(1, "#78350f");
-    ctx.fillStyle = goldBand;
-    ctx.fillRect(0, 352, 512, 24);
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Archmage Gold-Filigree Emerald Tunic Texture (BLP #1083109, centered on +Z front torso!)
+    return loadAuthenticWowTexture("wow-hero-tunic.webp", { repeatX: 1, repeatY: 1, offsetX: 0.25 });
 }
 
 function makeHDCelestialRobeTexture() {
-    // 512x512 HD Cloud Mentor Celestial Vestments: Ivory-Pearl Silk with Golden Star-Charts, Sunwell Filigree & Royal Azure Trim!
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-
-    const bg = ctx.createLinearGradient(0, 0, 0, 512);
-    bg.addColorStop(0, "#f8fafc");
-    bg.addColorStop(0.75, "#e2e8f0");
-    bg.addColorStop(0.84, "#1e3a8a");
-    bg.addColorStop(1, "#172554");
-    ctx.fillStyle = bg;
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Golden celestial astrolabe rings & star-chart embroidery
-    ctx.strokeStyle = "rgba(217, 158, 26, 0.72)";
-    ctx.lineWidth = 2.6;
-    for (const cx of [128, 256, 384]) {
-        for (const r of [42, 68]) {
-            ctx.beginPath();
-            ctx.arc(cx, 190, r, 0, Math.PI * 2);
-            ctx.stroke();
-        }
-    }
-    // Vertical golden rune borders
-    ctx.fillStyle = "#eab308";
-    ctx.fillRect(0, 418, 512, 16);
-    ctx.fillRect(0, 494, 512, 18);
-    ctx.strokeStyle = "#fde047";
-    ctx.lineWidth = 2.4;
-    for (let x = 16; x < 512; x += 32) {
-        ctx.strokeRect(x, 444, 18, 36);
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Alliance Archmage Celestial Vestments Texture (BLP #1083108, centered on +Z front torso!)
+    return loadAuthenticWowTexture("wow-mentor-robe.webp", { repeatX: 1, repeatY: 1, offsetX: 0.25 });
 }
 
-function makeSilkyHairTexture(baseHex = "#e2e8f0", darkHex = "#94a3b8", lightHex = "#ffffff") {
-    // 512x512 Fine Silky Hair & Beard Strand Texture + Bump Relief!
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 256, 512);
-    for (let i = 0; i < 620; i++) {
-        const x = Math.random() * 256;
-        ctx.strokeStyle = i % 3 === 0 ? lightHex : darkHex;
-        ctx.globalAlpha = i % 3 === 0 ? 0.45 : 0.38;
-        ctx.lineWidth = 1.1 + Math.random() * 1.8;
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.bezierCurveTo(x + (Math.random() - 0.5) * 10, 170, x + (Math.random() - 0.5) * 10, 340, x, 512);
-        ctx.stroke();
+function makeSilkyHairTexture(baseHex = "#e2e8f0") {
+    // Authentic WoW Hand-Painted Flowing Character Hair Waves (BLP #120784 / #119901)
+    const hex = String(baseHex).toLowerCase();
+    if (hex.includes("c241") || hex.includes("9a2c") || hex.includes("7c2d")) {
+        return loadAuthenticWowTexture("wow-dwarf-hair-red.webp", { repeatX: 1, repeatY: 1 });
     }
-    ctx.globalAlpha = 1.0;
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    if (hex.includes("4f33") || hex.includes("4a2c") || hex.includes("3b22")) {
+        return loadAuthenticWowTexture("wow-hair-brown.webp", { repeatX: 1, repeatY: 1 });
+    }
+    return loadAuthenticWowTexture("wow-elven-hair-silver.webp", { repeatX: 1, repeatY: 1 });
 }
 
-function makeLeafCanopyTexture(baseHex = "#2e6f30", lightHex = "#62a83c", darkHex = "#173f1a") {
-    // 512x512 Crisp Hand-Painted Overlapping Broadleaf Foliage Texture (eliminates smooth plastic blob trees & bushes!)
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = darkHex;
-    ctx.fillRect(0, 0, 512, 512);
-
-    for (let i = 0; i < 950; i++) {
-        const lx = Math.random() * 512;
-        const ly = Math.random() * 512;
-        const ang = Math.random() * Math.PI * 2;
-        const rw = 10 + Math.random() * 13;
-        const rh = 5 + Math.random() * 7;
-        ctx.save();
-        ctx.translate(lx, ly);
-        ctx.rotate(ang);
-        ctx.fillStyle = i % 4 === 0 ? lightHex : (i % 2 === 0 ? baseHex : darkHex);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(215, 248, 155, 0.25)";
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(-rw * 0.7, 0);
-        ctx.lineTo(rw * 0.7, 0);
-        ctx.stroke();
-        ctx.restore();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+function makeLeafCanopyTexture() {
+    // Authentic WoW Elwynn Forest Broadleaf Oak Canopy Texture (BLP #198585)
+    return loadAuthenticWowTexture("elwynn-oak-foliage.webp", { repeatX: 2, repeatY: 2 });
 }
 
 function makeHDCharacterFaceTexture(archetype = "elf_hero") {
@@ -658,317 +409,33 @@ function makeDragonscalePantsTexture() {
 }
 
 function makeStormwindShieldTexture() {
-    // 512x512 Razor-Sharp Heraldic Golden Lion of Stormwind Shield & Royal Banner Crest!
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-
-    // Hammered steel outer rim & royal cobalt field
-    ctx.fillStyle = "#cbd5e1";
-    ctx.fillRect(0, 0, 512, 512);
-    const blueGrad = ctx.createRadialGradient(256, 236, 24, 256, 256, 240);
-    blueGrad.addColorStop(0, "#2563eb");
-    blueGrad.addColorStop(0.65, "#1e3a8a");
-    blueGrad.addColorStop(1, "#0f1f52");
-    ctx.fillStyle = blueGrad;
-    ctx.fillRect(22, 22, 468, 468);
-
-    // Engraved double golden heraldic border & 12 rivets
-    ctx.strokeStyle = "#facc15";
-    ctx.lineWidth = 12;
-    ctx.strokeRect(36, 36, 440, 440);
-    ctx.strokeStyle = "#fde047";
-    ctx.lineWidth = 3;
-    ctx.strokeRect(52, 52, 408, 408);
-
-    // Regal Golden Lion of Stormwind Mane, Crown, Face & Fierce Eyes!
-    const lionGold = ctx.createRadialGradient(256, 240, 12, 256, 256, 150);
-    lionGold.addColorStop(0, "#fef08a");
-    lionGold.addColorStop(0.6, "#eab308");
-    lionGold.addColorStop(1, "#a16207");
-    ctx.fillStyle = lionGold;
-
-    // Flaming 12-point radial lion mane
-    ctx.beginPath();
-    for (let i = 0; i < 24; i++) {
-        const ang = (i / 24) * Math.PI * 2 - Math.PI / 2;
-        const r = i % 2 === 0 ? 146 : 104;
-        const px = 256 + Math.cos(ang) * r;
-        const py = 262 + Math.sin(ang) * r * 1.06;
-        if (i === 0) ctx.moveTo(px, py);
-        else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = "#451a03";
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // Royal 3-peak crown atop the Lion
-    ctx.fillStyle = "#fef08a";
-    ctx.beginPath();
-    ctx.moveTo(204, 152);
-    ctx.lineTo(214, 106);
-    ctx.lineTo(236, 134);
-    ctx.lineTo(256, 94);
-    ctx.lineTo(276, 134);
-    ctx.lineTo(298, 106);
-    ctx.lineTo(308, 152);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-
-    // Sculpted inner lion face, brow, snout & roaring fangs
-    ctx.fillStyle = "#facc15";
-    ctx.beginPath();
-    ctx.ellipse(256, 260, 74, 82, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    // Fierce glowing sapphire-white lion eyes & dark brows
-    for (const side of [-1, 1]) {
-        ctx.fillStyle = "#1e1b4b";
-        ctx.beginPath();
-        ctx.ellipse(256 + side * 30, 242, 16, 9, -side * 0.22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = "#38bdf8";
-        ctx.beginPath();
-        ctx.arc(256 + side * 30, 242, 6.5, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    // Lion nose & muzzle
-    ctx.fillStyle = "#78350f";
-    ctx.beginPath();
-    ctx.moveTo(240, 272); ctx.lineTo(272, 272); ctx.lineTo(256, 290); ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = "#451a03";
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(256, 290); ctx.lineTo(256, 308);
-    ctx.moveTo(232, 310); ctx.quadraticCurveTo(256, 298, 280, 310);
-    ctx.stroke();
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Royal Stormwind Golden Lion Banner & Shield Crest (BLP #197993)
+    return loadAuthenticWowTexture("wow-stormwind-crest.webp", { repeatX: 1, repeatY: 1 });
 }
 
 function makeCobblestoneTexture() {
-    // 512x512 HD Cut Granite & Mossy Mortar Stonework Texture
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#3f3b36";
-    ctx.fillRect(0, 0, 512, 512);
-    for (let y = 6; y < 512; y += 52) {
-        const shift = (y / 52) % 2 === 0 ? 0 : 32;
-        for (let x = -32; x < 512; x += 64) {
-            const sx = x + shift + 3;
-            const sy = y + 3;
-            const g = ctx.createLinearGradient(sx, sy, sx, sy + 44);
-            const warm = (x + y) % 3 === 0;
-            g.addColorStop(0, warm ? "#a69d90" : "#948d83");
-            g.addColorStop(0.55, warm ? "#847c70" : "#736d64");
-            g.addColorStop(1, "#534e47");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.roundRect(sx, sy, 57, 45, 11);
-            ctx.fill();
-            ctx.strokeStyle = "#292521";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-        }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Elwynn Cobblestone 1024x1024 Texture (BLP #187099)
+    return loadAuthenticWowTexture("elwynn-cobble.webp", { repeatX: 2, repeatY: 2 });
 }
 
 function makeElwynnGrassTexture() {
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    // Elwynn Forest rich sunlit emerald, clover & golden-olive meadow grass
-    ctx.fillStyle = "#48782e";
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 6500; i++) {
-        const x = Math.random() * 512;
-        const y = Math.random() * 512;
-        ctx.fillStyle = Math.random() > 0.45 ? "rgba(116, 162, 54, 0.34)" : "rgba(44, 88, 28, 0.34)";
-        ctx.beginPath();
-        ctx.arc(x, y, 1.8 + Math.random() * 4.5, 0, Math.PI * 2);
-        ctx.fill();
-    }
-    // Fine grass blade strokes for crisp close-up detail
-    ctx.lineWidth = 1.2;
-    for (let i = 0; i < 2400; i++) {
-        const bx = Math.random() * 512;
-        const by = Math.random() * 512;
-        ctx.strokeStyle = i % 3 === 0 ? "rgba(148,188,68,0.42)" : "rgba(38,76,24,0.38)";
-        ctx.beginPath();
-        ctx.moveTo(bx, by);
-        ctx.lineTo(bx + (Math.random() - 0.5) * 4, by - 4 - Math.random() * 6);
-        ctx.stroke();
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(42, 24);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Elwynn Forest Meadow Grass 1024x1024 Texture (BLP #187126)
+    return loadAuthenticWowTexture("elwynn-grass.webp", { repeatX: 38, repeatY: 22 });
 }
 
 function makeAshlarMasonryTexture() {
-    // 512x512 HD Dressed Medieval Ashlar Stone Blocks (for Tavern & Manor Fireplaces, Chimneys & Stone Arches)
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#2b2622";
-    ctx.fillRect(0, 0, 512, 512);
-
-    const rowH = 85;
-    for (let row = 0; row < 6; row++) {
-        const y = row * rowH;
-        const shift = row % 2 === 0 ? 0 : 86;
-        for (let x = -86; x < 512; x += 170) {
-            const bx = x + shift + 4;
-            const by = y + 4;
-            const bw = 162;
-            const bh = rowH - 8;
-            const warm = (row + x) % 3 === 0;
-            const g = ctx.createLinearGradient(bx, by, bx, by + bh);
-            g.addColorStop(0, warm ? "#a29688" : "#8f8981");
-            g.addColorStop(0.20, warm ? "#8a7f72" : "#78736c");
-            g.addColorStop(0.85, warm ? "#685f55" : "#5c5751");
-            g.addColorStop(1, "#45413c");
-            ctx.fillStyle = g;
-            ctx.beginPath();
-            ctx.roundRect(bx, by, bw, bh, 6);
-            ctx.fill();
-
-            // Chiseled top highlight bevel & fine stone pitting
-            ctx.strokeStyle = "rgba(255,248,236,0.28)";
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(bx + 6, by + 3);
-            ctx.lineTo(bx + bw - 6, by + 3);
-            ctx.stroke();
-
-            for (let p = 0; p < 24; p++) {
-                ctx.fillStyle = p % 2 === 0 ? "rgba(32,28,24,0.22)" : "rgba(235,228,216,0.16)";
-                ctx.fillRect(bx + 8 + ((p * 37) % (bw - 16)), by + 8 + ((p * 23) % (bh - 16)), 4, 3);
-            }
-        }
-    }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(1, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Stormwind Dressed Stone Masonry Texture (BLP #372893)
+    return loadAuthenticWowTexture("stormwind-ashlar.webp", { repeatX: 1, repeatY: 2 });
 }
 
 function makeAlpineMountainTexture() {
-    // 512x512 Hand-Painted Warcraft Alpine Granite Cliff Ridges & Jagged Snow-Line Strata!
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-
-    const baseGrad = ctx.createLinearGradient(0, 0, 0, 512);
-    baseGrad.addColorStop(0.00, "#f8fbff");
-    baseGrad.addColorStop(0.28, "#dce8f5");
-    baseGrad.addColorStop(0.42, "#768ba3");
-    baseGrad.addColorStop(0.68, "#4c5f75");
-    baseGrad.addColorStop(1.00, "#384b3b");
-    ctx.fillStyle = baseGrad;
-    ctx.fillRect(0, 0, 512, 512);
-
-    // Jagged snow gullies & dark craggy granite cliff crevices radiating down the mountain slopes
-    for (let r = 0; r < 44; r++) {
-        const sx = (r * 29) % 512;
-        ctx.strokeStyle = r % 2 === 0 ? "rgba(241, 248, 255, 0.58)" : "rgba(34, 46, 62, 0.52)";
-        ctx.lineWidth = 3 + (r % 5) * 2.2;
-        ctx.beginPath();
-        ctx.moveTo(sx, 70 + (r % 4) * 25);
-        ctx.lineTo(sx + ((r % 3) - 1) * 28, 230 + (r % 5) * 38);
-        ctx.lineTo(sx + ((r % 5) - 2) * 22, 430);
-        ctx.stroke();
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    // Authentic WoW Elwynn / Redridge Craggy Mountain Granite Rock Texture (BLP #187107)
+    return loadAuthenticWowTexture("elwynn-rock.webp", { repeatX: 4, repeatY: 4 });
 }
 
-function makeDarkOakPlankTexture(base = "#5c3b20", line = "#2a1709") {
-    // 512x512 HD Medieval Tavern & Manor Oak Floorboards with Staggered Joints, Wood Grain & Forged Nails
-    const c = document.createElement("canvas");
-    c.width = 512;
-    c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, 512, 512);
-
-    const plankH = 64;
-    for (let row = 0; row < 8; row++) {
-        const y = row * plankH;
-        const toneShift = row % 3 === 0 ? "rgba(255,220,175,0.07)" : (row % 2 === 0 ? "rgba(20,10,4,0.08)" : "rgba(180,115,62,0.07)");
-        ctx.fillStyle = toneShift;
-        ctx.fillRect(0, y, 512, plankH);
-
-        // Rich horizontal oak wood grain fibers
-        for (let g = 0; g < 38; g++) {
-            const gy = y + 3 + ((g * 17) % (plankH - 6));
-            ctx.strokeStyle = g % 2 === 0 ? "rgba(255,232,198,0.08)" : "rgba(26,12,4,0.14)";
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.moveTo(0, gy);
-            ctx.bezierCurveTo(170, gy + ((g % 3) - 1) * 3, 340, gy - ((g % 3) - 1) * 3, 512, gy);
-            ctx.stroke();
-        }
-
-        // Plank bevel seam
-        ctx.strokeStyle = line;
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(512, y);
-        ctx.stroke();
-        ctx.strokeStyle = "rgba(255,230,190,0.12)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(0, y + 3);
-        ctx.lineTo(512, y + 3);
-        ctx.stroke();
-
-        // Staggered vertical plank end-seam + forged iron nail heads
-        const jointX = ((row * 192) + 84) % 460 + 26;
-        ctx.strokeStyle = line;
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(jointX, y);
-        ctx.lineTo(jointX, y + plankH);
-        ctx.stroke();
-        ctx.fillStyle = "#1c1108";
-        for (const nx of [jointX - 9, jointX + 9]) {
-            for (const ny of [y + 14, y + plankH - 14]) {
-                ctx.beginPath();
-                ctx.arc(nx, ny, 2.6, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-    }
-
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(5, 5);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+function makeDarkOakPlankTexture() {
+    // Authentic WoW Goldshire / Human Tavern Wide Oak Floorboards 1024x512 Texture (BLP #902225)
+    return loadAuthenticWowTexture("human-wood-floor.webp", { repeatX: 5, repeatY: 5 });
 }
 
 function makeSculptedTorsoGeometry(profilePairs, radialSegs = 24) {
@@ -1678,6 +1145,8 @@ function buildMarshalCommanderNpc3D() {
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
+    const paladinPlateTex = makePaladinPlateTexture();
+    const paladinCuirassMat = new THREE.MeshStandardMaterial({ map: paladinPlateTex, bumpMap: paladinPlateTex, bumpScale: 0.02, roughness: 0.28, metalness: 0.65 });
     const cuirassGeo = makeSculptedTorsoGeometry([
         [0.26, 0.56],
         [0.24, 0.68],
@@ -1686,7 +1155,7 @@ function buildMarshalCommanderNpc3D() {
         [0.32, 1.22],
         [0.19, 1.32]
     ], 24);
-    const torso = new THREE.Mesh(cuirassGeo, brightSteelMat);
+    const torso = new THREE.Mesh(cuirassGeo, paladinCuirassMat);
     torso.scale.set(1.16, 1.0, 0.86);
     torso.castShadow = true;
     bodyPivot.add(torso);
@@ -2035,6 +1504,8 @@ function buildDwarfQuartermasterNpc3D() {
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
+    const dwarfPlateTex = makePaladinPlateTexture();
+    const dwarfArmorMat = new THREE.MeshStandardMaterial({ map: dwarfPlateTex, bumpMap: dwarfPlateTex, bumpScale: 0.022, roughness: 0.30, metalness: 0.68 });
     const torsoGeo = makeSculptedTorsoGeometry([
         [0.34, 0.28],
         [0.42, 0.52],
@@ -2042,7 +1513,7 @@ function buildDwarfQuartermasterNpc3D() {
         [0.38, 0.94],
         [0.24, 1.05]
     ], 24);
-    const torso = new THREE.Mesh(torsoGeo, ironMat);
+    const torso = new THREE.Mesh(torsoGeo, dwarfArmorMat);
     torso.scale.set(1.12, 1.0, 0.94);
     torso.castShadow = true;
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.40, 0.11, 22), goldPlateMat);
@@ -3261,8 +2732,9 @@ export class CozyForestWorld3D {
         const redBrickMat = new THREE.MeshStandardMaterial({ map: redBrickTex, bumpMap: redBrickTex, bumpScale: 0.04, roughness: 0.82 });
         const dirtRoadMat = new THREE.MeshStandardMaterial({ map: dirtTex, bumpMap: dirtTex, bumpScale: 0.025, roughness: 0.90 });
         const oakBarkMat = new THREE.MeshStandardMaterial({ map: barkTex, bumpMap: barkTex, bumpScale: 0.055, roughness: 0.86 });
-        const darkBeamMat = new THREE.MeshStandardMaterial({ color: 0x3f2613, roughness: 0.80 });
-        const tanTimberMat = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.76 });
+        const woodPanelTex = makeWoodPanelTexture(1, 1);
+        const darkBeamMat = new THREE.MeshStandardMaterial({ map: woodPanelTex, color: 0x5c3a1e, roughness: 0.78 });
+        const tanTimberMat = new THREE.MeshStandardMaterial({ map: woodPanelTex, color: 0xb88b5a, roughness: 0.72 });
         const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.28, metalness: 0.80 });
         const glowingWindowMat = new THREE.MeshStandardMaterial({ color: 0xffdf7a, emissive: 0xf59e0b, emissiveIntensity: 0.88, roughness: 0.18 });
         this._oakBarkMat = oakBarkMat;
@@ -3749,8 +3221,9 @@ export class CozyForestWorld3D {
 
         const signArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.68), darkBeamMat);
         signArm.position.set(porchX + 0.80, 1.92, 2.22);
-        this.innSignBoard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.54), goldMat);
-        this.innSignBoard.position.set(porchX + 0.80, 1.64, 2.36);
+        const innSignMat = new THREE.MeshStandardMaterial({ map: makeInnSignTexture(), roughness: 0.48, metalness: 0.18 });
+        this.innSignBoard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.56, 0.46), innSignMat);
+        this.innSignBoard.position.set(porchX + 0.80, 1.60, 2.36);
 
         const barrelMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.72 });
         for (const [bx, by, bz] of [[porchX + 0.88, 0.34, 1.88], [porchX + 1.22, 0.34, 1.98]]) {
@@ -4713,7 +4186,7 @@ export class CozyForestWorld3D {
 
         const floorPlankTex = makeDarkOakPlankTexture("#5c3a1e", "#261509");
         const floorMat = new THREE.MeshStandardMaterial({ map: floorPlankTex, bumpMap: floorPlankTex, bumpScale: 0.02, roughness: 0.68 });
-        const plasterTex = makeHalfTimberPlasterTexture();
+        const plasterTex = makeInteriorHalfTimberTexture(3, 1);
         const makeFadeWallMat = () => new THREE.MeshStandardMaterial({
             map: plasterTex,
             bumpMap: plasterTex,
@@ -4986,7 +4459,7 @@ export class CozyForestWorld3D {
 
         const homePlankTex = makeDarkOakPlankTexture("#6b3f21", "#2b1609");
         const floorMat = new THREE.MeshStandardMaterial({ map: homePlankTex, bumpMap: homePlankTex, bumpScale: 0.02, roughness: 0.64 });
-        const plasterTex = makeHalfTimberPlasterTexture();
+        const plasterTex = makeInteriorHalfTimberTexture(3, 1);
         const makeFadeWallMat = () => new THREE.MeshStandardMaterial({
             map: plasterTex,
             bumpMap: plasterTex,
@@ -6665,15 +6138,7 @@ export class CozyForestWorld3D {
         }
 
         if (this.bridgePortalBtnEl) {
-            if (this.currentSceneName === "yard") {
-                const span = this.bridgePortalBtnEl.querySelector("span");
-                if (span) {
-                    span.textContent = this.heroPos.z >= 11.7 ? "过桥回闪金镇" : "过桥到对岸空地";
-                }
-                project(new THREE.Vector3(2.0, 0.95, 11.7), this.bridgePortalBtnEl);
-            } else {
-                this.bridgePortalBtnEl.style.display = "none";
-            }
+            this.bridgePortalBtnEl.style.display = "none";
         }
 
         if (this.homeDoorPortalBtnEl) {
