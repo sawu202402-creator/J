@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.2.1";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.2.1";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.3.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.3.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.2.1";
+} from "/apps/wow-quest-log/db.js?v=6.3.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -183,7 +183,13 @@ class CozyForestQuestApp {
         this.wowMinimapCanvas = document.getElementById("wowMinimapCanvas");
         this.wowMinimapZoomInBtn = document.getElementById("wowMinimapZoomInBtn");
         this.wowMinimapZoomOutBtn = document.getElementById("wowMinimapZoomOutBtn");
+        this.wowMinimapQuestBtn = document.getElementById("wowMinimapQuestBtn");
+        this.wowMinimapMusicBtn = document.getElementById("wowMinimapMusicBtn");
         this.wowSkyWeatherBadge = document.getElementById("wowSkyWeatherBadge");
+        this.virtualJoyZone = document.getElementById("virtualJoyZone");
+        this.virtualJoyKnob = document.getElementById("virtualJoyKnob");
+        this.virtualJumpBtn = document.getElementById("virtualJumpBtn");
+        this.virtualMountBtn = document.getElementById("virtualMountBtn");
         this._minimapZoomSteps = [54, 125, 320, 820];
         this._minimapZoomIdx = 1;
 
@@ -816,6 +822,12 @@ class CozyForestQuestApp {
                 this.switchTab("skills");
             });
         }
+        const closeSkillsBackToCampBtn = document.getElementById("closeSkillsBackToCampBtn");
+        if (closeSkillsBackToCampBtn) {
+            closeSkillsBackToCampBtn.addEventListener("click", () => {
+                this.switchTab("camp");
+            });
+        }
 
         // Click blank area outside any modal panel to close it cleanly (drag-safe from inputs)
         for (const modalEl of [
@@ -909,6 +921,76 @@ class CozyForestQuestApp {
         this._renderAudioButtons();
         this.renderAll();
         this._initWowMinimap();
+        this._initVirtualControls();
+    }
+
+    _initVirtualControls() {
+        // 1. Bottom-Left 360° Analog Virtual Movement Joystick (Touch + Mouse Drag)
+        if (this.virtualJoyZone && this.virtualJoyKnob) {
+            let activePointerId = null;
+            const maxRadius = 36;
+
+            const updateFromPointer = (clientX, clientY) => {
+                const rect = this.virtualJoyZone.getBoundingClientRect();
+                const cx = rect.left + rect.width * 0.5;
+                const cy = rect.top + rect.height * 0.5;
+                let dx = clientX - cx;
+                let dy = clientY - cy;
+                const dist = Math.hypot(dx, dy);
+                const r = Math.min(maxRadius, dist);
+                const ang = Math.atan2(dy, dx);
+                const kx = Math.cos(ang) * r;
+                const ky = Math.sin(ang) * r;
+                this.virtualJoyKnob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
+                const nx = kx / maxRadius;
+                const ny = ky / maxRadius;
+                this.world3d?.setVirtualJoystickVector(nx, ny);
+            };
+
+            const resetKnob = () => {
+                activePointerId = null;
+                this.virtualJoyKnob.style.transform = "translate(0px, 0px)";
+                this.world3d?.setVirtualJoystickVector(0, 0);
+            };
+
+            this.virtualJoyZone.addEventListener("pointerdown", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                activePointerId = ev.pointerId;
+                try {
+                    this.virtualJoyZone.setPointerCapture(ev.pointerId);
+                } catch (_) {}
+                updateFromPointer(ev.clientX, ev.clientY);
+            });
+            this.virtualJoyZone.addEventListener("pointermove", (ev) => {
+                if (activePointerId !== ev.pointerId) return;
+                ev.preventDefault();
+                updateFromPointer(ev.clientX, ev.clientY);
+            });
+            this.virtualJoyZone.addEventListener("pointerup", (ev) => {
+                if (activePointerId !== ev.pointerId) return;
+                resetKnob();
+            });
+            this.virtualJoyZone.addEventListener("pointercancel", resetKnob);
+        }
+
+        // 2. Bottom-Right Virtual Jump & Mount Buttons
+        if (this.virtualJumpBtn) {
+            this.virtualJumpBtn.addEventListener("click", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (this.world3d?.triggerHeroJump()) {
+                    this.sfx.playHeroJump(this.isMentorMode() ? "mentor" : "hero");
+                }
+            });
+        }
+        if (this.virtualMountBtn) {
+            this.virtualMountBtn.addEventListener("click", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                this.toggleHeroTigerMount();
+            });
+        }
     }
 
     _initWowMinimap() {
@@ -919,6 +1001,23 @@ class CozyForestQuestApp {
                 e.stopPropagation();
                 this._minimapZoomIdx = Math.max(0, this._minimapZoomIdx - 1);
                 this._renderWowMinimapFrame();
+            });
+        }
+        if (this.wowMinimapQuestBtn) {
+            this.wowMinimapQuestBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (this.isMentorMode()) {
+                    const defNpc = this.currentScene === "cabin" ? "commander" : "loremaster";
+                    this.openQuestForm({ defaultNpcId: defNpc });
+                } else {
+                    this.toggleClassicQuestLog();
+                }
+            });
+        }
+        if (this.wowMinimapMusicBtn) {
+            this.wowMinimapMusicBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.bgmToggleBtn?.click();
             });
         }
         if (this.wowMinimapZoomOutBtn) {
@@ -1627,13 +1726,20 @@ class CozyForestQuestApp {
         if (this.world3d) {
             const h = this.state.hero;
             const mentorName = this.state.mentor?.name || "云端导师";
-            const lyingSuffix = (isHome && this.world3d.isHeroLyingOnChair) ? " · 惬意躺平中 Zzz" : "";
-            const mountSuffix = (isYard && this.world3d.isHeroMountedOnTiger) ? " · 迅捷暗夜战虎" : "";
-            const titleText = isMentor
-                ? `✦ ${mentorName} <任务派发统帅>${mountSuffix}${lyingSuffix}`
-                : `Lv.${h.level || 1} ${h.name || "奥术大法师"}${mountSuffix}${lyingSuffix}`;
+            const heroName = h.name || "奥术大法师";
+            const rankSub = isMentor
+                ? "星界任务统御导师"
+                : (this.world3d.isHeroLyingOnChair ? "休憩中" : getHeroRankTitle(h.level));
+            if (this.wowMinimapQuestBtn) {
+                this.wowMinimapQuestBtn.textContent = isMentor ? "派" : "任";
+                this.wowMinimapQuestBtn.title = isMentor ? "云端导师：派发新任务" : "打开任务日志 (L)";
+            }
+            if (this.virtualMountBtn) {
+                this.virtualMountBtn.classList.toggle("is-hidden", !h.ownsTigerMount || this.currentScene !== "yard");
+            }
             this.world3d.syncState({
-                heroTitleText: titleText,
+                heroTitleText: isMentor ? mentorName : heroName,
+                heroGuildText: rankSub,
                 activeRole: isMentor ? "mentor" : "hero",
                 npcStatusList,
                 ownsTigerMount: Boolean(h.ownsTigerMount)
@@ -2052,17 +2158,10 @@ class CozyForestQuestApp {
 
         this._setNpcFooterButtons([
             {
-                label: "完整宝库",
-                onClick: () => {
-                    this.npcDialogModal.classList.add("is-hidden");
-                    this.switchTab("shop");
-                }
-            },
-            {
                 label: "再见",
                 onClick: () => this.npcDialogModal.classList.add("is-hidden")
             }
-        ], false);
+        ], true);
     }
 
     /* State A: 1:1 Classic WoW NPC Gossip Parchment Page (Strict Role Separation: Only Cloud Mentor Dispatches Quests!) */

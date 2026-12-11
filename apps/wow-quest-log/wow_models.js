@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "6.2.1";
+const ASSET_CACHE_VER = "6.3.0";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -73,25 +73,25 @@ export function getElwynnTerrainHeight(x, z) {
 
     let h = 0.48 + wave1 * 0.62 + wave2 * 0.52 + wave3 * 0.40 + macroContinentHills + watchtowerHill + smithyKnoll + frostsaberKnoll;
 
-    // 2. Smooth architectural terraces for 2x Buildings & Coplanar Bridge Abutments
+    // 2. Smooth architectural terraces for 2x-Floor-Area (1.42x XZ, 1.0x Y human-height) Buildings & Coplanar Bridge Abutments
     const wPlaza = circleFlatWeight(x, z, 1.2, -5.5, 6.5, 14.0);
     h = h * (1 - wPlaza) + 0.36 * wPlaza;
 
-    const wInn = rectFlatWeight(x, z, -66.0, 1.0, -132.0, -10.0, 8.0);
+    const wInn = rectFlatWeight(x, z, -49.0, -6.0, -79.0, -10.0, 7.0);
     h = h * (1 - wInn) + 0.00 * wInn;
-    const wInnSub = rectFlatWeight(x, z, -64.0, -1.5, -129.0, -14.2, 1.6);
-    h = h * (1 - wInnSub) + (-0.65) * wInnSub;
+    const wInnSub = rectFlatWeight(x, z, -46.5, -8.5, -76.0, -14.2, 1.5);
+    h = h * (1 - wInnSub) + (-0.45) * wInnSub;
 
-    const wTower = circleFlatWeight(x, z, 39.0, -31.0, 8.5, 16.5);
+    const wTower = circleFlatWeight(x, z, 39.0, -31.0, 7.5, 15.0);
     h = h * (1 - wTower) + 3.20 * wTower;
 
-    const wSmith = circleFlatWeight(x, z, 45.0, -6.0, 9.0, 16.0);
+    const wSmith = circleFlatWeight(x, z, 45.0, -6.0, 8.0, 15.0);
     h = h * (1 - wSmith) + 1.15 * wSmith;
 
-    const wHome = rectFlatWeight(x, z, -68.0, -3.0, 34.0, 96.0, 6.5);
-    h = h * (1 - wHome) + 0.72 * wHome;
-    const wHomeSub = rectFlatWeight(x, z, -64.0, -7.5, 48.2, 92.0, 1.4);
-    h = h * (1 - wHomeSub) + 0.22 * wHomeSub;
+    const wHome = rectFlatWeight(x, z, -49.0, -7.0, 34.0, 83.0, 6.0);
+    h = h * (1 - wHome) + 0.36 * wHome;
+    const wHomeSub = rectFlatWeight(x, z, -44.5, -11.5, 48.3, 79.5, 1.2);
+    h = h * (1 - wHomeSub) + 0.08 * wHomeSub;
 
     const wBridgeN = circleFlatWeight(x, z, 2.0, -0.4, 4.8, 10.5);
     h = h * (1 - wBridgeN) + 0.36 * wBridgeN;

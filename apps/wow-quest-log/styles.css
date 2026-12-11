@@ -716,73 +716,103 @@ button:disabled {
     overflow: hidden;
 }
 
+/* Authentic World of Warcraft 3D Overhead Nameplates (uvbyj: 魔兽原版头顶姓名板，无圆角胶囊底框) */
 .char3d-floating-label {
     position: absolute;
-    transform: translate(-50%, 2px);
+    transform: translate(-50%, -4px);
     display: inline-flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
-    background: none;
-    border: none;
-    padding: 0;
+    gap: 1px;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 2px 4px;
     pointer-events: auto;
     cursor: pointer;
-    transition: transform 0.14s ease;
+    transition: transform 0.12s ease;
 }
 
 .char3d-floating-label.is-hero {
     pointer-events: none;
-    padding: 3px 13px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgba(153, 27, 27, 0.94) 0%, rgba(76, 11, 11, 0.96) 100%);
-    border: 1.5px solid #facc15;
-    color: #fef08a;
-    font-size: 11.5px;
-    font-weight: 900;
-    letter-spacing: 0.3px;
-    white-space: nowrap;
-    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35), 0 4px 12px rgba(0, 0, 0, 0.65);
-}
-
-.char3d-floating-label.is-hero.is-mentor {
-    background: linear-gradient(180deg, rgba(30, 64, 175, 0.95) 0%, rgba(15, 23, 42, 0.97) 100%);
-    border-color: #fde047;
-    color: #fef08a;
-    box-shadow: 0 0 16px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(254, 240, 138, 0.4), 0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
 .char3d-floating-label.is-npc:hover {
-    transform: translate(-50%, -2px) scale(1.05);
+    transform: translate(-50%, -6px) scale(1.04);
 }
 
 .char3d-floating-label .char3d-name {
-    padding: 3px 12px;
-    border-radius: 999px;
-    background: linear-gradient(180deg, rgba(24, 33, 52, 0.95) 0%, rgba(11, 16, 28, 0.96) 100%);
-    border: 1.5px solid #d4af37;
-    color: #fde68a;
-    font-size: 12px;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #3ce13f; /* Classic WoW Friendly NPC Green */
+    font-size: 13px;
     font-weight: 900;
-    letter-spacing: 0.3px;
+    line-height: 1.15;
+    letter-spacing: 0.35px;
     white-space: nowrap;
-    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.25), 0 4px 12px rgba(0, 0, 0, 0.6);
+    text-shadow:
+        -1.2px -1.2px 0 #05070a,
+         1.2px -1.2px 0 #05070a,
+        -1.2px  1.2px 0 #05070a,
+         1.2px  1.2px 0 #05070a,
+         0 2px 4px rgba(0, 0, 0, 0.95);
+}
+
+.char3d-floating-label.is-hero .char3d-name {
+    color: #69ccf0; /* Classic WoW Mage Class Sky-Blue */
+    font-size: 13px;
+}
+
+.char3d-floating-label.is-hero.is-mentor .char3d-name {
+    color: #fde047; /* Cloud Mentor Archmage Gold */
 }
 
 .char3d-floating-label.has-turnin .char3d-name {
-    border-color: #facc15;
-    box-shadow: 0 0 18px rgba(250, 204, 21, 0.9), 0 3px 10px rgba(0, 0, 0, 0.5);
+    color: #55ff58;
 }
 
 .char3d-floating-label .char3d-sub {
-    padding: 1px 9px;
-    border-radius: 999px;
-    background: rgba(30, 58, 138, 0.92);
-    border: 1px solid rgba(147, 197, 253, 0.45);
-    color: #e0f2fe;
-    font-size: 10.5px;
+    padding: 0;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    color: #3ce13f;
+    font-size: 11px;
     font-weight: 800;
+    line-height: 1.1;
     white-space: nowrap;
+    text-shadow:
+        -1px -1px 0 #05070a,
+         1px -1px 0 #05070a,
+        -1px  1px 0 #05070a,
+         1px  1px 0 #05070a,
+         0 1px 3px rgba(0, 0, 0, 0.95);
+}
+
+.char3d-floating-label.is-hero .char3d-sub {
+    color: #93c5fd;
+}
+
+.char3d-floating-label.is-hero.is-mentor .char3d-sub {
+    color: #fef08a;
+}
+
+.wow-nameplate-hpbar {
+    display: block;
+    width: 62px;
+    height: 5px;
+    margin-top: 2px;
+    border-radius: 1.5px;
+    background: linear-gradient(180deg, #37e33a 0%, #168a1a 100%);
+    border: 1px solid #090a0d;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.wow-nameplate-hpbar.is-player-bar {
+    width: 58px;
+    background: linear-gradient(180deg, #38bdf8 0%, #0369a1 100%);
 }
 
 .camp-hint-bar {
@@ -3305,8 +3335,8 @@ button:disabled {
 /* ================= v6.0.0 Authentic World of Warcraft Top-Right Circular Minimap & Classic WoW Attribute Frame ================= */
 .wow-minimap-cluster {
     position: absolute;
-    top: 10px;
-    right: 12px;
+    top: calc(10px + var(--app-safe-top));
+    right: max(12px, var(--app-safe-right));
     z-index: 34;
     display: flex;
     flex-direction: column;
@@ -3510,8 +3540,8 @@ button:disabled {
 
 @media (max-width: 760px) {
     .wow-minimap-cluster {
-        top: 52px;
-        right: 8px;
+        top: calc(10px + var(--app-safe-top));
+        right: max(8px, var(--app-safe-right));
         gap: 2px;
     }
     .wow-minimap-zone-bar {
@@ -3563,4 +3593,222 @@ button:disabled {
 .wow-minimap-weather-pill:hover {
     border-color: #fde047;
     transform: translateY(-1px);
+}
+
+/* Remove Top & Bottom Chrome Frames + Full Vault Frame + Protagonist Overhead Nameplate, and Lock Main Screen Fixed (3syao, gm7t8, hlqp5, 5jfus) */
+html,
+body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+.wow-shell,
+.wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] {
+    position: fixed;
+    inset: 0;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+}
+
+#tabViewCamp {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    gap: 0;
+    overflow: hidden;
+}
+
+#campStage,
+.wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] .camp-stage {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    border-radius: 0 !important;
+    border-width: 0 !important;
+    outline: none !important;
+    overflow: hidden !important;
+    touch-action: none;
+    overscroll-behavior: none;
+}
+
+#world3dCanvas,
+#world3dCanvas canvas {
+    touch-action: none;
+    overscroll-behavior: none;
+}
+
+#tabViewSkills:not(.is-hidden),
+#tabViewLog:not(.is-hidden),
+#tabViewVault:not(.is-hidden) {
+    position: fixed;
+    top: calc(14px + var(--app-safe-top));
+    left: 14px;
+    right: 14px;
+    bottom: calc(14px + var(--app-safe-bottom));
+    max-width: 980px;
+    margin: 0 auto;
+    overflow-y: auto;
+    z-index: 95;
+}
+
+.char3d-floating-label.is-hero,
+#toggleTopFrameBtn,
+#topChromeFrame,
+.camp-hint-bar,
+#npcQuickGrid,
+#tabViewShop {
+    display: none !important;
+}
+
+/* Minimap Rim Micro-Buttons for Quest Log / Dispatch & Music */
+.wow-minimap-zoom-btn.is-quest {
+    left: -4px;
+    bottom: 24px;
+    font-size: 11px;
+    font-weight: 900;
+}
+.wow-minimap-zoom-btn.is-music {
+    left: 12px;
+    bottom: -3px;
+    font-size: 12px;
+    font-weight: 900;
+}
+
+/* On-Screen 360° Mobile/Desktop RPG Virtual Movement Joystick & Action Buttons (iqzte) */
+.wow-virtual-controls {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 32;
+    user-select: none;
+}
+
+.virtual-joy-zone {
+    position: absolute;
+    left: max(22px, var(--app-safe-left));
+    bottom: calc(22px + var(--app-safe-bottom));
+    width: 118px;
+    height: 118px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(16, 24, 38, 0.34) 0%, rgba(10, 14, 23, 0.58) 100%);
+    border: 2px solid rgba(212, 175, 55, 0.56);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.48), inset 0 0 14px rgba(250, 204, 21, 0.14);
+    pointer-events: auto;
+    touch-action: none;
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.virtual-joy-zone:active {
+    cursor: grabbing;
+    border-color: rgba(253, 224, 71, 0.88);
+}
+
+.vjoy-arrow {
+    position: absolute;
+    font-size: 10px;
+    color: rgba(253, 230, 138, 0.65);
+    pointer-events: none;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+}
+.vjoy-arrow.is-up { top: 6px; left: 50%; transform: translateX(-50%); }
+.vjoy-arrow.is-down { bottom: 6px; left: 50%; transform: translateX(-50%); }
+.vjoy-arrow.is-left { left: 7px; top: 50%; transform: translateY(-50%); }
+.vjoy-arrow.is-right { right: 7px; top: 50%; transform: translateY(-50%); }
+
+.virtual-joy-knob {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 32%, #fde68a 0%, #ca8a04 68%, #713f12 100%);
+    border: 2px solid rgba(254, 249, 195, 0.85);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+    transform: translate(0px, 0px);
+    transition: transform 0.04s linear;
+}
+
+.virtual-action-cluster {
+    position: absolute;
+    right: max(24px, var(--app-safe-right));
+    bottom: calc(24px + var(--app-safe-bottom));
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    pointer-events: auto;
+}
+
+.virtual-act-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(42, 54, 78, 0.78) 0%, rgba(14, 19, 30, 0.88) 100%);
+    border: 2px solid rgba(212, 175, 55, 0.76);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.58), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    color: #fef08a;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, border-color 0.12s ease;
+}
+.virtual-act-btn:active {
+    transform: scale(0.92);
+    border-color: #fde047;
+}
+.virtual-act-btn.is-mount {
+    width: 50px;
+    height: 50px;
+    font-size: 14px;
+}
+
+@media (max-width: 760px) {
+    .virtual-joy-zone {
+        left: max(14px, var(--app-safe-left));
+        bottom: calc(16px + var(--app-safe-bottom));
+        width: 102px;
+        height: 102px;
+    }
+    .virtual-joy-knob {
+        width: 40px;
+        height: 40px;
+    }
+    .virtual-action-cluster {
+        right: max(14px, var(--app-safe-right));
+        bottom: calc(18px + var(--app-safe-bottom));
+        gap: 10px;
+    }
+    .virtual-act-btn {
+        width: 54px;
+        height: 54px;
+        font-size: 15px;
+    }
+    .virtual-act-btn.is-mount {
+        width: 44px;
+        height: 44px;
+        font-size: 13px;
+    }
+    .wow-minimap-zoom-btn.is-quest {
+        left: -3px;
+        bottom: 18px;
+        font-size: 10px;
+    }
+    .wow-minimap-zoom-btn.is-music {
+        left: 11px;
+        bottom: -2px;
+        font-size: 11px;
+    }
 }

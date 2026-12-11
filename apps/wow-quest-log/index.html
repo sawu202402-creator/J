@@ -27,7 +27,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.2.1" />
+    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.3.0" />
 </head>
 <body>
     <div class="ios-safe-top-shield" aria-hidden="true"></div>
@@ -166,10 +166,27 @@
                     <div class="wow-minimap-bezel">
                         <span class="wow-minimap-north" aria-hidden="true">N</span>
                         <canvas id="wowMinimapCanvas" class="wow-minimap-canvas" width="164" height="164" title="点击小地图任意位置即可自动寻路或下水畅游"></canvas>
+                        <button id="wowMinimapQuestBtn" class="wow-minimap-zoom-btn is-quest" type="button" title="任务日志 (L) / 派发任务" aria-label="任务日志">任</button>
+                        <button id="wowMinimapMusicBtn" class="wow-minimap-zoom-btn is-music" type="button" title="背景音乐开关" aria-label="背景音乐开关">♪</button>
                         <button id="wowMinimapZoomInBtn" class="wow-minimap-zoom-btn is-plus" type="button" title="放大小地图" aria-label="放大小地图">+</button>
                         <button id="wowMinimapZoomOutBtn" class="wow-minimap-zoom-btn is-minus" type="button" title="缩小小地图" aria-label="缩小小地图">−</button>
                     </div>
                     <button id="wowSkyWeatherBadge" class="wow-minimap-weather-pill" type="button" title="昼夜日月自然流转与概率天气（点击可推进时辰并按概率演化天气）">☀ 10:15 · 晴天</button>
+                </div>
+
+                <!-- On-Screen 360° RPG Virtual Movement Thumbstick & Action Buttons (iqzte) -->
+                <div id="wowVirtualControls" class="wow-virtual-controls" aria-label="移动虚拟按键">
+                    <div id="virtualJoyZone" class="virtual-joy-zone" role="slider" aria-label="360度移动摇杆">
+                        <span class="vjoy-arrow is-up" aria-hidden="true">▲</span>
+                        <span class="vjoy-arrow is-down" aria-hidden="true">▼</span>
+                        <span class="vjoy-arrow is-left" aria-hidden="true">◀</span>
+                        <span class="vjoy-arrow is-right" aria-hidden="true">▶</span>
+                        <div id="virtualJoyKnob" class="virtual-joy-knob"></div>
+                    </div>
+                    <div class="virtual-action-cluster">
+                        <button id="virtualMountBtn" class="virtual-act-btn is-mount is-hidden" type="button" title="召唤/解散战虎坐骑">骑</button>
+                        <button id="virtualJumpBtn" class="virtual-act-btn is-jump" type="button" title="跳跃 / 水面跃起 (空格)">跳</button>
+                    </div>
                 </div>
 
                 <!-- Unified Open-World Walk-In Buildings: Separate Portal Switching Removed per User Request (zv61u) -->
@@ -211,6 +228,7 @@
                 <div style="display: flex; gap: 8px;">
                     <button id="demoFanfareBtn" class="wow-classic-red-btn" type="button">升级金光</button>
                     <button id="addDimensionBtn" class="wow-classic-red-btn" type="button">+ 新增属性</button>
+                    <button id="closeSkillsBackToCampBtn" class="wow-classic-red-btn" type="button">关闭</button>
                 </div>
             </div>
 
@@ -738,6 +756,6 @@
     <!-- Toast Notification -->
     <div id="lootToast" class="loot-toast is-hidden" role="status"></div>
 
-    <script type="module" src="/apps/wow-quest-log/app.js?v=6.2.1"></script>
+    <script type="module" src="/apps/wow-quest-log/app.js?v=6.3.0"></script>
 </body>
 </html>

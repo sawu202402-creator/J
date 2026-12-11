@@ -27,23 +27,25 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.2.1";
+} from "/apps/wow-quest-log/wow_models.js?v=6.3.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.2.1";
+const WOW_ASSET_VER = "6.3.0";
 const _texLoader = new THREE.TextureLoader();
 
-// Exact 2x Building & Coplanar Bridge Constants
-const INN_ROOT_X = -27.24;
-const INN_ROOT_Z = -54.88;
-const INN_SCALE = 2.0;
-const INN_FLOOR_Y = 0.88;
+// Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Building Constants (4mhkv)
+const INN_ROOT_X = -25.72;
+const INN_ROOT_Z = -43.02;
+const INN_SCALE = 1.42;
+const INN_SCALE_Y = 1.0;
+const INN_FLOOR_Y = 0.44;
 
-const HOME_ROOT_X = -43.42;
-const HOME_ROOT_Y = 1.76;
-const HOME_ROOT_Z = 62.22;
-const HOME_SCALE = 2.0;
-const HOME_FLOOR_Y = 0.76;
+const HOME_ROOT_X = -36.63;
+const HOME_ROOT_Y = 0.88;
+const HOME_ROOT_Z = 58.95;
+const HOME_SCALE = 1.42;
+const HOME_SCALE_Y = 1.0;
+const HOME_FLOOR_Y = 0.38;
 
 // Coplanar Bridge over 5x Wider River (river center z = 16.0, width 26m, deck ends flush at z = 0.58 and z = 31.42 at y = 0.36m!)
 const BRIDGE_CENTER_X = 2.0;
@@ -348,6 +350,8 @@ export class CozyForestWorld3D {
         this._zoomPresetIdx = 0;
 
         this.pressedMoveKeys = new Set();
+        this.virtualJoyX = 0;
+        this.virtualJoyY = 0;
         this.keyVelX = 0;
         this.keyVelZ = 0;
         this.heroJumpY = 0;
@@ -506,18 +510,18 @@ export class CozyForestWorld3D {
         this.heroKeyLight = new THREE.PointLight(0xfff7e6, 0.52, 14.0, 1.35);
         this.scene.add(this.heroKeyLight);
 
-        // Warm roaring hearth light inside 2x Lion's Pride Inn common room (-53.6, 3.0, -43.9)
-        this.innHearthLight = new THREE.PointLight(0xff8c2b, 4.2, 42.0, 1.2);
-        this.innHearthLight.position.set(-51.5, 3.4, -43.9);
+        // Warm roaring hearth light inside 2x-area Lion's Pride Inn common room (-43.2, 2.2, -35.2)
+        this.innHearthLight = new THREE.PointLight(0xff8c2b, 4.0, 34.0, 1.2);
+        this.innHearthLight.position.set(-43.2, 2.2, -35.2);
         this.scene.add(this.innHearthLight);
 
-        this.innHallLight = new THREE.PointLight(0xffd28a, 3.0, 48.0, 1.15);
-        this.innHallLight.position.set(-32.0, 6.2, -38.0);
+        this.innHallLight = new THREE.PointLight(0xffd28a, 2.8, 38.0, 1.15);
+        this.innHallLight.position.set(-29.0, 4.0, -36.0);
         this.scene.add(this.innHallLight);
 
-        // Warm interior fill inside 2x South-Bank Two-Story Manor Home
-        this.homeHallLight = new THREE.PointLight(0xffe0a3, 3.0, 46.0, 1.15);
-        this.homeHallLight.position.set(-22.0, 5.8, 60.0);
+        // Warm interior fill inside 2x-area South-Bank Two-Story Manor Home
+        this.homeHallLight = new THREE.PointLight(0xffe0a3, 2.8, 36.0, 1.15);
+        this.homeHallLight.position.set(-22.0, 3.8, 58.0);
         this.scene.add(this.homeHallLight);
 
         // Warm Outdoor Village Lanterns (automatically kindle at Sunset, Night, Rain & Heavy Fog!)
@@ -1291,131 +1295,131 @@ export class CozyForestWorld3D {
     }
 
     _buildWalkIn2xBuildingContainersAndProps() {
-        // 1. 2x Scaled Goldshire Lion's Pride Inn at (-27.24, 0.0, -54.88), scale = 2.0!
-        // Grand Open Front Porch Doorway at world (-22.0, 0.88, -14.0)
+        // 1. 2x-Floor-Area (1.42x * 1.42x = 2.02x Area, Y = 1.0x Human-Height) Goldshire Lion's Pride Inn!
+        // Grand Open Front Porch Doorway at world (-22.0, 0.44, -14.0)
         this.cabinGroup = new THREE.Group();
         this.cabinGroup.position.set(INN_ROOT_X, 0.0, INN_ROOT_Z);
-        this.cabinGroup.scale.setScalar(INN_SCALE);
+        this.cabinGroup.scale.set(INN_SCALE, INN_SCALE_Y, INN_SCALE);
         this.yardGroup.add(this.cabinGroup);
 
-        // Roaring Hearth Flames inside 2x Lion's Pride Inn's West Fireplace (-53.6, 1.45, -43.9)
+        // Roaring Hearth Flames inside Lion's Pride Inn's West Fireplace (-44.5, 0.85, -35.2)
         for (let i = 0; i < 5; i++) {
             const flame = new THREE.Mesh(
-                new THREE.ConeGeometry(0.42, 1.38, 10),
+                new THREE.ConeGeometry(0.32, 0.95, 10),
                 new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xfef08a })
             );
-            flame.position.set(-53.2, 1.55, -44.9 + i * 0.52);
+            flame.position.set(-44.5, 0.92, -35.9 + i * 0.36);
             this.yardGroup.add(flame);
             this.fireFlames.push({ mesh: flame, phase: i * 1.6 });
         }
 
-        // Chimney Smoke Puffs rising above 2x Lion's Pride Inn Chimney
+        // Chimney Smoke Puffs rising above Lion's Pride Inn Chimney
         const smokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.52, roughness: 1 });
         for (let i = 0; i < 5; i++) {
-            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 10), smokeMat.clone());
-            puff.position.set(-54.6, 36.5 + i * 1.35, -43.9);
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), smokeMat.clone());
+            puff.position.set(-45.4, 18.5 + i * 1.15, -35.2);
             this.yardGroup.add(puff);
             this.smokePuffs.push({ mesh: puff, offset: i * 0.20 });
         }
 
-        // 2. 2x Scaled Two-Story Manor Home ("我的家") at (-43.42, 1.76, 62.22), scale = 2.0, rotation.y = Math.PI / 2!
-        // Grand Open North Front Doorway at world (-20.0, 0.76, 48.0), ground-floor oak floor at Y = 0.76m!
+        // 2. 2x-Floor-Area (1.42x * 1.42x = 2.02x Area, Y = 1.0x Human-Height) Two-Story Manor Home ("我的家")!
+        // Grand Open North Front Doorway at world (-20.0, 0.38, 48.0), ground-floor oak floor at Y = 0.38m!
         this.homeGroup = new THREE.Group();
         this.homeGroup.position.set(HOME_ROOT_X, HOME_ROOT_Y, HOME_ROOT_Z);
         this.homeGroup.rotation.y = Math.PI / 2;
-        this.homeGroup.scale.setScalar(HOME_SCALE);
+        this.homeGroup.scale.set(HOME_SCALE, HOME_SCALE_Y, HOME_SCALE);
         this.yardGroup.add(this.homeGroup);
 
         this.homePropsGroup = new THREE.Group();
         this.yardGroup.add(this.homePropsGroup);
 
-        const oakFloorTex = loadWowTex("human-wood-floor.webp", 14, 14);
+        const oakFloorTex = loadWowTex("human-wood-floor.webp", 12, 12);
         const oakFloorMat = new THREE.MeshStandardMaterial({ map: oakFloorTex, roughness: 0.68 });
 
-        // Solid 2x oak subfloor deck under Lion's Pride Inn common room & foyer (Y = 0.76m under 0.88m floor)
-        const innSubFloor = new THREE.Mesh(new THREE.BoxGeometry(50.4, 0.24, 60.4), oakFloorMat);
-        innSubFloor.position.set(-31.2, INN_FLOOR_Y - 0.14, -55.8);
+        // Solid 2x-area oak subfloor deck under Lion's Pride Inn common room & foyer
+        const innSubFloor = new THREE.Mesh(new THREE.BoxGeometry(36.0, 0.20, 43.0), oakFloorMat);
+        innSubFloor.position.set(-28.0, INN_FLOOR_Y - 0.12, -43.0);
         innSubFloor.receiveShadow = true;
         this.yardGroup.add(innSubFloor);
 
-        // Solid 2x oak plank floor across Manor Home ground-floor Entrance, Back Parlor & West Living Room!
-        const homeMainFloor = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.22, 42.0), oakFloorMat);
-        homeMainFloor.position.set(-21.2, HOME_FLOOR_Y - 0.11, 69.0);
+        // Solid 2x-area oak plank floor across Manor Home ground-floor Entrance, Back Parlor & West Living Room!
+        const homeMainFloor = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.18, 30.6), oakFloorMat);
+        homeMainFloor.position.set(-21.0, HOME_FLOOR_Y - 0.10, 63.5);
         homeMainFloor.receiveShadow = true;
-        const homeWestFloor = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.22, 22.4), oakFloorMat);
-        homeWestFloor.position.set(-42.0, HOME_FLOOR_Y - 0.11, 59.8);
+        const homeWestFloor = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.18, 16.2), oakFloorMat);
+        homeWestFloor.position.set(-35.4, HOME_FLOOR_Y - 0.10, 57.1);
         homeWestFloor.receiveShadow = true;
         this.homePropsGroup.add(homeMainFloor, homeWestFloor);
 
-        // Glowing Golden Sunwell Floor Rune Ring under Attribute Altar (-40.5, 0.78, 59.5)
+        // Glowing Golden Sunwell Floor Rune Ring under Attribute Altar (-35.6, 0.40, 57.2) - 1:1 Furniture Proportion!
         const runeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.68 });
         this.homeFloorRuneRing = new THREE.Group();
-        this.homeFloorRuneRing.position.set(-40.5, HOME_FLOOR_Y + 0.02, 59.5);
-        const outerR = new THREE.Mesh(new THREE.RingGeometry(1.65, 1.80, 32), runeMat);
+        this.homeFloorRuneRing.position.set(-35.6, HOME_FLOOR_Y + 0.02, 57.2);
+        const outerR = new THREE.Mesh(new THREE.RingGeometry(1.30, 1.42, 32), runeMat);
         outerR.rotation.x = -Math.PI / 2;
-        const innerR = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.15, 24), runeMat);
+        const innerR = new THREE.Mesh(new THREE.RingGeometry(0.82, 0.90, 24), runeMat);
         innerR.rotation.x = -Math.PI / 2;
         this.homeFloorRuneRing.add(outerR, innerR);
         this.homePropsGroup.add(this.homeFloorRuneRing);
 
-        // Home Prop 1: Authentic WoW Mage Focusing Crystal (-40.5, 0.76, 59.5)
+        // Home Prop 1: Authentic WoW Mage Focusing Crystal (-35.6, 0.38, 57.2) - 1:1 Proportion!
         this.homeAltarGroup = new THREE.Group();
-        this.homeAltarGroup.position.set(-40.5, HOME_FLOOR_Y, 59.5);
+        this.homeAltarGroup.position.set(-35.6, HOME_FLOOR_Y, 57.2);
         this.homePropsGroup.add(this.homeAltarGroup);
         this._registerHomeProp(
             "attributes",
             this.homeAltarGroup,
-            new THREE.Vector3(-37.8, HOME_FLOOR_Y, 59.5),
-            new THREE.Vector3(-40.5, HOME_FLOOR_Y + 3.1, 59.5),
+            new THREE.Vector3(-33.4, HOME_FLOOR_Y, 57.2),
+            new THREE.Vector3(-35.6, HOME_FLOOR_Y + 2.45, 57.2),
             "奥术属性星盘台",
-            "查看角色属性"
+            "<查看角色属性>"
         );
 
-        // Home Prop 2: Straight-Aligned Carved Oak Royal Bed (-13.6, 0.76, 59.5), rotation.y = 0.0 (100% straight!)
+        // Home Prop 2: 1:1 Human-Proportion Carved Oak Bed (-14.6, 0.38, 57.5), rotation.y = 0.0 (100% straight!)
         this.homeChairGroup = new THREE.Group();
-        this.homeChairGroup.position.set(-13.6, HOME_FLOOR_Y, 59.5);
+        this.homeChairGroup.position.set(-14.6, HOME_FLOOR_Y, 57.5);
         this.homeChairGroup.rotation.y = 0.0;
         this.homePropsGroup.add(this.homeChairGroup);
         this._registerHomeProp(
             "chair",
             this.homeChairGroup,
-            new THREE.Vector3(-15.9, HOME_FLOOR_Y, 59.2),
-            new THREE.Vector3(-13.6, HOME_FLOOR_Y + 1.85, 59.5),
+            new THREE.Vector3(-16.6, HOME_FLOOR_Y, 57.2),
+            new THREE.Vector3(-14.6, HOME_FLOOR_Y + 1.55, 57.5),
             "雕花橡木大床",
             ""
         );
 
-        // Home Prop 3: White Tiger King Bangalash ("虎王邦加拉什", replacing cat!) at (-23.8, 0.76, 56.8)
+        // Home Prop 3: White Tiger King Bangalash ("虎王邦加拉什", 1:1 Proportion!) at (-22.8, 0.38, 55.6)
         this.homeCatGroup = new THREE.Group();
-        this.homeCatGroup.position.set(-23.8, HOME_FLOOR_Y, 56.8);
+        this.homeCatGroup.position.set(-22.8, HOME_FLOOR_Y, 55.6);
         this.homeCatGroup.rotation.y = 0.38;
         this.homePropsGroup.add(this.homeCatGroup);
         this._registerHomeProp(
             "cat",
             this.homeCatGroup,
-            new THREE.Vector3(-21.8, HOME_FLOOR_Y, 55.2),
-            new THREE.Vector3(-23.8, HOME_FLOOR_Y + 1.95, 56.8),
+            new THREE.Vector3(-20.8, HOME_FLOOR_Y, 54.2),
+            new THREE.Vector3(-22.8, HOME_FLOOR_Y + 1.75, 55.6),
             "虎王邦加拉什",
-            "摸摸白虎之王"
+            "<荆棘谷白虎之王>"
         );
 
-        // Home Prop 4: Daily Chronicle Merchant Bodin (-20.0, 0.76, 69.5)
+        // Home Prop 4: Daily Chronicle Merchant Bodin (-20.0, 0.38, 66.8) - 1:1 Proportion!
         this.homeChronicleStallGroup = new THREE.Group();
-        this.homeChronicleStallGroup.position.set(-20.0, HOME_FLOOR_Y, 69.5);
+        this.homeChronicleStallGroup.position.set(-20.0, HOME_FLOOR_Y, 66.8);
         this.homeChronicleStallGroup.rotation.y = Math.PI;
         this.homePropsGroup.add(this.homeChronicleStallGroup);
         this._registerHomeProp(
             "calendar",
             this.homeChronicleStallGroup,
-            new THREE.Vector3(-20.0, HOME_FLOOR_Y, 66.8),
-            new THREE.Vector3(-20.0, HOME_FLOOR_Y + 2.55, 69.5),
-            "博丁 <每日记事>",
-            "点击打开日历"
+            new THREE.Vector3(-20.0, HOME_FLOOR_Y, 64.2),
+            new THREE.Vector3(-20.0, HOME_FLOOR_Y + 2.35, 66.8),
+            "博丁",
+            "<每日记事>"
         );
 
-        // Front-Door Homestead Farmland & Child-Sized Scarecrow outside 2x Manor Home's North Doorway (-24.2, 0.72, 39.2)!
+        // Front-Door Homestead Farmland & Child-Sized Scarecrow outside Manor Home's North Doorway (-24.2, 0.36, 39.2)!
         this.frontFarmGroup = new THREE.Group();
-        this.frontFarmGroup.position.set(-24.2, 0.72, 39.2);
+        this.frontFarmGroup.position.set(-24.2, 0.36, 39.2);
         const farmSoilTex = loadWowTex("wow-farm-soil.webp", 4, 3);
         const farmSoilMat = new THREE.MeshStandardMaterial({ map: farmSoilTex, roughness: 0.94 });
         const farmPlot = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.16, 6.8), farmSoilMat);
@@ -1506,6 +1510,13 @@ export class CozyForestWorld3D {
 
         this.heroLabelEl = document.createElement("div");
         this.heroLabelEl.className = "char3d-floating-label is-hero";
+        this.heroNameSpan = document.createElement("span");
+        this.heroNameSpan.className = "char3d-name";
+        this.heroSubSpan = document.createElement("span");
+        this.heroSubSpan.className = "char3d-sub";
+        const heroHpBar = document.createElement("span");
+        heroHpBar.className = "wow-nameplate-hpbar is-player-bar";
+        this.heroLabelEl.append(this.heroNameSpan, this.heroSubSpan, heroHpBar);
         this.labelsLayer.appendChild(this.heroLabelEl);
 
         // Parked Frostsaber Mount on South-Bank Frostsaber Knoll (18.0, y, 40.0)
@@ -1527,15 +1538,15 @@ export class CozyForestWorld3D {
         });
         this.labelsLayer.appendChild(this.yardTigerLabelEl);
 
-        // NPC 1: Marshal / Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers inside 2x Lion's Pride Inn Grand Hall!
+        // NPC 1: Marshal / Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers inside 2x-Area Lion's Pride Inn Grand Hall!
         const marshalGroup = new THREE.Group();
-        marshalGroup.position.set(-35.5, INN_FLOOR_Y, -39.5);
+        marshalGroup.position.set(-31.8, INN_FLOOR_Y, -36.5);
         marshalGroup.rotation.y = 0.38;
         const marshalMarker = buildQuestMarker3D();
         marshalMarker.position.set(0, 2.75, 0);
         marshalGroup.add(marshalMarker);
         this.yardGroup.add(marshalGroup);
-        this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(-33.4, INN_FLOOR_Y, -35.2));
+        this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(-29.8, INN_FLOOR_Y, -32.8));
 
         // NPC 2: Stormwind City Guard at Goldshire Crossroads Plaza beside the Wishing Well (-2.8, y, -3.2)
         const gx = -2.8;
@@ -1587,7 +1598,9 @@ export class CozyForestWorld3D {
         nameSpan.className = "char3d-name";
         const subSpan = document.createElement("span");
         subSpan.className = "char3d-sub";
-        wrap.append(nameSpan, subSpan);
+        const hpBar = document.createElement("span");
+        hpBar.className = "wow-nameplate-hpbar";
+        wrap.append(nameSpan, subSpan, hpBar);
 
         wrap.addEventListener("click", (ev) => {
             ev.stopPropagation();
@@ -1648,18 +1661,18 @@ export class CozyForestWorld3D {
                 this.yardGroup.add(bridge);
             }),
 
-            // 4. 2x Authentic Goldshire Blacksmith Forge WMO (scale 0.54 -> 1.08!)
+            // 4. 2x-Floor-Area Authentic Goldshire Blacksmith Forge WMO (XZ * 1.42, Y = 1:1 human height!)
             safeLoad("goldshire-blacksmith", { castShadow: true, receiveShadow: true }, (smithy) => {
-                smithy.scale.setScalar(1.08);
-                smithy.position.set(55.0, getElwynnTerrainHeight(45.0, -6.0), -6.0);
+                smithy.scale.set(0.77, 0.54, 0.77);
+                smithy.position.set(52.0, getElwynnTerrainHeight(45.0, -6.0), -6.0);
                 smithy.rotation.y = -Math.PI / 2;
                 this.yardGroup.add(smithy);
             }),
 
-            // 5. 2x Authentic Stormwind Stone Guard Tower WMO (scale 0.32 -> 0.64!)
+            // 5. 2x-Floor-Area Authentic Stormwind Stone Guard Tower WMO (XZ * 1.42, Y = 1:1 human height!)
             safeLoad("elwynn-guardtower", { castShadow: true, receiveShadow: true }, (tower) => {
-                tower.scale.setScalar(0.64);
-                tower.position.set(42.5, getElwynnTerrainHeight(39.0, -31.0), -34.5);
+                tower.scale.set(0.455, 0.32, 0.455);
+                tower.position.set(41.5, getElwynnTerrainHeight(39.0, -31.0), -33.5);
                 tower.rotation.y = -0.55;
                 this.yardGroup.add(tower);
             }),
@@ -1821,44 +1834,44 @@ export class CozyForestWorld3D {
                 }
             }),
 
-            // 11. 2x Manor Home Interior Props: Merchant Bodin, Straight Bed, Focusing Crystal & White Tiger King Bangalash!
+            // 11. 2x-Area Manor Home Interior Props at Original 1:1 Human Proportions (4mhkv)!
             safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
-                m.scale.setScalar(1.08);
+                m.scale.setScalar(1.0);
                 m.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(m);
             }),
             safeLoad("wow-inn-table", { deformable: false }, (tbl) => {
-                tbl.scale.setScalar(0.75);
-                tbl.position.set(0, 0, 1.18);
+                tbl.scale.setScalar(0.62);
+                tbl.position.set(0, 0, 1.05);
                 tbl.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(tbl);
             }),
             safeLoad("wow-bookshelf", { deformable: false }, (shelf) => {
-                shelf.scale.setScalar(1.25);
-                shelf.position.set(-2.2, 0, -0.45);
+                shelf.scale.setScalar(0.95);
+                shelf.position.set(-1.85, 0, -0.35);
                 shelf.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(shelf);
             }),
             safeLoad("wow-inn-bed", { deformable: false }, (bed) => {
-                bed.scale.setScalar(0.95);
+                bed.scale.setScalar(0.76);
                 bed.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
                 this.homeChairGroup.add(bed);
             }),
             safeLoad("wow-noble-chair", { deformable: false }, (chair) => {
-                chair.scale.setScalar(0.85);
-                chair.position.set(-2.35, 0, -0.55);
+                chair.scale.setScalar(0.70);
+                chair.position.set(-1.95, 0, -0.45);
                 chair.rotation.y = 0.42;
                 chair.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
                 this.homeChairGroup.add(chair);
             }),
             safeLoad("wow-rug-01", { deformable: false }, (rug) => {
-                rug.scale.setScalar(1.15);
+                rug.scale.setScalar(0.95);
                 rug.position.y = 0.015;
                 rug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "cat"; });
                 this.homeCatGroup.add(rug);
             }),
             safeLoad("king-bangalash", { deformable: true }, (tigerKing) => {
-                tigerKing.scale.setScalar(1.12);
+                tigerKing.scale.setScalar(0.96);
                 tigerKing.position.y = 0.03;
                 tigerKing.traverse((c) => {
                     if (c.isMesh) {
@@ -1878,13 +1891,13 @@ export class CozyForestWorld3D {
                 this.homeCatGroup.add(tigerKing);
             }),
             safeLoad("wow-mage-crystal", { deformable: false }, (crystal) => {
-                crystal.scale.setScalar(1.28);
+                crystal.scale.setScalar(0.98);
                 crystal.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
                 this.homeCrystalMesh = crystal;
                 this.homeAltarGroup.add(crystal);
             }),
             safeLoad("wow-rug-01", { deformable: false }, (altarRug) => {
-                altarRug.scale.setScalar(1.35);
+                altarRug.scale.setScalar(1.05);
                 altarRug.position.y = 0.015;
                 altarRug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
                 this.homeAltarGroup.add(altarRug);
@@ -2310,49 +2323,49 @@ export class CozyForestWorld3D {
         let nz = Math.max(-1450.0, Math.min(1450.0, z));
 
         const innRects = [
-            [-26.0, -17.8, -14.4, -10.3], // 2x Front Porch Open Doorway
-            [-33.2, -18.2, -34.9, -13.9], // 2x Entrance Foyer
-            [-54.0, -6.6, -84.2, -26.8]   // 2x Main Tavern Common Room
+            [-25.0, -18.9, -14.4, -10.8], // 2x-Area Front Porch Open Doorway
+            [-30.1, -19.2, -29.0, -13.8], // 2x-Area Entrance Foyer
+            [-45.0, -10.8, -64.2, -22.9]  // 2x-Area Main Tavern Common Room
         ];
         const homeRects = [
-            [-22.4, -17.6, 45.2, 48.8],   // 2x North Front Open Doorway
-            [-33.0, -10.0, 48.0, 88.8],   // 2x Entrance & Back Parlor
-            [-52.0, -31.2, 49.2, 70.0]    // 2x West Living Room
+            [-22.0, -18.0, 46.2, 49.4],   // 2x-Area North Front Open Doorway
+            [-29.5, -12.6, 48.5, 78.2],   // 2x-Area Entrance & Back Parlor
+            [-43.0, -27.7, 49.4, 64.8]    // 2x-Area West Living Room
         ];
 
-        // 1. Hollow Walk-In Collision for 2x Lion's Pride Inn
-        const inInnOuterBox = nx > -64.8 && nx < -0.2 && nz > -130.5 && nz < -10.8;
-        const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -11.0;
+        // 1. Hollow Walk-In Collision for 2x-Area Lion's Pride Inn
+        const inInnOuterBox = nx > -46.8 && nx < -8.5 && nz > -76.5 && nz < -11.0;
+        const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -11.2;
         if (wasInsideInn && !this._isInsideInnWalkable(nx, nz)) {
-            if (!(nx >= -26.1 && nx <= -17.7 && nz >= -11.0)) {
+            if (!(nx >= -25.1 && nx <= -18.8 && nz >= -11.2)) {
                 [nx, nz] = this._clampPointToRectList(nx, nz, innRects);
             }
         } else if (!wasInsideInn && inInnOuterBox && !this._isInsideInnWalkable(nx, nz)) {
             if (fromClick) {
-                nx = -35.0;
-                nz = -39.0;
+                nx = -29.8;
+                nz = -32.8;
             } else {
-                if (this.heroPos.z >= -10.9) nz = -10.75;
-                else if (this.heroPos.x >= -0.3) nx = -0.15;
-                else nx = -64.9;
+                if (this.heroPos.z >= -11.1) nz = -10.95;
+                else if (this.heroPos.x >= -8.6) nx = -8.45;
+                else nx = -46.9;
             }
         }
 
-        // 2. Hollow Walk-In Collision for 2x South-Bank Manor Home
-        const inHomeOuterBox = nx > -62.0 && nx < -8.0 && nz > 46.2 && nz < 93.0;
-        const wasInsideHome = this._isInsideHomeWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z > 46.5;
+        // 2. Hollow Walk-In Collision for 2x-Area South-Bank Manor Home
+        const inHomeOuterBox = nx > -44.8 && nx < -11.2 && nz > 46.5 && nz < 79.8;
+        const wasInsideHome = this._isInsideHomeWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z > 46.8;
         if (wasInsideHome && !this._isInsideHomeWalkable(nx, nz)) {
-            if (!(nx >= -22.5 && nx <= -17.5 && nz <= 46.5)) {
+            if (!(nx >= -22.1 && nx <= -17.9 && nz <= 46.8)) {
                 [nx, nz] = this._clampPointToRectList(nx, nz, homeRects);
             }
         } else if (!wasInsideHome && inHomeOuterBox && !this._isInsideHomeWalkable(nx, nz)) {
             if (fromClick) {
-                nx = -20.5;
-                nz = 56.0;
+                nx = -20.0;
+                nz = 54.0;
             } else {
-                if (this.heroPos.z <= 46.3) nz = 46.15;
-                else if (this.heroPos.x >= -8.1) nx = -7.95;
-                else nx = -62.1;
+                if (this.heroPos.z <= 46.6) nz = 46.45;
+                else if (this.heroPos.x >= -11.3) nx = -11.15;
+                else nx = -44.9;
             }
         }
 
@@ -2409,8 +2422,23 @@ export class CozyForestWorld3D {
 
     clearMoveKeys() {
         this.pressedMoveKeys.clear();
+        this.virtualJoyX = 0;
+        this.virtualJoyY = 0;
         this.keyVelX = 0;
         this.keyVelZ = 0;
+    }
+
+    setVirtualJoystickVector(jx, jy) {
+        const x = Number(jx) || 0;
+        const y = Number(jy) || 0;
+        this.virtualJoyX = Math.max(-1, Math.min(1, x));
+        this.virtualJoyY = Math.max(-1, Math.min(1, y));
+        if (Math.hypot(this.virtualJoyX, this.virtualJoyY) > 0.08) {
+            if (this.isHeroLyingOnChair) this.standUpFromChair();
+            this.heroTarget = null;
+            this.heroWaypointQueue = [];
+            this.heroArriveCallback = null;
+        }
     }
 
     triggerHeroJump() {
@@ -2598,19 +2626,19 @@ export class CozyForestWorld3D {
         const startZone = this._detectBuildingZone(this.heroPos.x, this.heroPos.z);
         const endZone = this._detectBuildingZone(finalTarget.x, finalTarget.z);
 
-        // 1. Route cleanly out of 2x Lion's Pride Inn or 2x Manor Home
+        // 1. Route cleanly out of 2x-Area Lion's Pride Inn or 2x-Area Manor Home
         if (startZone === "inn" && endZone !== "inn") {
-            if (this.heroPos.x < -33.0) queue.push(this._makeGroundedVec(-33.0, -30.5));
-            queue.push(this._makeGroundedVec(-22.0, -30.5), this._makeGroundedVec(-22.0, -10.2));
+            if (this.heroPos.x < -29.0) queue.push(this._makeGroundedVec(-29.0, -25.5));
+            queue.push(this._makeGroundedVec(-22.0, -25.5), this._makeGroundedVec(-22.0, -10.4));
         } else if (startZone === "home" && endZone !== "home") {
-            if (this.heroPos.x < -31.5) queue.push(this._makeGroundedVec(-29.5, 59.5));
-            queue.push(this._makeGroundedVec(-20.0, 52.0), this._makeGroundedVec(-20.0, 44.5));
+            if (this.heroPos.x < -28.0) queue.push(this._makeGroundedVec(-27.5, 57.2));
+            queue.push(this._makeGroundedVec(-20.0, 51.5), this._makeGroundedVec(-20.0, 44.5));
         }
 
         // 2. Route across the Coplanar Bridge (x = 2.0, z = 0.58 <-> 31.42) when walking between North & South land targets
         const curPos = queue.length > 0 ? queue[queue.length - 1] : this.heroPos;
         const entryOutside = endZone === "inn"
-            ? new THREE.Vector3(-22.0, 0, -10.2)
+            ? new THREE.Vector3(-22.0, 0, -10.4)
             : (endZone === "home" ? new THREE.Vector3(-20.0, 0, 44.5) : finalTarget);
 
         const targetIsLand = WATER_SURFACE_Y - getElwynnTerrainHeight(entryOutside.x, entryOutside.z) < 0.85;
@@ -2624,22 +2652,22 @@ export class CozyForestWorld3D {
             }
         }
 
-        // 3. Route cleanly through open front doorway into 2x Lion's Pride Inn or 2x Manor Home
+        // 3. Route cleanly through open front doorway into 2x-Area Lion's Pride Inn or 2x-Area Manor Home
         if (endZone === "inn" && startZone !== "inn") {
-            queue.push(this._makeGroundedVec(-22.0, -10.2), this._makeGroundedVec(-22.0, -30.5));
-            if (finalTarget.x < -33.0) queue.push(this._makeGroundedVec(-33.5, -30.5));
+            queue.push(this._makeGroundedVec(-22.0, -10.4), this._makeGroundedVec(-22.0, -25.5));
+            if (finalTarget.x < -29.0) queue.push(this._makeGroundedVec(-29.5, -25.5));
         } else if (endZone === "inn" && startZone === "inn") {
-            if (this.heroPos.x > -32.0 && finalTarget.x < -33.5) {
-                queue.push(this._makeGroundedVec(-22.0, -30.5), this._makeGroundedVec(-33.5, -30.5));
-            } else if (this.heroPos.x < -33.5 && finalTarget.x > -32.0) {
-                queue.push(this._makeGroundedVec(-33.5, -30.5), this._makeGroundedVec(-22.0, -30.5));
+            if (this.heroPos.x > -28.5 && finalTarget.x < -29.5) {
+                queue.push(this._makeGroundedVec(-22.0, -25.5), this._makeGroundedVec(-29.5, -25.5));
+            } else if (this.heroPos.x < -29.5 && finalTarget.x > -28.5) {
+                queue.push(this._makeGroundedVec(-29.5, -25.5), this._makeGroundedVec(-22.0, -25.5));
             }
         } else if (endZone === "home" && startZone !== "home") {
-            queue.push(this._makeGroundedVec(-20.0, 44.5), this._makeGroundedVec(-20.0, 52.0));
-            if (finalTarget.x < -31.5) queue.push(this._makeGroundedVec(-29.5, 59.5));
+            queue.push(this._makeGroundedVec(-20.0, 44.5), this._makeGroundedVec(-20.0, 51.5));
+            if (finalTarget.x < -28.0) queue.push(this._makeGroundedVec(-27.5, 57.2));
         } else if (endZone === "home" && startZone === "home") {
-            if ((this.heroPos.x > -31.0 && finalTarget.x < -32.0) || (this.heroPos.x < -32.0 && finalTarget.x > -31.0)) {
-                queue.push(this._makeGroundedVec(-31.2, 59.5));
+            if ((this.heroPos.x > -27.5 && finalTarget.x < -28.5) || (this.heroPos.x < -28.5 && finalTarget.x > -27.5)) {
+                queue.push(this._makeGroundedVec(-28.0, 57.2));
             }
         }
 
@@ -2750,12 +2778,12 @@ export class CozyForestWorld3D {
         } else if (this.heroCat) {
             this.heroCat.rotation.order = "XYZ";
             this.heroCat.rotation.set(0, -0.5, 0);
-            this.heroPos.set(-15.9, HOME_FLOOR_Y, 59.2);
+            this.heroPos.set(-16.6, HOME_FLOOR_Y, 57.2);
             this.heroFacingYaw = -0.5;
         }
         const chairEntry = this.homeInteractables.get("chair");
         if (chairEntry) {
-            chairEntry.subSpan.textContent = this.isHeroLyingOnChair ? "休憩中" : "";
+            chairEntry.subSpan.textContent = this.isHeroLyingOnChair ? "<休憩中>" : "";
             chairEntry.subSpan.classList.toggle("is-hidden", !this.isHeroLyingOnChair);
             chairEntry.labelWrap.classList.toggle("has-turnin", this.isHeroLyingOnChair);
         }
@@ -2839,10 +2867,10 @@ export class CozyForestWorld3D {
         let dest;
         let facing = 0.0;
         if (sceneName === "cabin") {
-            dest = new THREE.Vector3(-33.4, INN_FLOOR_Y, -35.0);
+            dest = new THREE.Vector3(-29.8, INN_FLOOR_Y, -32.8);
             facing = -2.65;
         } else if (sceneName === "home") {
-            dest = new THREE.Vector3(-20.0, HOME_FLOOR_Y, 55.5);
+            dest = new THREE.Vector3(-20.0, HOME_FLOOR_Y, 54.0);
             facing = 0.0;
         } else if (spawnFromBridge) {
             dest = this._makeGroundedVec(-20.0, 43.5);
@@ -2902,9 +2930,15 @@ export class CozyForestWorld3D {
         }
     }
 
-    syncState({ heroTitleText, activeRole = "hero", npcStatusList, ownsTigerMount = false }) {
+    syncState({ heroTitleText, heroGuildText = "", activeRole = "hero", npcStatusList, ownsTigerMount = false }) {
         this.setProtagonistRole(activeRole);
-        if (this.heroLabelEl) {
+        if (this.heroNameSpan) {
+            this.heroNameSpan.textContent = heroTitleText;
+            const gTxt = String(heroGuildText || "").trim();
+            const fmtG = gTxt ? (gTxt.startsWith("<") ? gTxt : `<${gTxt}>`) : "";
+            this.heroSubSpan.textContent = fmtG;
+            this.heroSubSpan.classList.toggle("is-hidden", !fmtG);
+        } else if (this.heroLabelEl) {
             this.heroLabelEl.textContent = heroTitleText;
         }
         if (Boolean(ownsTigerMount) !== this.ownsTigerMount) {
@@ -2919,8 +2953,12 @@ export class CozyForestWorld3D {
             const entry = this.npcEntries.get(item.id);
             if (!entry) continue;
             entry.nameSpan.textContent = item.name;
-            entry.subSpan.textContent = item.subStatus || "";
-            entry.subSpan.classList.toggle("is-hidden", !item.subStatus);
+            const rawSub = String(item.subStatus || "").trim();
+            const wowSub = rawSub
+                ? (rawSub.startsWith("<") ? rawSub : `<${rawSub}>`)
+                : "";
+            entry.subSpan.textContent = wowSub;
+            entry.subSpan.classList.toggle("is-hidden", !wowSub);
             entry.markerMode = item.markerMode;
             entry.marker.userData.setMode(item.markerMode);
             entry.labelWrap.classList.toggle("has-turnin", item.markerMode === "turnin");
@@ -3058,12 +3096,11 @@ export class CozyForestWorld3D {
             this.mentorBackStaff.userData.updateStaffGlow(elapsed, isMentor && !this.isHeroLyingOnChair);
         }
 
-        // 100% Straight, Centered Sleeping Pose on Carved Oak Royal Bed (-13.6, HOME_FLOOR_Y, 59.5)
+        // 100% Straight, Centered Sleeping Pose on 1:1 Human-Proportion Carved Oak Bed (-14.6, HOME_FLOOR_Y, 57.5)
         if (this.isHeroLyingOnChair) {
             const breath = Math.sin(elapsed * 1.85) * 0.012;
-            const mattressTopY = HOME_FLOOR_Y + 0.85 * 0.95 + 0.16;
-            // Feet at z=58.48 -> Head at z=60.53 (right on the headboard pillow!), X=-13.60 dead center, zero roll/crookedness!
-            this.heroCat.position.set(-13.60, mattressTopY + breath, 58.48);
+            const mattressTopY = HOME_FLOOR_Y + 0.76 * 0.88 + 0.14;
+            this.heroCat.position.set(-14.60, mattressTopY + breath, 56.62);
             this.heroCat.rotation.order = "YXZ";
             this.heroCat.rotation.set(-Math.PI / 2, Math.PI, 0);
             if (activeHumanModel) activeHumanModel.position.set(0, 0, 0);
@@ -3083,9 +3120,11 @@ export class CozyForestWorld3D {
         this.heroCat.rotation.order = "XYZ";
         this.heroCat.rotation.x = 0;
 
-        // Continuous Camera-Relative WASD Movement
-        const fwdInput = (this.pressedMoveKeys.has("w") ? 1 : 0) - (this.pressedMoveKeys.has("s") ? 1 : 0);
-        const rightInput = (this.pressedMoveKeys.has("d") ? 1 : 0) - (this.pressedMoveKeys.has("a") ? 1 : 0);
+        // Continuous Camera-Relative WASD + 360° On-Screen Virtual Joystick Movement (iqzte)
+        const keyFwd = (this.pressedMoveKeys.has("w") ? 1 : 0) - (this.pressedMoveKeys.has("s") ? 1 : 0);
+        const keyRight = (this.pressedMoveKeys.has("d") ? 1 : 0) - (this.pressedMoveKeys.has("a") ? 1 : 0);
+        const fwdInput = Math.abs(this.virtualJoyY) > 0.06 ? -this.virtualJoyY : keyFwd;
+        const rightInput = Math.abs(this.virtualJoyX) > 0.06 ? this.virtualJoyX : keyRight;
 
         let targetVx = 0;
         let targetVz = 0;
@@ -3094,12 +3133,13 @@ export class CozyForestWorld3D {
             const cosY = Math.cos(this.cameraYaw);
             let dirX = -sinY * fwdInput + cosY * rightInput;
             let dirZ = -cosY * fwdInput - sinY * rightInput;
+            const mag = Math.min(1.0, Math.hypot(fwdInput, rightInput));
             const len = Math.hypot(dirX, dirZ) || 1;
             dirX /= len;
             dirZ /= len;
-            const maxSpeed = this.isHeroSwimming ? 6.6 : (this.isHeroMountedOnTiger ? 15.5 : 9.4);
-            targetVx = dirX * maxSpeed;
-            targetVz = dirZ * maxSpeed;
+            const maxSpeed = this.isHeroSwimming ? 6.8 : (this.isHeroMountedOnTiger ? 15.5 : 9.4);
+            targetVx = dirX * maxSpeed * mag;
+            targetVz = dirZ * maxSpeed * mag;
         }
 
         const velBlend = 1 - Math.exp(-22 * dt);
@@ -3209,10 +3249,15 @@ export class CozyForestWorld3D {
         this._wasAirborne = isAirborne;
 
         // Buoyant water surface floating height when swimming vs grounded terrain/bridge height
+        // NOTE: Blizzard's M2 swim (animId=42) clip ALREADY pitches the root skeleton horizontally forward,
+        // so keeping activeHumanModel.rotation.x = 0 and lifting displayY to WATER_SURFACE_Y - 0.88 when swimming forward
+        // keeps the head, shoulders & breaststroke arms gliding cleanly on top of the water surface!
         let displayY;
         if (this.isHeroSwimming) {
-            const swimBob = Math.sin(elapsed * 2.6) * 0.045;
-            displayY = WATER_SURFACE_Y - 1.24 + swimBob + this.heroJumpY;
+            const swimBob = Math.sin(elapsed * 2.8) * 0.05;
+            const targetSubmerge = isRunning ? 0.86 : 1.16;
+            this._swimSubmergeDepth = (this._swimSubmergeDepth || 1.16) + (targetSubmerge - (this._swimSubmergeDepth || 1.16)) * Math.min(1, dt * 7.5);
+            displayY = WATER_SURFACE_Y - this._swimSubmergeDepth + swimBob + this.heroJumpY;
             this._swimRippleTimer -= dt * (isRunning ? 2.8 : 1.0);
             if (this._swimRippleTimer <= 0) {
                 this._swimRippleTimer = 0.65;
@@ -3274,25 +3319,22 @@ export class CozyForestWorld3D {
             }
         } else {
             if (activeHumanModel) {
-                // Smoothly blend horizontal prone breaststroke posture when swimming forward vs upright stride bounce on land!
-                const targetSwimPitch = this.isHeroSwimming ? (isRunning ? 1.02 : 0.08) : (isRunning && !isAirborne ? 0.11 : 0.0);
-                this._heroPronePitch = (this._heroPronePitch || 0) + (targetSwimPitch - (this._heroPronePitch || 0)) * Math.min(1, dt * 8.5);
-
                 if (this.isHeroSwimming) {
-                    const pBlend = Math.max(0, Math.min(1, (this._heroPronePitch - 0.08) / 0.94));
-                    const strokeSurge = isRunning ? Math.sin(this._walkCycle * 0.9) * 0.055 : 0;
-                    activeHumanModel.position.set(0, pBlend * 0.72 + strokeSurge, -pBlend * 0.48);
+                    // Blizzard's M2 swim clip already pitches the body horizontally; just add gentle breaststroke glide surge!
+                    const strokeSurge = isRunning ? Math.sin(this._walkCycle * 0.9) * 0.05 : 0;
+                    activeHumanModel.position.set(0, strokeSurge, 0);
                     activeHumanModel.rotation.set(
-                        this._heroPronePitch,
-                        isRunning ? Math.sin(this._walkCycle * 0.5) * 0.06 : 0,
-                        isRunning ? Math.cos(this._walkCycle * 0.5) * 0.05 : 0
+                        0,
+                        isRunning ? Math.sin(this._walkCycle * 0.5) * 0.05 : 0,
+                        isRunning ? Math.cos(this._walkCycle * 0.5) * 0.04 : 0
                     );
                 } else {
                     const strideBounce = (isRunning && !isAirborne) ? Math.abs(Math.sin(this._walkCycle)) * 0.088 : 0.0;
+                    const strideLeanX = (isRunning && !isAirborne) ? 0.10 : 0.0;
                     const strideTwistY = (isRunning && !isAirborne) ? Math.sin(this._walkCycle) * 0.115 : 0.0;
                     const strideSwayZ = (isRunning && !isAirborne) ? Math.cos(this._walkCycle) * 0.038 : 0.0;
                     activeHumanModel.position.set(0, strideBounce, 0);
-                    activeHumanModel.rotation.set(this._heroPronePitch, strideTwistY, strideSwayZ);
+                    activeHumanModel.rotation.set(strideLeanX, strideTwistY, strideSwayZ);
                 }
             }
             if (isRunning && !isAirborne) {
@@ -3429,9 +3471,9 @@ export class CozyForestWorld3D {
         }
         for (const sp of this.smokePuffs) {
             const cycle = (elapsed * 0.28 + sp.offset) % 1;
-            sp.mesh.position.y = 36.5 + cycle * 5.8;
-            sp.mesh.position.x = -54.6 + Math.sin(cycle * 5) * 0.55;
-            const s = 0.8 + cycle * 1.5;
+            sp.mesh.position.y = 18.5 + cycle * 4.8;
+            sp.mesh.position.x = -45.4 + Math.sin(cycle * 5) * 0.45;
+            const s = 0.7 + cycle * 1.3;
             sp.mesh.scale.set(s, s, s);
             sp.mesh.material.opacity = (1 - cycle) * 0.48;
         }
@@ -3499,8 +3541,8 @@ export class CozyForestWorld3D {
     }
 
     _updateCameraAndZones(dt) {
-        const focusX = this.isHeroLyingOnChair ? -13.60 : this.heroPos.x;
-        const focusZ = this.isHeroLyingOnChair ? 59.50 : this.heroPos.z;
+        const focusX = this.isHeroLyingOnChair ? -14.60 : this.heroPos.x;
+        const focusZ = this.isHeroLyingOnChair ? 57.50 : this.heroPos.z;
         const baseY = this.isHeroLyingOnChair
             ? (HOME_FLOOR_Y + 0.95)
             : (this.isHeroSwimming ? (WATER_SURFACE_Y - 0.85) : this.heroPos.y);
@@ -3568,20 +3610,10 @@ export class CozyForestWorld3D {
             el.style.top = `${sy}px`;
         };
 
-        const heroTopOffset = this.isHeroLyingOnChair
-            ? 0.85
-            : (this.isHeroSwimming ? 1.55 : (this.isHeroMountedOnTiger ? 2.68 : 2.32));
-        const heroWorldY = this.isHeroLyingOnChair
-            ? (HOME_FLOOR_Y + 0.95)
-            : (this.isHeroSwimming ? (WATER_SURFACE_Y - 0.95) : this.heroPos.y);
-        projectOne(
-            this.heroLabelEl,
-            new THREE.Vector3(
-                this.isHeroLyingOnChair ? -13.60 : this.heroPos.x,
-                heroWorldY + this.heroJumpY + heroTopOffset,
-                this.isHeroLyingOnChair ? 59.50 : this.heroPos.z
-            )
-        );
+        // Hide protagonist's own overhead nameplate per Classic WoW immersion (hlqp5)
+        if (this.heroLabelEl) {
+            this.heroLabelEl.style.display = "none";
+        }
 
         for (const entry of this.npcEntries.values()) {
             const dist = Math.hypot(this.heroPos.x - entry.group.position.x, this.heroPos.z - entry.group.position.z);
@@ -3610,7 +3642,7 @@ export class CozyForestWorld3D {
         if (this.scarecrowLabelEl && this.frontFarmGroup) {
             const dCrow = Math.hypot(this.heroPos.x + 24.2, this.heroPos.z - 39.2);
             if (dCrow < 34.0 && this.activeBuildingZone === "yard") {
-                projectOne(this.scarecrowLabelEl, new THREE.Vector3(-24.1, 0.72 + 1.72, 39.2));
+                projectOne(this.scarecrowLabelEl, new THREE.Vector3(-24.1, 0.36 + 1.72, 39.2));
             } else {
                 this.scarecrowLabelEl.style.display = "none";
             }
