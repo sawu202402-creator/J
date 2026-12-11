@@ -54,40 +54,40 @@ export const NPCS = [
     {
         id: "commander",
         scene: "cabin",
-        locationBadge: "狮王之傲旅馆·大厅",
-        name: "治安官·杜汉",
-        title: "闪金镇旅馆主线与工作统帅",
+        locationBadge: "闪金镇东侧·狮王之傲旅馆",
+        name: "瓦里安·乌瑞恩国王",
+        title: "暴风城至高王 · 主线与工作统帅",
         roleTag: "主线任务 / 核心工作",
         avatar: "/apps/wow-quest-log/assets/npc-indoor.webp",
-        posX: 0.49,
+        posX: 0.62,
         posY: 0.41,
-        greetingIdle: "愿圣光护佑你，奥术大法师！狮王之傲旅店的炉火正旺，两位暴风城女卫兵正在两旁戒备，今日有哪些主线委托要检阅？",
+        greetingIdle: "为了联盟，奥术大法师！狮王之傲旅馆的炉火正旺，旅店老板法雷与两位暴风城皇家女卫兵在此守候，今日有哪些主线委托要检阅？",
         greetingTurnIn: "干得漂亮，大法师！点击下方「完成任务」即可立即领赏凯旋！"
     },
     {
         id: "loremaster",
         scene: "yard",
-        locationBadge: "闪金镇·旅店外广场",
-        name: "暴风城卫兵",
-        title: "闪金镇日常与训练巡逻卫兵",
+        locationBadge: "闪金镇·中心十字路口",
+        name: "治安官·杜汉",
+        title: "闪金镇治安官 · 日常与巡逻委托",
         roleTag: "日常委托 / 运动训练 / 生活",
         avatar: "/apps/wow-quest-log/assets/npc-yard.webp",
         posX: 0.46,
-        posY: 0.60,
-        greetingIdle: "向你致敬，奥术大法师！暴风城国王的旗帜在闪金镇飘扬，今天要立下一项日常训练或生活试炼吗？",
-        greetingTurnIn: "干得漂亮，盟友！立约卷轴的奖赏与属性已只读锁定，点击「快捷交付」即可立即领赏晋升！"
+        posY: 0.56,
+        greetingIdle: "愿圣光护佑你，大法师！我是闪金镇治安官杜汉，西北大道通往暴风城、东北通往北郡、东侧是狮王之傲旅馆与水晶湖，今天要接下哪项日常试炼？",
+        greetingTurnIn: "干得漂亮，盟友！立约卷轴的奖赏与属性已只读锁定，点击「完成任务」即可立即领赏晋升！"
     },
     {
         id: "quartermaster",
         scene: "yard",
-        locationBadge: "艾尔文古树·军需哨塔",
-        name: "皇家军需官·铜须",
-        title: "古树哨塔上的虚拟坐骑与现实礼物军需官",
+        locationBadge: "闪金镇西北·铁匠铺",
+        name: "铁匠阿古斯 · 军需官",
+        title: "闪金镇铁匠铺军需官 · 战虎坐骑与礼物兑换",
         roleTag: "虚拟战虎坐骑 / 礼物兑换（金）",
         avatar: "/apps/wow-quest-log/assets/npc-tree.webp",
-        posX: 0.82,
-        posY: 0.29,
-        greetingIdle: "哈哈哈！奥术大法师，老铜须在这古树哨塔顶上替你守着 1000 金的【迅捷暗夜装甲战虎】虚拟坐骑和满箱好礼呢！快用你挣来的金兑换犒劳自己吧！"
+        posX: 0.34,
+        posY: 0.44,
+        greetingIdle: "哈哈哈！闪金镇铁匠铺的炉火永不熄灭！这里替你备好了 1000 金的【迅捷暗夜装甲战虎】虚拟坐骑与满箱心愿战利品，快用你挣来的金兑换犒劳自己吧！"
     }
 ];
 

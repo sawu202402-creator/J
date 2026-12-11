@@ -27,14 +27,15 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.3.0";
+} from "/apps/wow-quest-log/wow_models.js?v=6.4.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.3.0";
+const WOW_ASSET_VER = "6.4.0";
 const _texLoader = new THREE.TextureLoader();
 
-// Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Building Constants (4mhkv)
-const INN_ROOT_X = -25.72;
+// Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
+// In Classic World of Warcraft Goldshire, Lion's Pride Inn stands on the EAST side of the Goldshire Crossroads (43.8, 65.8 -> INN_ROOT_X = +22.28)!
+const INN_ROOT_X = 22.28;
 const INN_ROOT_Z = -43.02;
 const INN_SCALE = 1.42;
 const INN_SCALE_Y = 1.0;
@@ -338,15 +339,15 @@ export class CozyForestWorld3D {
         this.activeBuildingZone = "yard"; // "yard" | "inn" | "home"
 
         this.clock = new THREE.Clock();
-        this.heroPos = new THREE.Vector3(-3.2, getElwynnTerrainHeight(-3.2, -7.2), -7.2);
-        this.heroFacingYaw = 0.30;
+        this.heroPos = new THREE.Vector3(0.8, getElwynnTerrainHeight(0.8, -2.8), -2.8);
+        this.heroFacingYaw = 3.08;
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
 
-        this.cameraYaw = 0.34;
-        this.cameraPitch = 0.23;
-        this.cameraDist = 10.4;
+        this.cameraYaw = 0.08;
+        this.cameraPitch = 0.24;
+        this.cameraDist = 11.4;
         this._zoomPresetIdx = 0;
 
         this.pressedMoveKeys = new Set();
@@ -395,6 +396,7 @@ export class CozyForestWorld3D {
         this.nightVillageLights = [];
 
         this.npcEntries = new Map();
+        this.townFolkEntries = [];
         this.homeInteractables = new Map();
         this.catHeartPuffs = [];
         this.swimRipples = [];
@@ -510,13 +512,13 @@ export class CozyForestWorld3D {
         this.heroKeyLight = new THREE.PointLight(0xfff7e6, 0.52, 14.0, 1.35);
         this.scene.add(this.heroKeyLight);
 
-        // Warm roaring hearth light inside 2x-area Lion's Pride Inn common room (-43.2, 2.2, -35.2)
+        // Warm roaring hearth light inside East 2x-area Lion's Pride Inn common room (4.8, 2.2, -35.2)
         this.innHearthLight = new THREE.PointLight(0xff8c2b, 4.0, 34.0, 1.2);
-        this.innHearthLight.position.set(-43.2, 2.2, -35.2);
+        this.innHearthLight.position.set(4.8, 2.2, -35.2);
         this.scene.add(this.innHearthLight);
 
         this.innHallLight = new THREE.PointLight(0xffd28a, 2.8, 38.0, 1.15);
-        this.innHallLight.position.set(-29.0, 4.0, -36.0);
+        this.innHallLight.position.set(19.0, 4.0, -36.0);
         this.scene.add(this.innHallLight);
 
         // Warm interior fill inside 2x-area South-Bank Two-Story Manor Home
@@ -524,13 +526,14 @@ export class CozyForestWorld3D {
         this.homeHallLight.position.set(-22.0, 3.8, 58.0);
         this.scene.add(this.homeHallLight);
 
-        // Warm Outdoor Village Lanterns (automatically kindle at Sunset, Night, Rain & Heavy Fog!)
+        // Warm Outdoor Goldshire Village Lanterns (automatically kindle at Sunset, Night, Rain & Heavy Fog!)
         this.nightVillageLights = [];
         for (const [lx, ly, lz] of [
-            [1.2, 3.4, -5.5],    // Goldshire Crossroads Wishing Well
+            [0.5, 3.6, -9.8],    // Goldshire Central 4-Way Crossroads
+            [-18.0, 3.8, -16.8], // Goldshire Northwest Blacksmith Forge
+            [26.0, 4.4, -11.5],  // Goldshire East Lion's Pride Inn Front Porch
             [2.0, 3.8, 16.0],    // Coplanar River Bridge Center
-            [-22.0, 4.4, -11.5], // 2x Lion's Pride Inn Front Porch
-            [-20.0, 4.0, 45.2]   // 2x South-Bank Manor Home Front Porch
+            [-20.0, 4.0, 45.2]   // South-Bank Homestead Front Porch
         ]) {
             const lantern = new THREE.PointLight(0xffad42, 0.0, 32.0, 1.25);
             lantern.position.set(lx, ly, lz);
@@ -591,6 +594,14 @@ export class CozyForestWorld3D {
         });
         this.waterMesh = new THREE.Mesh(riverGeo, waterMat);
         this.yardGroup.add(this.waterMesh);
+
+        // Canonical Swimmable Crystal Lake (水晶湖) directly East of Goldshire & Lion's Pride Inn (106, WATER_SURFACE_Y, -38)!
+        const lakeGeo = new THREE.CircleGeometry(31.0, 36);
+        lakeGeo.rotateX(-Math.PI / 2);
+        lakeGeo.scale(1.0, 1.0, 0.72);
+        this.crystalLakeMesh = new THREE.Mesh(lakeGeo, waterMat);
+        this.crystalLakeMesh.position.set(106.0, WATER_SURFACE_Y, -38.0);
+        this.yardGroup.add(this.crystalLakeMesh);
 
         // Vast 10x Wetlands Coastal Great Sea Ocean Plane (x = +170m .. +2450m, z = -1900m .. +1900m)
         this.seaTex = loadWowTex("wow-river-water.webp", 180, 260);
@@ -1209,19 +1220,21 @@ export class CozyForestWorld3D {
     }
 
     _buildTerrainRoads(dirtRoadMat) {
+        // Canonical World of Warcraft Goldshire 4-Way Crossroads & Elwynn Road Network (r2arr)!
         const roadDefs = [
-            // 1. King's North Highway (1380m Northshire Great Road -> Meets Bridge North Plank Deck 100% FLUSH at (2.0, 0.58)!)
-            { halfW: 2.3, pts: [[16.0, -1380.0], [-24.0, -960.0], [18.0, -560.0], [4.0, -220.0], [1.2, -58.0], [1.2, -26.0], [1.2, -9.5], [1.6, -4.0], [2.0, 0.58]] },
-            // 2. Crossroads -> 2x Goldshire Lion's Pride Inn Grand Front Porch & 1380m Westfall Great Highway!
-            { halfW: 2.3, pts: [[1.2, -5.5], [-6.5, -7.2], [-14.8, -9.2], [-20.5, -10.5], [-22.0, -12.0]] },
-            { halfW: 2.4, pts: [[-22.0, -10.5], [-55.0, -5.5], [-160.0, -8.0], [-480.0, -22.0], [-920.0, -12.0], [-1380.0, -28.0]] },
-            // 3. Crossroads -> 2x Northeast Watchtower Hilltop (34.5, -26.5)
-            { halfW: 2.0, pts: [[1.8, -5.8], [11.0, -11.5], [22.5, -18.5], [34.0, -26.0]] },
-            // 4. Crossroads -> 2x East Blacksmith Knoll (42.0, -6.0) & East Wetlands Golden Sandy Beach (232.0, -6.0)!
-            { halfW: 2.2, pts: [[2.0, -4.8], [16.0, -5.4], [32.0, -5.8], [43.0, -6.0], [115.0, -5.5], [178.0, -5.0], [232.0, -4.5]] },
-            // 5. Bridge South Plank Exit (2.0, 31.42) -> Past Front-Door Farmland -> 2x Manor Home Grand Front Door (-20.0, 46.8)
+            // 1. Northwest Stormwind Highway: Stormwind City Gates (-1380, -1120) -> NW Watchtower (-42, -38) -> NW Blacksmith (-15, -14.5) -> Goldshire Crossroads (0.5, -9.8)
+            { halfW: 2.4, pts: [[-1380.0, -1120.0], [-820.0, -680.0], [-360.0, -300.0], [-110.0, -96.0], [-42.0, -38.0], [-16.0, -15.2], [0.5, -9.8]] },
+            // 2. Northeast Northshire Abbey Road: Northshire Valley (165, -1380) -> North Elwynn Woods -> Goldshire Crossroads (0.5, -9.8)
+            { halfW: 2.2, pts: [[165.0, -1380.0], [95.0, -760.0], [38.0, -280.0], [6.0, -92.0], [-1.0, -34.0], [0.5, -9.8]] },
+            // 3. East Crystal Lake & Eastvale Highway: Goldshire Crossroads (0.5, -9.8) -> East Lion's Pride Inn Porch (26.0, -10.4) -> Crystal Lake (106.0, -9.0) -> East Coast (232.0, -4.5)
+            { halfW: 2.4, pts: [[0.5, -9.8], [13.5, -10.2], [26.0, -10.4], [58.0, -10.0], [106.0, -9.0], [176.0, -6.2], [232.0, -4.5]] },
+            // 4. West Goldshire Tradesman Street & Westfall Great Highway: NW Blacksmith Fork (-16, -15.2) -> Past West Goldshire Cottage (-25, -11.8) -> Westfall (-1380, -28)
+            { halfW: 2.2, pts: [[-16.0, -15.2], [-25.5, -11.8], [-58.0, -10.5], [-180.0, -14.0], [-520.0, -22.0], [-1380.0, -28.0]] },
+            // 5. South Goldshire Road -> Meets Coplanar Elwynn Bridge North Deck 100% FLUSH at (2.0, 0.58)
+            { halfW: 2.3, pts: [[0.5, -9.8], [1.3, -4.6], [2.0, 0.58]] },
+            // 6. Bridge South Plank Exit (2.0, 31.42) -> Past Homestead Farmland -> 2x South-Bank Farmhouse "我的家" (-20.0, 46.8)
             { halfW: 2.2, pts: [[2.0, 31.42], [-3.5, 35.5], [-11.5, 39.8], [-17.5, 43.8], [-20.0, 46.8]] },
-            // 6. South-Bank Fork -> Frostsaber Knoll, Wetlands Coastal Overlook & 1380m Duskwood Southern Highway!
+            // 7. South-Bank Fargodeep / Maclure / Duskwood Highway & Coastal Branch
             { halfW: 2.1, pts: [[2.4, 32.2], [10.0, 36.8], [18.0, 40.0], [85.0, 46.0], [175.0, 50.0], [230.0, 52.0]] },
             { halfW: 2.4, pts: [[10.0, 36.8], [14.0, 145.0], [-18.0, 420.0], [26.0, 860.0], [-12.0, 1380.0]] }
         ];
@@ -1280,44 +1293,44 @@ export class CozyForestWorld3D {
     }
 
     _buildCrossroadsPlazaWell(cobbleMat, goldMat) {
-        const py = getElwynnTerrainHeight(1.2, -5.5);
+        const py = getElwynnTerrainHeight(5.2, -5.8);
         const plaza = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.4, 0.07, 36), cobbleMat);
-        plaza.position.set(1.2, py + 0.02, -5.5);
+        plaza.position.set(5.2, py + 0.02, -5.8);
         plaza.receiveShadow = true;
         const rim = new THREE.Mesh(new THREE.TorusGeometry(5.12, 0.065, 8, 36), goldMat);
         rim.rotation.x = Math.PI / 2;
-        rim.position.set(1.2, py + 0.06, -5.5);
+        rim.position.set(5.2, py + 0.06, -5.8);
         this.yardGroup.add(plaza, rim);
 
         this.crossroadsWellGroup = new THREE.Group();
-        this.crossroadsWellGroup.position.set(1.2, py + 0.04, -5.5);
+        this.crossroadsWellGroup.position.set(5.2, py + 0.04, -5.8);
         this.yardGroup.add(this.crossroadsWellGroup);
     }
 
     _buildWalkIn2xBuildingContainersAndProps() {
-        // 1. 2x-Floor-Area (1.42x * 1.42x = 2.02x Area, Y = 1.0x Human-Height) Goldshire Lion's Pride Inn!
-        // Grand Open Front Porch Doorway at world (-22.0, 0.44, -14.0)
+        // 1. Canonical East Goldshire 2x-Floor-Area (1.42x * 1.42x = 2.02x Area, Y = 1.0x Human-Height) Lion's Pride Inn!
+        // Grand Open Front Porch Doorway at world (26.0, 0.44, -14.0), opening right onto the East Goldshire Road!
         this.cabinGroup = new THREE.Group();
         this.cabinGroup.position.set(INN_ROOT_X, 0.0, INN_ROOT_Z);
         this.cabinGroup.scale.set(INN_SCALE, INN_SCALE_Y, INN_SCALE);
         this.yardGroup.add(this.cabinGroup);
 
-        // Roaring Hearth Flames inside Lion's Pride Inn's West Fireplace (-44.5, 0.85, -35.2)
+        // Roaring Hearth Flames inside East Lion's Pride Inn's Fireplace (3.5, 0.92, -35.2)
         for (let i = 0; i < 5; i++) {
             const flame = new THREE.Mesh(
                 new THREE.ConeGeometry(0.32, 0.95, 10),
                 new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xfef08a })
             );
-            flame.position.set(-44.5, 0.92, -35.9 + i * 0.36);
+            flame.position.set(3.5, 0.92, -35.9 + i * 0.36);
             this.yardGroup.add(flame);
             this.fireFlames.push({ mesh: flame, phase: i * 1.6 });
         }
 
-        // Chimney Smoke Puffs rising above Lion's Pride Inn Chimney
+        // Chimney Smoke Puffs rising above East Lion's Pride Inn Chimney
         const smokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.52, roughness: 1 });
         for (let i = 0; i < 5; i++) {
             const puff = new THREE.Mesh(new THREE.SphereGeometry(0.48, 10, 10), smokeMat.clone());
-            puff.position.set(-45.4, 18.5 + i * 1.15, -35.2);
+            puff.position.set(2.6, 18.5 + i * 1.15, -35.2);
             this.yardGroup.add(puff);
             this.smokePuffs.push({ mesh: puff, offset: i * 0.20 });
         }
@@ -1336,9 +1349,9 @@ export class CozyForestWorld3D {
         const oakFloorTex = loadWowTex("human-wood-floor.webp", 12, 12);
         const oakFloorMat = new THREE.MeshStandardMaterial({ map: oakFloorTex, roughness: 0.68 });
 
-        // Solid 2x-area oak subfloor deck under Lion's Pride Inn common room & foyer
+        // Solid 2x-area oak subfloor deck under East Lion's Pride Inn common room & foyer
         const innSubFloor = new THREE.Mesh(new THREE.BoxGeometry(36.0, 0.20, 43.0), oakFloorMat);
-        innSubFloor.position.set(-28.0, INN_FLOOR_Y - 0.12, -43.0);
+        innSubFloor.position.set(20.0, INN_FLOOR_Y - 0.12, -43.0);
         innSubFloor.receiveShadow = true;
         this.yardGroup.add(innSubFloor);
 
@@ -1538,23 +1551,23 @@ export class CozyForestWorld3D {
         });
         this.labelsLayer.appendChild(this.yardTigerLabelEl);
 
-        // NPC 1: Marshal / Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers inside 2x-Area Lion's Pride Inn Grand Hall!
+        // NPC 1: Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers inside East Lion's Pride Inn Grand Hall (16.2, 0.44, -36.5)!
         const marshalGroup = new THREE.Group();
-        marshalGroup.position.set(-31.8, INN_FLOOR_Y, -36.5);
+        marshalGroup.position.set(16.2, INN_FLOOR_Y, -36.5);
         marshalGroup.rotation.y = 0.38;
         const marshalMarker = buildQuestMarker3D();
         marshalMarker.position.set(0, 2.75, 0);
         marshalGroup.add(marshalMarker);
         this.yardGroup.add(marshalGroup);
-        this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(-29.8, INN_FLOOR_Y, -32.8));
+        this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(18.2, INN_FLOOR_Y, -32.8));
 
-        // NPC 2: Stormwind City Guard at Goldshire Crossroads Plaza beside the Wishing Well (-2.8, y, -3.2)
-        const gx = -2.8;
-        const gz = -3.2;
+        // NPC 2: Canonical Goldshire Marshal Dughan (治安官·杜汉, 42.1, 65.9) right at Goldshire Central Crossroads (-3.8, y, -11.6)!
+        const gx = -3.8;
+        const gz = -11.6;
         const gy = getElwynnTerrainHeight(gx, gz);
         const guardGroup = new THREE.Group();
         guardGroup.position.set(gx, gy, gz);
-        guardGroup.rotation.y = 0.36;
+        guardGroup.rotation.y = 0.42;
         const guardMarker = buildQuestMarker3D();
         guardMarker.position.set(0, 2.45, 0);
         guardGroup.add(guardMarker);
@@ -1564,16 +1577,16 @@ export class CozyForestWorld3D {
             "yard",
             guardGroup,
             guardMarker,
-            new THREE.Vector3(-1.8, getElwynnTerrainHeight(-1.8, -1.6), -1.6)
+            new THREE.Vector3(-2.0, getElwynnTerrainHeight(-2.0, -9.6), -9.6)
         );
 
-        // NPC 3: Dwarven Royal Quartermaster Bronzebeard atop 2x Northeast Watchtower Hill (34.5, y, -26.5)
-        const dx = 34.5;
-        const dz = -26.5;
+        // NPC 3: Canonical Northwest Goldshire Blacksmith Smith Argus / Quartermaster (铁匠阿古斯·军需官, 41.6, 65.6 -> -17.8, y, -16.8)!
+        const dx = -17.8;
+        const dz = -16.8;
         const dy = getElwynnTerrainHeight(dx, dz);
         const dwarfGroup = new THREE.Group();
         dwarfGroup.position.set(dx, dy, dz);
-        dwarfGroup.rotation.y = -0.58;
+        dwarfGroup.rotation.y = 0.62;
         const dwarfMarker = buildQuestMarker3D();
         dwarfMarker.position.set(0, 1.98, 0);
         dwarfMarker.userData.setMode("gift");
@@ -1584,7 +1597,87 @@ export class CozyForestWorld3D {
             "yard",
             dwarfGroup,
             dwarfMarker,
-            new THREE.Vector3(32.6, getElwynnTerrainHeight(32.6, -24.6), -24.6)
+            new THREE.Vector3(-15.8, getElwynnTerrainHeight(-15.8, -15.0), -15.0)
+        );
+
+        // Canonical Goldshire Ambient Interactive Townsfolk (Innkeeper Farley, Weaponsmith Corina Steele, Remy "Two Times", Stormwind Crossroads Guard)!
+        this._buildCanonicalGoldshireTownsfolkSlots();
+    }
+
+    _registerTownFolk3D(nameText, subText, posVec3, rotY, linkedNpcId = "") {
+        const group = new THREE.Group();
+        group.position.copy(posVec3);
+        group.rotation.y = rotY;
+        this.yardGroup.add(group);
+
+        const wrap = document.createElement("button");
+        wrap.type = "button";
+        wrap.className = "char3d-floating-label is-npc";
+        wrap.style.display = "none";
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "char3d-name";
+        nameSpan.textContent = nameText;
+        const subSpan = document.createElement("span");
+        subSpan.className = "char3d-sub";
+        subSpan.textContent = subText;
+        const hpBar = document.createElement("span");
+        hpBar.className = "wow-nameplate-hpbar";
+        wrap.append(nameSpan, subSpan, hpBar);
+
+        const interact = () => {
+            if (linkedNpcId) {
+                if (this.isNpcInteractLocked?.()) return;
+                this.walkToAndInteractNpc(linkedNpcId);
+            } else {
+                const ax = posVec3.x + Math.sin(rotY) * 1.7;
+                const az = posVec3.z + Math.cos(rotY) * 1.7;
+                this.walkHeroToPoint(this._makeGroundedVec(ax, az));
+            }
+        };
+        wrap.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            interact();
+        });
+        this.labelsLayer.appendChild(wrap);
+
+        const entry = { nameText, group, labelWrap: wrap, labelHeight: 2.38, interact };
+        this.townFolkEntries.push(entry);
+        return entry;
+    }
+
+    _buildCanonicalGoldshireTownsfolkSlots() {
+        // 1. Innkeeper Farley (旅店老板·法雷, 43.8, 65.8) inside East Lion's Pride Inn
+        this._townInnkeeper = this._registerTownFolk3D(
+            "旅店老板·法雷",
+            "<狮王之傲旅店老板>",
+            new THREE.Vector3(28.6, INN_FLOOR_Y, -35.6),
+            -1.35,
+            "commander"
+        );
+        this._townInnkeeper.indoorZone = "inn";
+        // 2. Corina Steele (科瑞娜·斯蒂利, 41.5, 65.9) beside Northwest Goldshire Blacksmith
+        this._townWeaponsmith = this._registerTownFolk3D(
+            "科瑞娜·斯蒂利",
+            "<武器商>",
+            new THREE.Vector3(-21.6, getElwynnTerrainHeight(-21.6, -14.8), -14.8),
+            0.78,
+            "quartermaster"
+        );
+        // 3. Stormwind Guard standing watch with Marshal Dughan at Goldshire Crossroads
+        this._townCrossroadsGuard = this._registerTownFolk3D(
+            "暴风城卫兵",
+            "<闪金镇卫戍部队>",
+            new THREE.Vector3(-6.4, getElwynnTerrainHeight(-6.4, -12.6), -12.6),
+            0.35,
+            "loremaster"
+        );
+        // 4. Remy "Two Times" (雷米, 42.1, 67.3) along the South Goldshire road toward the river bridge
+        this._townRemy = this._registerTownFolk3D(
+            "雷米",
+            "<闪金镇行商>",
+            new THREE.Vector3(5.6, getElwynnTerrainHeight(5.6, -1.6), -1.6),
+            -0.62,
+            "loremaster"
         );
     }
 
@@ -1661,19 +1754,27 @@ export class CozyForestWorld3D {
                 this.yardGroup.add(bridge);
             }),
 
-            // 4. 2x-Floor-Area Authentic Goldshire Blacksmith Forge WMO (XZ * 1.42, Y = 1:1 human height!)
+            // 4. Canonical Northwest Goldshire Blacksmith Forge WMO (41.6, 65.6 -> -25.5, y, -23.5, facing SE toward Crossroads!)
             safeLoad("goldshire-blacksmith", { castShadow: true, receiveShadow: true }, (smithy) => {
                 smithy.scale.set(0.77, 0.54, 0.77);
-                smithy.position.set(52.0, getElwynnTerrainHeight(45.0, -6.0), -6.0);
-                smithy.rotation.y = -Math.PI / 2;
+                smithy.position.set(-25.5, getElwynnTerrainHeight(-24.0, -22.0), -23.5);
+                smithy.rotation.y = Math.PI * 0.28;
                 this.yardGroup.add(smithy);
             }),
 
-            // 5. 2x-Floor-Area Authentic Stormwind Stone Guard Tower WMO (XZ * 1.42, Y = 1:1 human height!)
+            // 4b. Canonical West/Southwest Goldshire Two-Story Tradesman Cottage WMO (X = -51..-32, Z = -11..+7.4, opening onto West Goldshire Street!)
+            safeLoad("human-twostory", { castShadow: true, receiveShadow: true }, (westHouse) => {
+                westHouse.scale.set(0.82, 0.74, 0.82);
+                westHouse.position.set(-46.5, getElwynnTerrainHeight(-41.0, -2.0) + 0.42, -4.5);
+                westHouse.rotation.y = Math.PI / 2;
+                this.yardGroup.add(westHouse);
+            }),
+
+            // 5. Canonical Northwest Stormwind Highway Stone Guard Tower WMO (-52.0, y, -48.0, guarding road to Stormwind City!)
             safeLoad("elwynn-guardtower", { castShadow: true, receiveShadow: true }, (tower) => {
                 tower.scale.set(0.455, 0.32, 0.455);
-                tower.position.set(41.5, getElwynnTerrainHeight(39.0, -31.0), -33.5);
-                tower.rotation.y = -0.55;
+                tower.position.set(-52.0, getElwynnTerrainHeight(-52.0, -48.0), -48.0);
+                tower.rotation.y = 0.65;
                 this.yardGroup.add(tower);
             }),
 
@@ -1802,12 +1903,37 @@ export class CozyForestWorld3D {
                 }
             })(),
 
-            // 10. Crossroads Guard & Watchtower Quartermaster
-            safeLoad("npc-stormwind-guard", { deformable: false }, (m) => {
+            // 10. Canonical Goldshire Crossroads Marshal Dughan, Northwest Blacksmith Smith Argus & Goldshire Townsfolk!
+            safeLoad("npc-marshal-dughan", { deformable: false }, (m) => {
                 const entry = this.npcEntries.get("loremaster");
                 if (entry) {
                     m.traverse((c) => { if (c.isMesh) c.userData.npcId = "loremaster"; });
                     entry.group.add(m);
+                }
+            }),
+            safeLoad("npc-stormwind-guard", { deformable: false }, (m) => {
+                if (this._townCrossroadsGuard) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "loremaster"; });
+                    this._townCrossroadsGuard.group.add(m);
+                }
+            }),
+            safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
+                if (this._townInnkeeper) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "commander"; });
+                    this._townInnkeeper.group.add(m);
+                }
+            }),
+            safeLoad("npc-female-guard-b", { deformable: false }, (m) => {
+                if (this._townWeaponsmith) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
+                    this._townWeaponsmith.group.add(m);
+                }
+            }),
+            safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
+                if (this._townRemy) {
+                    m.scale.setScalar(0.96);
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "loremaster"; });
+                    this._townRemy.group.add(m);
                 }
             }),
             safeLoad("npc-dwarf-quartermaster", { deformable: false }, (m) => {
@@ -1971,19 +2097,19 @@ export class CozyForestWorld3D {
         try {
             const sign = await reg.instantiate("goldshire-sign");
             sign.scale.setScalar(2.6);
-            sign.position.set(-1.6, getElwynnTerrainHeight(-1.6, -4.4) + 1.0, -4.4);
+            sign.position.set(-0.6, getElwynnTerrainHeight(-0.6, -11.4) + 1.0, -11.4);
             const signPost = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.09, 0.11, 2.4, 10),
                 new THREE.MeshStandardMaterial({ color: 0x4b2e16, roughness: 0.8 })
             );
-            signPost.position.set(-1.6, getElwynnTerrainHeight(-1.6, -4.4) + 1.2, -4.4);
+            signPost.position.set(-0.6, getElwynnTerrainHeight(-0.6, -11.4) + 1.2, -11.4);
             this.yardGroup.add(signPost, sign);
         } catch (_) {}
 
         try {
             const lampSpots = [
-                [-17.2, -10.8, 0.3], [-8.2, -7.2, 0.4], [5.4, -3.2, -0.5], [16.5, -13.5, -0.4],
-                [24.0, -4.2, -0.3], [-0.8, 0.2, 0.0], [4.8, 32.0, Math.PI], [-13.5, 43.2, 0.4], [11.5, 37.5, -0.5]
+                [-14.2, -14.2, 0.4], [-5.2, -9.2, 0.3], [7.8, -9.2, -0.4], [22.0, -10.8, -0.2],
+                [30.2, -10.8, 0.2], [-0.8, 0.2, 0.0], [4.8, 32.0, Math.PI], [-13.5, 43.2, 0.4], [11.5, 37.5, -0.5]
             ];
             for (const [lx, lz, ry] of lampSpots) {
                 const lamp = await reg.instantiate("elwynn-lamppost");
@@ -1994,11 +2120,11 @@ export class CozyForestWorld3D {
             }
         } catch (_) {}
 
-        // Broadleaf Canopy Trees placed cleanly outside 2x buildings, 5x river & East sea view!
+        // Broadleaf Canopy Trees placed cleanly outside Goldshire Crossroads, East Lion's Pride Inn, NW Smithy, West Cottage, Crystal Lake & 5x River!
         const oakSpots = [
-            [-76.0, -20.0, 0.36, 0], [-74.0, 2.0, 0.38, 1], [-52.0, -3.5, 0.30, 0],
-            [12.0, -38.0, 0.34, 1], [24.0, -46.0, 0.36, 0], [64.0, -38.0, 0.36, 1],
-            [72.0, -16.0, 0.34, 0], [74.0, 38.0, 0.34, 1], [52.0, 52.0, 0.34, 0],
+            [-76.0, -24.0, 0.36, 0], [-74.0, 2.0, 0.38, 1], [-58.0, -18.0, 0.32, 0],
+            [-14.0, -42.0, 0.34, 1], [-26.0, -48.0, 0.36, 0], [54.0, -44.0, 0.36, 1],
+            [66.0, -22.0, 0.34, 0], [74.0, 38.0, 0.34, 1], [52.0, 52.0, 0.34, 0],
             [32.0, 66.0, 0.36, 1], [8.0, 74.0, 0.36, 0], [-74.0, 52.0, 0.38, 1],
             [-72.0, 82.0, 0.38, 0], [-26.0, 104.0, 0.38, 1], [22.0, 96.0, 0.38, 0]
         ];
@@ -2018,9 +2144,9 @@ export class CozyForestWorld3D {
             const r = 118 + (i % 3) * 10;
             const fx = Math.cos(ang) * r;
             const fz = Math.sin(ang) * r;
-            if (fx > 76.0) continue; // Keep East Wetlands Ocean & Snow Mountain Vista 100% unobstructed!
+            if (fx > 76.0) continue; // Keep East Crystal Lake, Wetlands Ocean & Snow Mountain Vista 100% unobstructed!
             if (Math.abs(fz - getCrystalbrookCenterZ(fx)) < getRiverHalfWidth(fx) + 5.0) continue;
-            if (fx > -70 && fx < 4 && fz > -136 && fz < -9) continue;
+            if (fx > -66 && fx < 52 && fz > -136 && fz < 6) continue;
             try {
                 const fir = await reg.instantiate("elwynn-fir-01");
                 const sc = 0.44 + (i % 3) * 0.08;
@@ -2033,7 +2159,7 @@ export class CozyForestWorld3D {
 
         const rockSpots = [
             [-14.5, 2.2, 0.28], [16.5, 2.0, 0.26], [-16.5, 31.0, 0.28], [19.5, 31.2, 0.26],
-            [215.0, -24.0, 0.38], [220.0, 38.0, 0.40], [27.0, -32.0, 0.32], [62.0, -4.0, 0.30],
+            [215.0, -24.0, 0.38], [220.0, 38.0, 0.40], [64.0, -32.0, 0.32], [62.0, -4.0, 0.30],
             [505.0, 28.0, 0.44], [538.0, 55.0, 0.42]
         ];
         for (const [rx, rz, sc] of rockSpots) {
@@ -2322,10 +2448,11 @@ export class CozyForestWorld3D {
         let nx = Math.max(-1450.0, Math.min(1550.0, x));
         let nz = Math.max(-1450.0, Math.min(1450.0, z));
 
+        // Canonical East Goldshire 2x-Area Lion's Pride Inn Hollow Walk-In Rectangles (+48.0m X from west -> east!)
         const innRects = [
-            [-25.0, -18.9, -14.4, -10.8], // 2x-Area Front Porch Open Doorway
-            [-30.1, -19.2, -29.0, -13.8], // 2x-Area Entrance Foyer
-            [-45.0, -10.8, -64.2, -22.9]  // 2x-Area Main Tavern Common Room
+            [23.0, 29.1, -14.4, -10.8], // 2x-Area Front Porch Open Doorway (center X = 26.0, Z = -12.6)
+            [17.9, 28.8, -29.0, -13.8], // 2x-Area Entrance Foyer
+            [3.0, 37.2, -64.2, -22.9]   // 2x-Area Main Tavern Common Room
         ];
         const homeRects = [
             [-22.0, -18.0, 46.2, 49.4],   // 2x-Area North Front Open Doorway
@@ -2333,22 +2460,35 @@ export class CozyForestWorld3D {
             [-43.0, -27.7, 49.4, 64.8]    // 2x-Area West Living Room
         ];
 
-        // 1. Hollow Walk-In Collision for 2x-Area Lion's Pride Inn
-        const inInnOuterBox = nx > -46.8 && nx < -8.5 && nz > -76.5 && nz < -11.0;
+        // 1. Hollow Walk-In Collision for East Goldshire 2x-Area Lion's Pride Inn
+        const inInnOuterBox = nx > 1.2 && nx < 39.5 && nz > -76.5 && nz < -11.0;
         const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -11.2;
         if (wasInsideInn && !this._isInsideInnWalkable(nx, nz)) {
-            if (!(nx >= -25.1 && nx <= -18.8 && nz >= -11.2)) {
+            if (!(nx >= 22.9 && nx <= 29.2 && nz >= -11.2)) {
                 [nx, nz] = this._clampPointToRectList(nx, nz, innRects);
             }
         } else if (!wasInsideInn && inInnOuterBox && !this._isInsideInnWalkable(nx, nz)) {
             if (fromClick) {
-                nx = -29.8;
+                nx = 18.2;
                 nz = -32.8;
             } else {
                 if (this.heroPos.z >= -11.1) nz = -10.95;
-                else if (this.heroPos.x >= -8.6) nx = -8.45;
-                else nx = -46.9;
+                else if (this.heroPos.x <= 1.3) nx = 1.15;
+                else nx = 39.55;
             }
+        }
+
+        // 1b. Exterior Wall Collision for Northwest Blacksmith Furnace & West Goldshire Tradesman Cottage
+        if (nx > -32.5 && nx < -20.8 && nz > -29.5 && nz < -19.2) {
+            if (this.heroPos.x >= -21.0) nx = -20.75;
+            else if (this.heroPos.z >= -19.4) nz = -19.15;
+            else nx = -32.55;
+        }
+        if (nx > -51.2 && nx < -31.8 && nz > -10.6 && nz < 7.5) {
+            if (this.heroPos.x >= -32.0) nx = -31.75;
+            else if (this.heroPos.z <= -10.4) nz = -10.65;
+            else if (this.heroPos.z >= 7.3) nz = 7.55;
+            else nx = -51.25;
         }
 
         // 2. Hollow Walk-In Collision for 2x-Area South-Bank Manor Home
@@ -2378,13 +2518,13 @@ export class CozyForestWorld3D {
         }
         // NOTE: NO river barrier anymore! Walking down the riverbank or jumping off the bridge enters the 5x Swimmable River & Great Sea!
 
-        // 4. Slide smoothly around Crossroads Stone Wishing Well (1.2, -5.5)
-        const dxWell = nx - 1.2;
-        const dzWell = nz + 5.5;
+        // 4. Slide smoothly around Goldshire Crossroads Stone Wishing Well (5.2, -5.8)
+        const dxWell = nx - 5.2;
+        const dzWell = nz + 5.8;
         const dWell = Math.hypot(dxWell, dzWell);
         if (dWell < 1.55 && dWell > 0.001) {
-            nx = 1.2 + (dxWell / dWell) * 1.55;
-            nz = -5.5 + (dzWell / dWell) * 1.55;
+            nx = 5.2 + (dxWell / dWell) * 1.55;
+            nz = -5.8 + (dzWell / dWell) * 1.55;
         }
 
         const ny = this._getWalkSurfaceElevation(nx, nz, this.isHeroSwimming);
@@ -2577,8 +2717,8 @@ export class CozyForestWorld3D {
             if (h.face && h.face.normal) {
                 const pt = h.point;
                 if (this.isHeroLyingOnChair) this.standUpFromChair();
-                // Clicking directly on water surface walks/swims straight into the river/sea!
-                const clickedWater = h.object === this.waterMesh || h.object === this.seaMesh;
+                // Clicking directly on water surface (river, Crystal Lake, or Great Sea) walks/swims straight in!
+                const clickedWater = h.object === this.waterMesh || h.object === this.crystalLakeMesh || h.object === this.seaMesh;
                 const clamped = this._clampHeroPosition(pt.x, pt.z, true);
                 const ringY = clickedWater ? (WATER_SURFACE_Y + 0.05) : (clamped.y + 0.05);
                 this.clickRing.position.set(clamped.x, ringY, clamped.z);
@@ -2626,10 +2766,10 @@ export class CozyForestWorld3D {
         const startZone = this._detectBuildingZone(this.heroPos.x, this.heroPos.z);
         const endZone = this._detectBuildingZone(finalTarget.x, finalTarget.z);
 
-        // 1. Route cleanly out of 2x-Area Lion's Pride Inn or 2x-Area Manor Home
+        // 1. Route cleanly out of East Goldshire 2x-Area Lion's Pride Inn or South-Bank 2x-Area Manor Home
         if (startZone === "inn" && endZone !== "inn") {
-            if (this.heroPos.x < -29.0) queue.push(this._makeGroundedVec(-29.0, -25.5));
-            queue.push(this._makeGroundedVec(-22.0, -25.5), this._makeGroundedVec(-22.0, -10.4));
+            if (this.heroPos.x < 19.0) queue.push(this._makeGroundedVec(19.0, -25.5));
+            queue.push(this._makeGroundedVec(26.0, -25.5), this._makeGroundedVec(26.0, -10.4));
         } else if (startZone === "home" && endZone !== "home") {
             if (this.heroPos.x < -28.0) queue.push(this._makeGroundedVec(-27.5, 57.2));
             queue.push(this._makeGroundedVec(-20.0, 51.5), this._makeGroundedVec(-20.0, 44.5));
@@ -2638,7 +2778,7 @@ export class CozyForestWorld3D {
         // 2. Route across the Coplanar Bridge (x = 2.0, z = 0.58 <-> 31.42) when walking between North & South land targets
         const curPos = queue.length > 0 ? queue[queue.length - 1] : this.heroPos;
         const entryOutside = endZone === "inn"
-            ? new THREE.Vector3(-22.0, 0, -10.4)
+            ? new THREE.Vector3(26.0, 0, -10.4)
             : (endZone === "home" ? new THREE.Vector3(-20.0, 0, 44.5) : finalTarget);
 
         const targetIsLand = WATER_SURFACE_Y - getElwynnTerrainHeight(entryOutside.x, entryOutside.z) < 0.85;
@@ -2652,15 +2792,15 @@ export class CozyForestWorld3D {
             }
         }
 
-        // 3. Route cleanly through open front doorway into 2x-Area Lion's Pride Inn or 2x-Area Manor Home
+        // 3. Route cleanly through open front doorway into East Goldshire 2x-Area Lion's Pride Inn or South-Bank 2x-Area Manor Home
         if (endZone === "inn" && startZone !== "inn") {
-            queue.push(this._makeGroundedVec(-22.0, -10.4), this._makeGroundedVec(-22.0, -25.5));
-            if (finalTarget.x < -29.0) queue.push(this._makeGroundedVec(-29.5, -25.5));
+            queue.push(this._makeGroundedVec(26.0, -10.4), this._makeGroundedVec(26.0, -25.5));
+            if (finalTarget.x < 19.0) queue.push(this._makeGroundedVec(18.5, -25.5));
         } else if (endZone === "inn" && startZone === "inn") {
-            if (this.heroPos.x > -28.5 && finalTarget.x < -29.5) {
-                queue.push(this._makeGroundedVec(-22.0, -25.5), this._makeGroundedVec(-29.5, -25.5));
-            } else if (this.heroPos.x < -29.5 && finalTarget.x > -28.5) {
-                queue.push(this._makeGroundedVec(-29.5, -25.5), this._makeGroundedVec(-22.0, -25.5));
+            if (this.heroPos.x > 19.5 && finalTarget.x < 18.5) {
+                queue.push(this._makeGroundedVec(26.0, -25.5), this._makeGroundedVec(18.5, -25.5));
+            } else if (this.heroPos.x < 18.5 && finalTarget.x > 19.5) {
+                queue.push(this._makeGroundedVec(18.5, -25.5), this._makeGroundedVec(26.0, -25.5));
             }
         } else if (endZone === "home" && startZone !== "home") {
             queue.push(this._makeGroundedVec(-20.0, 44.5), this._makeGroundedVec(-20.0, 51.5));
@@ -2867,7 +3007,7 @@ export class CozyForestWorld3D {
         let dest;
         let facing = 0.0;
         if (sceneName === "cabin") {
-            dest = new THREE.Vector3(-29.8, INN_FLOOR_Y, -32.8);
+            dest = new THREE.Vector3(18.2, INN_FLOOR_Y, -32.8);
             facing = -2.65;
         } else if (sceneName === "home") {
             dest = new THREE.Vector3(-20.0, HOME_FLOOR_Y, 54.0);
@@ -2876,11 +3016,11 @@ export class CozyForestWorld3D {
             dest = this._makeGroundedVec(-20.0, 43.5);
             facing = 0.35;
         } else if (spawnAtDoor) {
-            dest = this._makeGroundedVec(-22.0, -9.8);
-            facing = 0.35;
+            dest = this._makeGroundedVec(26.0, -9.8);
+            facing = -0.35;
         } else {
-            dest = this._makeGroundedVec(-3.2, -7.2);
-            facing = 0.30;
+            dest = this._makeGroundedVec(0.8, -2.8);
+            facing = 3.08;
         }
 
         if (walkSmooth && Math.hypot(dest.x - this.heroPos.x, dest.z - this.heroPos.z) < 42.0) {
@@ -2975,15 +3115,18 @@ export class CozyForestWorld3D {
                 mode: entry.markerMode || entry.marker?.userData?.getMode?.() || "none"
             });
         }
-        let zoneLabel = "艾尔文森林";
-        if (this.activeBuildingZone === "inn") zoneLabel = "狮王之傲旅店";
-        else if (this.activeBuildingZone === "home") zoneLabel = "桥南庄园";
+        let zoneLabel = "闪金镇";
+        if (this.activeBuildingZone === "inn") zoneLabel = "狮王之傲旅馆";
+        else if (this.activeBuildingZone === "home") zoneLabel = "闪金镇·南岸农庄";
+        else if (Math.hypot(this.heroPos.x - 106.0, this.heroPos.z + 38.0) < 38.0) zoneLabel = "水晶湖";
         else if (Math.hypot(this.heroPos.x - 520.0, this.heroPos.z - 42.0) < 88.0) zoneLabel = "湿地海湾仙岛";
-        else if (this.isHeroSwimming) zoneLabel = this.heroPos.x > 220 ? "湿地海岸·无尽之海" : "晶溪大河";
+        else if (this.isHeroSwimming) zoneLabel = this.heroPos.x > 220 ? "湿地海岸·无尽之海" : "艾尔文河湾";
         else if (this.heroPos.x > 195) zoneLabel = "湿地海岸";
-        else if (this.heroPos.x < -180) zoneLabel = "艾尔文西境旷野";
-        else if (this.heroPos.z < -180) zoneLabel = "北郡山谷原野";
-        else if (this.heroPos.z > 180) zoneLabel = "暮色南境原野";
+        else if (this.heroPos.x < -140 && this.heroPos.z < -90) zoneLabel = "暴风城大道";
+        else if (this.heroPos.x < -160) zoneLabel = "西部荒野大道";
+        else if (this.heroPos.z < -150) zoneLabel = "北郡山谷林道";
+        else if (this.heroPos.z > 150) zoneLabel = "玉石矿洞与南境大道";
+        else if (Math.abs(this.heroPos.x) > 75 || this.heroPos.z > 35) zoneLabel = "艾尔文森林";
 
         return {
             heroX: this.heroPos.x,
@@ -3020,7 +3163,7 @@ export class CozyForestWorld3D {
         if (this._isOnBridgeSpan(x, z)) {
             return "wood";
         }
-        if (Math.hypot(x - 1.2, z + 5.5) <= 5.3) {
+        if (Math.hypot(x - 5.2, z + 5.8) <= 5.3) {
             return "stone";
         }
         for (let i = 0; i < this._roadSamplePoints.length; i += 2) {
@@ -3472,7 +3615,7 @@ export class CozyForestWorld3D {
         for (const sp of this.smokePuffs) {
             const cycle = (elapsed * 0.28 + sp.offset) % 1;
             sp.mesh.position.y = 18.5 + cycle * 4.8;
-            sp.mesh.position.x = -45.4 + Math.sin(cycle * 5) * 0.45;
+            sp.mesh.position.x = 2.6 + Math.sin(cycle * 5) * 0.45;
             const s = 0.7 + cycle * 1.3;
             sp.mesh.scale.set(s, s, s);
             sp.mesh.material.opacity = (1 - cycle) * 0.48;
@@ -3616,6 +3759,11 @@ export class CozyForestWorld3D {
         }
 
         for (const entry of this.npcEntries.values()) {
+            // Occlude indoor Lion's Pride Inn NPC overhead nameplates behind closed walls when player is outdoors!
+            if (entry.id === "commander" && this.activeBuildingZone !== "inn") {
+                entry.labelWrap.style.display = "none";
+                continue;
+            }
             const dist = Math.hypot(this.heroPos.x - entry.group.position.x, this.heroPos.z - entry.group.position.z);
             if (dist > 64.0) {
                 entry.labelWrap.style.display = "none";
@@ -3625,6 +3773,22 @@ export class CozyForestWorld3D {
             projectOne(
                 entry.labelWrap,
                 new THREE.Vector3(entry.group.position.x, entry.group.position.y + labelH, entry.group.position.z)
+            );
+        }
+
+        for (const tf of this.townFolkEntries) {
+            if (tf.indoorZone && this.activeBuildingZone !== tf.indoorZone) {
+                tf.labelWrap.style.display = "none";
+                continue;
+            }
+            const dist = Math.hypot(this.heroPos.x - tf.group.position.x, this.heroPos.z - tf.group.position.z);
+            if (dist > 54.0) {
+                tf.labelWrap.style.display = "none";
+                continue;
+            }
+            projectOne(
+                tf.labelWrap,
+                new THREE.Vector3(tf.group.position.x, tf.group.position.y + tf.labelHeight, tf.group.position.z)
             );
         }
 

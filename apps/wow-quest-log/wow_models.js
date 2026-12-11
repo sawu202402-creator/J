@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "6.3.0";
+const ASSET_CACHE_VER = "6.4.0";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -66,27 +66,34 @@ export function getElwynnTerrainHeight(x, z) {
         2.8 * Math.sin((x * 0.7 - z * 0.9) * 0.011 + 0.8)
     );
 
-    // Scenic hill landmarks for 2x buildings
-    const watchtowerHill = 2.85 * Math.exp(-((x - 39.0) ** 2 + (z + 31.0) ** 2) / 280.0);
-    const smithyKnoll = 0.95 * Math.exp(-((x - 45.0) ** 2 + (z + 6.0) ** 2) / 210.0);
+    // Scenic hill landmarks for Authentic World of Warcraft Goldshire Village Layout (r2arr)
+    const watchtowerHill = 2.25 * Math.exp(-((x + 52.0) ** 2 + (z + 48.0) ** 2) / 280.0);
+    const smithyKnoll = 0.25 * Math.exp(-((x + 24.0) ** 2 + (z + 22.0) ** 2) / 220.0);
     const frostsaberKnoll = 1.15 * Math.exp(-((x - 18.0) ** 2 + (z - 40.0) ** 2) / 180.0);
 
     let h = 0.48 + wave1 * 0.62 + wave2 * 0.52 + wave3 * 0.40 + macroContinentHills + watchtowerHill + smithyKnoll + frostsaberKnoll;
 
-    // 2. Smooth architectural terraces for 2x-Floor-Area (1.42x XZ, 1.0x Y human-height) Buildings & Coplanar Bridge Abutments
-    const wPlaza = circleFlatWeight(x, z, 1.2, -5.5, 6.5, 14.0);
+    // 2. Smooth architectural terraces for Canonical Goldshire Crossroads, East Lion's Pride Inn, NW Blacksmith, West Cottage & NW Stormwind Tower
+    const wPlaza = circleFlatWeight(x, z, 0.5, -9.8, 9.5, 18.0);
     h = h * (1 - wPlaza) + 0.36 * wPlaza;
 
-    const wInn = rectFlatWeight(x, z, -49.0, -6.0, -79.0, -10.0, 7.0);
+    // East of Goldshire Crossroads: 2x-Area Lion's Pride Inn (43.8, 65.8 -> X = +2..+40, Z = -76..-11)
+    const wInn = rectFlatWeight(x, z, -1.0, 42.0, -79.0, -10.0, 7.0);
     h = h * (1 - wInn) + 0.00 * wInn;
-    const wInnSub = rectFlatWeight(x, z, -46.5, -8.5, -76.0, -14.2, 1.5);
+    const wInnSub = rectFlatWeight(x, z, 1.5, 39.5, -76.0, -14.2, 1.5);
     h = h * (1 - wInnSub) + (-0.45) * wInnSub;
 
-    const wTower = circleFlatWeight(x, z, 39.0, -31.0, 7.5, 15.0);
-    h = h * (1 - wTower) + 3.20 * wTower;
+    // Northwest Stormwind Highway Entrance: Stone Guard Tower (-52, -48)
+    const wTower = circleFlatWeight(x, z, -52.0, -48.0, 7.5, 15.0);
+    h = h * (1 - wTower) + 2.60 * wTower;
 
-    const wSmith = circleFlatWeight(x, z, 45.0, -6.0, 8.0, 15.0);
-    h = h * (1 - wSmith) + 1.15 * wSmith;
+    // Northwest of Goldshire Crossroads: Goldshire Blacksmith Forge (41.6, 65.6 -> -24, -22)
+    const wSmith = circleFlatWeight(x, z, -24.0, -22.0, 8.5, 15.0);
+    h = h * (1 - wSmith) + 0.40 * wSmith;
+
+    // West / Southwest of Goldshire Crossroads: Goldshire Tradesman Cottage (-51..-32, -11..+7.5)
+    const wWestHouse = rectFlatWeight(x, z, -53.0, -30.0, -13.0, 9.0, 5.0);
+    h = h * (1 - wWestHouse) + 0.38 * wWestHouse;
 
     const wHome = rectFlatWeight(x, z, -49.0, -7.0, 34.0, 83.0, 6.0);
     h = h * (1 - wHome) + 0.36 * wHome;
@@ -97,6 +104,13 @@ export function getElwynnTerrainHeight(x, z) {
     h = h * (1 - wBridgeN) + 0.36 * wBridgeN;
     const wBridgeS = circleFlatWeight(x, z, 2.0, 32.4, 4.8, 10.5);
     h = h * (1 - wBridgeS) + 0.36 * wBridgeS;
+
+    // 2b. Carve Swimmable Crystal Lake (水晶湖) directly East of Goldshire & Lion's Pride Inn (X ~ 106, Z ~ -38)!
+    const clNorm = Math.hypot((x - 106.0) / 30.0, (z + 38.0) / 21.0);
+    if (clNorm < 1.18) {
+        const wLake = 1.0 - smoothstep(0.76, 1.16, clNorm);
+        h = h * (1 - wLake) + (-2.75) * wLake;
+    }
 
     // 3. Carve 5x Wider Navigable & Swimmable Crystalbrook River Channel across the entire 10x Continent!
     const coastLineX = getWetlandsCoastlineX(z);

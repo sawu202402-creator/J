@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.3.0";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.3.0";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.4.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.4.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.3.0";
+} from "/apps/wow-quest-log/db.js?v=6.4.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -1168,7 +1168,20 @@ class CozyForestQuestApp {
         ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        // 4. 10x Continental Highways & Goldshire Roads (stopping cleanly at bridge ends)
+        // 3b. Canonical Swimmable Crystal Lake (水晶湖) East of Lion's Pride Inn (106, -38)
+        ctx.save();
+        ctx.translate(toX(106), toY(-38));
+        ctx.scale(1.0, 0.72);
+        ctx.beginPath();
+        ctx.arc(0, 0, Math.max(2.6, 30.0 * scale), 0, Math.PI * 2);
+        ctx.restore();
+        ctx.fillStyle = "#1b6ca0";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.48)";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        // 4. Canonical World of Warcraft Goldshire 4-Way Crossroads & Elwynn Highways (r2arr)
         ctx.strokeStyle = "#b8965a";
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
@@ -1181,9 +1194,18 @@ class CozyForestQuestApp {
             });
             ctx.stroke();
         };
-        drawRoad([[16.0, -1380], [-24.0, -960], [18.0, -560], [4.0, -220], [1.5, -30], [1.6, -5.5], [2.0, 0.58]]);
-        drawRoad([[-1380, -28], [-920, -12], [-480, -22], [-160, -8], [-22.0, -11.5], [1.2, -5.5], [48.5, -6.0], [232.0, -4.5]]);
-        drawRoad([[2.0, 31.42], [1.8, 39.0], [-10.0, 44.0], [-20.0, 47.0]]);
+        // NW Road -> Stormwind City
+        drawRoad([[-1380, -1120], [-820, -680], [-360, -300], [-110, -96], [-42, -38], [-16, -15.2], [0.5, -9.8]]);
+        // NE Road -> Northshire Abbey
+        drawRoad([[165, -1380], [95, -760], [38, -280], [6, -92], [-1, -34], [0.5, -9.8]]);
+        // East Road -> East Lion's Pride Inn Porch, Crystal Lake & Eastvale / Coast
+        drawRoad([[0.5, -9.8], [26.0, -10.4], [58.0, -10.0], [106.0, -9.0], [176.0, -6.2], [232.0, -4.5]]);
+        // West Street -> West Goldshire Cottage & Westfall
+        drawRoad([[-16, -15.2], [-25.5, -11.8], [-58, -10.5], [-180, -14], [-520, -22], [-1380, -28]]);
+        // South Road -> Coplanar Elwynn Bridge -> South-Bank Homestead "我的家" & Southern Highway
+        drawRoad([[0.5, -9.8], [1.3, -4.6], [2.0, 0.58]]);
+        drawRoad([[2.0, 31.42], [-3.5, 35.5], [-11.5, 39.8], [-20.0, 46.8]]);
+        drawRoad([[2.4, 32.2], [10.0, 36.8], [18.0, 40.0], [85.0, 46.0], [230.0, 52.0]]);
         drawRoad([[10.0, 36.8], [14.0, 145.0], [-18.0, 420.0], [26.0, 860.0], [-12.0, 1380.0]]);
 
         // 5. Coplanar Elwynn Stone-Wood Bridge (x = -2.2..6.2, z = 0.58..31.42)
@@ -1197,7 +1219,7 @@ class CozyForestQuestApp {
         ctx.lineWidth = 1.3;
         ctx.strokeRect(bx, by, bw, bh);
 
-        // 6. 2x Expanded Buildings & Landmarks (Pure WoW Cartography Roofs — No Text Boxes!)
+        // 6. Canonical Goldshire Buildings & Landmarks (Pure WoW Cartography Roofs — No Text Boxes!)
         const drawBuildingRect = (x0, z0, x1, z1, fill, stroke) => {
             const px = toX(x0);
             const py = toY(z0);
@@ -1209,24 +1231,26 @@ class CozyForestQuestApp {
             ctx.lineWidth = 1.2;
             ctx.strokeRect(px, py, pw, ph);
         };
-        // 2x Lion's Pride Inn
-        drawBuildingRect(-62, -92, -3, -11.5, "#3b587c", "#e2c779");
-        // 2x South-Bank Manor Home
-        drawBuildingRect(-53, 47.5, -9.5, 88.5, "#74492d", "#e2c779");
-        // 2x Goldshire Blacksmith
-        drawBuildingRect(47.5, -13.5, 62.5, 1.5, "#4b5563", "#cbd5e1");
-        // 2x Elwynn Watchtower
+        // East of Crossroads: 2x Lion's Pride Inn (43.8, 65.8)
+        drawBuildingRect(2.5, -75.5, 39.2, -11.5, "#3b587c", "#e2c779");
+        // Northwest of Crossroads: Goldshire Blacksmith Forge (41.6, 65.6)
+        drawBuildingRect(-32.2, -29.2, -19.8, -18.2, "#4b5563", "#cbd5e1");
+        // West/Southwest of Crossroads: Goldshire Two-Story Tradesman Cottage
+        drawBuildingRect(-51.0, -10.8, -32.0, 7.4, "#74492d", "#d6b878");
+        // South across Bridge: 2x South-Bank Manor Home ("我的家")
+        drawBuildingRect(-44.5, 47.5, -11.5, 79.5, "#74492d", "#e2c779");
+        // Northwest Stormwind Highway Entrance: Stone Guard Tower
         ctx.beginPath();
-        ctx.arc(toX(42.5), toY(-34.5), Math.max(3.2, 5.6 * scale), 0, Math.PI * 2);
+        ctx.arc(toX(-52.0), toY(-48.0), Math.max(3.2, 5.6 * scale), 0, Math.PI * 2);
         ctx.fillStyle = "#526071";
         ctx.fill();
         ctx.strokeStyle = "#e2c779";
         ctx.lineWidth = 1.2;
         ctx.stroke();
 
-        // Crossroads Wishing Well
+        // Goldshire Crossroads Wishing Well
         ctx.beginPath();
-        ctx.arc(toX(1.2), toY(-5.5), Math.max(1.8, 2.2 * scale), 0, Math.PI * 2);
+        ctx.arc(toX(5.2), toY(-5.8), Math.max(1.8, 2.2 * scale), 0, Math.PI * 2);
         ctx.fillStyle = "#38bdf8";
         ctx.fill();
         ctx.strokeStyle = "#e2e8f0";
