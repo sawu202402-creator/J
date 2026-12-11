@@ -1,13 +1,12 @@
 /**
- * sfx.js - 《艾泽拉斯·闪金镇委托录》魔兽世界（World of Warcraft）恢弘交响史诗背景配乐 & 音效引擎
+ * sfx.js - 《云端开悟》魔兽世界（World of Warcraft）闪金镇狮王之傲酒馆原版背景音乐 (Lion's Pride Tavern BGM) & 互动音效引擎
  *
- * 史诗交响编制（100% 原生 WebAudio 实时合成 + 2.8 秒暴风城大教堂立体声卷积混响 + 零外部音频依赖）：
- * 1. 低音提琴与大提琴群（Contrabass & Cello Ensemble）浑厚连奏和声底座；
- * 2. 皇家圆号与长号铜管齐奏（Stormwind French Horns & Trombones）五度/八度英雄主题旋律；
- * 3. 暴风城圣光大教堂混声合唱团（Cathedral Mixed Choir Formant Pad "Ahhh / Ohhh"）恢弘圣咏；
- * 4. 战鼓与定音鼓（Orchestral Timpani & War-Drums）史诗行军脉搏与高潮滚奏；
- * 5. 第一小提琴高八度副歌（Soaring 1st Violins）与铜钹渐强（Bronze Cymbal Swell）。
+ * 背景音乐采用《魔兽世界》艾尔文森林闪金镇【狮王之傲旅店 (Lion's Pride Inn)】原版酒馆配乐
+ * (`/apps/wow-quest-log/assets/goldshire-tavern-bgm.mp3`)，支持采样级无缝循环与场景音量自适应，
+ * 搭配原生 WebAudio 实时合成的任务、跳跃、升级号角、战虎咆哮与猫咪互动音效。
  */
+const GOLDSHIRE_TAVERN_BGM_URL = "/apps/wow-quest-log/assets/goldshire-tavern-bgm.mp3";
+
 export class CozyForestAudioEngine {
     constructor() {
         this.ctx = null;
@@ -27,13 +26,30 @@ export class CozyForestAudioEngine {
         this._ambienceNode = null;
         this._ambienceGain = null;
 
+        // Authentic WoW Goldshire Lion's Pride Inn Tavern BGM state
+        this._rawBgmPromise = null;
+        this._decodedTavernBuffer = null;
+        this._bgmSourceNode = null;
+        this._bgmGainNode = null;
+        this._fallbackAudioEl = null;
+        this._startingBgm = false;
+
         try {
             this.muted = localStorage.getItem("wow_goldshire_muted") === "1";
             const savedBgm = localStorage.getItem("wow_goldshire_bgm");
             if (savedBgm === "0") this.wantBgm = false;
         } catch (_) {}
 
+        this._preloadTavernBgmBytes();
         this._bindAutoUnlock();
+    }
+
+    _preloadTavernBgmBytes() {
+        if (this._rawBgmPromise || typeof fetch !== "function") return this._rawBgmPromise;
+        this._rawBgmPromise = fetch(GOLDSHIRE_TAVERN_BGM_URL)
+            .then((r) => (r.ok ? r.arrayBuffer() : null))
+            .catch(() => null);
+        return this._rawBgmPromise;
     }
 
     _bindAutoUnlock() {
@@ -138,16 +154,17 @@ export class CozyForestAudioEngine {
 
     setSceneAmbience(scene) {
         this.currentScene = (scene === "cabin" || scene === "home") ? scene : "yard";
-        if (this._ambienceGain && this.ctx) {
-            const target = (this.bgmPlaying && !this.muted)
-                ? (this.currentScene === "yard" ? 0.008 : 0.006)
-                : 0.0005;
-            this._ambienceGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.35);
+        const targetBgmVol = this.currentScene === "cabin" ? 0.74 : 0.62;
+        if (this._bgmGainNode && this.ctx && this.bgmPlaying && !this.muted) {
+            this._bgmGainNode.gain.setTargetAtTime(targetBgmVol, this.ctx.currentTime, 0.35);
+        }
+        if (this._fallbackAudioEl && this.bgmPlaying && !this.muted) {
+            this._fallbackAudioEl.volume = targetBgmVol;
         }
     }
 
     toggleBgm() {
-        if (this.bgmPlaying) {
+        if (this.bgmPlaying || this._startingBgm || this.wantBgm) {
             this.wantBgm = false;
             this.stopBgm();
         } else {
@@ -159,7 +176,7 @@ export class CozyForestAudioEngine {
         try {
             localStorage.setItem("wow_goldshire_bgm", this.wantBgm ? "1" : "0");
         } catch (_) {}
-        return this.bgmPlaying;
+        return this.wantBgm;
     }
 
     toggleMute() {
@@ -175,167 +192,99 @@ export class CozyForestAudioEngine {
         return this.muted;
     }
 
-    /* ================= Epic World of Warcraft Symphonic Score ("Legends of Azeroth & Gates of Stormwind") ================= */
+    /* ================= Authentic World of Warcraft Goldshire Lion's Pride Inn Tavern BGM ================= */
 
-    startBgm() {
-        if (this.muted || this.bgmPlaying) return;
+    async startBgm() {
+        if (this.muted || this.bgmPlaying || this._startingBgm) return;
         const ctx = this._ensureCtx();
-        if (!ctx) return;
+        const targetVol = this.currentScene === "cabin" ? 0.74 : 0.62;
 
-        this.bgmPlaying = true;
-        this._startTavernAmbience(ctx);
+        if (!ctx) {
+            this._startHtmlAudioFallback(targetVol);
+            return;
+        }
 
-        // 75 BPM Grand Heroic 4/4 Symphonic March (1 eighth-note step = 0.40s, 8 steps per bar, 16 bars = 128 steps full cycle!)
-        const STEP_SEC = 0.40;
-        this._stepIndex = 0;
-        this._nextStepTime = ctx.currentTime + 0.06;
-
-        // 16-Bar Epic Warcraft Harmonic Progression:
-        // Bars 0..3:  Dm  | Bb  | C   | Dm   (Heroic Brass Call & War-Drums)
-        // Bars 4..7:  Bb  | F/A | Gm  | A    (Stormwind Cathedral Choir Ascension)
-        // Bars 8..11: Dm  | Bb  | F   | C    (Full Tutti Symphony Climax — High Violins + Brass + Choir)
-        // Bars 12..15:Gm  | Dm/F| C   | A -> Dm (Noble Alliance Cadence)
-        const bars = [
-            // Movement I: The Gates of Azeroth
-            { bass: 73.42, fifth: 110.00, chord: [146.83, 220.00, 293.66, 349.23], choir: null, vowel: "ah", dynamics: 0.86 }, // Bar 0: Dm
-            { bass: 58.27, fifth: 87.31,  chord: [116.54, 174.61, 233.08, 293.66], choir: null, vowel: "ah", dynamics: 0.88 }, // Bar 1: Bb
-            { bass: 65.41, fifth: 98.00,  chord: [130.81, 196.00, 261.63, 329.63], choir: null, vowel: "oh", dynamics: 0.92 }, // Bar 2: C
-            { bass: 73.42, fifth: 110.00, chord: [146.83, 220.00, 293.66, 349.23], choir: [293.66, 349.23, 440.00], vowel: "oh", dynamics: 0.94 }, // Bar 3: Dm
-
-            // Movement II: Stormwind Cathedral Choir Ascension
-            { bass: 58.27, fifth: 87.31,  chord: [116.54, 233.08, 293.66, 349.23], choir: [233.08, 293.66, 349.23, 466.16], vowel: "ah", dynamics: 0.96 }, // Bar 4: Bb
-            { bass: 87.31, fifth: 130.81, chord: [174.61, 261.63, 349.23, 440.00], choir: [261.63, 349.23, 440.00, 523.25], vowel: "ah", dynamics: 0.98 }, // Bar 5: F
-            { bass: 49.00, fifth: 73.42,  chord: [146.83, 196.00, 293.66, 392.00], choir: [293.66, 392.00, 466.16], vowel: "oh", dynamics: 1.00 }, // Bar 6: Gm
-            { bass: 55.00, fifth: 82.41,  chord: [164.81, 220.00, 329.63, 415.30], choir: [277.18, 329.63, 440.00, 554.37], vowel: "ah", dynamics: 1.06 }, // Bar 7: A Major Dominant!
-
-            // Movement III: Legends of the Alliance (Full Symphony Climax!)
-            { bass: 73.42, fifth: 110.00, chord: [146.83, 220.00, 293.66, 440.00], choir: [293.66, 349.23, 440.00, 587.33], vowel: "ah", dynamics: 1.12, cymbal: true }, // Bar 8: Dm Tutti!
-            { bass: 58.27, fifth: 87.31,  chord: [116.54, 174.61, 293.66, 466.16], choir: [233.08, 349.23, 466.16, 587.33], vowel: "ah", dynamics: 1.10 }, // Bar 9: Bb
-            { bass: 87.31, fifth: 130.81, chord: [174.61, 261.63, 349.23, 523.25], choir: [261.63, 349.23, 440.00, 523.25], vowel: "oh", dynamics: 1.10 }, // Bar 10: F
-            { bass: 65.41, fifth: 98.00,  chord: [130.81, 196.00, 261.63, 392.00], choir: [261.63, 329.63, 392.00, 523.25], vowel: "ah", dynamics: 1.08 }, // Bar 11: C
-
-            // Movement IV: Noble Resolution & Eternal Watch
-            { bass: 49.00, fifth: 98.00,  chord: [146.83, 196.00, 293.66, 392.00], choir: [293.66, 392.00, 466.16], vowel: "oh", dynamics: 0.98 }, // Bar 12: Gm
-            { bass: 87.31, fifth: 110.00, chord: [146.83, 220.00, 293.66, 349.23], choir: [293.66, 349.23, 440.00], vowel: "oh", dynamics: 0.96 }, // Bar 13: Dm/F
-            { bass: 65.41, fifth: 98.00,  chord: [130.81, 196.00, 261.63, 329.63], choir: [261.63, 329.63, 392.00], vowel: "ah", dynamics: 1.00 }, // Bar 14: C
-            { bass: 55.00, fifth: 82.41,  chord: [164.81, 220.00, 277.18, 329.63], choir: [277.18, 329.63, 440.00], vowel: "ah", dynamics: 1.04 }  // Bar 15: A7 -> resolves to Bar 0 Dm!
-        ];
-
-        // Heroic French Horn & Soaring Violin Melodic Phrases ([stepInBar 0..7, freqHz, durationSec, highViolinOctave])
-        const melodies = [
-            // Bar 0 (Dm): Heroic rising fifth D4 -> A4 -> G4 -> A4
-            [[0, 293.66, 1.15, false], [3, 440.00, 1.15, false], [6, 392.00, 0.42, false], [7, 440.00, 0.45, false]],
-            // Bar 1 (Bb): Soaring Bb4 -> F4 -> D4 -> F4
-            [[0, 466.16, 1.45, false], [4, 349.23, 0.82, false], [6, 293.66, 0.78, false]],
-            // Bar 2 (C): Noble C4 -> G4 -> A4 -> G4 -> E4
-            [[0, 261.63, 0.78, false], [2, 392.00, 1.15, false], [5, 440.00, 0.42, false], [6, 392.00, 0.78, false]],
-            // Bar 3 (Dm): Resolution D4 -> F4 -> A4 hold
-            [[0, 293.66, 0.80, false], [2, 349.23, 0.80, false], [4, 440.00, 1.55, false]],
-
-            // Bar 4 (Bb): Cathedral Anthem D5 -> C5 -> Bb4 -> F4
-            [[0, 587.33, 1.15, true], [3, 523.25, 0.45, true], [4, 466.16, 1.15, false], [7, 349.23, 0.42, false]],
-            // Bar 5 (F): C5 -> A4 -> F4 -> G4 -> A4
-            [[0, 523.25, 1.15, true], [3, 440.00, 0.82, false], [5, 349.23, 0.42, false], [6, 392.00, 0.42, false], [7, 440.00, 0.45, false]],
-            // Bar 6 (Gm): Bb4 -> A4 -> G4 -> D5
-            [[0, 466.16, 1.15, false], [3, 440.00, 0.42, false], [4, 392.00, 0.78, false], [6, 587.33, 0.82, true]],
-            // Bar 7 (A Major): Dominant Triumph E5 -> C#5 -> A4!
-            [[0, 659.25, 1.45, true], [4, 554.37, 0.80, true], [6, 440.00, 0.82, false]],
-
-            // Bar 8 (Dm Climax!): High Octave Heroic Theme D5 -> A5 -> G5 -> F5 -> E5 -> D5
-            [[0, 587.33, 1.15, true], [3, 880.00, 1.15, true], [6, 783.99, 0.42, true], [7, 698.46, 0.45, true]],
-            // Bar 9 (Bb): F5 -> D5 -> Bb4 -> D5 -> F5
-            [[0, 698.46, 1.15, true], [3, 587.33, 0.82, true], [5, 466.16, 0.42, false], [6, 587.33, 0.82, true]],
-            // Bar 10 (F): C5 -> F5 -> E5 -> C5 -> A4
-            [[0, 523.25, 0.80, true], [2, 698.46, 1.15, true], [5, 659.25, 0.42, true], [6, 523.25, 0.82, true]],
-            // Bar 11 (C): G5 -> E5 -> C5 -> G4
-            [[0, 783.99, 1.45, true], [4, 659.25, 0.80, true], [6, 523.25, 0.82, true]],
-
-            // Bar 12 (Gm): D5 -> Bb4 -> G4 -> A4 -> Bb4
-            [[0, 587.33, 1.15, true], [3, 466.16, 0.80, false], [5, 392.00, 0.42, false], [6, 466.16, 0.80, false]],
-            // Bar 13 (Dm/F): A4 -> F4 -> D4 -> F4 -> A4
-            [[0, 440.00, 1.15, false], [3, 349.23, 0.80, false], [5, 293.66, 0.42, false], [6, 440.00, 0.80, false]],
-            // Bar 14 (C): G4 -> C5 -> B4 -> C5 -> D5
-            [[0, 392.00, 0.80, false], [2, 523.25, 1.15, true], [5, 493.88, 0.42, false], [6, 523.25, 0.80, true]],
-            // Bar 15 (A7): E5 -> C#5 -> A4 leading back into Dm!
-            [[0, 659.25, 1.15, true], [3, 554.37, 0.85, true], [5, 440.00, 1.15, false]]
-        ];
-
-        const scheduleStep = (step, when) => {
-            const barIdx = Math.floor(step / 8) % bars.length;
-            const stepInBar = step % 8;
-            const bar = bars[barIdx];
-            const dyn = (this.currentScene === "yard" ? 1.0 : 0.84) * bar.dynamics;
-
-            // 1. Bar Downbeat: Deep Contrabass + Cello Ensemble + Cathedral Choir Swell!
-            if (stepInBar === 0) {
-                const barDur = STEP_SEC * 8.15;
-                this._playOrchestralStrings(bar.bass, when, barDur, 0.095 * dyn);
-                this._playOrchestralStrings(bar.fifth, when, barDur, 0.062 * dyn);
-                for (const cFreq of bar.chord) {
-                    this._playOrchestralStrings(cFreq, when, barDur, 0.036 * dyn);
-                }
-                if (bar.choir) {
-                    for (const vFreq of bar.choir) {
-                        this._playEpicChoirPad(vFreq, when, barDur, 0.042 * dyn, bar.vowel);
-                    }
-                }
-                if (bar.cymbal) {
-                    this._playCymbalSwell(when, 2.4, 0.045 * dyn);
+        this._startingBgm = true;
+        try {
+            if (ctx.state === "suspended") {
+                await ctx.resume().catch(() => {});
+            }
+            if (!this._decodedTavernBuffer) {
+                const rawBuf = await (this._rawBgmPromise || this._preloadTavernBgmBytes());
+                if (rawBuf) {
+                    const cloned = rawBuf.slice(0);
+                    this._decodedTavernBuffer = await ctx.decodeAudioData(cloned);
                 }
             }
-
-            // Mid-bar low cello pulse on beat 3 (step 4) for sweeping symphonic motion
-            if (stepInBar === 4) {
-                this._playOrchestralStrings(bar.bass * 2, when, STEP_SEC * 4.0, 0.045 * dyn);
+            if (this.muted || !this.wantBgm) {
+                this._startingBgm = false;
+                return;
             }
-
-            // 2. Iconic Warcraft Orchestral Timpani & War-Drums March Pattern!
-            if (stepInBar === 0) {
-                this._playTimpaniHit(bar.bass, when, 0.16 * dyn);
-            } else if (stepInBar === 4) {
-                this._playTimpaniHit(bar.fifth, when, 0.11 * dyn);
-            } else if (stepInBar === 6) {
-                this._playTimpaniHit(bar.bass, when, 0.085 * dyn);
-            } else if (stepInBar === 7 && (barIdx % 4 === 3)) {
-                // Dramatic pickup drum roll into the next 4-bar movement!
-                this._playTimpaniHit(bar.bass * 1.12, when, 0.105 * dyn);
-                this._playTimpaniHit(bar.bass * 1.25, when + STEP_SEC * 0.5, 0.125 * dyn);
-            }
-
-            // 3. Heroic French Horn Choir & Soaring 1st Violins Theme!
-            const barMelody = melodies[barIdx] || [];
-            for (const [mStep, freq, dur, withViolins] of barMelody) {
-                if (mStep === stepInBar) {
-                    // French Horn section (melody + warm lower horn harmony on strong beats)
-                    this._playFrenchHornSection(freq, when, dur, 0.078 * dyn);
-                    if (stepInBar === 0) {
-                        this._playFrenchHornSection(freq * 0.5, when, dur * 1.05, 0.048 * dyn);
-                    }
-                    if (withViolins) {
-                        this._playHighViolins(freq, when, dur * 1.12, 0.044 * dyn);
-                    }
+            if (this._decodedTavernBuffer) {
+                if (this._bgmSourceNode) {
+                    try { this._bgmSourceNode.stop(); } catch (_) {}
+                    this._bgmSourceNode = null;
                 }
-            }
-        };
+                const src = ctx.createBufferSource();
+                src.buffer = this._decodedTavernBuffer;
+                src.loop = true;
 
-        const schedulerTick = () => {
-            if (!this.bgmPlaying || this.muted || !this.ctx) return;
-            const lookAhead = 0.28;
-            if (this._nextStepTime < this.ctx.currentTime - 0.1) {
-                this._nextStepTime = this.ctx.currentTime + 0.04;
-            }
-            while (this._nextStepTime < this.ctx.currentTime + lookAhead) {
-                scheduleStep(this._stepIndex++, this._nextStepTime);
-                this._nextStepTime += STEP_SEC;
-            }
-        };
+                const gainNode = ctx.createGain();
+                gainNode.gain.setValueAtTime(0.001, ctx.currentTime);
+                gainNode.gain.linearRampToValueAtTime(targetVol, ctx.currentTime + 0.65);
 
-        schedulerTick();
-        this._bgmTimer = setInterval(schedulerTick, 110);
+                src.connect(gainNode);
+                gainNode.connect(ctx.destination);
+                src.start(0);
+
+                this._bgmSourceNode = src;
+                this._bgmGainNode = gainNode;
+                this.bgmPlaying = true;
+            } else {
+                this._startHtmlAudioFallback(targetVol);
+            }
+        } catch (_) {
+            this._startHtmlAudioFallback(targetVol);
+        } finally {
+            this._startingBgm = false;
+        }
+    }
+
+    _startHtmlAudioFallback(targetVol = 0.65) {
+        if (this.muted || !this.wantBgm) return;
+        try {
+            if (!this._fallbackAudioEl) {
+                const a = new Audio(GOLDSHIRE_TAVERN_BGM_URL);
+                a.loop = true;
+                a.preload = "auto";
+                this._fallbackAudioEl = a;
+            }
+            this._fallbackAudioEl.volume = targetVol;
+            const p = this._fallbackAudioEl.play();
+            this.bgmPlaying = true;
+            if (p && typeof p.catch === "function") {
+                p.catch(() => {
+                    this.bgmPlaying = false;
+                });
+            }
+        } catch (_) {}
     }
 
     stopBgm() {
         this.bgmPlaying = false;
+        this._startingBgm = false;
+        if (this._bgmSourceNode) {
+            try { this._bgmSourceNode.stop(); } catch (_) {}
+            try { this._bgmSourceNode.disconnect(); } catch (_) {}
+            this._bgmSourceNode = null;
+        }
+        if (this._bgmGainNode) {
+            try { this._bgmGainNode.disconnect(); } catch (_) {}
+            this._bgmGainNode = null;
+        }
+        if (this._fallbackAudioEl) {
+            try { this._fallbackAudioEl.pause(); } catch (_) {}
+        }
         if (this._bgmTimer) {
             clearInterval(this._bgmTimer);
             this._bgmTimer = null;

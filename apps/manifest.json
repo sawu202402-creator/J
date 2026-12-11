@@ -23,14 +23,14 @@
     {
       "id": "wow-quest-log",
       "title": "云端开悟",
-      "description": "魔兽世界风格实时 Three.js 全屏 3D 双主角现实成长 RPG（v5.0 精雕典藏版）：左上角双头像一键切换【主角】与【云端导师】（云端导师专属向各 NPC 派发任务，主角专注执行交付）、晴空雪山与旋转水车游鱼溪流、全精雕角色器物与锻金浮雕全页面 UI、恢弘魔兽交响配乐。",
+      "description": "魔兽世界风格实时 Three.js 全屏 3D 双主角现实成长 RPG（v5.1 原版酒馆配乐典藏版）：内置《魔兽世界》闪金镇狮王之傲酒馆原版背景音乐（Lion's Pride Tavern 无缝循环）、左上角双头像点击切换【主角】与【云端导师】（导师专属派发任务）、晴空雪山与旋转水车溪流、全精雕角色器物与锻金浮雕全页面 UI。",
       "category": "gamified-productivity",
       "categoryLabel": "双主角 3D 成长 RPG",
       "icon": "悟",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "5.0.0",
-      "updatedAt": "2026-12-11T15:20:16+05:30",
+      "version": "5.1.0",
+      "updatedAt": "2026-12-11T15:28:36+05:30",
       "versions": [
         {
           "version": "4.7.0",

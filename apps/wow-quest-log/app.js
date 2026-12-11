@@ -919,7 +919,7 @@ class CozyForestQuestApp {
 
     _renderAudioButtons() {
         const musicOn = !this.sfx.muted && (this.sfx.bgmPlaying || this.sfx.wantBgm);
-        const label = musicOn ? "魔兽交响: 开" : "魔兽交响: 停";
+        const label = musicOn ? "闪金酒馆: 开" : "闪金酒馆: 停";
         this.bgmToggleBtn.textContent = label;
         this.bgmToggleBtn.classList.toggle("is-music-on", musicOn);
         if (this.stageBgmQuickBtn) {
