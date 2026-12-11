@@ -183,6 +183,7 @@ class CozyForestQuestApp {
         this.wowMinimapCanvas = document.getElementById("wowMinimapCanvas");
         this.wowMinimapZoomInBtn = document.getElementById("wowMinimapZoomInBtn");
         this.wowMinimapZoomOutBtn = document.getElementById("wowMinimapZoomOutBtn");
+        this.wowSkyWeatherBadge = document.getElementById("wowSkyWeatherBadge");
         this._minimapZoomSteps = [54, 125, 320, 820];
         this._minimapZoomIdx = 1;
 
@@ -927,6 +928,17 @@ class CozyForestQuestApp {
                 this._renderWowMinimapFrame();
             });
         }
+        if (this.wowSkyWeatherBadge) {
+            this.wowSkyWeatherBadge.addEventListener("click", (e) => {
+                e.stopPropagation();
+                if (!this.world3d) return;
+                this.world3d.setTimeOfDayHours((this.world3d.timeOfDayHours + 6.0) % 24.0);
+                this.world3d.rollNaturalWeather();
+                const env = this.world3d.getEnvironmentSnapshot();
+                this.showLootToast(`天象流转：已步入【${env.phaseLabel} ${env.clockText} · ${env.weatherLabel}】（自然概率：30%雨 / 10%雪 / 1%大雾 / 10%多云 / 49%晴天）`);
+                this._renderWowMinimapFrame();
+            });
+        }
 
         this.wowMinimapCanvas.addEventListener("click", (e) => {
             if (!this.world3d || !this.world3d.webglReady) return;
@@ -955,6 +967,13 @@ class CozyForestQuestApp {
         const snap = this.world3d.getMinimapSnapshot();
         if (this.wowMinimapZoneText && this.wowMinimapZoneText.textContent !== snap.zoneLabel) {
             this.wowMinimapZoneText.textContent = snap.zoneLabel;
+        }
+        if (this.wowSkyWeatherBadge && this.world3d.getEnvironmentSnapshot) {
+            const env = this.world3d.getEnvironmentSnapshot();
+            const pillText = `${env.celestialIcon} ${env.clockText} · ${env.weatherLabel}`;
+            if (this.wowSkyWeatherBadge.textContent !== pillText) {
+                this.wowSkyWeatherBadge.textContent = pillText;
+            }
         }
 
         const W = this.wowMinimapCanvas.width;

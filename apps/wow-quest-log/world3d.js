@@ -75,17 +75,18 @@ function makeWetlandsSkyDomeTexture() {
     c.width = 512;
     c.height = 256;
     const ctx = c.getContext("2d");
+    // Neutral bright zenith-to-horizon luminance gradient so skyDome.material.color tints smoothly across Day, Sunset, Night & Weather!
     const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, "#245eb5");
-    grad.addColorStop(0.34, "#5298e5");
-    grad.addColorStop(0.64, "#9cd0f5");
-    grad.addColorStop(0.84, "#dff0fc");
-    grad.addColorStop(1.0, "#edf6f0");
+    grad.addColorStop(0.0, "#4b7fd6");
+    grad.addColorStop(0.36, "#7ab3ef");
+    grad.addColorStop(0.68, "#b7dcf8");
+    grad.addColorStop(0.88, "#e6f2fb");
+    grad.addColorStop(1.0, "#f2f7f4");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 256);
 
-    ctx.fillStyle = "rgba(255, 253, 246, 0.45)";
-    for (let i = 0; i < 20; i++) {
+    ctx.fillStyle = "rgba(255, 253, 246, 0.34)";
+    for (let i = 0; i < 18; i++) {
         const cx = (i * 97) % 490 + 12;
         const cy = 66 + (i % 5) * 18;
         const rx = 30 + (i % 4) * 15;
@@ -97,6 +98,107 @@ function makeWetlandsSkyDomeTexture() {
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
+}
+
+function makeLunarCraterTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#e6eef8";
+    ctx.fillRect(0, 0, 256, 256);
+
+    // Subtle lunar maria (dark basaltic plains) & craters
+    const maria = [
+        [88, 96, 46, "rgba(138, 154, 182, 0.42)"],
+        [156, 112, 38, "rgba(132, 148, 176, 0.38)"],
+        [118, 158, 34, "rgba(146, 162, 188, 0.34)"],
+        [62, 164, 24, "rgba(150, 164, 190, 0.30)"]
+    ];
+    for (const [mx, my, mr, col] of maria) {
+        const g = ctx.createRadialGradient(mx, my, 4, mx, my, mr);
+        g.addColorStop(0, col);
+        g.addColorStop(1, "rgba(230, 238, 248, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    for (let i = 0; i < 24; i++) {
+        const cx = (i * 53 + 19) % 236 + 10;
+        const cy = (i * 79 + 31) % 226 + 15;
+        const cr = 4 + (i % 5) * 3;
+        ctx.strokeStyle = "rgba(165, 180, 205, 0.45)";
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(cx, cy, cr, 0, Math.PI * 2);
+        ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeSoftSnowflakeTexture() {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext("2d");
+    const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    g.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+    g.addColorStop(0.45, "rgba(235, 246, 255, 0.85)");
+    g.addColorStop(1.0, "rgba(220, 238, 255, 0.0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 64, 64);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeSoftCloudPuffTexture() {
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    const puffs = [[128, 128, 96], [84, 134, 68], [174, 132, 72], [116, 94, 64], [148, 154, 66]];
+    for (const [px, py, pr] of puffs) {
+        const g = ctx.createRadialGradient(px, py, 6, px, py, pr);
+        g.addColorStop(0.0, "rgba(255, 255, 255, 0.62)");
+        g.addColorStop(0.55, "rgba(241, 245, 249, 0.30)");
+        g.addColorStop(1.0, "rgba(226, 232, 240, 0.0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+/**
+ * Exact User-Specified Weather Probability Distribution (msg_1797004486817_7ubai):
+ *   - 30% 下雨 ("rain")   : [0.00, 0.30)
+ *   - 10% 下雪 ("snow")   : [0.30, 0.40)
+ *   -  1% 大雾 ("fog")    : [0.40, 0.41)
+ *   - 10% 多云 ("cloudy") : [0.41, 0.51)
+ *   - 49% 晴天 ("sunny")  : [0.51, 1.00] (其他时间为晴天)
+ */
+export const WEATHER_LABELS = {
+    rain: "下雨",
+    snow: "下雪",
+    fog: "大雾",
+    cloudy: "多云",
+    sunny: "晴天"
+};
+
+export function pickWeatherByProbability(u = Math.random()) {
+    const r = Math.max(0, Math.min(0.999999, Number(u)));
+    if (r < 0.30) return "rain";
+    if (r < 0.40) return "snow";
+    if (r < 0.41) return "fog";
+    if (r < 0.51) return "cloudy";
+    return "sunny";
 }
 
 function buildRoyalCrown3D() {
@@ -274,6 +376,19 @@ export class CozyForestWorld3D {
         this._shapeshiftDuration = 0.82;
         this.shapeshiftEffects = [];
 
+        // Day & Night Celestial Cycle (24h = 240s real time) + Probabilistic Weather Engine (7ubai)
+        this.timeOfDayHours = 10.25; // Start in crisp morning sunlight (10:15) and flow smoothly through noon, sunset & starry night!
+        this.dayCycleDurationSec = 240.0;
+        this.timeCyclePaused = false;
+        this.weatherType = pickWeatherByProbability();
+        this._weatherRollTimer = 75.0;
+        this._rainWeight = this.weatherType === "rain" ? 1 : 0;
+        this._snowWeight = this.weatherType === "snow" ? 1 : 0;
+        this._fogWeight = this.weatherType === "fog" ? 1 : 0;
+        this._cloudWeight = this.weatherType === "cloudy" ? 1 : 0;
+        this._rainSplashTimer = 0;
+        this.nightVillageLights = [];
+
         this.npcEntries = new Map();
         this.homeInteractables = new Map();
         this.catHeartPuffs = [];
@@ -403,23 +518,33 @@ export class CozyForestWorld3D {
         this.homeHallLight = new THREE.PointLight(0xffe0a3, 3.0, 46.0, 1.15);
         this.homeHallLight.position.set(-22.0, 5.8, 60.0);
         this.scene.add(this.homeHallLight);
+
+        // Warm Outdoor Village Lanterns (automatically kindle at Sunset, Night, Rain & Heavy Fog!)
+        this.nightVillageLights = [];
+        for (const [lx, ly, lz] of [
+            [1.2, 3.4, -5.5],    // Goldshire Crossroads Wishing Well
+            [2.0, 3.8, 16.0],    // Coplanar River Bridge Center
+            [-22.0, 4.4, -11.5], // 2x Lion's Pride Inn Front Porch
+            [-20.0, 4.0, 45.2]   // 2x South-Bank Manor Home Front Porch
+        ]) {
+            const lantern = new THREE.PointLight(0xffad42, 0.0, 32.0, 1.25);
+            lantern.position.set(lx, ly, lz);
+            this.scene.add(lantern);
+            this.nightVillageLights.push(lantern);
+        }
     }
 
     _buildRollingWorldAndWetlandsSea() {
         this.yardGroup = new THREE.Group();
         this.scene.add(this.yardGroup);
 
-        // 1. 10x Continental Sky Dome (radius 3400m) & Sun
+        // 1. 10x Continental Sky Dome (radius 3400m) + Sun, Moon, Twinkling Night Stars & Dynamic Weather Volumes
         this.skyDome = new THREE.Mesh(
             new THREE.SphereGeometry(3400, 32, 20),
-            new THREE.MeshBasicMaterial({ map: makeWetlandsSkyDomeTexture(), side: THREE.BackSide, fog: false })
+            new THREE.MeshBasicMaterial({ map: makeWetlandsSkyDomeTexture(), color: 0xffffff, side: THREE.BackSide, fog: false })
         );
-        const sunDisc = new THREE.Mesh(
-            new THREE.SphereGeometry(68.0, 18, 14),
-            new THREE.MeshBasicMaterial({ color: 0xfff9d6, fog: false })
-        );
-        sunDisc.position.set(-920, 880, -1220);
-        this.yardGroup.add(this.skyDome, sunDisc);
+        this.yardGroup.add(this.skyDome);
+        this._buildCelestialSunMoonStarsAndWeather();
 
         // 2. 10x Expanded (3200m x 3200m mesh, 3000m x 2900m walkable/swimmable) Seamless 3D Rolling Continent
         const grassTex = loadWowTex("elwynn-grass.webp", 1, 1);
@@ -547,14 +672,16 @@ export class CozyForestWorld3D {
     }
 
     _buildWetlandsCoastalSnowMountains() {
-        // Pure vertex-colored alpine material (no dark rock texture multiplier so snowcaps gleam crisp glacial white against the sky!)
-        const snowMtnMat = new THREE.MeshStandardMaterial({
+        // Pure vertex-colored alpine material (tinted dynamically with Day/Sunset/Moonlight & 1% Heavy Fog!)
+        this.snowMtnMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
             vertexColors: true,
             flatShading: true,
             roughness: 0.72,
             metalness: 0.05,
             fog: false
         });
+        const snowMtnMat = this.snowMtnMat;
 
         // Scenic Wetlands Coastal Headlands & Distant Snow-Capped Alpine Peaks across the Great Sea:
         // Sized & placed so the open shimmering Great Sea bay (x = 104..260m) and snow-white alpine summits
@@ -621,6 +748,459 @@ export class CozyForestWorld3D {
             peak.position.set(mx, mh * 0.45 - 2.5, mz);
             this.yardGroup.add(peak);
         });
+    }
+
+    _buildCelestialSunMoonStarsAndWeather() {
+        this.celestialAnchor = new THREE.Group();
+        this.yardGroup.add(this.celestialAnchor);
+
+        // 1. Sun Disc + Golden Solar Corona Sprite
+        this.sunCelestialGroup = new THREE.Group();
+        this.sunDiscMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(76.0, 18, 14),
+            new THREE.MeshBasicMaterial({ color: 0xfff7cc, fog: false })
+        );
+        this.sunCoronaSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+                map: getArcaneRadialGlowTexture(),
+                color: 0xfde047,
+                transparent: true,
+                opacity: 0.82,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                fog: false
+            })
+        );
+        this.sunCoronaSprite.scale.set(560, 560, 1);
+        this.sunCelestialGroup.add(this.sunDiscMesh, this.sunCoronaSprite);
+        this.celestialAnchor.add(this.sunCelestialGroup);
+
+        // 2. Cratered Silver Full Moon + Sapphire-Silver Lunar Halo Sprite
+        this.moonCelestialGroup = new THREE.Group();
+        this.moonDiscMesh = new THREE.Mesh(
+            new THREE.SphereGeometry(66.0, 20, 16),
+            new THREE.MeshBasicMaterial({ map: makeLunarCraterTexture(), color: 0xe2efff, fog: false })
+        );
+        this.moonHaloSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+                map: getArcaneRadialGlowTexture(),
+                color: 0x93c5fd,
+                transparent: true,
+                opacity: 0.68,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                fog: false
+            })
+        );
+        this.moonHaloSprite.scale.set(420, 420, 1);
+        this.moonCelestialGroup.add(this.moonDiscMesh, this.moonHaloSprite);
+        this.celestialAnchor.add(this.moonCelestialGroup);
+
+        // 3. 360 Twinkling Night Stars Dome
+        const starCount = 360;
+        const starPos = new Float32Array(starCount * 3);
+        let sSeed = 1337;
+        for (let i = 0; i < starCount; i++) {
+            sSeed = (sSeed * 16807) % 2147483647;
+            const u = (sSeed % 10000) / 10000;
+            sSeed = (sSeed * 16807) % 2147483647;
+            const v = (sSeed % 10000) / 10000;
+            const az = u * Math.PI * 2;
+            const el = 0.08 + v * (Math.PI * 0.46);
+            const r = 3050.0;
+            starPos[i * 3] = Math.cos(el) * Math.cos(az) * r;
+            starPos[i * 3 + 1] = Math.sin(el) * r;
+            starPos[i * 3 + 2] = Math.cos(el) * Math.sin(az) * r;
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+        this.starFieldMat = new THREE.PointsMaterial({
+            color: 0xf8fafc,
+            size: 16.0,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false,
+            fog: false
+        });
+        this.starFieldPoints = new THREE.Points(starGeo, this.starFieldMat);
+        this.celestialAnchor.add(this.starFieldPoints);
+
+        // 4. Overhead Drifting Volumetric-Style Cloud Canopy (cloudy / rain / snow / wisps)
+        this.cloudCanopyGroup = new THREE.Group();
+        this.cloudPuffs = [];
+        const cloudTex = makeSoftCloudPuffTexture();
+        const cloudCount = this.isSoftwareWebGL ? 7 : 14;
+        for (let i = 0; i < cloudCount; i++) {
+            const cMat = new THREE.MeshBasicMaterial({
+                map: cloudTex,
+                color: 0xf1f5f9,
+                transparent: true,
+                opacity: 0.14,
+                depthWrite: false,
+                side: THREE.DoubleSide,
+                fog: false
+            });
+            const w = 135 + (i % 4) * 38;
+            const plane = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.72), cMat);
+            plane.rotation.x = Math.PI / 2;
+            const ox = ((i * 137) % 520) - 260;
+            const oz = ((i * 193) % 520) - 260;
+            const oy = 112 + (i % 3) * 16;
+            plane.position.set(ox, oy, oz);
+            this.cloudCanopyGroup.add(plane);
+            this.cloudPuffs.push({ mesh: plane, ox, oz, oy, speed: 3.6 + (i % 3) * 1.1 });
+        }
+        this.celestialAnchor.add(this.cloudCanopyGroup);
+
+        // 5. 3D Falling Rain Streaks (30% Rain probability!)
+        const rainCount = this.isSoftwareWebGL ? 170 : 480;
+        this._rainCount = rainCount;
+        this._rainDrops = new Float32Array(rainCount * 4); // x, y, z, speed
+        const rainLinePos = new Float32Array(rainCount * 6);
+        for (let i = 0; i < rainCount; i++) {
+            const rx = (Math.random() - 0.5) * 44.0;
+            const ry = Math.random() * 24.0;
+            const rz = (Math.random() - 0.5) * 44.0;
+            const sp = 21.0 + Math.random() * 7.0;
+            this._rainDrops[i * 4] = rx;
+            this._rainDrops[i * 4 + 1] = ry;
+            this._rainDrops[i * 4 + 2] = rz;
+            this._rainDrops[i * 4 + 3] = sp;
+        }
+        const rainGeo = new THREE.BufferGeometry();
+        rainGeo.setAttribute("position", new THREE.BufferAttribute(rainLinePos, 3));
+        this.rainMat = new THREE.LineBasicMaterial({
+            color: 0xcbd5e1,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false
+        });
+        this.rainLines = new THREE.LineSegments(rainGeo, this.rainMat);
+        this.rainLines.frustumCulled = false;
+        this.rainLines.visible = false;
+        this.scene.add(this.rainLines);
+
+        // 6. 3D Swirling Snowflakes (10% Snow probability!)
+        const snowCount = this.isSoftwareWebGL ? 150 : 420;
+        this._snowCount = snowCount;
+        this._snowFlakes = new Float32Array(snowCount * 4); // x, y, z, phase
+        const snowPos = new Float32Array(snowCount * 3);
+        for (let i = 0; i < snowCount; i++) {
+            const sx = (Math.random() - 0.5) * 42.0;
+            const sy = Math.random() * 22.0;
+            const sz = (Math.random() - 0.5) * 42.0;
+            this._snowFlakes[i * 4] = sx;
+            this._snowFlakes[i * 4 + 1] = sy;
+            this._snowFlakes[i * 4 + 2] = sz;
+            this._snowFlakes[i * 4 + 3] = Math.random() * Math.PI * 2;
+        }
+        const snowGeo = new THREE.BufferGeometry();
+        snowGeo.setAttribute("position", new THREE.BufferAttribute(snowPos, 3));
+        this.snowMat = new THREE.PointsMaterial({
+            map: makeSoftSnowflakeTexture(),
+            color: 0xffffff,
+            size: 0.34,
+            sizeAttenuation: true,
+            transparent: true,
+            opacity: 0.0,
+            depthWrite: false
+        });
+        this.snowPoints = new THREE.Points(snowGeo, this.snowMat);
+        this.snowPoints.frustumCulled = false;
+        this.snowPoints.visible = false;
+        this.scene.add(this.snowPoints);
+    }
+
+    rollNaturalWeather(u = Math.random()) {
+        this.weatherType = pickWeatherByProbability(u);
+        this._weatherRollTimer = 75.0;
+        return this.weatherType;
+    }
+
+    setWeatherState(type) {
+        if (WEATHER_LABELS[type]) {
+            this.weatherType = type;
+            this._weatherRollTimer = 90.0;
+        }
+        return this.weatherType;
+    }
+
+    setTimeOfDayHours(hours) {
+        const h = Number(hours);
+        if (Number.isFinite(h)) {
+            this.timeOfDayHours = ((h % 24) + 24) % 24;
+        }
+        return this.timeOfDayHours;
+    }
+
+    getEnvironmentSnapshot() {
+        const totalMin = Math.floor(this.timeOfDayHours * 60) % 1440;
+        const hh = String(Math.floor(totalMin / 60)).padStart(2, "0");
+        const mm = String(totalMin % 60).padStart(2, "0");
+        const isNight = this.timeOfDayHours < 5.75 || this.timeOfDayHours >= 18.5;
+        const phaseLabel = (this.timeOfDayHours >= 5.25 && this.timeOfDayHours < 7.0)
+            ? "破晓"
+            : ((this.timeOfDayHours >= 17.25 && this.timeOfDayHours < 19.0) ? "黄昏" : (isNight ? "星夜" : "白昼"));
+        return {
+            hours: this.timeOfDayHours,
+            clockText: `${hh}:${mm}`,
+            isNight,
+            phaseLabel,
+            celestialIcon: isNight ? "🌙" : "☀",
+            weatherType: this.weatherType,
+            weatherLabel: WEATHER_LABELS[this.weatherType] || "晴天"
+        };
+    }
+
+    _updateCelestialAndWeather(dt, elapsed, focusX, focusY, focusZ) {
+        if (!this.timeCyclePaused) {
+            this.timeOfDayHours = (this.timeOfDayHours + (dt * 24.0) / Math.max(30, this.dayCycleDurationSec)) % 24.0;
+        }
+        this._weatherRollTimer -= dt;
+        if (this._weatherRollTimer <= 0) {
+            this.rollNaturalWeather();
+        }
+
+        // Smoothly cross-fade weather weights (~3.0s transition)
+        const wRate = Math.min(1, dt * 0.85);
+        this._rainWeight += ((this.weatherType === "rain" ? 1 : 0) - this._rainWeight) * wRate;
+        this._snowWeight += ((this.weatherType === "snow" ? 1 : 0) - this._snowWeight) * wRate;
+        this._fogWeight += ((this.weatherType === "fog" ? 1 : 0) - this._fogWeight) * wRate;
+        this._cloudWeight += ((this.weatherType === "cloudy" ? 1 : 0) - this._cloudWeight) * wRate;
+
+        const overcast = Math.min(1, this._rainWeight * 0.92 + this._snowWeight * 0.78 + this._fogWeight * 0.95 + this._cloudWeight * 0.75);
+
+        // 1. Solar & Lunar Orbital Arc across East (+X) -> South (+Z) -> West (-X)
+        const theta = ((this.timeOfDayHours - 6.0) / 12.0) * Math.PI;
+        const rawX = Math.cos(theta) * 0.93;
+        const rawY = Math.sin(theta);
+        const rawZ = 0.36;
+        const len = Math.hypot(rawX, rawY, rawZ) || 1;
+        const sx = rawX / len;
+        const sy = rawY / len;
+        const sz = rawZ / len;
+
+        if (this.celestialAnchor) {
+            this.celestialAnchor.position.set(focusX, 0, focusZ);
+        }
+        if (this.sunCelestialGroup) {
+            this.sunCelestialGroup.position.set(sx * 2680, sy * 2680, sz * 2680);
+            const sunVis = sy > -0.10;
+            this.sunCelestialGroup.visible = sunVis;
+            if (sunVis) {
+                const warmT = Math.max(0, Math.min(1, (0.34 - sy) / 0.36));
+                this.sunDiscMesh.material.color.setRGB(1.0, 0.97 - warmT * 0.32, 0.82 - warmT * 0.52);
+                this.sunCoronaSprite.material.color.setRGB(1.0, 0.88 - warmT * 0.38, 0.35 - warmT * 0.20);
+                this.sunCoronaSprite.material.opacity = (0.85 - overcast * 0.65) * Math.max(0, Math.min(1, (sy + 0.10) / 0.18));
+            }
+        }
+        if (this.moonCelestialGroup) {
+            const my = -sy;
+            this.moonCelestialGroup.position.set(-sx * 2620, my * 2620, -sz * 2620);
+            const moonVis = my > -0.10;
+            this.moonCelestialGroup.visible = moonVis;
+            if (moonVis) {
+                this.moonHaloSprite.material.opacity = (0.72 - overcast * 0.55) * Math.max(0, Math.min(1, (my + 0.10) / 0.18));
+            }
+        }
+
+        // 2. Day / Twilight / Night Atmospheric Colors & Natural Directional Sun/Moon Shadows
+        const dayFactor = Math.max(0, Math.min(1, (sy + 0.08) / 0.42)); // 0 deep night -> 1 bright day
+        const twilightFactor = Math.max(0, 1 - Math.abs(sy - 0.04) / 0.24) * (1 - overcast * 0.65);
+        const nightFactor = Math.max(0, Math.min(1, (-sy + 0.04) / 0.32));
+
+        if (this.starFieldMat) {
+            const twinkle = 0.88 + Math.sin(elapsed * 2.6) * 0.12;
+            this.starFieldMat.opacity = nightFactor * Math.max(0, 1 - overcast * 0.92) * 0.92 * twinkle;
+            this.starFieldPoints.visible = this.starFieldMat.opacity > 0.02;
+        }
+
+        // Sky & Fog Palette blending: Night Indigo -> Dawn/Sunset Rose-Gold -> Day Azure -> Overcast Slate
+        const dayR = 0.46, dayG = 0.69, dayB = 0.91;
+        const nightR = 0.05, nightG = 0.09, nightB = 0.19;
+        let skyR = nightR + (dayR - nightR) * dayFactor + twilightFactor * 0.42;
+        let skyG = nightG + (dayG - nightG) * dayFactor + twilightFactor * 0.12;
+        let skyB = nightB + (dayB - nightB) * dayFactor - twilightFactor * 0.14;
+
+        // Modulate sky & fog for Rain / Snow / Heavy Fog / Cloudy
+        const grayLum = (0.36 + 0.36 * dayFactor) * (1 + this._snowWeight * 0.18 + this._fogWeight * 0.22);
+        skyR = skyR * (1 - overcast * 0.72) + grayLum * (overcast * 0.72);
+        skyG = skyG * (1 - overcast * 0.70) + (grayLum * 1.03) * (overcast * 0.70);
+        skyB = skyB * (1 - overcast * 0.65) + (grayLum * 1.10) * (overcast * 0.65);
+
+        this.scene.background.setRGB(
+            Math.max(0.03, Math.min(1, skyR)),
+            Math.max(0.05, Math.min(1, skyG)),
+            Math.max(0.10, Math.min(1, skyB))
+        );
+        if (this.skyDome) {
+            const domeBright = 0.16 + 0.84 * dayFactor;
+            this.skyDome.material.color.setRGB(
+                Math.min(1.08, domeBright + twilightFactor * 0.35 - overcast * 0.18),
+                Math.min(1.05, domeBright + twilightFactor * 0.08 - overcast * 0.14),
+                Math.min(1.08, domeBright * 1.04 - twilightFactor * 0.14 - overcast * 0.10)
+            );
+        }
+        if (this.scene.fog) {
+            this.scene.fog.color.copy(this.scene.background).lerp(new THREE.Color(0xdbeafe), 0.26 * dayFactor + 0.35 * this._fogWeight);
+            // 1% Heavy Fog ramps density smoothly to 0.0175; Rain/Snow add realistic mist; Sunny stays ultra-clear 0.00040!
+            const targetFogDensity =
+                0.00040 +
+                this._cloudWeight * 0.00035 +
+                this._rainWeight * 0.00115 +
+                this._snowWeight * 0.00135 +
+                this._fogWeight * 0.0172;
+            this.scene.fog.density += (targetFogDensity - this.scene.fog.density) * Math.min(1, dt * 1.4);
+        }
+        if (this.snowMtnMat) {
+            // Distant snow peaks darken naturally under night moonlight and blend softly into mist during 1% Heavy Fog
+            const mtnLit = 0.24 + 0.76 * dayFactor;
+            this.snowMtnMat.color.setRGB(
+                mtnLit + twilightFactor * 0.24,
+                mtnLit + twilightFactor * 0.06,
+                Math.min(1.0, mtnLit * 1.12)
+            );
+            this.snowMtnMat.fog = this._fogWeight > 0.18;
+        }
+        if (this.terrainMesh?.material) {
+            // Wet sheen on grass & roads during Rain!
+            this.terrainMesh.material.roughness = 0.88 - this._rainWeight * 0.30;
+        }
+
+        // Directional Sun / Moon Shadow Caster
+        if (this.sunLight) {
+            if (!this.sunLight.target.parent) {
+                this.scene.add(this.sunLight.target);
+            }
+            const weatherDirectMul = Math.max(0.26, 1.0 - this._cloudWeight * 0.36 - this._rainWeight * 0.56 - this._snowWeight * 0.42 - this._fogWeight * 0.68);
+            if (sy >= -0.04) {
+                // Sun casts real moving shadows from East (morning) -> Overhead (noon) -> West (sunset)
+                const effY = Math.max(0.20, sy);
+                this.sunLight.position.set(focusX + sx * 48.0, focusY + effY * 52.0, focusZ + sz * 48.0);
+                const warm = Math.max(0, Math.min(1, (0.34 - sy) / 0.36));
+                this.sunLight.color.setRGB(1.0, 0.92 - warm * 0.28, 0.76 - warm * 0.42);
+                this.sunLight.intensity = (0.42 + 1.75 * Math.max(0, sy)) * weatherDirectMul;
+            } else {
+                // Moon casts cool silver-sapphire night shadows
+                const my = Math.max(0.22, -sy);
+                this.sunLight.position.set(focusX - sx * 48.0, focusY + my * 52.0, focusZ - sz * 48.0);
+                this.sunLight.color.setRGB(0.58, 0.74, 1.0);
+                this.sunLight.intensity = (0.38 + 0.50 * Math.max(0, -sy)) * Math.max(0.45, weatherDirectMul);
+            }
+            this.sunLight.target.position.set(focusX, focusY - 1.2, focusZ);
+            this.sunLight.target.updateMatrixWorld();
+        }
+
+        if (this.hemiLight) {
+            this.hemiLight.color.setRGB(
+                0.32 + 0.68 * dayFactor + twilightFactor * 0.20,
+                0.38 + 0.58 * dayFactor,
+                0.56 + 0.36 * dayFactor
+            );
+            this.hemiLight.groundColor.setRGB(
+                0.10 + 0.16 * dayFactor,
+                0.16 + 0.28 * dayFactor,
+                0.12 + 0.10 * dayFactor
+            );
+            this.hemiLight.intensity = 0.52 + 0.76 * dayFactor - overcast * 0.14;
+        }
+
+        // Warm Village Lanterns automatically glow at Sunset, Night, Rain & Heavy Fog!
+        const lanternNeed = Math.max(nightFactor, twilightFactor * 0.85, overcast * 0.65);
+        const flicker = 0.94 + Math.sin(elapsed * 9.5) * 0.06;
+        for (const l of this.nightVillageLights) {
+            l.intensity = lanternNeed > 0.12 ? lanternNeed * 3.4 * flicker : 0.0;
+        }
+
+        // 3. Drifting Overhead Clouds
+        const targetCloudOp = 0.10 + this._cloudWeight * 0.58 + this._rainWeight * 0.68 + this._snowWeight * 0.60 + this._fogWeight * 0.72;
+        const cloudShade = (0.28 + 0.72 * dayFactor) * (1 - this._rainWeight * 0.28);
+        for (const cp of this.cloudPuffs) {
+            const driftX = ((cp.ox + elapsed * cp.speed + 260) % 520) - 260;
+            cp.mesh.position.x = driftX;
+            cp.mesh.material.opacity = targetCloudOp;
+            cp.mesh.material.color.setRGB(cloudShade, cloudShade * 1.02, Math.min(1, cloudShade * 1.08));
+        }
+
+        // 4. 3D Falling Rain Streaks around Hero (yard only so indoors stays dry!)
+        const showRain = this._rainWeight > 0.03 && this.activeBuildingZone === "yard";
+        if (this.rainLines) {
+            this.rainLines.visible = showRain;
+            if (showRain) {
+                this.rainMat.opacity = 0.60 * this._rainWeight;
+                const arr = this.rainLines.geometry.attributes.position.array;
+                for (let i = 0; i < this._rainCount; i++) {
+                    const b = i * 4;
+                    let rx = this._rainDrops[b] - dt * 2.8;
+                    let ry = this._rainDrops[b + 1] - dt * this._rainDrops[b + 3];
+                    let rz = this._rainDrops[b + 2];
+                    if (ry < -3.0) {
+                        ry += 26.0;
+                        rx = (Math.random() - 0.5) * 44.0;
+                        rz = (Math.random() - 0.5) * 44.0;
+                    }
+                    if (rx < -22.0) rx += 44.0;
+                    this._rainDrops[b] = rx;
+                    this._rainDrops[b + 1] = ry;
+                    this._rainDrops[b + 2] = rz;
+
+                    const wx = focusX + rx;
+                    const wy = focusY + ry;
+                    const wz = focusZ + rz;
+                    const p = i * 6;
+                    arr[p] = wx;
+                    arr[p + 1] = wy;
+                    arr[p + 2] = wz;
+                    arr[p + 3] = wx + 0.14;
+                    arr[p + 4] = wy + 1.15;
+                    arr[p + 5] = wz;
+                }
+                this.rainLines.geometry.attributes.position.needsUpdate = true;
+
+                // Spawn raindrop splash rings on nearby river/sea water!
+                this._rainSplashTimer -= dt;
+                if (this._rainSplashTimer <= 0 && this.swimRipples.length < 14) {
+                    this._rainSplashTimer = 0.16;
+                    const rx = focusX + (Math.random() - 0.5) * 26.0;
+                    const rz = focusZ + (Math.random() - 0.5) * 26.0;
+                    if (getElwynnTerrainHeight(rx, rz) < WATER_SURFACE_Y - 0.15) {
+                        this._spawnSwimRipple(rx, rz, 0.42);
+                    }
+                }
+            }
+        }
+
+        // 5. 3D Drifting Snowflakes around Hero (yard only so indoors stays cozy!)
+        const showSnow = this._snowWeight > 0.03 && this.activeBuildingZone === "yard";
+        if (this.snowPoints) {
+            this.snowPoints.visible = showSnow;
+            if (showSnow) {
+                this.snowMat.opacity = 0.88 * this._snowWeight;
+                const arr = this.snowPoints.geometry.attributes.position.array;
+                for (let i = 0; i < this._snowCount; i++) {
+                    const b = i * 4;
+                    const ph = this._snowFlakes[b + 3];
+                    let sxp = this._snowFlakes[b] + Math.sin(elapsed * 1.4 + ph) * dt * 1.15;
+                    let syp = this._snowFlakes[b + 1] - dt * (2.4 + (i % 3) * 0.45);
+                    let szp = this._snowFlakes[b + 2] + Math.cos(elapsed * 1.2 + ph) * dt * 0.95;
+                    if (syp < -2.5) {
+                        syp += 23.5;
+                        sxp = (Math.random() - 0.5) * 42.0;
+                        szp = (Math.random() - 0.5) * 42.0;
+                    }
+                    this._snowFlakes[b] = sxp;
+                    this._snowFlakes[b + 1] = syp;
+                    this._snowFlakes[b + 2] = szp;
+
+                    const p = i * 3;
+                    arr[p] = focusX + sxp;
+                    arr[p + 1] = focusY + syp;
+                    arr[p + 2] = focusZ + szp;
+                }
+                this.snowPoints.geometry.attributes.position.needsUpdate = true;
+            }
+        }
     }
 
     _buildTerrainRoads(dirtRoadMat) {
@@ -2941,14 +3521,7 @@ export class CozyForestWorld3D {
         if (this.heroKeyLight) {
             this.heroKeyLight.position.set(focusX + sinY * 2.4 + 0.8, focusY + 1.5, focusZ + cosY * 2.4);
         }
-        if (this.sunLight) {
-            if (!this.sunLight.target.parent) {
-                this.scene.add(this.sunLight.target);
-            }
-            this.sunLight.position.set(focusX - 24, focusY + 36, focusZ + 24);
-            this.sunLight.target.position.set(focusX, focusY - 1.2, focusZ);
-            this.sunLight.target.updateMatrixWorld();
-        }
+        this._updateCelestialAndWeather(dt, this.clock.elapsedTime, focusX, focusY, focusZ);
     }
 
     _projectFloatingLabels() {

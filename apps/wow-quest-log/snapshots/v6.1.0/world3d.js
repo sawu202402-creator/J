@@ -1,0 +1,3048 @@
+/**
+ * world3d.js - 《云端开悟》魔兽世界（World of Warcraft）原版全骨骼动画、双倍宏伟建筑、5倍可游泳大河与湿地海岸雪山无缝大世界引擎 (v6.0.0)
+ *
+ * 核心特性：
+ * 1. 全建筑 2 倍宏伟扩建 + 100% 修复透明材质漏洞（严格遵循 MOMT.blend == 0 纯 RGB 不透明贴图渲染）：
+ *    - 2x 闪金镇【狮王之傲旅店 (goldshireinn.wmo)】、2x 桥南【双层庄园·我的家 (humantwostory.wmo)】、2x 铁匠铺、2x 暴风城石砌哨塔
+ * 2. 5 倍宽阔可游泳晶溪大河 (26m+ 宽) + 共面石木拱桥 + 东部湿地无尽之海海岸与远方皑皑雪山群峰：
+ *    - 桥梁 3D 桥面、木板贴图与行走高度 100% 共面零落差；玩家可直接走下河滩或跳入江海畅游（实装魔兽原版 M2 swimIdle=41 / swim=42 蛙泳骨骼动作与水花涟漪）
+ * 3. 魔兽经典角色阵容：
+ *    - 主角：背负高亮度发光奥术法杖的奥术大法师（全骨骼呼吸/行走/冲刺/三段跳跃/游泳/骑乘）
+ *    - 切换角色：还原魔兽世界【德鲁伊变身】翡翠星光螺旋风暴与符文飞叶特效
+ *    - 旅店统帅：暴风城国王瓦里安建模，两侧对称站立两位女暴风城士兵护卫
+ *    - 家园神兽：荆棘谷白虎之王【邦加拉什】（点击抚摸触发原版骨骼仰首虎啸动作与魔兽原版老虎咆哮音效）
+ *    - 雕花大床：100% 沿床垫中轴线笔直平躺，头部枕于床头枕上零歪斜
+ * 4. 仅点击 NPC 才开启任务面板（移除路过触碰自动弹窗）+ 右上角魔兽圆形小地图实时数据同步
+ */
+import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
+import {
+    WowBinaryModelRegistry,
+    WATER_SURFACE_Y,
+    getElwynnTerrainHeight,
+    getCrystalbrookCenterZ,
+    getRiverHalfWidth,
+    getWetlandsCoastlineX,
+    buildRollingElwynnTerrainMesh,
+    animateWowHumanoidDeform,
+    animateWowQuadrupedDeform,
+    attachGlowingMageBackStaff,
+    getArcaneRadialGlowTexture
+} from "/apps/wow-quest-log/wow_models.js";
+
+const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
+const _texLoader = new THREE.TextureLoader();
+
+// Exact 2x Building & Coplanar Bridge Constants
+const INN_ROOT_X = -27.24;
+const INN_ROOT_Z = -54.88;
+const INN_SCALE = 2.0;
+const INN_FLOOR_Y = 0.88;
+
+const HOME_ROOT_X = -43.42;
+const HOME_ROOT_Y = 1.76;
+const HOME_ROOT_Z = 62.22;
+const HOME_SCALE = 2.0;
+const HOME_FLOOR_Y = 0.76;
+
+// Coplanar Bridge over 5x Wider River (river center z = 16.0, width 26m, deck ends flush at z = 0.58 and z = 31.42 at y = 0.36m!)
+const BRIDGE_CENTER_X = 2.0;
+const BRIDGE_CENTER_Z = 16.0;
+const BRIDGE_HALF_SPAN_Z = 15.42;
+const BRIDGE_HALF_WALK_X = 4.25;
+const BRIDGE_SCALE_X = 1.15;
+const BRIDGE_SCALE_Y = 1.10;
+const BRIDGE_SCALE_Z = 1.18;
+const BRIDGE_END_Y = 0.36;
+const BRIDGE_ARCH_RISE = 0.775 * BRIDGE_SCALE_Y; // +0.8525m exact 3D mesh arch crown rise!
+
+let _defaultTerrainAniso = 4;
+function loadWowTex(filename, repeatX = 1, repeatY = 1) {
+    const tex = _texLoader.load(`${WOW_TEX_BASE}/${filename}`, (t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = _defaultTerrainAniso;
+        t.needsUpdate = true;
+    });
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(repeatX, repeatY);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = _defaultTerrainAniso;
+    return tex;
+}
+
+function makeWetlandsSkyDomeTexture() {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 256;
+    const ctx = c.getContext("2d");
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    grad.addColorStop(0.0, "#245eb5");
+    grad.addColorStop(0.34, "#5298e5");
+    grad.addColorStop(0.64, "#9cd0f5");
+    grad.addColorStop(0.84, "#dff0fc");
+    grad.addColorStop(1.0, "#edf6f0");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 256);
+
+    ctx.fillStyle = "rgba(255, 253, 246, 0.45)";
+    for (let i = 0; i < 20; i++) {
+        const cx = (i * 97) % 490 + 12;
+        const cy = 66 + (i % 5) * 18;
+        const rx = 30 + (i % 4) * 15;
+        const ry = 9 + (i % 3) * 4;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function buildRoyalCrown3D() {
+    const crown = new THREE.Group();
+    const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xb45309,
+        emissiveIntensity: 0.35,
+        roughness: 0.22,
+        metalness: 0.88
+    });
+    const gemMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.135, 0.075, 16, 1, true), goldMat);
+    band.material.side = THREE.DoubleSide;
+    crown.add(band);
+    for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.095, 5), goldMat);
+        spike.position.set(Math.cos(ang) * 0.138, 0.072, Math.sin(ang) * 0.138);
+        crown.add(spike);
+        if (i % 2 === 0) {
+            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), gemMat);
+            gem.position.set(Math.cos(ang) * 0.146, 0.015, Math.sin(ang) * 0.146);
+            crown.add(gem);
+        }
+    }
+    return crown;
+}
+
+function buildQuestMarker3D() {
+    const root = new THREE.Group();
+    const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.65,
+        roughness: 0.22,
+        metalness: 0.85
+    });
+    const silverMat = new THREE.MeshStandardMaterial({
+        color: 0xcbd5e1,
+        emissive: 0x64748b,
+        emissiveIntensity: 0.35,
+        roughness: 0.32,
+        metalness: 0.75
+    });
+    const giftMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0284c7,
+        emissiveIntensity: 0.60,
+        roughness: 0.20,
+        metalness: 0.78
+    });
+
+    const exclGroup = new THREE.Group();
+    const exclBar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.062, 0.56, 12), goldMat);
+    exclBar.position.y = 0.26;
+    const exclDot = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 12), goldMat);
+    exclDot.position.y = -0.14;
+    exclGroup.add(exclBar, exclDot);
+
+    const qGroup = new THREE.Group();
+    const hook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.068, 10, 22, Math.PI * 1.45), goldMat);
+    hook.rotation.z = -0.55;
+    hook.position.y = 0.32;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.058, 0.18, 10), goldMat);
+    stem.position.y = 0.07;
+    const qDot = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), goldMat);
+    qDot.position.y = -0.14;
+    qGroup.add(hook, stem, qDot);
+
+    const silverGroup = qGroup.clone();
+    silverGroup.traverse((c) => {
+        if (c.isMesh) c.material = silverMat;
+    });
+
+    const giftGroup = new THREE.Group();
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), giftMat);
+    star.position.y = 0.18;
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 8, 24), goldMat);
+    halo.position.y = 0.18;
+    giftGroup.add(star, halo);
+
+    root.add(exclGroup, qGroup, silverGroup, giftGroup);
+
+    let currentMode = "none";
+    const setMode = (mode) => {
+        currentMode = mode;
+        exclGroup.visible = mode === "excl";
+        qGroup.visible = mode === "turnin";
+        silverGroup.visible = mode === "silver";
+        giftGroup.visible = mode === "gift";
+        root.visible = mode !== "none";
+    };
+    setMode("none");
+    root.userData = { setMode, getMode: () => currentMode };
+    return root;
+}
+
+export class CozyForestWorld3D {
+    constructor({
+        container,
+        labelsLayer,
+        portalBtnEl,
+        bridgePortalBtnEl,
+        homeDoorPortalBtnEl,
+        onSelectNpc,
+        onZoneChange,
+        onTriggerPortal,
+        onHomeAction,
+        onFootstep,
+        onSwimSplash,
+        onShapeshift,
+        onToggleTigerMount,
+        isNpcInteractLocked
+    }) {
+        this.container = container;
+        this.labelsLayer = labelsLayer;
+        this.portalBtnEl = portalBtnEl;
+        this.bridgePortalBtnEl = bridgePortalBtnEl;
+        this.homeDoorPortalBtnEl = homeDoorPortalBtnEl;
+        this.onSelectNpc = onSelectNpc;
+        this.onZoneChange = onZoneChange;
+        this.onTriggerPortal = onTriggerPortal;
+        this.onHomeAction = onHomeAction;
+        this.onFootstep = onFootstep;
+        this.onSwimSplash = onSwimSplash;
+        this.onShapeshift = onShapeshift;
+        this.onToggleTigerMount = onToggleTigerMount;
+        this.isNpcInteractLocked = isNpcInteractLocked;
+
+        this.webglReady = false;
+        this.isSoftwareWebGL = false;
+        this.currentSceneName = "yard";
+        this.activeBuildingZone = "yard"; // "yard" | "inn" | "home"
+
+        this.clock = new THREE.Clock();
+        this.heroPos = new THREE.Vector3(-3.2, getElwynnTerrainHeight(-3.2, -7.2), -7.2);
+        this.heroFacingYaw = 0.30;
+        this.heroTarget = null;
+        this.heroWaypointQueue = [];
+        this.heroArriveCallback = null;
+
+        this.cameraYaw = 0.34;
+        this.cameraPitch = 0.23;
+        this.cameraDist = 10.4;
+        this._zoomPresetIdx = 0;
+
+        this.pressedMoveKeys = new Set();
+        this.keyVelX = 0;
+        this.keyVelZ = 0;
+        this.heroJumpY = 0;
+        this.heroJumpVel = 0;
+        this._wasAirborne = false;
+        this.isHeroSwimming = false;
+        this._wasSwimming = false;
+        this._swimRippleTimer = 0;
+        this._walkCycle = 0;
+        this._tigerWalkCycle = 0;
+        this._lastStrideHalfIdx = -1;
+        this._lastTigerStrideIdx = -1;
+        this._manualWalkPulse = 0;
+
+        this.ownsTigerMount = false;
+        this.isHeroMountedOnTiger = false;
+        this.activeProtagonistRole = "hero";
+
+        this.isHeroLyingOnChair = false;
+        this._catPetAnimTimer = 0;
+        this._catPetRoarTrigger = false;
+        this._catPetIsRare = false;
+        this._catSpeechHideTimer = 0;
+
+        // Druid Shapeshift VFX state
+        this._shapeshiftTimer = 0;
+        this._shapeshiftDuration = 0.82;
+        this.shapeshiftEffects = [];
+
+        this.npcEntries = new Map();
+        this.homeInteractables = new Map();
+        this.catHeartPuffs = [];
+        this.swimRipples = [];
+        this.surfFoamStrips = [];
+        this.fireFlames = [];
+        this.smokePuffs = [];
+        this.koiFish = [];
+        this.butterflies = [];
+        this._roadSamplePoints = [];
+
+        this.innModelGroup = null;
+        this.homeModelGroup = null;
+        this.modelsReadyPromise = Promise.resolve();
+
+        this._initEngine();
+    }
+
+    _initEngine() {
+        const W = Math.max(320, this.container.clientWidth || 960);
+        const H = Math.max(300, this.container.clientHeight || 520);
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x74b0e8);
+        // Clear 10x continental air so distant Wetlands Great Sea & Snow-Capped Peaks gleam crisply across kilometers!
+        this.scene.fog = new THREE.FogExp2(0xb2d7f2, 0.00042);
+
+        this.camera = new THREE.PerspectiveCamera(42, W / H, 0.4, 4500);
+
+        try {
+            this.renderer = new THREE.WebGLRenderer({
+                antialias: true,
+                alpha: false,
+                powerPreference: "high-performance"
+            });
+            const gl = this.renderer.getContext();
+            const dbg = gl && gl.getExtension ? gl.getExtension("WEBGL_debug_renderer_info") : null;
+            const gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
+            this.isSoftwareWebGL = /SwiftShader|llvmpipe|Software/i.test(gpuName);
+
+            this.renderer.setSize(W, H);
+            this.renderer.setPixelRatio(this.isSoftwareWebGL ? 1 : Math.min(window.devicePixelRatio || 1, 2.5));
+            this.renderer.shadowMap.enabled = !this.isSoftwareWebGL;
+            this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            this.renderer.toneMappingExposure = 1.12;
+            this.renderer.domElement.className = "world3d-webgl-canvas";
+            this.container.prepend(this.renderer.domElement);
+            this.webglReady = true;
+        } catch (_) {
+            this.webglReady = false;
+            return;
+        }
+
+        _defaultTerrainAniso = this.isSoftwareWebGL ? 1 : 4;
+        this.modelRegistry = new WowBinaryModelRegistry(this.renderer, { isSoftwareWebGL: this.isSoftwareWebGL });
+
+        if (!this.isSoftwareWebGL) {
+            this._setupEnvironmentMap();
+        }
+        this._setupLights();
+        this._buildRollingWorldAndWetlandsSea();
+        this._buildWalkIn2xBuildingContainersAndProps();
+        this._buildCharactersAndNpcSlots();
+        this._buildClickIndicator();
+        this._bindInteractions();
+
+        this.modelsReadyPromise = this._hydrateAllAuthenticWowModels();
+        this._animate();
+    }
+
+    _setupEnvironmentMap() {
+        try {
+            const pmrem = new THREE.PMREMGenerator(this.renderer);
+            const envScene = new THREE.Scene();
+            const sky = new THREE.Mesh(
+                new THREE.SphereGeometry(55, 20, 14),
+                new THREE.MeshBasicMaterial({ map: makeWetlandsSkyDomeTexture(), side: THREE.BackSide })
+            );
+            const sunOrb = new THREE.Mesh(
+                new THREE.SphereGeometry(5, 10, 10),
+                new THREE.MeshBasicMaterial({ color: 0xfffbeb })
+            );
+            sunOrb.position.set(-18, 28, 18);
+            envScene.add(sky, sunOrb);
+            const envRT = pmrem.fromScene(envScene, 0.03);
+            this.scene.environment = envRT.texture;
+            if ("environmentIntensity" in this.scene) {
+                this.scene.environmentIntensity = 0.55;
+            }
+            pmrem.dispose();
+        } catch (_) {}
+    }
+
+    _setupLights() {
+        this.hemiLight = new THREE.HemisphereLight(0xfff6e5, 0x3f6e30, 1.24);
+        this.hemiLight.position.set(0, 45, 0);
+        this.scene.add(this.hemiLight);
+
+        this.sunLight = new THREE.DirectionalLight(0xffe9bd, 2.05);
+        this.sunLight.position.set(-24, 38, 24);
+        this.sunLight.castShadow = true;
+        this.sunLight.shadow.mapSize.set(2048, 2048);
+        this.sunLight.shadow.camera.near = 1;
+        this.sunLight.shadow.camera.far = 120;
+        const d = 24.0;
+        this.sunLight.shadow.camera.left = -d;
+        this.sunLight.shadow.camera.right = d;
+        this.sunLight.shadow.camera.top = d;
+        this.sunLight.shadow.camera.bottom = -d;
+        this.sunLight.shadow.bias = -0.00035;
+        this.scene.add(this.sunLight);
+
+        this.heroKeyLight = new THREE.PointLight(0xfff7e6, 0.52, 14.0, 1.35);
+        this.scene.add(this.heroKeyLight);
+
+        // Warm roaring hearth light inside 2x Lion's Pride Inn common room (-53.6, 3.0, -43.9)
+        this.innHearthLight = new THREE.PointLight(0xff8c2b, 4.2, 42.0, 1.2);
+        this.innHearthLight.position.set(-51.5, 3.4, -43.9);
+        this.scene.add(this.innHearthLight);
+
+        this.innHallLight = new THREE.PointLight(0xffd28a, 3.0, 48.0, 1.15);
+        this.innHallLight.position.set(-32.0, 6.2, -38.0);
+        this.scene.add(this.innHallLight);
+
+        // Warm interior fill inside 2x South-Bank Two-Story Manor Home
+        this.homeHallLight = new THREE.PointLight(0xffe0a3, 3.0, 46.0, 1.15);
+        this.homeHallLight.position.set(-22.0, 5.8, 60.0);
+        this.scene.add(this.homeHallLight);
+    }
+
+    _buildRollingWorldAndWetlandsSea() {
+        this.yardGroup = new THREE.Group();
+        this.scene.add(this.yardGroup);
+
+        // 1. 10x Continental Sky Dome (radius 3400m) & Sun
+        this.skyDome = new THREE.Mesh(
+            new THREE.SphereGeometry(3400, 32, 20),
+            new THREE.MeshBasicMaterial({ map: makeWetlandsSkyDomeTexture(), side: THREE.BackSide, fog: false })
+        );
+        const sunDisc = new THREE.Mesh(
+            new THREE.SphereGeometry(68.0, 18, 14),
+            new THREE.MeshBasicMaterial({ color: 0xfff9d6, fog: false })
+        );
+        sunDisc.position.set(-920, 880, -1220);
+        this.yardGroup.add(this.skyDome, sunDisc);
+
+        // 2. 10x Expanded (3200m x 3200m mesh, 3000m x 2900m walkable/swimmable) Seamless 3D Rolling Continent
+        const grassTex = loadWowTex("elwynn-grass.webp", 1, 1);
+        this.terrainMesh = buildRollingElwynnTerrainMesh(grassTex, { segs: this.isSoftwareWebGL ? 88 : 216 });
+        this.yardGroup.add(this.terrainMesh);
+
+        // Outer western woodland horizon skirt beyond -1600m
+        const outerGrassMat = new THREE.MeshStandardMaterial({ color: 0x3a6a2b, roughness: 0.95 });
+        const westSkirt = new THREE.Mesh(new THREE.PlaneGeometry(1200, 3800), outerGrassMat);
+        westSkirt.rotation.x = -Math.PI / 2;
+        westSkirt.position.set(-2150, 5.2, 0);
+        this.yardGroup.add(westSkirt);
+
+        // 3. 5x Wider Navigable & Swimmable Crystalbrook River spanning 1930m across the 10x Continent (-1650m .. +280m)!
+        this.waterTex = loadWowTex("wow-river-water.webp", 180, 10);
+        const riverSegsX = this.isSoftwareWebGL ? 84 : 240;
+        const riverGeo = new THREE.PlaneGeometry(1930, 36.0, riverSegsX, 6);
+        riverGeo.rotateX(-Math.PI / 2);
+        const rPos = riverGeo.attributes.position;
+        for (let i = 0; i < rPos.count; i++) {
+            const localX = rPos.getX(i) - 685.0; // spans x = -1650 .. +280
+            const zFrac = rPos.getZ(i) / 18.0; // -1 .. +1
+            const hw = getRiverHalfWidth(localX) + 1.4;
+            rPos.setX(i, localX);
+            rPos.setZ(i, getCrystalbrookCenterZ(localX) + zFrac * hw);
+            rPos.setY(i, WATER_SURFACE_Y);
+        }
+        riverGeo.computeVertexNormals();
+
+        const waterMat = new THREE.MeshStandardMaterial({
+            map: this.waterTex,
+            color: 0x38bdf8,
+            emissive: 0x08334f,
+            emissiveIntensity: 0.38,
+            transparent: true,
+            opacity: 0.85,
+            roughness: 0.10,
+            metalness: 0.26
+        });
+        this.waterMesh = new THREE.Mesh(riverGeo, waterMat);
+        this.yardGroup.add(this.waterMesh);
+
+        // Vast 10x Wetlands Coastal Great Sea Ocean Plane (x = +170m .. +2450m, z = -1900m .. +1900m)
+        this.seaTex = loadWowTex("wow-river-water.webp", 180, 260);
+        const seaGeo = new THREE.PlaneGeometry(2280, 3800, 32, 48);
+        seaGeo.rotateX(-Math.PI / 2);
+        this.seaMesh = new THREE.Mesh(
+            seaGeo,
+            new THREE.MeshStandardMaterial({
+                map: this.seaTex,
+                color: 0x2298f2,
+                emissive: 0x0a3a60,
+                emissiveIntensity: 0.42,
+                transparent: true,
+                opacity: 0.90,
+                roughness: 0.09,
+                metalness: 0.32
+            })
+        );
+        this.seaMesh.position.set(1310.0, WATER_SURFACE_Y - 0.01, 0.0);
+        this.yardGroup.add(this.seaMesh);
+
+        // Animated White Wetlands Coastal Surf Foam Strips lapping along the 3km beach (x ~ 240m)
+        const foamMat = new THREE.MeshBasicMaterial({
+            color: 0xf0f9ff,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false
+        });
+        for (let fi = 0; fi < 24; fi++) {
+            const fz = -1150 + fi * 100;
+            if (Math.abs(fz - getCrystalbrookCenterZ(240.0)) < 36.0) continue; // River estuary mouth stays open!
+            const foam = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 78.0), foamMat.clone());
+            foam.rotation.x = -Math.PI / 2;
+            const baseCoastX = getWetlandsCoastlineX(fz);
+            foam.position.set(baseCoastX, WATER_SURFACE_Y + 0.04, fz);
+            this.yardGroup.add(foam);
+            this.surfFoamStrips.push({ mesh: foam, baseX: baseCoastX, phase: fi * 0.8 });
+        }
+
+        // 4. Majestic Wetlands Coastal & Dun Morogh Snow-Capped Alpine Mountain Ranges (靠海湿地 + 皑皑雪山远景)!
+        this._buildWetlandsCoastalSnowMountains();
+
+        // Swimming Koi Fish in the 5x Wider Crystalbrook River
+        const koiMat1 = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 });
+        const koiMat2 = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+        for (let k = 0; k < 12; k++) {
+            const fish = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.30, 6, 10), k % 2 === 0 ? koiMat1 : koiMat2);
+            body.rotation.z = Math.PI / 2;
+            fish.add(body);
+            const cx = -38 + k * 9.5;
+            fish.position.set(cx, WATER_SURFACE_Y - 0.32, getCrystalbrookCenterZ(cx));
+            this.yardGroup.add(fish);
+            this.koiFish.push({ group: fish, centerX: cx, radiusX: 3.2 + (k % 3) * 0.9, speed: 0.55 + (k % 4) * 0.14, phase: k * 1.1 });
+        }
+
+        // 5. Terrain-Conforming Winding Elwynn Dirt Roads (meeting Bridge ends 100% FLUSH at z = 0.58 & z = 31.42!)
+        const dirtTex = loadWowTex("elwynn-dirt.webp", 1, 1);
+        const dirtRoadMat = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.90 });
+        const cobbleTex = loadWowTex("elwynn-cobble.webp", 5, 5);
+        const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.82 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.28, metalness: 0.82 });
+
+        this._buildTerrainRoads(dirtRoadMat);
+        this._buildCrossroadsPlazaWell(cobbleMat, goldMat);
+
+        // Fluttering Elwynn Meadow Butterflies
+        const bfColors = [0xfef08a, 0x38bdf8, 0xf472b6, 0xc084fc];
+        for (let b = 0; b < 16; b++) {
+            const bf = new THREE.Group();
+            const wMat = new THREE.MeshBasicMaterial({ color: bfColors[b % bfColors.length], side: THREE.DoubleSide });
+            const wL = new THREE.Mesh(new THREE.CircleGeometry(0.09, 6), wMat);
+            wL.position.x = -0.05;
+            const wR = new THREE.Mesh(new THREE.CircleGeometry(0.09, 6), wMat);
+            wR.position.x = 0.05;
+            bf.add(wL, wR);
+            const cx = -30 + (b * 9.3) % 72;
+            const cz = b % 2 === 0 ? (-18 - (b * 4.1) % 28) : (36 + (b * 3.7) % 26);
+            const cy = getElwynnTerrainHeight(cx, cz) + 1.05;
+            bf.position.set(cx, cy, cz);
+            this.yardGroup.add(bf);
+            this.butterflies.push({ group: bf, wL, wR, cx, cz, baseY: cy, radius: 1.4 + (b % 3) * 0.5, speed: 0.8 + (b % 4) * 0.2, phase: b * 1.1 });
+        }
+    }
+
+    _buildWetlandsCoastalSnowMountains() {
+        // Pure vertex-colored alpine material (no dark rock texture multiplier so snowcaps gleam crisp glacial white against the sky!)
+        const snowMtnMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            flatShading: true,
+            roughness: 0.72,
+            metalness: 0.05,
+            fog: false
+        });
+
+        // Scenic Wetlands Coastal Headlands & Distant Snow-Capped Alpine Peaks across the Great Sea:
+        // Sized & placed so the open shimmering Great Sea bay (x = 104..260m) and snow-white alpine summits
+        // are both clearly visible in the horizon from Goldshire Bridge and the 5x River!
+        const snowPeaks = [
+            // East Great Sea Bay Snow-Capped Peninsula & Distant Island Range (rising across the 1.3km swimmable sea!)
+            [1180, -680, 290, 285, 0.50],
+            [1380, -290, 280, 315, 0.47],
+            [1680, 25, 340, 355, 0.45],
+            [1400, 360, 290, 310, 0.48],
+            [1150, 720, 280, 275, 0.51],
+            // Northern Dun Morogh / Alterac Snow Wall (beyond -1600m)
+            [820, -1720, 340, 360, 0.47],
+            [240, -1820, 380, 395, 0.45],
+            [-360, -1840, 370, 380, 0.48],
+            [-980, -1740, 340, 340, 0.52],
+            // Southern & Western Alpine Ridges (beyond +-1600m)
+            [760, 1740, 340, 345, 0.49],
+            [120, 1840, 380, 380, 0.47],
+            [-580, 1780, 350, 340, 0.52],
+            [-1780, -620, 340, 320, 0.55],
+            [-1820, 480, 350, 330, 0.54]
+        ];
+
+        snowPeaks.forEach(([mx, mz, mr, mh, snowLine], idx) => {
+            const mGeo = new THREE.ConeGeometry(mr, mh, 20, 12);
+            const posA = mGeo.attributes.position;
+            const cols = new Float32Array(posA.count * 3);
+
+            for (let i = 0; i < posA.count; i++) {
+                const vx = posA.getX(i);
+                const vy = posA.getY(i);
+                const vz = posA.getZ(i);
+                const f = (vy + mh * 0.5) / mh; // 0 at base, 1 at summit
+                if (f > 0.04 && f < 0.98) {
+                    const a = Math.atan2(vz, vx);
+                    const ridge = 1 + 0.17 * Math.sin(a * 5 + idx * 1.3) + 0.09 * Math.cos(f * 11 + a * 3);
+                    posA.setX(i, vx * ridge);
+                    posA.setZ(i, vz * ridge);
+                }
+
+                // Wetlands Coastal Mossy Slate -> Blue-Gray Alpine Granite -> Gleaming Glacial White Snowcap!
+                const angle = Math.atan2(vz, vx);
+                const localSnowLine = snowLine + 0.07 * Math.sin(angle * 6 + idx * 1.7);
+                let r, g, b;
+                if (f >= localSnowLine) {
+                    const st = Math.min(1, (f - localSnowLine) / 0.12);
+                    r = 0.52 * (1 - st) + 0.96 * st;
+                    g = 0.58 * (1 - st) + 0.98 * st;
+                    b = 0.66 * (1 - st) + 1.00 * st;
+                } else {
+                    const rt = f / Math.max(0.1, localSnowLine);
+                    r = 0.24 + rt * 0.24;
+                    g = 0.33 + rt * 0.21;
+                    b = 0.34 + rt * 0.28;
+                }
+                cols[i * 3] = r;
+                cols[i * 3 + 1] = g;
+                cols[i * 3 + 2] = b;
+            }
+            mGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+            mGeo.computeVertexNormals();
+            const peak = new THREE.Mesh(mGeo, snowMtnMat);
+            peak.position.set(mx, mh * 0.45 - 2.5, mz);
+            this.yardGroup.add(peak);
+        });
+    }
+
+    _buildTerrainRoads(dirtRoadMat) {
+        const roadDefs = [
+            // 1. King's North Highway (1380m Northshire Great Road -> Meets Bridge North Plank Deck 100% FLUSH at (2.0, 0.58)!)
+            { halfW: 2.3, pts: [[16.0, -1380.0], [-24.0, -960.0], [18.0, -560.0], [4.0, -220.0], [1.2, -58.0], [1.2, -26.0], [1.2, -9.5], [1.6, -4.0], [2.0, 0.58]] },
+            // 2. Crossroads -> 2x Goldshire Lion's Pride Inn Grand Front Porch & 1380m Westfall Great Highway!
+            { halfW: 2.3, pts: [[1.2, -5.5], [-6.5, -7.2], [-14.8, -9.2], [-20.5, -10.5], [-22.0, -12.0]] },
+            { halfW: 2.4, pts: [[-22.0, -10.5], [-55.0, -5.5], [-160.0, -8.0], [-480.0, -22.0], [-920.0, -12.0], [-1380.0, -28.0]] },
+            // 3. Crossroads -> 2x Northeast Watchtower Hilltop (34.5, -26.5)
+            { halfW: 2.0, pts: [[1.8, -5.8], [11.0, -11.5], [22.5, -18.5], [34.0, -26.0]] },
+            // 4. Crossroads -> 2x East Blacksmith Knoll (42.0, -6.0) & East Wetlands Golden Sandy Beach (232.0, -6.0)!
+            { halfW: 2.2, pts: [[2.0, -4.8], [16.0, -5.4], [32.0, -5.8], [43.0, -6.0], [115.0, -5.5], [178.0, -5.0], [232.0, -4.5]] },
+            // 5. Bridge South Plank Exit (2.0, 31.42) -> Past Front-Door Farmland -> 2x Manor Home Grand Front Door (-20.0, 46.8)
+            { halfW: 2.2, pts: [[2.0, 31.42], [-3.5, 35.5], [-11.5, 39.8], [-17.5, 43.8], [-20.0, 46.8]] },
+            // 6. South-Bank Fork -> Frostsaber Knoll, Wetlands Coastal Overlook & 1380m Duskwood Southern Highway!
+            { halfW: 2.1, pts: [[2.4, 32.2], [10.0, 36.8], [18.0, 40.0], [85.0, 46.0], [175.0, 50.0], [230.0, 52.0]] },
+            { halfW: 2.4, pts: [[10.0, 36.8], [14.0, 145.0], [-18.0, 420.0], [26.0, 860.0], [-12.0, 1380.0]] }
+        ];
+
+        this._roadSamplePoints = [];
+        for (const rd of roadDefs) {
+            const pts3 = rd.pts.map(([x, z]) => new THREE.Vector3(x, 0, z));
+            const curve = new THREE.CatmullRomCurve3(pts3);
+            const totalLen = curve.getLength();
+            const segs = Math.min(this.isSoftwareWebGL ? 110 : 320, Math.max(28, Math.ceil(totalLen * 0.55)));
+
+            const pos = [];
+            const norm = [];
+            const uvs = [];
+            const idx = [];
+
+            for (let i = 0; i <= segs; i++) {
+                const t = i / segs;
+                const pt = curve.getPoint(t);
+                const tan = curve.getTangent(t);
+                const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+
+                const lx = pt.x - perp.x * rd.halfW;
+                const lz = pt.z - perp.z * rd.halfW;
+                const rx = pt.x + perp.x * rd.halfW;
+                const rz = pt.z + perp.z * rd.halfW;
+
+                const ly = getElwynnTerrainHeight(lx, lz) + 0.04;
+                const ry = getElwynnTerrainHeight(rx, rz) + 0.04;
+
+                pos.push(lx, ly, lz, rx, ry, rz);
+                norm.push(0, 1, 0, 0, 1, 0);
+                const vCoord = (t * totalLen) / 3.8;
+                uvs.push(0, vCoord, 1, vCoord);
+
+                if (i < segs) {
+                    const b = i * 2;
+                    idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+                }
+                if (i % 2 === 0) {
+                    this._roadSamplePoints.push({ pt, halfW: rd.halfW });
+                }
+            }
+
+            const geo = new THREE.BufferGeometry();
+            geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+            geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+            geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+            geo.setIndex(idx);
+            geo.computeVertexNormals();
+
+            const mesh = new THREE.Mesh(geo, dirtRoadMat);
+            mesh.receiveShadow = true;
+            this.yardGroup.add(mesh);
+        }
+    }
+
+    _buildCrossroadsPlazaWell(cobbleMat, goldMat) {
+        const py = getElwynnTerrainHeight(1.2, -5.5);
+        const plaza = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.4, 0.07, 36), cobbleMat);
+        plaza.position.set(1.2, py + 0.02, -5.5);
+        plaza.receiveShadow = true;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(5.12, 0.065, 8, 36), goldMat);
+        rim.rotation.x = Math.PI / 2;
+        rim.position.set(1.2, py + 0.06, -5.5);
+        this.yardGroup.add(plaza, rim);
+
+        this.crossroadsWellGroup = new THREE.Group();
+        this.crossroadsWellGroup.position.set(1.2, py + 0.04, -5.5);
+        this.yardGroup.add(this.crossroadsWellGroup);
+    }
+
+    _buildWalkIn2xBuildingContainersAndProps() {
+        // 1. 2x Scaled Goldshire Lion's Pride Inn at (-27.24, 0.0, -54.88), scale = 2.0!
+        // Grand Open Front Porch Doorway at world (-22.0, 0.88, -14.0)
+        this.cabinGroup = new THREE.Group();
+        this.cabinGroup.position.set(INN_ROOT_X, 0.0, INN_ROOT_Z);
+        this.cabinGroup.scale.setScalar(INN_SCALE);
+        this.yardGroup.add(this.cabinGroup);
+
+        // Roaring Hearth Flames inside 2x Lion's Pride Inn's West Fireplace (-53.6, 1.45, -43.9)
+        for (let i = 0; i < 5; i++) {
+            const flame = new THREE.Mesh(
+                new THREE.ConeGeometry(0.42, 1.38, 10),
+                new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xfef08a })
+            );
+            flame.position.set(-53.2, 1.55, -44.9 + i * 0.52);
+            this.yardGroup.add(flame);
+            this.fireFlames.push({ mesh: flame, phase: i * 1.6 });
+        }
+
+        // Chimney Smoke Puffs rising above 2x Lion's Pride Inn Chimney
+        const smokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.52, roughness: 1 });
+        for (let i = 0; i < 5; i++) {
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 10), smokeMat.clone());
+            puff.position.set(-54.6, 36.5 + i * 1.35, -43.9);
+            this.yardGroup.add(puff);
+            this.smokePuffs.push({ mesh: puff, offset: i * 0.20 });
+        }
+
+        // 2. 2x Scaled Two-Story Manor Home ("我的家") at (-43.42, 1.76, 62.22), scale = 2.0, rotation.y = Math.PI / 2!
+        // Grand Open North Front Doorway at world (-20.0, 0.76, 48.0), ground-floor oak floor at Y = 0.76m!
+        this.homeGroup = new THREE.Group();
+        this.homeGroup.position.set(HOME_ROOT_X, HOME_ROOT_Y, HOME_ROOT_Z);
+        this.homeGroup.rotation.y = Math.PI / 2;
+        this.homeGroup.scale.setScalar(HOME_SCALE);
+        this.yardGroup.add(this.homeGroup);
+
+        this.homePropsGroup = new THREE.Group();
+        this.yardGroup.add(this.homePropsGroup);
+
+        const oakFloorTex = loadWowTex("human-wood-floor.webp", 14, 14);
+        const oakFloorMat = new THREE.MeshStandardMaterial({ map: oakFloorTex, roughness: 0.68 });
+
+        // Solid 2x oak subfloor deck under Lion's Pride Inn common room & foyer (Y = 0.76m under 0.88m floor)
+        const innSubFloor = new THREE.Mesh(new THREE.BoxGeometry(50.4, 0.24, 60.4), oakFloorMat);
+        innSubFloor.position.set(-31.2, INN_FLOOR_Y - 0.14, -55.8);
+        innSubFloor.receiveShadow = true;
+        this.yardGroup.add(innSubFloor);
+
+        // Solid 2x oak plank floor across Manor Home ground-floor Entrance, Back Parlor & West Living Room!
+        const homeMainFloor = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.22, 42.0), oakFloorMat);
+        homeMainFloor.position.set(-21.2, HOME_FLOOR_Y - 0.11, 69.0);
+        homeMainFloor.receiveShadow = true;
+        const homeWestFloor = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.22, 22.4), oakFloorMat);
+        homeWestFloor.position.set(-42.0, HOME_FLOOR_Y - 0.11, 59.8);
+        homeWestFloor.receiveShadow = true;
+        this.homePropsGroup.add(homeMainFloor, homeWestFloor);
+
+        // Glowing Golden Sunwell Floor Rune Ring under Attribute Altar (-40.5, 0.78, 59.5)
+        const runeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.68 });
+        this.homeFloorRuneRing = new THREE.Group();
+        this.homeFloorRuneRing.position.set(-40.5, HOME_FLOOR_Y + 0.02, 59.5);
+        const outerR = new THREE.Mesh(new THREE.RingGeometry(1.65, 1.80, 32), runeMat);
+        outerR.rotation.x = -Math.PI / 2;
+        const innerR = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.15, 24), runeMat);
+        innerR.rotation.x = -Math.PI / 2;
+        this.homeFloorRuneRing.add(outerR, innerR);
+        this.homePropsGroup.add(this.homeFloorRuneRing);
+
+        // Home Prop 1: Authentic WoW Mage Focusing Crystal (-40.5, 0.76, 59.5)
+        this.homeAltarGroup = new THREE.Group();
+        this.homeAltarGroup.position.set(-40.5, HOME_FLOOR_Y, 59.5);
+        this.homePropsGroup.add(this.homeAltarGroup);
+        this._registerHomeProp(
+            "attributes",
+            this.homeAltarGroup,
+            new THREE.Vector3(-37.8, HOME_FLOOR_Y, 59.5),
+            new THREE.Vector3(-40.5, HOME_FLOOR_Y + 3.1, 59.5),
+            "奥术属性星盘台",
+            "查看角色属性"
+        );
+
+        // Home Prop 2: Straight-Aligned Carved Oak Royal Bed (-13.6, 0.76, 59.5), rotation.y = 0.0 (100% straight!)
+        this.homeChairGroup = new THREE.Group();
+        this.homeChairGroup.position.set(-13.6, HOME_FLOOR_Y, 59.5);
+        this.homeChairGroup.rotation.y = 0.0;
+        this.homePropsGroup.add(this.homeChairGroup);
+        this._registerHomeProp(
+            "chair",
+            this.homeChairGroup,
+            new THREE.Vector3(-15.9, HOME_FLOOR_Y, 59.2),
+            new THREE.Vector3(-13.6, HOME_FLOOR_Y + 1.85, 59.5),
+            "雕花橡木大床",
+            ""
+        );
+
+        // Home Prop 3: White Tiger King Bangalash ("虎王邦加拉什", replacing cat!) at (-23.8, 0.76, 56.8)
+        this.homeCatGroup = new THREE.Group();
+        this.homeCatGroup.position.set(-23.8, HOME_FLOOR_Y, 56.8);
+        this.homeCatGroup.rotation.y = 0.38;
+        this.homePropsGroup.add(this.homeCatGroup);
+        this._registerHomeProp(
+            "cat",
+            this.homeCatGroup,
+            new THREE.Vector3(-21.8, HOME_FLOOR_Y, 55.2),
+            new THREE.Vector3(-23.8, HOME_FLOOR_Y + 1.95, 56.8),
+            "虎王邦加拉什",
+            "摸摸白虎之王"
+        );
+
+        // Home Prop 4: Daily Chronicle Merchant Bodin (-20.0, 0.76, 69.5)
+        this.homeChronicleStallGroup = new THREE.Group();
+        this.homeChronicleStallGroup.position.set(-20.0, HOME_FLOOR_Y, 69.5);
+        this.homeChronicleStallGroup.rotation.y = Math.PI;
+        this.homePropsGroup.add(this.homeChronicleStallGroup);
+        this._registerHomeProp(
+            "calendar",
+            this.homeChronicleStallGroup,
+            new THREE.Vector3(-20.0, HOME_FLOOR_Y, 66.8),
+            new THREE.Vector3(-20.0, HOME_FLOOR_Y + 2.55, 69.5),
+            "博丁 <每日记事>",
+            "点击打开日历"
+        );
+
+        // Front-Door Homestead Farmland & Child-Sized Scarecrow outside 2x Manor Home's North Doorway (-24.2, 0.72, 39.2)!
+        this.frontFarmGroup = new THREE.Group();
+        this.frontFarmGroup.position.set(-24.2, 0.72, 39.2);
+        const farmSoilTex = loadWowTex("wow-farm-soil.webp", 4, 3);
+        const farmSoilMat = new THREE.MeshStandardMaterial({ map: farmSoilTex, roughness: 0.94 });
+        const farmPlot = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.16, 6.8), farmSoilMat);
+        farmPlot.position.y = 0.06;
+        farmPlot.receiveShadow = true;
+        const timberTex = loadWowTex("elwynn-oak-bark-hd.webp", 3, 1);
+        const timberMat = new THREE.MeshStandardMaterial({ map: timberTex, roughness: 0.85 });
+        for (const [bx, bz, bw, bd] of [
+            [0, -3.42, 9.8, 0.20], [0, 3.42, 9.8, 0.20],
+            [-4.82, 0, 0.20, 6.8], [4.82, 0, 0.20, 6.8]
+        ]) {
+            const curb = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.24, bd), timberMat);
+            curb.position.set(bx, 0.12, bz);
+            curb.castShadow = true;
+            this.frontFarmGroup.add(curb);
+        }
+        this.frontFarmGroup.add(farmPlot);
+        this.yardGroup.add(this.frontFarmGroup);
+
+        this.kidScarecrowPivot = new THREE.Group();
+        this.kidScarecrowPivot.position.set(0.1, 0.14, 0.0);
+        this.kidScarecrowPivot.rotation.y = 0.52;
+        this.frontFarmGroup.add(this.kidScarecrowPivot);
+        this._scarecrowWaveTimer = 0;
+
+        this.scarecrowLabelEl = document.createElement("button");
+        this.scarecrowLabelEl.type = "button";
+        this.scarecrowLabelEl.className = "char3d-floating-label is-npc";
+        this.scarecrowLabelEl.style.display = "none";
+        this.scarecrowLabelEl.innerHTML = `<span class="char3d-name">麦田小稻草人</span><span class="char3d-sub">守护家门农田</span>`;
+        this.scarecrowLabelEl.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.walkHeroToPoint(this._makeGroundedVec(-20.5, 43.2), () => {
+                this._scarecrowWaveTimer = 1.6;
+            });
+        });
+        this.labelsLayer.appendChild(this.scarecrowLabelEl);
+
+        this.catSpeechEl = document.createElement("div");
+        this.catSpeechEl.className = "cat3d-speech-bubble is-hidden";
+        this.labelsLayer.appendChild(this.catSpeechEl);
+    }
+
+    _registerHomeProp(action, group, approachPos, labelWorldPos, titleText, subText) {
+        const wrap = document.createElement("button");
+        wrap.type = "button";
+        wrap.className = "char3d-floating-label is-npc";
+        wrap.dataset.homeAction = action;
+        wrap.style.display = "none";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "char3d-name";
+        nameSpan.textContent = titleText;
+        const subSpan = document.createElement("span");
+        subSpan.className = "char3d-sub";
+        subSpan.textContent = subText;
+        subSpan.classList.toggle("is-hidden", !subText);
+        wrap.append(nameSpan, subSpan);
+
+        wrap.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.walkToAndInteractHomeProp(action);
+        });
+        this.labelsLayer.appendChild(wrap);
+
+        this.homeInteractables.set(action, {
+            action,
+            group,
+            approachPos,
+            labelWorldPos,
+            labelWrap: wrap,
+            nameSpan,
+            subSpan
+        });
+    }
+
+    _buildCharactersAndNpcSlots() {
+        this.heroCat = new THREE.Group();
+        this.elfHeroModel = new THREE.Group();
+        this.cloudMentorModel = new THREE.Group();
+        this.cloudMentorModel.visible = false;
+        this.riderTigerMount = new THREE.Group();
+        this.riderTigerMount.visible = false;
+
+        this.heroCat.add(this.elfHeroModel, this.cloudMentorModel, this.riderTigerMount);
+        this.heroCat.position.copy(this.heroPos);
+        this.scene.add(this.heroCat);
+
+        this.heroLabelEl = document.createElement("div");
+        this.heroLabelEl.className = "char3d-floating-label is-hero";
+        this.labelsLayer.appendChild(this.heroLabelEl);
+
+        // Parked Frostsaber Mount on South-Bank Frostsaber Knoll (18.0, y, 40.0)
+        const tigerY = getElwynnTerrainHeight(18.0, 40.0);
+        this.yardTigerProp = new THREE.Group();
+        this.yardTigerProp.position.set(18.0, tigerY, 40.0);
+        this.yardTigerProp.rotation.y = -0.52;
+        this.yardTigerProp.visible = false;
+        this.yardGroup.add(this.yardTigerProp);
+
+        this.yardTigerLabelEl = document.createElement("button");
+        this.yardTigerLabelEl.type = "button";
+        this.yardTigerLabelEl.className = "char3d-floating-label is-npc has-turnin";
+        this.yardTigerLabelEl.style.display = "none";
+        this.yardTigerLabelEl.innerHTML = `<span class="char3d-name">迅捷暗夜战虎</span><span class="char3d-sub">点击骑乘</span>`;
+        this.yardTigerLabelEl.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.walkToAndMountTiger();
+        });
+        this.labelsLayer.appendChild(this.yardTigerLabelEl);
+
+        // NPC 1: Marshal / Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers inside 2x Lion's Pride Inn Grand Hall!
+        const marshalGroup = new THREE.Group();
+        marshalGroup.position.set(-35.5, INN_FLOOR_Y, -39.5);
+        marshalGroup.rotation.y = 0.38;
+        const marshalMarker = buildQuestMarker3D();
+        marshalMarker.position.set(0, 2.75, 0);
+        marshalGroup.add(marshalMarker);
+        this.yardGroup.add(marshalGroup);
+        this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(-33.4, INN_FLOOR_Y, -35.2));
+
+        // NPC 2: Stormwind City Guard at Goldshire Crossroads Plaza beside the Wishing Well (-2.8, y, -3.2)
+        const gx = -2.8;
+        const gz = -3.2;
+        const gy = getElwynnTerrainHeight(gx, gz);
+        const guardGroup = new THREE.Group();
+        guardGroup.position.set(gx, gy, gz);
+        guardGroup.rotation.y = 0.36;
+        const guardMarker = buildQuestMarker3D();
+        guardMarker.position.set(0, 2.45, 0);
+        guardGroup.add(guardMarker);
+        this.yardGroup.add(guardGroup);
+        this._registerNpc3D(
+            "loremaster",
+            "yard",
+            guardGroup,
+            guardMarker,
+            new THREE.Vector3(-1.8, getElwynnTerrainHeight(-1.8, -1.6), -1.6)
+        );
+
+        // NPC 3: Dwarven Royal Quartermaster Bronzebeard atop 2x Northeast Watchtower Hill (34.5, y, -26.5)
+        const dx = 34.5;
+        const dz = -26.5;
+        const dy = getElwynnTerrainHeight(dx, dz);
+        const dwarfGroup = new THREE.Group();
+        dwarfGroup.position.set(dx, dy, dz);
+        dwarfGroup.rotation.y = -0.58;
+        const dwarfMarker = buildQuestMarker3D();
+        dwarfMarker.position.set(0, 1.98, 0);
+        dwarfMarker.userData.setMode("gift");
+        dwarfGroup.add(dwarfMarker);
+        this.yardGroup.add(dwarfGroup);
+        this._registerNpc3D(
+            "quartermaster",
+            "yard",
+            dwarfGroup,
+            dwarfMarker,
+            new THREE.Vector3(32.6, getElwynnTerrainHeight(32.6, -24.6), -24.6)
+        );
+    }
+
+    _registerNpc3D(id, sceneName, group, marker, approachPos) {
+        const wrap = document.createElement("button");
+        wrap.type = "button";
+        wrap.className = "char3d-floating-label is-npc";
+        wrap.dataset.npcId = id;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "char3d-name";
+        const subSpan = document.createElement("span");
+        subSpan.className = "char3d-sub";
+        wrap.append(nameSpan, subSpan);
+
+        wrap.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            if (this.isNpcInteractLocked?.()) return;
+            this.walkToAndInteractNpc(id);
+        });
+        this.labelsLayer.appendChild(wrap);
+
+        this.npcEntries.set(id, {
+            id,
+            scene: sceneName,
+            group,
+            marker,
+            approachPos,
+            labelWrap: wrap,
+            nameSpan,
+            subSpan
+        });
+    }
+
+    async _hydrateAllAuthenticWowModels() {
+        const reg = this.modelRegistry;
+        if (!reg) return;
+
+        const safeLoad = async (name, opts, onLoaded) => {
+            try {
+                const inst = await reg.instantiate(name, opts);
+                onLoaded(inst);
+            } catch (err) {
+                console.warn(`[wow-models] skipped ${name}:`, err);
+            }
+        };
+
+        await Promise.all([
+            // 1. 2x Authentic Goldshire Lion's Pride Inn WMO (100% Opaque Walls/Floors/Roofs!)
+            safeLoad("goldshire-inn", { castShadow: true, receiveShadow: true }, (inn) => {
+                this.innModelGroup = inn;
+                this.cabinGroup.add(inn);
+                this._applyZoneCutaway(this.activeBuildingZone);
+            }),
+
+            // 2. 2x Authentic Two-Story Alliance Manor WMO ("我的家", 100% Opaque!)
+            safeLoad("human-twostory", { castShadow: true, receiveShadow: true }, (home) => {
+                this.homeModelGroup = home;
+                this.homeGroup.add(home);
+                this._applyZoneCutaway(this.activeBuildingZone);
+            }),
+
+            // 3. 100% Coplanar Authentic Elwynn Wide Bridge WMO spanning the 5x Wider (26m) Swimmable River!
+            safeLoad("elwynn-bridge", { castShadow: true, receiveShadow: true }, (bridge) => {
+                bridge.scale.set(BRIDGE_SCALE_X, BRIDGE_SCALE_Y, BRIDGE_SCALE_Z);
+                // Align local roadway center X=+1.4485 -> world X=2.0, local Z=-0.49 -> world Z=16.0, local deck end Y=+1.942 -> world Y=0.36m!
+                bridge.position.set(
+                    BRIDGE_CENTER_X - 1.4485 * BRIDGE_SCALE_X,
+                    BRIDGE_END_Y - 1.942 * BRIDGE_SCALE_Y,
+                    BRIDGE_CENTER_Z + 0.49 * BRIDGE_SCALE_Z
+                );
+                this.yardGroup.add(bridge);
+            }),
+
+            // 4. 2x Authentic Goldshire Blacksmith Forge WMO (scale 0.54 -> 1.08!)
+            safeLoad("goldshire-blacksmith", { castShadow: true, receiveShadow: true }, (smithy) => {
+                smithy.scale.setScalar(1.08);
+                smithy.position.set(55.0, getElwynnTerrainHeight(45.0, -6.0), -6.0);
+                smithy.rotation.y = -Math.PI / 2;
+                this.yardGroup.add(smithy);
+            }),
+
+            // 5. 2x Authentic Stormwind Stone Guard Tower WMO (scale 0.32 -> 0.64!)
+            safeLoad("elwynn-guardtower", { castShadow: true, receiveShadow: true }, (tower) => {
+                tower.scale.setScalar(0.64);
+                tower.position.set(42.5, getElwynnTerrainHeight(39.0, -31.0), -34.5);
+                tower.rotation.y = -0.55;
+                this.yardGroup.add(tower);
+            }),
+
+            // 6. Rigged Protagonist Archmage (medivh2) + High-Luminosity Aluneth Greatstaff + Swim Animations!
+            (async () => {
+                try {
+                    const [heroMesh, heroStaff] = await Promise.all([
+                        reg.instantiate("hero-elf-mage", { deformable: true }),
+                        reg.instantiate("wow-aluneth-staff", { deformable: false, castShadow: true })
+                    ]);
+                    this.elfHeroMesh = heroMesh;
+                    this.elfHeroModel.add(heroMesh);
+                    this.heroBackStaff = attachGlowingMageBackStaff(heroMesh, heroStaff, {
+                        headOffsetZ: 1.22,
+                        scale: 0.72,
+                        tiltZ: -0.40,
+                        primaryHex: 0x38bdf8,
+                        accentHex: 0xe879f9,
+                        lightHex: 0x67e8f9,
+                        enablePointLight: true
+                    });
+                } catch (err) {
+                    console.warn("[wow-models] hero-elf-mage load error:", err);
+                }
+            })(),
+
+            // 7. Rigged Cloud Mentor Archmage Khadgar + Radiant Kirin Tor Crystal Staff + Swim Animations!
+            (async () => {
+                try {
+                    const [mentorMesh, mentorStaff] = await Promise.all([
+                        reg.instantiate("mentor-archmage", { deformable: true }),
+                        reg.instantiate("wow-mage-staff", { deformable: false, castShadow: true })
+                    ]);
+                    this.cloudMentorMesh = mentorMesh;
+                    this.cloudMentorModel.add(mentorMesh);
+                    this.mentorBackStaff = attachGlowingMageBackStaff(mentorMesh, mentorStaff, {
+                        headOffsetZ: 1.06,
+                        scale: 0.76,
+                        tiltZ: -0.38,
+                        primaryHex: 0x60a5fa,
+                        accentHex: 0xfacc15,
+                        lightHex: 0x93c5fd,
+                        enablePointLight: true
+                    });
+                } catch (err) {
+                    console.warn("[wow-models] mentor-archmage load error:", err);
+                }
+            })(),
+
+            // 8. Rigged Armored Frostsaber War Mount (rider + parked)
+            safeLoad("mount-nightsaber", { deformable: true }, (riderSaber) => {
+                this.riderTigerMesh = riderSaber;
+                this.riderTigerMount.add(riderSaber);
+            }),
+            safeLoad("mount-nightsaber", { deformable: true }, (parkedSaber) => {
+                parkedSaber.traverse((c) => {
+                    if (c.isMesh) c.userData.isTigerMount = true;
+                });
+                this.parkedTigerMesh = parkedSaber;
+                this.yardTigerProp.add(parkedSaber);
+            }),
+
+            // 9. Commander NPC: Rigged Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers!
+            (async () => {
+                const entry = this.npcEntries.get("commander");
+                if (!entry) return;
+                try {
+                    const [king, guardL, guardR] = await Promise.all([
+                        reg.instantiate("npc-stormwind-king", { deformable: true }),
+                        reg.instantiate("npc-female-guard-a", { deformable: false }),
+                        reg.instantiate("npc-female-guard-b", { deformable: false })
+                    ]);
+                    king.scale.setScalar(1.08);
+                    const crown = buildRoyalCrown3D();
+                    if (king.userData?.attachments?.headTop) {
+                        crown.position.set(0, 0.04, 0.01);
+                        king.userData.attachments.headTop.add(crown);
+                    } else {
+                        crown.position.set(0, 2.08, 0.02);
+                        king.add(crown);
+                    }
+                    this.stormwindKingMesh = king;
+
+                    // Left & Right Female Stormwind Honor Guards standing symmetrically beside the King with Royal Halberds!
+                    const makeRoyalHalberd = (sideSign) => {
+                        const h = new THREE.Group();
+                        const shaft = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.024, 0.026, 2.45, 10),
+                            new THREE.MeshStandardMaterial({ color: 0x5c3a1a, roughness: 0.75 })
+                        );
+                        shaft.position.y = 1.22;
+                        const goldCollar = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.042, 0.036, 0.14, 12),
+                            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.78, roughness: 0.25 })
+                        );
+                        goldCollar.position.y = 2.18;
+                        const spearTip = new THREE.Mesh(
+                            new THREE.ConeGeometry(0.055, 0.42, 4),
+                            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.20 })
+                        );
+                        spearTip.position.y = 2.46;
+                        const axeBlade = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.22, 0.26, 0.022),
+                            new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.22 })
+                        );
+                        axeBlade.position.set(sideSign * 0.11, 2.26, 0);
+                        h.add(shaft, goldCollar, spearTip, axeBlade);
+                        h.position.set(sideSign * 0.34, 0.0, 0.08);
+                        return h;
+                    };
+                    guardL.add(makeRoyalHalberd(-1));
+                    guardR.add(makeRoyalHalberd(1));
+                    guardL.position.set(-1.75, 0.0, -0.25);
+                    guardL.rotation.y = 0.14;
+                    guardR.position.set(1.75, 0.0, -0.25);
+                    guardR.rotation.y = -0.14;
+
+                    for (const obj of [king, guardL, guardR]) {
+                        obj.traverse((c) => {
+                            if (c.isMesh) c.userData.npcId = "commander";
+                        });
+                        entry.group.add(obj);
+                    }
+                } catch (err) {
+                    console.warn("[wow-models] commander king/guards error:", err);
+                }
+            })(),
+
+            // 10. Crossroads Guard & Watchtower Quartermaster
+            safeLoad("npc-stormwind-guard", { deformable: false }, (m) => {
+                const entry = this.npcEntries.get("loremaster");
+                if (entry) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "loremaster"; });
+                    entry.group.add(m);
+                }
+            }),
+            safeLoad("npc-dwarf-quartermaster", { deformable: false }, (m) => {
+                const entry = this.npcEntries.get("quartermaster");
+                if (entry) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
+                    entry.group.add(m);
+                }
+            }),
+            safeLoad("wow-treasure-chest", { deformable: false }, (chest) => {
+                const entry = this.npcEntries.get("quartermaster");
+                if (entry) {
+                    chest.scale.setScalar(0.82);
+                    chest.position.set(1.25, 0.0, 0.28);
+                    chest.rotation.y = -0.35;
+                    chest.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
+                    entry.group.add(chest);
+                }
+            }),
+            safeLoad("wow-well", { deformable: false }, (well) => {
+                if (this.crossroadsWellGroup) {
+                    well.scale.setScalar(1.15);
+                    this.crossroadsWellGroup.add(well);
+                }
+            }),
+
+            // 11. 2x Manor Home Interior Props: Merchant Bodin, Straight Bed, Focusing Crystal & White Tiger King Bangalash!
+            safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
+                m.scale.setScalar(1.08);
+                m.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
+                this.homeChronicleStallGroup.add(m);
+            }),
+            safeLoad("wow-inn-table", { deformable: false }, (tbl) => {
+                tbl.scale.setScalar(0.75);
+                tbl.position.set(0, 0, 1.18);
+                tbl.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
+                this.homeChronicleStallGroup.add(tbl);
+            }),
+            safeLoad("wow-bookshelf", { deformable: false }, (shelf) => {
+                shelf.scale.setScalar(1.25);
+                shelf.position.set(-2.2, 0, -0.45);
+                shelf.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
+                this.homeChronicleStallGroup.add(shelf);
+            }),
+            safeLoad("wow-inn-bed", { deformable: false }, (bed) => {
+                bed.scale.setScalar(0.95);
+                bed.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
+                this.homeChairGroup.add(bed);
+            }),
+            safeLoad("wow-noble-chair", { deformable: false }, (chair) => {
+                chair.scale.setScalar(0.85);
+                chair.position.set(-2.35, 0, -0.55);
+                chair.rotation.y = 0.42;
+                chair.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
+                this.homeChairGroup.add(chair);
+            }),
+            safeLoad("wow-rug-01", { deformable: false }, (rug) => {
+                rug.scale.setScalar(1.15);
+                rug.position.y = 0.015;
+                rug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "cat"; });
+                this.homeCatGroup.add(rug);
+            }),
+            safeLoad("king-bangalash", { deformable: true }, (tigerKing) => {
+                tigerKing.scale.setScalar(1.12);
+                tigerKing.position.y = 0.03;
+                tigerKing.traverse((c) => {
+                    if (c.isMesh) {
+                        c.userData.homeAction = "cat";
+                        if (c.material) {
+                            c.material = c.material.clone();
+                            c.material.emissive = new THREE.Color(0x525864);
+                            c.material.emissiveIntensity = 0.42;
+                            c.material.roughness = 0.65;
+                        }
+                    }
+                });
+                const tigerLight = new THREE.PointLight(0xfffbeb, 1.45, 7.5, 1.3);
+                tigerLight.position.set(0.4, 2.2, 0.8);
+                this.homeCatGroup.add(tigerLight);
+                this.homeCatMesh = tigerKing;
+                this.homeCatGroup.add(tigerKing);
+            }),
+            safeLoad("wow-mage-crystal", { deformable: false }, (crystal) => {
+                crystal.scale.setScalar(1.28);
+                crystal.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
+                this.homeCrystalMesh = crystal;
+                this.homeAltarGroup.add(crystal);
+            }),
+            safeLoad("wow-rug-01", { deformable: false }, (altarRug) => {
+                altarRug.scale.setScalar(1.35);
+                altarRug.position.y = 0.015;
+                altarRug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
+                this.homeAltarGroup.add(altarRug);
+            }),
+
+            this._populateFrontDoorFarmAndKidScarecrow(),
+            this._populateAuthenticElwynnEnvironment()
+        ]);
+    }
+
+    async _populateFrontDoorFarmAndKidScarecrow() {
+        if (!this.frontFarmGroup || !this.modelRegistry) return;
+        const reg = this.modelRegistry;
+
+        try {
+            const kidCrow = await reg.instantiate("wow-kid-scarecrow");
+            kidCrow.scale.setScalar(0.38);
+            kidCrow.traverse((c) => {
+                if (c.isMesh) c.userData.isKidScarecrow = true;
+            });
+            this.kidScarecrowPivot.add(kidCrow);
+        } catch (_) {}
+
+        try {
+            for (const [wx, wz, rot] of [[-2.1, -1.0, 0.1], [2.1, -0.9, -0.2], [-2.0, 1.3, 0.4], [2.0, 1.2, -0.3]]) {
+                const wheat = await reg.instantiate("wow-wheat");
+                wheat.scale.set(0.11, 0.32, 0.095);
+                wheat.position.set(wx, 0.14, wz);
+                wheat.rotation.y = rot;
+                this.frontFarmGroup.add(wheat);
+            }
+        } catch (_) {}
+
+        try {
+            for (const [cx, cz, sc] of [
+                [-3.9, -2.5, 0.54], [-2.6, -2.6, 0.58], [-1.2, -2.5, 0.52],
+                [1.4, -2.6, 0.56], [2.9, -2.5, 0.54], [-4.0, -0.6, 0.52], [-3.9, 1.4, 0.56]
+            ]) {
+                const corn = await reg.instantiate("wow-corn");
+                corn.scale.setScalar(sc);
+                corn.position.set(cx, 0.14, cz);
+                corn.rotation.y = cx * 0.8;
+                this.frontFarmGroup.add(corn);
+            }
+        } catch (_) {}
+
+        try {
+            for (const [px, pz, sc] of [[-1.15, 1.15, 0.34], [1.25, 1.35, 0.38], [-2.85, 2.15, 0.32], [2.95, 2.05, 0.36]]) {
+                const pmp = await reg.instantiate("wow-pumpkin");
+                pmp.scale.setScalar(sc);
+                pmp.position.set(px, 0.24, pz);
+                pmp.rotation.y = px * 1.4;
+                this.frontFarmGroup.add(pmp);
+            }
+        } catch (_) {}
+
+        try {
+            for (const [fx, fz, ry] of [[2.1, -3.65, 0.0], [-1.9, -3.65, 0.0], [-5.05, -1.4, Math.PI / 2]]) {
+                const fence = await reg.instantiate("elwynn-fence");
+                fence.scale.setScalar(1.08);
+                fence.position.set(fx, 0.0, fz);
+                fence.rotation.y = ry;
+                this.frontFarmGroup.add(fence);
+            }
+        } catch (_) {}
+    }
+
+    async _populateAuthenticElwynnEnvironment() {
+        const reg = this.modelRegistry;
+
+        try {
+            const sign = await reg.instantiate("goldshire-sign");
+            sign.scale.setScalar(2.6);
+            sign.position.set(-1.6, getElwynnTerrainHeight(-1.6, -4.4) + 1.0, -4.4);
+            const signPost = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.09, 0.11, 2.4, 10),
+                new THREE.MeshStandardMaterial({ color: 0x4b2e16, roughness: 0.8 })
+            );
+            signPost.position.set(-1.6, getElwynnTerrainHeight(-1.6, -4.4) + 1.2, -4.4);
+            this.yardGroup.add(signPost, sign);
+        } catch (_) {}
+
+        try {
+            const lampSpots = [
+                [-17.2, -10.8, 0.3], [-8.2, -7.2, 0.4], [5.4, -3.2, -0.5], [16.5, -13.5, -0.4],
+                [24.0, -4.2, -0.3], [-0.8, 0.2, 0.0], [4.8, 32.0, Math.PI], [-13.5, 43.2, 0.4], [11.5, 37.5, -0.5]
+            ];
+            for (const [lx, lz, ry] of lampSpots) {
+                const lamp = await reg.instantiate("elwynn-lamppost");
+                lamp.scale.setScalar(0.95);
+                lamp.position.set(lx, getElwynnTerrainHeight(lx, lz), lz);
+                lamp.rotation.y = ry;
+                this.yardGroup.add(lamp);
+            }
+        } catch (_) {}
+
+        // Broadleaf Canopy Trees placed cleanly outside 2x buildings, 5x river & East sea view!
+        const oakSpots = [
+            [-76.0, -20.0, 0.36, 0], [-74.0, 2.0, 0.38, 1], [-52.0, -3.5, 0.30, 0],
+            [12.0, -38.0, 0.34, 1], [24.0, -46.0, 0.36, 0], [64.0, -38.0, 0.36, 1],
+            [72.0, -16.0, 0.34, 0], [74.0, 38.0, 0.34, 1], [52.0, 52.0, 0.34, 0],
+            [32.0, 66.0, 0.36, 1], [8.0, 74.0, 0.36, 0], [-74.0, 52.0, 0.38, 1],
+            [-72.0, 82.0, 0.38, 0], [-26.0, 104.0, 0.38, 1], [22.0, 96.0, 0.38, 0]
+        ];
+        for (const [tx, tz, sc, variant] of oakSpots) {
+            try {
+                const tree = await reg.instantiate(variant === 0 ? "elwynn-tree-01" : "elwynn-tree-02");
+                tree.scale.setScalar(sc);
+                tree.position.set(tx, getElwynnTerrainHeight(tx, tz) - 0.18, tz);
+                tree.rotation.y = (tx * 0.7 + tz * 0.3) % (Math.PI * 2);
+                this.yardGroup.add(tree);
+            } catch (_) {}
+        }
+
+        // Fir Perimeter on West/North/South Ridges (leaving East x > 78m completely open to view the Great Sea & Snow Mountains!)
+        for (let i = 0; i < 26; i++) {
+            const ang = (i / 26) * Math.PI * 2;
+            const r = 118 + (i % 3) * 10;
+            const fx = Math.cos(ang) * r;
+            const fz = Math.sin(ang) * r;
+            if (fx > 76.0) continue; // Keep East Wetlands Ocean & Snow Mountain Vista 100% unobstructed!
+            if (Math.abs(fz - getCrystalbrookCenterZ(fx)) < getRiverHalfWidth(fx) + 5.0) continue;
+            if (fx > -70 && fx < 4 && fz > -136 && fz < -9) continue;
+            try {
+                const fir = await reg.instantiate("elwynn-fir-01");
+                const sc = 0.44 + (i % 3) * 0.08;
+                fir.scale.setScalar(sc);
+                fir.position.set(fx, getElwynnTerrainHeight(fx, fz) - 0.2, fz);
+                fir.rotation.y = i * 1.1;
+                this.yardGroup.add(fir);
+            } catch (_) {}
+        }
+
+        const rockSpots = [
+            [-14.5, 2.2, 0.28], [16.5, 2.0, 0.26], [-16.5, 31.0, 0.28], [19.5, 31.2, 0.26],
+            [215.0, -24.0, 0.38], [220.0, 38.0, 0.40], [27.0, -32.0, 0.32], [62.0, -4.0, 0.30],
+            [505.0, 28.0, 0.44], [538.0, 55.0, 0.42]
+        ];
+        for (const [rx, rz, sc] of rockSpots) {
+            try {
+                const rock = await reg.instantiate("elwynn-rock-01");
+                rock.scale.setScalar(sc);
+                rock.position.set(rx, getElwynnTerrainHeight(rx, rz) - 0.12, rz);
+                rock.rotation.y = rx * 0.9;
+                this.yardGroup.add(rock);
+            } catch (_) {}
+        }
+
+        // 10x Continental Woodland Groves & Wetlands Emerald Isle Trees (fast cloned instances across +-1350m!)
+        try {
+            const [oakProtoA, oakProtoB, firProto] = await Promise.all([
+                reg.instantiate("elwynn-tree-01"),
+                reg.instantiate("elwynn-tree-02"),
+                reg.instantiate("elwynn-fir-01")
+            ]);
+            // Walkable Wetlands Emerald Isle Grove at (520, 42)
+            for (const [ix, iz, sc, isFir] of [
+                [512, 36, 0.38, false], [528, 48, 0.40, false], [522, 26, 0.46, true], [506, 54, 0.44, true]
+            ]) {
+                const t = (isFir ? firProto : oakProtoA).clone();
+                t.scale.setScalar(sc);
+                t.position.set(ix, getElwynnTerrainHeight(ix, iz) - 0.18, iz);
+                t.rotation.y = ix * 0.5;
+                this.yardGroup.add(t);
+            }
+            // Scenic Woodland Clusters across Westfall, Northshire & Duskwood 10x Expanse
+            const rings = this.isSoftwareWebGL ? [360, 920] : [240, 440, 720, 1050, 1340];
+            let seed = 1;
+            for (const rad of rings) {
+                const count = this.isSoftwareWebGL ? 4 : 18;
+                for (let k = 0; k < count; k++) {
+                    seed = (seed * 48271) % 2147483647;
+                    const ang = (k / count) * Math.PI * 2 + (seed % 100) * 0.004;
+                    const wx = Math.cos(ang) * rad;
+                    const wz = Math.sin(ang) * rad;
+                    if (wx > getWetlandsCoastlineX(wz) - 32.0) continue; // Keep beach & ocean vista open!
+                    if (Math.abs(wz - getCrystalbrookCenterZ(wx)) < getRiverHalfWidth(wx) + 14.0) continue;
+                    if (Math.abs(wx) < 18.0 || Math.abs(wz + 12.0) < 18.0) continue; // Keep grand highways clear!
+                    const proto = k % 3 === 0 ? firProto : (k % 2 === 0 ? oakProtoA : oakProtoB);
+                    const t = proto.clone();
+                    const sc = (k % 3 === 0 ? 0.52 : 0.42) + (k % 4) * 0.05;
+                    t.scale.setScalar(sc);
+                    t.position.set(wx, getElwynnTerrainHeight(wx, wz) - 0.20, wz);
+                    t.rotation.y = (k * 1.7 + rad * 0.1) % (Math.PI * 2);
+                    this.yardGroup.add(t);
+                }
+            }
+        } catch (_) {}
+    }
+
+    _buildClickIndicator() {
+        const ringGeo = new THREE.RingGeometry(0.24, 0.40, 24);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+        this.clickRing = new THREE.Mesh(ringGeo, ringMat);
+        this.clickRing.rotation.x = -Math.PI / 2;
+        this.scene.add(this.clickRing);
+        this._clickRingAge = 99;
+    }
+
+    /* ================= World of Warcraft Druid Shapeshift VFX (德鲁伊变身特效) ================= */
+
+    _triggerDruidShapeshiftVfx() {
+        this._shapeshiftTimer = this._shapeshiftDuration;
+        this.onShapeshift?.();
+
+        const root = new THREE.Group();
+        root.position.set(this.heroPos.x, this.heroPos.y + this.heroJumpY, this.heroPos.z);
+
+        // 1. Rising Emerald Nature Cyclone Ring & Astral Gold Cyclone Ring
+        const ringMatGreen = new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const ringMatGold = new THREE.MeshBasicMaterial({
+            color: 0xfde047,
+            transparent: true,
+            opacity: 0.88,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 10, 36), ringMatGreen);
+        ring1.rotation.x = Math.PI / 2;
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.038, 10, 32), ringMatGold);
+        ring2.rotation.x = Math.PI / 2 + 0.22;
+
+        // 2. Central Astral Emerald Bloom Column Sprite
+        const auraSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+                map: getArcaneRadialGlowTexture(),
+                color: 0x4ade80,
+                transparent: true,
+                opacity: 0.95,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            })
+        );
+        auraSprite.position.y = 1.05;
+        auraSprite.scale.set(2.8, 3.2, 2.8);
+
+        // 3. 18 Swirling Druid Emerald Leaves & Golden Runes spiraling upward!
+        const leaves = [];
+        for (let i = 0; i < 18; i++) {
+            const isLeaf = i % 2 === 0;
+            const leafMat = new THREE.MeshBasicMaterial({
+                color: isLeaf ? 0x22c55e : 0xfacc15,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.95,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const leafGeo = isLeaf
+                ? new THREE.CircleGeometry(0.11, 4) // Diamond emerald leaf!
+                : new THREE.OctahedronGeometry(0.068, 0);
+            const leaf = new THREE.Mesh(leafGeo, leafMat);
+            const baseAng = (i / 18) * Math.PI * 2;
+            const baseR = 0.45 + (i % 3) * 0.24;
+            const baseY = 0.15 + (i / 18) * 1.4;
+            root.add(leaf);
+            leaves.push({ mesh: leaf, baseAng, baseR, baseY, spinSpeed: 6.5 + (i % 4) * 1.4 });
+        }
+
+        const flashLight = new THREE.PointLight(0x4ade80, 3.6, 9.0, 1.3);
+        flashLight.position.y = 1.2;
+
+        root.add(ring1, ring2, auraSprite, flashLight);
+        this.scene.add(root);
+
+        this.shapeshiftEffects.push({
+            root,
+            ring1,
+            ring2,
+            auraSprite,
+            leaves,
+            flashLight,
+            age: 0,
+            maxAge: 0.85
+        });
+    }
+
+    /* ================= 2x Building Spatial Zones, Coplanar Bridge & 5x River/Sea Swimming ================= */
+
+    _isInsideInnWalkable(x, z) {
+        // Convert world (x, z) -> local 1x WMO coordinates!
+        const lx = (x - INN_ROOT_X) / INN_SCALE;
+        const lz = (z - INN_ROOT_Z) / INN_SCALE;
+        if (lx >= 0.5 && lx <= 4.8 && lz >= 20.2 && lz <= 22.4) return true;   // Grand Front Porch
+        if (lx >= -3.1 && lx <= 4.6 && lz >= 9.9 && lz <= 20.6) return true;   // Entrance Hall & Foyer
+        if (lx >= -13.6 && lx <= 10.5 && lz >= -14.9 && lz <= 14.2) return true; // Grand Tavern Common Room
+        return false;
+    }
+
+    _isInsideHomeWalkable(x, z) {
+        const dx = (x - HOME_ROOT_X) / HOME_SCALE;
+        const dz = (z - HOME_ROOT_Z) / HOME_SCALE;
+        // Old 1x offsets from homeRoot (-25.71, 31.11):
+        const ox = dx - 25.71;
+        const oz = dz + 31.11;
+        if (ox >= -15.4 && ox <= -12.6 && oz >= 22.5 && oz <= 24.4) return true; // North Front Door Apron
+        if (ox >= -20.7 && ox <= -8.8 && oz >= 23.8 && oz <= 44.7) return true;  // Entrance & Back Parlor
+        if (ox >= -30.2 && ox <= -19.4 && oz >= 24.4 && oz <= 35.2) return true; // West Living Room
+        return false;
+    }
+
+    _detectBuildingZone(x, z) {
+        if (z <= -13.8 && this._isInsideInnWalkable(x, z)) {
+            return "inn";
+        }
+        if (z >= 47.6 && this._isInsideHomeWalkable(x, z)) {
+            return "home";
+        }
+        return "yard";
+    }
+
+    _isOnBridgeSpan(x, z) {
+        return (
+            Math.abs(x - BRIDGE_CENTER_X) <= BRIDGE_HALF_WALK_X &&
+            z >= BRIDGE_CENTER_Z - BRIDGE_HALF_SPAN_Z &&
+            z <= BRIDGE_CENTER_Z + BRIDGE_HALF_SPAN_Z
+        );
+    }
+
+    _getBridgeDeckElevation(z) {
+        const norm = Math.max(-1, Math.min(1, (z - BRIDGE_CENTER_Z) / BRIDGE_HALF_SPAN_Z));
+        return BRIDGE_END_Y + Math.cos(norm * (Math.PI / 2)) * BRIDGE_ARCH_RISE;
+    }
+
+    _getWalkSurfaceElevation(x, z, allowUnderBridge = false) {
+        // 1. Inside 2x Lion's Pride Inn (floor Y = 0.88m, smooth porch step ramp z = -10.4..-14.0)
+        if (this._isInsideInnWalkable(x, z) && z <= -10.4) {
+            if (z > -14.0) {
+                const t = (-10.4 - z) / 3.6;
+                return t * INN_FLOOR_Y;
+            }
+            return INN_FLOOR_Y;
+        }
+        // 2. Inside 2x South-Bank Two-Story Manor Home (floor Y = 0.76m)
+        if (this._isInsideHomeWalkable(x, z) && z >= 47.2) {
+            return HOME_FLOOR_Y;
+        }
+        // 3. Across Coplanar 3D Stone & Plank Bridge (unless currently swimming underneath the bridge arches!)
+        if (!allowUnderBridge && this._isOnBridgeSpan(x, z)) {
+            return this._getBridgeDeckElevation(z);
+        }
+        // 4. Continuous 3D Rolling Terrain (including -2.85m riverbed & -3.15m Great Sea seabed for swimming!)
+        return getElwynnTerrainHeight(x, z);
+    }
+
+    _applyZoneCutaway(zone) {
+        if (this.innModelGroup) {
+            const insideInn = zone === "inn";
+            for (const m of this.innModelGroup.userData.allMeshes || []) {
+                const tag = m.userData.wmoTag || "";
+                m.visible = tag === "cutaway_top" ? !insideInn : true;
+            }
+        }
+        if (this.homeModelGroup) {
+            const insideHome = zone === "home";
+            for (const m of this.homeModelGroup.userData.allMeshes || []) {
+                const tag = m.userData.wmoTag || "";
+                m.visible = tag === "cutaway_top" ? !insideHome : true;
+            }
+        }
+    }
+
+    _updateDynamicWallCutaway(zone, focusX, focusY, focusZ) {
+        if (zone === "inn" && this.innModelGroup) {
+            const lx = (focusX - INN_ROOT_X) / INN_SCALE;
+            const lz = (focusZ - INN_ROOT_Z) / INN_SCALE;
+            let activeRoomTag = "roomwall_5";
+            if (lx > -1.2 && lz > 11.5) {
+                activeRoomTag = lz > 14.14 ? "roomwall_0" : "roomwall_1";
+            } else if (lz < -16.0) {
+                activeRoomTag = "roomwall_3";
+            }
+            for (const m of this.innModelGroup.userData.allMeshes || []) {
+                const tag = m.userData.wmoTag || "";
+                if (tag.startsWith("roomwall_")) {
+                    m.visible = tag === activeRoomTag;
+                }
+            }
+        } else if (zone === "home" && this.homeModelGroup) {
+            const ox = (focusX - HOME_ROOT_X) / HOME_SCALE - 25.71;
+            const oz = (focusZ - HOME_ROOT_Z) / HOME_SCALE + 31.11;
+            let activeRoomTag = "roomwall_1";
+            if (ox < -19.55) {
+                activeRoomTag = "roomwall_0";
+            } else if (oz > 35.0) {
+                activeRoomTag = "roomwall_4";
+            }
+            for (const m of this.homeModelGroup.userData.allMeshes || []) {
+                const tag = m.userData.wmoTag || "";
+                if (tag.startsWith("roomwall_")) {
+                    m.visible = tag === activeRoomTag;
+                }
+            }
+        }
+    }
+
+    _clampPointToRectList(x, z, rects) {
+        let bestX = x;
+        let bestZ = z;
+        let bestDistSq = Infinity;
+        for (const [minX, maxX, minZ, maxZ] of rects) {
+            const cx = Math.max(minX, Math.min(maxX, x));
+            const cz = Math.max(minZ, Math.min(maxZ, z));
+            const dSq = (x - cx) ** 2 + (z - cz) ** 2;
+            if (dSq < bestDistSq) {
+                bestDistSq = dSq;
+                bestX = cx;
+                bestZ = cz;
+            }
+        }
+        return [bestX, bestZ];
+    }
+
+    _clampHeroPosition(x, z, fromClick = false) {
+        // 10x Expanded Walkable & Swimmable Continent Bounds: 3000m x 2900m (-1450..+1550m, 10x linear / 100x area)!
+        let nx = Math.max(-1450.0, Math.min(1550.0, x));
+        let nz = Math.max(-1450.0, Math.min(1450.0, z));
+
+        const innRects = [
+            [-26.0, -17.8, -14.4, -10.3], // 2x Front Porch Open Doorway
+            [-33.2, -18.2, -34.9, -13.9], // 2x Entrance Foyer
+            [-54.0, -6.6, -84.2, -26.8]   // 2x Main Tavern Common Room
+        ];
+        const homeRects = [
+            [-22.4, -17.6, 45.2, 48.8],   // 2x North Front Open Doorway
+            [-33.0, -10.0, 48.0, 88.8],   // 2x Entrance & Back Parlor
+            [-52.0, -31.2, 49.2, 70.0]    // 2x West Living Room
+        ];
+
+        // 1. Hollow Walk-In Collision for 2x Lion's Pride Inn
+        const inInnOuterBox = nx > -64.8 && nx < -0.2 && nz > -130.5 && nz < -10.8;
+        const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -11.0;
+        if (wasInsideInn && !this._isInsideInnWalkable(nx, nz)) {
+            if (!(nx >= -26.1 && nx <= -17.7 && nz >= -11.0)) {
+                [nx, nz] = this._clampPointToRectList(nx, nz, innRects);
+            }
+        } else if (!wasInsideInn && inInnOuterBox && !this._isInsideInnWalkable(nx, nz)) {
+            if (fromClick) {
+                nx = -35.0;
+                nz = -39.0;
+            } else {
+                if (this.heroPos.z >= -10.9) nz = -10.75;
+                else if (this.heroPos.x >= -0.3) nx = -0.15;
+                else nx = -64.9;
+            }
+        }
+
+        // 2. Hollow Walk-In Collision for 2x South-Bank Manor Home
+        const inHomeOuterBox = nx > -62.0 && nx < -8.0 && nz > 46.2 && nz < 93.0;
+        const wasInsideHome = this._isInsideHomeWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z > 46.5;
+        if (wasInsideHome && !this._isInsideHomeWalkable(nx, nz)) {
+            if (!(nx >= -22.5 && nx <= -17.5 && nz <= 46.5)) {
+                [nx, nz] = this._clampPointToRectList(nx, nz, homeRects);
+            }
+        } else if (!wasInsideHome && inHomeOuterBox && !this._isInsideHomeWalkable(nx, nz)) {
+            if (fromClick) {
+                nx = -20.5;
+                nz = 56.0;
+            } else {
+                if (this.heroPos.z <= 46.3) nz = 46.15;
+                else if (this.heroPos.x >= -8.1) nx = -7.95;
+                else nx = -62.1;
+            }
+        }
+
+        // 3. Bridge Side Parapet Railings (if walking on top of bridge, keep off thin side rail posts unless jumping off!)
+        const wasOnBridgeTop = !this.isHeroSwimming && this._isOnBridgeSpan(this.heroPos.x, this.heroPos.z);
+        if (wasOnBridgeTop && !fromClick && this.heroJumpY < 0.25) {
+            if (nz > BRIDGE_CENTER_Z - BRIDGE_HALF_SPAN_Z + 0.6 && nz < BRIDGE_CENTER_Z + BRIDGE_HALF_SPAN_Z - 0.6) {
+                nx = Math.max(BRIDGE_CENTER_X - BRIDGE_HALF_WALK_X, Math.min(BRIDGE_CENTER_X + BRIDGE_HALF_WALK_X, nx));
+            }
+        }
+        // NOTE: NO river barrier anymore! Walking down the riverbank or jumping off the bridge enters the 5x Swimmable River & Great Sea!
+
+        // 4. Slide smoothly around Crossroads Stone Wishing Well (1.2, -5.5)
+        const dxWell = nx - 1.2;
+        const dzWell = nz + 5.5;
+        const dWell = Math.hypot(dxWell, dzWell);
+        if (dWell < 1.55 && dWell > 0.001) {
+            nx = 1.2 + (dxWell / dWell) * 1.55;
+            nz = -5.5 + (dzWell / dWell) * 1.55;
+        }
+
+        const ny = this._getWalkSurfaceElevation(nx, nz, this.isHeroSwimming);
+        return new THREE.Vector3(nx, ny, nz);
+    }
+
+    /* ================= Controls, Raycasting & Unified Pathfinding ================= */
+
+    _normalizeControlKey(codeOrKey) {
+        const s = String(codeOrKey || "").toLowerCase();
+        if (s === "keyw" || s === "w" || s === "arrowup") return "w";
+        if (s === "keys" || s === "s" || s === "arrowdown") return "s";
+        if (s === "keya" || s === "a" || s === "arrowleft") return "a";
+        if (s === "keyd" || s === "d" || s === "arrowright") return "d";
+        if (s === "keyq" || s === "q") return "q";
+        if (s === "keye" || s === "e") return "e";
+        return "";
+    }
+
+    setMoveKeyState(codeOrKey, isDown) {
+        const k = this._normalizeControlKey(codeOrKey);
+        if (!k) return;
+        if (isDown) {
+            this.pressedMoveKeys.add(k);
+            if (k === "w" || k === "a" || k === "s" || k === "d") {
+                if (this.isHeroLyingOnChair) this.standUpFromChair();
+                this.heroTarget = null;
+                this.heroWaypointQueue = [];
+                this.heroArriveCallback = null;
+            }
+        } else {
+            this.pressedMoveKeys.delete(k);
+        }
+    }
+
+    clearMoveKeys() {
+        this.pressedMoveKeys.clear();
+        this.keyVelX = 0;
+        this.keyVelZ = 0;
+    }
+
+    triggerHeroJump() {
+        if (this.isHeroLyingOnChair) this.standUpFromChair();
+        if (this.isHeroSwimming) {
+            // In WoW swimming, Spacebar bobs/breaches upward at the water surface with a splash ripple!
+            this.heroJumpY = 0.02;
+            this.heroJumpVel = 3.8;
+            this._spawnSwimRipple(this.heroPos.x, this.heroPos.z, 1.35);
+            return true;
+        }
+        if (this.heroJumpY > 0.08) return false;
+        this.heroJumpY = Math.max(0.015, this.heroJumpY);
+        this.heroJumpVel = this.isHeroMountedOnTiger ? 8.6 : 7.6;
+        this._jumpJustTriggered = true;
+        if (this.clickRing) {
+            this.clickRing.position.set(this.heroPos.x, this.heroPos.y + 0.05, this.heroPos.z);
+            this._clickRingAge = 0;
+        }
+        return true;
+    }
+
+    handleKeyStep(dx, dz) {
+        if (this.isHeroLyingOnChair) this.standUpFromChair();
+        this.heroTarget = null;
+        this.heroWaypointQueue = [];
+        this.heroArriveCallback = null;
+        const speed = this.isHeroMountedOnTiger ? 0.72 : 0.48;
+        const next = this._clampHeroPosition(this.heroPos.x + dx * speed, this.heroPos.z + dz * speed, false);
+        if (Math.hypot(next.x - this.heroPos.x, next.z - this.heroPos.z) > 0.001) {
+            this.heroFacingYaw = Math.atan2(next.x - this.heroPos.x, next.z - this.heroPos.z);
+            this.heroPos.copy(next);
+            this._manualWalkPulse = 0.22;
+        }
+    }
+
+    _bindInteractions() {
+        this.raycaster = new THREE.Raycaster();
+        this.pointerNdc = new THREE.Vector2();
+
+        const dom = this.renderer.domElement;
+        let isDragging = false;
+        let hasMoved = false;
+        let startX = 0;
+        let startY = 0;
+        let lastX = 0;
+        let lastY = 0;
+
+        dom.addEventListener("pointerdown", (ev) => {
+            if (ev.button !== 0 && ev.button !== 2) return;
+            isDragging = true;
+            hasMoved = false;
+            startX = lastX = ev.clientX;
+            startY = lastY = ev.clientY;
+        });
+
+        window.addEventListener("pointermove", (ev) => {
+            if (!isDragging) return;
+            const dx = ev.clientX - lastX;
+            const dy = ev.clientY - lastY;
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) {
+                hasMoved = true;
+            }
+            lastX = ev.clientX;
+            lastY = ev.clientY;
+            this.cameraYaw -= dx * 0.0068;
+            this.cameraPitch = Math.max(0.06, Math.min(1.08, this.cameraPitch + dy * 0.0052));
+        });
+
+        window.addEventListener("pointerup", (ev) => {
+            if (!isDragging) return;
+            isDragging = false;
+            if (!hasMoved && ev.target === dom && ev.button === 0) {
+                this._handleCanvasClick(ev);
+            }
+        });
+
+        dom.addEventListener("contextmenu", (ev) => ev.preventDefault());
+        dom.addEventListener(
+            "wheel",
+            (ev) => {
+                ev.preventDefault();
+                this.cameraDist = Math.max(3.2, Math.min(32.0, this.cameraDist + ev.deltaY * 0.012));
+            },
+            { passive: false }
+        );
+
+        window.addEventListener("resize", () => this.resize());
+        if (typeof ResizeObserver !== "undefined" && this.container) {
+            this._resizeObserver = new ResizeObserver(() => this.resize());
+            this._resizeObserver.observe(this.container);
+        }
+    }
+
+    _handleCanvasClick(ev) {
+        const rect = this.renderer.domElement.getBoundingClientRect();
+        this.pointerNdc.x = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+        this.pointerNdc.y = -((ev.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+
+        this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+        const hits = this.raycaster.intersectObjects(this.yardGroup.children, true);
+
+        for (const h of hits) {
+            let obj = h.object;
+            while (obj) {
+                if (!obj.visible) break;
+                if (obj.userData?.isTigerMount) {
+                    this.walkToAndMountTiger();
+                    return;
+                }
+                if (obj.userData?.isKidScarecrow) {
+                    this.walkHeroToPoint(this._makeGroundedVec(-20.5, 43.2), () => {
+                        this._scarecrowWaveTimer = 1.6;
+                    });
+                    return;
+                }
+                // ONLY explicit click on NPC opens the Quest Panel (svo16), with 3-second anti-misfire lock (veacp)!
+                if (obj.userData?.npcId) {
+                    if (this.isNpcInteractLocked?.()) {
+                        return;
+                    }
+                    this.walkToAndInteractNpc(obj.userData.npcId);
+                    return;
+                }
+                if (obj.userData?.homeAction) {
+                    this.walkToAndInteractHomeProp(obj.userData.homeAction);
+                    return;
+                }
+                obj = obj.parent;
+            }
+        }
+
+        // Ground / Floor / River Water / Ocean click-to-walk-or-swim!
+        for (const h of hits) {
+            if (!h.object.visible) continue;
+            if (h.face && h.face.normal) {
+                const pt = h.point;
+                if (this.isHeroLyingOnChair) this.standUpFromChair();
+                // Clicking directly on water surface walks/swims straight into the river/sea!
+                const clickedWater = h.object === this.waterMesh || h.object === this.seaMesh;
+                const clamped = this._clampHeroPosition(pt.x, pt.z, true);
+                const ringY = clickedWater ? (WATER_SURFACE_Y + 0.05) : (clamped.y + 0.05);
+                this.clickRing.position.set(clamped.x, ringY, clamped.z);
+                this._clickRingAge = 0;
+                if (clickedWater) {
+                    // Direct swim target without rerouting over bridge!
+                    this.heroWaypointQueue = [];
+                    this.heroTarget = new THREE.Vector3(clamped.x, clamped.y, clamped.z);
+                    this.heroArriveCallback = null;
+                } else {
+                    this.walkHeroToPoint(clamped, null);
+                }
+                return;
+            }
+        }
+    }
+
+    _makeGroundedVec(x, z) {
+        return new THREE.Vector3(x, this._getWalkSurfaceElevation(x, z), z);
+    }
+
+    walkHeroToWorldXZ(wx, wz) {
+        const clamped = this._clampHeroPosition(wx, wz, true);
+        if (this.clickRing) {
+            this.clickRing.position.set(clamped.x, Math.max(WATER_SURFACE_Y, clamped.y) + 0.05, clamped.z);
+            this._clickRingAge = 0;
+        }
+        const terrainH = getElwynnTerrainHeight(clamped.x, clamped.z);
+        if (WATER_SURFACE_Y - terrainH > 1.0 && !this._isOnBridgeSpan(clamped.x, clamped.z)) {
+            this.heroWaypointQueue = [];
+            this.heroTarget = clamped;
+            this.heroArriveCallback = null;
+        } else {
+            this.walkHeroToPoint(clamped, null);
+        }
+    }
+
+    walkHeroToPoint(targetVec3, onArrive = null) {
+        if (this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+        }
+        const finalTarget = this._clampHeroPosition(targetVec3.x, targetVec3.z, true);
+        const queue = [];
+
+        const startZone = this._detectBuildingZone(this.heroPos.x, this.heroPos.z);
+        const endZone = this._detectBuildingZone(finalTarget.x, finalTarget.z);
+
+        // 1. Route cleanly out of 2x Lion's Pride Inn or 2x Manor Home
+        if (startZone === "inn" && endZone !== "inn") {
+            if (this.heroPos.x < -33.0) queue.push(this._makeGroundedVec(-33.0, -30.5));
+            queue.push(this._makeGroundedVec(-22.0, -30.5), this._makeGroundedVec(-22.0, -10.2));
+        } else if (startZone === "home" && endZone !== "home") {
+            if (this.heroPos.x < -31.5) queue.push(this._makeGroundedVec(-29.5, 59.5));
+            queue.push(this._makeGroundedVec(-20.0, 52.0), this._makeGroundedVec(-20.0, 44.5));
+        }
+
+        // 2. Route across the Coplanar Bridge (x = 2.0, z = 0.58 <-> 31.42) when walking between North & South land targets
+        const curPos = queue.length > 0 ? queue[queue.length - 1] : this.heroPos;
+        const entryOutside = endZone === "inn"
+            ? new THREE.Vector3(-22.0, 0, -10.2)
+            : (endZone === "home" ? new THREE.Vector3(-20.0, 0, 44.5) : finalTarget);
+
+        const targetIsLand = WATER_SURFACE_Y - getElwynnTerrainHeight(entryOutside.x, entryOutside.z) < 0.85;
+        if (!this.isHeroSwimming && targetIsLand) {
+            const curNorth = curPos.z < BRIDGE_CENTER_Z;
+            const destNorth = entryOutside.z < BRIDGE_CENTER_Z;
+            if (curNorth && !destNorth) {
+                queue.push(this._makeGroundedVec(BRIDGE_CENTER_X, 0.58), this._makeGroundedVec(BRIDGE_CENTER_X, 31.42));
+            } else if (!curNorth && destNorth) {
+                queue.push(this._makeGroundedVec(BRIDGE_CENTER_X, 31.42), this._makeGroundedVec(BRIDGE_CENTER_X, 0.58));
+            }
+        }
+
+        // 3. Route cleanly through open front doorway into 2x Lion's Pride Inn or 2x Manor Home
+        if (endZone === "inn" && startZone !== "inn") {
+            queue.push(this._makeGroundedVec(-22.0, -10.2), this._makeGroundedVec(-22.0, -30.5));
+            if (finalTarget.x < -33.0) queue.push(this._makeGroundedVec(-33.5, -30.5));
+        } else if (endZone === "inn" && startZone === "inn") {
+            if (this.heroPos.x > -32.0 && finalTarget.x < -33.5) {
+                queue.push(this._makeGroundedVec(-22.0, -30.5), this._makeGroundedVec(-33.5, -30.5));
+            } else if (this.heroPos.x < -33.5 && finalTarget.x > -32.0) {
+                queue.push(this._makeGroundedVec(-33.5, -30.5), this._makeGroundedVec(-22.0, -30.5));
+            }
+        } else if (endZone === "home" && startZone !== "home") {
+            queue.push(this._makeGroundedVec(-20.0, 44.5), this._makeGroundedVec(-20.0, 52.0));
+            if (finalTarget.x < -31.5) queue.push(this._makeGroundedVec(-29.5, 59.5));
+        } else if (endZone === "home" && startZone === "home") {
+            if ((this.heroPos.x > -31.0 && finalTarget.x < -32.0) || (this.heroPos.x < -32.0 && finalTarget.x > -31.0)) {
+                queue.push(this._makeGroundedVec(-31.2, 59.5));
+            }
+        }
+
+        queue.push(finalTarget);
+        this.heroWaypointQueue = queue;
+        this.heroTarget = this.heroWaypointQueue.shift() || null;
+        this.heroArriveCallback = onArrive;
+    }
+
+    walkAcrossBridgeToggle() {
+        if (this.heroPos.z < BRIDGE_CENTER_Z) {
+            this.walkHeroToPoint(this._makeGroundedVec(BRIDGE_CENTER_X, 32.8));
+        } else {
+            this.walkHeroToPoint(this._makeGroundedVec(BRIDGE_CENTER_X, -0.8));
+        }
+    }
+
+    walkToSouthBankHomeDoorAndEnter() {
+        this.walkHeroToPoint(new THREE.Vector3(-20.0, HOME_FLOOR_Y, 55.5));
+    }
+
+    walkToAndMountTiger() {
+        if (!this.ownsTigerMount) return;
+        if (this.isHeroMountedOnTiger) {
+            this.setTigerMountState({ owned: true, mounted: false });
+            this.onToggleTigerMount?.(false);
+            return;
+        }
+        this.walkHeroToPoint(this._makeGroundedVec(16.4, 39.6), () => {
+            this.setTigerMountState({ owned: true, mounted: true });
+            this.onToggleTigerMount?.(true);
+        });
+    }
+
+    setTigerMountState({ owned = false, mounted = false } = {}) {
+        this.ownsTigerMount = Boolean(owned);
+        const canMountNow = this.ownsTigerMount && Boolean(mounted) && this.activeBuildingZone === "yard" && !this.isHeroSwimming;
+        this.isHeroMountedOnTiger = canMountNow;
+        if (this.riderTigerMount) {
+            this.riderTigerMount.visible = canMountNow;
+        }
+        if (this.yardTigerProp) {
+            this.yardTigerProp.visible = this.ownsTigerMount && !canMountNow;
+        }
+    }
+
+    walkToAndInteractNpc(npcId) {
+        if (this.isNpcInteractLocked?.()) return;
+        const entry = this.npcEntries.get(npcId);
+        if (!entry) return;
+        const finish = () => {
+            if (this.isNpcInteractLocked?.()) return;
+            this.heroFacingYaw = Math.atan2(
+                entry.group.position.x - this.heroPos.x,
+                entry.group.position.z - this.heroPos.z
+            );
+            this.onSelectNpc?.(npcId);
+        };
+        const dist = Math.hypot(this.heroPos.x - entry.approachPos.x, this.heroPos.z - entry.approachPos.z);
+        if (dist <= 1.25) {
+            finish();
+        } else {
+            this.walkHeroToPoint(entry.approachPos, finish);
+        }
+    }
+
+    walkToAndInteractHomeProp(action) {
+        const item = this.homeInteractables.get(action);
+        if (!item) return;
+
+        if (action === "chair" && this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+            this.onHomeAction?.("chair", { isLying: false });
+            return;
+        }
+        if (this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+        }
+
+        const finish = () => {
+            this.heroFacingYaw = Math.atan2(
+                item.group.position.x - this.heroPos.x,
+                item.group.position.z - this.heroPos.z
+            );
+            if (action === "chair") {
+                this.setChairLyingState(true);
+                this.onHomeAction?.("chair", { isLying: true });
+            } else {
+                this.onHomeAction?.(action);
+            }
+        };
+
+        const dist = Math.hypot(this.heroPos.x - item.approachPos.x, this.heroPos.z - item.approachPos.z);
+        if (dist <= 1.2) {
+            finish();
+        } else {
+            this.walkHeroToPoint(item.approachPos, finish);
+        }
+    }
+
+    setChairLyingState(isLying) {
+        this.isHeroLyingOnChair = Boolean(isLying);
+        if (this.isHeroLyingOnChair) {
+            this.heroTarget = null;
+            this.heroWaypointQueue = [];
+            this.heroArriveCallback = null;
+            this.clearMoveKeys();
+        } else if (this.heroCat) {
+            this.heroCat.rotation.order = "XYZ";
+            this.heroCat.rotation.set(0, -0.5, 0);
+            this.heroPos.set(-15.9, HOME_FLOOR_Y, 59.2);
+            this.heroFacingYaw = -0.5;
+        }
+        const chairEntry = this.homeInteractables.get("chair");
+        if (chairEntry) {
+            chairEntry.subSpan.textContent = this.isHeroLyingOnChair ? "休憩中" : "";
+            chairEntry.subSpan.classList.toggle("is-hidden", !this.isHeroLyingOnChair);
+            chairEntry.labelWrap.classList.toggle("has-turnin", this.isHeroLyingOnChair);
+        }
+    }
+
+    standUpFromChair() {
+        if (!this.isHeroLyingOnChair) return;
+        this.setChairLyingState(false);
+    }
+
+    triggerPetCatFeedback({ bubbleText = "吼嗷——！！🐅", isRare = false, subStatusText = "" } = {}) {
+        this._catPetIsRare = Boolean(isRare);
+        this._catPetAnimTimer = isRare ? 1.75 : 1.15;
+        this._catPetRoarTrigger = true;
+
+        if (this.catSpeechEl) {
+            this.catSpeechEl.textContent = bubbleText;
+            this.catSpeechEl.classList.toggle("is-rare", isRare);
+            this.catSpeechEl.classList.remove("is-hidden");
+            this._catSpeechHideTimer = isRare ? 3.8 : 2.3;
+        }
+
+        const catEntry = this.homeInteractables.get("cat");
+        if (catEntry && subStatusText) {
+            catEntry.subSpan.textContent = subStatusText;
+            catEntry.subSpan.classList.remove("is-hidden");
+        }
+
+        if (this.homePropsGroup && this.homeCatGroup) {
+            const count = isRare ? 8 : 4;
+            for (let i = 0; i < count; i++) {
+                const orb = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(isRare ? 0.11 : 0.08, 0),
+                    new THREE.MeshBasicMaterial({
+                        color: isRare ? (i % 2 === 0 ? 0xfacc15 : 0x38bdf8) : 0xfbbf24,
+                        transparent: true,
+                        opacity: 0.95
+                    })
+                );
+                orb.position.set(
+                    this.homeCatGroup.position.x + (Math.random() - 0.5) * 0.95,
+                    this.homeCatGroup.position.y + 1.25 + Math.random() * 0.35,
+                    this.homeCatGroup.position.z + (Math.random() - 0.5) * 0.85
+                );
+                this.homePropsGroup.add(orb);
+                this.catHeartPuffs.push({
+                    mesh: orb,
+                    age: 0,
+                    maxAge: isRare ? 1.55 : 1.05,
+                    vx: (Math.random() - 0.5) * 0.65,
+                    vy: 0.95 + Math.random() * 0.55
+                });
+            }
+        }
+    }
+
+    _spawnSwimRipple(wx, wz, maxScale = 1.1) {
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.28, 0.38, 24),
+            new THREE.MeshBasicMaterial({
+                color: 0xe0f2fe,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.78,
+                depthWrite: false
+            })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(wx, WATER_SURFACE_Y + 0.035, wz);
+        this.scene.add(ring);
+        this.swimRipples.push({ mesh: ring, age: 0, maxAge: 1.15, maxScale });
+    }
+
+    setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false, walkSmooth = false } = {}) {
+        this.standUpFromChair();
+        this.clearMoveKeys();
+        this.heroJumpY = 0;
+        this.heroJumpVel = 0;
+        this.isHeroSwimming = false;
+
+        let dest;
+        let facing = 0.0;
+        if (sceneName === "cabin") {
+            dest = new THREE.Vector3(-33.4, INN_FLOOR_Y, -35.0);
+            facing = -2.65;
+        } else if (sceneName === "home") {
+            dest = new THREE.Vector3(-20.0, HOME_FLOOR_Y, 55.5);
+            facing = 0.0;
+        } else if (spawnFromBridge) {
+            dest = this._makeGroundedVec(-20.0, 43.5);
+            facing = 0.35;
+        } else if (spawnAtDoor) {
+            dest = this._makeGroundedVec(-22.0, -9.8);
+            facing = 0.35;
+        } else {
+            dest = this._makeGroundedVec(-3.2, -7.2);
+            facing = 0.30;
+        }
+
+        if (walkSmooth && Math.hypot(dest.x - this.heroPos.x, dest.z - this.heroPos.z) < 42.0) {
+            this.walkHeroToPoint(dest);
+            return "walking";
+        }
+
+        this.heroTarget = null;
+        this.heroWaypointQueue = [];
+        this.heroArriveCallback = null;
+        this.heroPos.copy(dest);
+        this.heroFacingYaw = facing;
+        if (this.heroCat) {
+            this.heroCat.position.copy(this.heroPos);
+            this.heroCat.rotation.order = "XYZ";
+            this.heroCat.rotation.set(0, this.heroFacingYaw, 0);
+        }
+
+        const nextZone = this._detectBuildingZone(this.heroPos.x, this.heroPos.z);
+        this.currentSceneName = nextZone === "inn" ? "cabin" : (nextZone === "home" ? "home" : "yard");
+        if (nextZone !== this.activeBuildingZone) {
+            this.activeBuildingZone = nextZone;
+            if (nextZone !== "yard" && this.isHeroMountedOnTiger) {
+                this.setTigerMountState({ owned: this.ownsTigerMount, mounted: false });
+            }
+            this._applyZoneCutaway(nextZone);
+            this.onZoneChange?.(nextZone);
+        } else {
+            this._applyZoneCutaway(nextZone);
+        }
+    }
+
+    setProtagonistRole(roleName) {
+        const nextRole = roleName === "mentor" ? "mentor" : "hero";
+        const changed = this.activeProtagonistRole !== nextRole;
+        this.activeProtagonistRole = nextRole;
+        if (this.elfHeroModel && this.cloudMentorModel) {
+            const isMentor = nextRole === "mentor";
+            this.elfHeroModel.visible = !isMentor;
+            this.cloudMentorModel.visible = isMentor;
+            if (changed) {
+                this._triggerDruidShapeshiftVfx();
+            }
+        }
+        if (this.heroLabelEl) {
+            this.heroLabelEl.classList.toggle("is-mentor", nextRole === "mentor");
+        }
+    }
+
+    syncState({ heroTitleText, activeRole = "hero", npcStatusList, ownsTigerMount = false }) {
+        this.setProtagonistRole(activeRole);
+        if (this.heroLabelEl) {
+            this.heroLabelEl.textContent = heroTitleText;
+        }
+        if (Boolean(ownsTigerMount) !== this.ownsTigerMount) {
+            this.setTigerMountState({
+                owned: Boolean(ownsTigerMount),
+                mounted: Boolean(ownsTigerMount) && this.isHeroMountedOnTiger
+            });
+        } else if (this.yardTigerProp) {
+            this.yardTigerProp.visible = this.ownsTigerMount && !this.isHeroMountedOnTiger;
+        }
+        for (const item of npcStatusList) {
+            const entry = this.npcEntries.get(item.id);
+            if (!entry) continue;
+            entry.nameSpan.textContent = item.name;
+            entry.subSpan.textContent = item.subStatus || "";
+            entry.subSpan.classList.toggle("is-hidden", !item.subStatus);
+            entry.markerMode = item.markerMode;
+            entry.marker.userData.setMode(item.markerMode);
+            entry.labelWrap.classList.toggle("has-turnin", item.markerMode === "turnin");
+        }
+    }
+
+    getMinimapSnapshot() {
+        const npcs = [];
+        for (const entry of this.npcEntries.values()) {
+            npcs.push({
+                id: entry.id,
+                x: entry.group.position.x,
+                z: entry.group.position.z,
+                mode: entry.markerMode || entry.marker?.userData?.getMode?.() || "none"
+            });
+        }
+        let zoneLabel = "艾尔文森林";
+        if (this.activeBuildingZone === "inn") zoneLabel = "狮王之傲旅店";
+        else if (this.activeBuildingZone === "home") zoneLabel = "桥南庄园";
+        else if (Math.hypot(this.heroPos.x - 520.0, this.heroPos.z - 42.0) < 88.0) zoneLabel = "湿地海湾仙岛";
+        else if (this.isHeroSwimming) zoneLabel = this.heroPos.x > 220 ? "湿地海岸·无尽之海" : "晶溪大河";
+        else if (this.heroPos.x > 195) zoneLabel = "湿地海岸";
+        else if (this.heroPos.x < -180) zoneLabel = "艾尔文西境旷野";
+        else if (this.heroPos.z < -180) zoneLabel = "北郡山谷原野";
+        else if (this.heroPos.z > 180) zoneLabel = "暮色南境原野";
+
+        return {
+            heroX: this.heroPos.x,
+            heroZ: this.heroPos.z,
+            heroYaw: this.heroFacingYaw,
+            cameraYaw: this.cameraYaw,
+            isSwimming: this.isHeroSwimming,
+            zone: this.activeBuildingZone,
+            zoneLabel,
+            npcs
+        };
+    }
+
+    cycleCameraZoomPreset() {
+        const presets = [
+            { dist: 10.4, pitch: 0.23, shortLabel: "视角: 标准", desc: "已切换至【标准清晰视角】" },
+            { dist: 4.2, pitch: 0.14, shortLabel: "视角: 特写", desc: "已拉近至【魔兽原版人物超清特写】：近距离观赏大法师与发光法杖！" },
+            { dist: 21.0, pitch: 0.30, shortLabel: "视角: 全景", desc: "已拉远至【山海全景视野】：饱览双倍宏伟建筑、5倍宽阔晶溪大河与湿地海岸雪山！" }
+        ];
+        this._zoomPresetIdx = ((this._zoomPresetIdx || 0) + 1) % presets.length;
+        const p = presets[this._zoomPresetIdx];
+        this.cameraDist = p.dist;
+        this.cameraPitch = p.pitch;
+        return p;
+    }
+
+    _detectFootstepSurface(x, z) {
+        if (this.isHeroSwimming) {
+            return "water";
+        }
+        if (this._detectBuildingZone(x, z) !== "yard") {
+            return "wood";
+        }
+        if (this._isOnBridgeSpan(x, z)) {
+            return "wood";
+        }
+        if (Math.hypot(x - 1.2, z + 5.5) <= 5.3) {
+            return "stone";
+        }
+        for (let i = 0; i < this._roadSamplePoints.length; i += 2) {
+            const s = this._roadSamplePoints[i];
+            const dx = x - s.pt.x;
+            const dz = z - s.pt.z;
+            if (dx * dx + dz * dz <= (s.halfW + 0.25) ** 2) {
+                return "dirt";
+            }
+        }
+        return "grass";
+    }
+
+    resize() {
+        if (!this.webglReady || !this.container) return;
+        const W = Math.max(300, this.container.clientWidth);
+        const H = Math.max(280, this.container.clientHeight);
+        this.camera.aspect = W / H;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(W, H);
+    }
+
+    /* ================= Main 60fps Game Loop ================= */
+
+    _animate() {
+        if (!this.webglReady) return;
+        if (this.isSoftwareWebGL) {
+            setTimeout(() => requestAnimationFrame(() => this._animate()), 65);
+        } else {
+            requestAnimationFrame(() => this._animate());
+        }
+
+        const dt = Math.min(this.isSoftwareWebGL ? 0.35 : 0.12, this.clock.getDelta());
+        const elapsed = this.clock.elapsedTime;
+
+        this._updateProtagonistMovementAndDeform(dt, elapsed);
+        this._updateNpcsAndEnvironment(dt, elapsed);
+        this._updateCameraAndZones(dt);
+
+        this.renderer.render(this.scene, this.camera);
+        this._projectFloatingLabels();
+    }
+
+    _updateProtagonistMovementAndDeform(dt, elapsed) {
+        if (!this.heroCat) return;
+
+        const rotInput = (this.pressedMoveKeys.has("q") ? 1 : 0) - (this.pressedMoveKeys.has("e") ? 1 : 0);
+        if (rotInput !== 0) {
+            this.cameraYaw += rotInput * 2.15 * dt;
+        }
+
+        const isMentor = this.activeProtagonistRole === "mentor";
+        const activeHumanMesh = isMentor ? this.cloudMentorMesh : this.elfHeroMesh;
+        const activeHumanModel = isMentor ? this.cloudMentorModel : this.elfHeroModel;
+
+        // Druid Shapeshift Elastic Morph Scale Pulse
+        if (this._shapeshiftTimer > 0) {
+            this._shapeshiftTimer = Math.max(0, this._shapeshiftTimer - dt);
+            const p = 1 - this._shapeshiftTimer / this._shapeshiftDuration;
+            const morphScale = p < 0.35
+                ? (0.48 + (p / 0.35) * 0.64)
+                : (1.12 - ((p - 0.35) / 0.65) * 0.12);
+            this.heroCat.scale.setScalar(morphScale);
+        } else {
+            this.heroCat.scale.setScalar(1.0);
+        }
+
+        // Hide back-sheathed staff while lying flat on bed so it never pokes into the mattress!
+        if (this.heroBackStaff?.userData?.updateStaffGlow) {
+            this.heroBackStaff.userData.updateStaffGlow(elapsed, !isMentor && !this.isHeroLyingOnChair);
+        }
+        if (this.mentorBackStaff?.userData?.updateStaffGlow) {
+            this.mentorBackStaff.userData.updateStaffGlow(elapsed, isMentor && !this.isHeroLyingOnChair);
+        }
+
+        // 100% Straight, Centered Sleeping Pose on Carved Oak Royal Bed (-13.6, HOME_FLOOR_Y, 59.5)
+        if (this.isHeroLyingOnChair) {
+            const breath = Math.sin(elapsed * 1.85) * 0.012;
+            const mattressTopY = HOME_FLOOR_Y + 0.85 * 0.95 + 0.16;
+            // Feet at z=58.48 -> Head at z=60.53 (right on the headboard pillow!), X=-13.60 dead center, zero roll/crookedness!
+            this.heroCat.position.set(-13.60, mattressTopY + breath, 58.48);
+            this.heroCat.rotation.order = "YXZ";
+            this.heroCat.rotation.set(-Math.PI / 2, Math.PI, 0);
+            if (activeHumanModel) activeHumanModel.position.set(0, 0, 0);
+            if (activeHumanMesh) {
+                animateWowHumanoidDeform(activeHumanMesh, {
+                    isRunning: false,
+                    moveSpeed: 0,
+                    isAirborne: false,
+                    isSwimming: false,
+                    isMounted: false,
+                    dt
+                });
+            }
+            return;
+        }
+
+        this.heroCat.rotation.order = "XYZ";
+        this.heroCat.rotation.x = 0;
+
+        // Continuous Camera-Relative WASD Movement
+        const fwdInput = (this.pressedMoveKeys.has("w") ? 1 : 0) - (this.pressedMoveKeys.has("s") ? 1 : 0);
+        const rightInput = (this.pressedMoveKeys.has("d") ? 1 : 0) - (this.pressedMoveKeys.has("a") ? 1 : 0);
+
+        let targetVx = 0;
+        let targetVz = 0;
+        if (fwdInput !== 0 || rightInput !== 0) {
+            const sinY = Math.sin(this.cameraYaw);
+            const cosY = Math.cos(this.cameraYaw);
+            let dirX = -sinY * fwdInput + cosY * rightInput;
+            let dirZ = -cosY * fwdInput - sinY * rightInput;
+            const len = Math.hypot(dirX, dirZ) || 1;
+            dirX /= len;
+            dirZ /= len;
+            const maxSpeed = this.isHeroSwimming ? 6.6 : (this.isHeroMountedOnTiger ? 15.5 : 9.4);
+            targetVx = dirX * maxSpeed;
+            targetVz = dirZ * maxSpeed;
+        }
+
+        const velBlend = 1 - Math.exp(-22 * dt);
+        this.keyVelX += (targetVx - this.keyVelX) * velBlend;
+        this.keyVelZ += (targetVz - this.keyVelZ) * velBlend;
+        const keySpeed = Math.hypot(this.keyVelX, this.keyVelZ);
+
+        let isRunning = false;
+        let actualMoveSpeed = 0;
+
+        if (keySpeed > 0.14) {
+            isRunning = true;
+            actualMoveSpeed = keySpeed;
+            const next = this._clampHeroPosition(
+                this.heroPos.x + this.keyVelX * dt,
+                this.heroPos.z + this.keyVelZ * dt,
+                false
+            );
+            const movedX = next.x - this.heroPos.x;
+            const movedZ = next.z - this.heroPos.z;
+            this.heroPos.copy(next);
+            if (fwdInput !== 0 || rightInput !== 0) {
+                this.heroFacingYaw = Math.atan2(this.keyVelX, this.keyVelZ);
+            } else if (Math.hypot(movedX, movedZ) > 0.001) {
+                this.heroFacingYaw = Math.atan2(movedX, movedZ);
+            }
+        } else {
+            this.keyVelX = 0;
+            this.keyVelZ = 0;
+
+            if (this.heroTarget) {
+                const dx = this.heroTarget.x - this.heroPos.x;
+                const dz = this.heroTarget.z - this.heroPos.z;
+                const dist = Math.hypot(dx, dz);
+                if (dist < 0.18) {
+                    this.heroPos.x = this.heroTarget.x;
+                    this.heroPos.z = this.heroTarget.z;
+                    this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z, this.isHeroSwimming);
+                    if (this.heroWaypointQueue && this.heroWaypointQueue.length > 0) {
+                        this.heroTarget = this.heroWaypointQueue.shift();
+                    } else {
+                        this.heroTarget = null;
+                        const cb = this.heroArriveCallback;
+                        this.heroArriveCallback = null;
+                        cb?.();
+                    }
+                } else {
+                    isRunning = true;
+                    const moveSpeed = this.isHeroSwimming ? 7.2 : (this.isHeroMountedOnTiger ? 16.5 : 10.6);
+                    actualMoveSpeed = moveSpeed;
+                    const step = Math.min(dist, moveSpeed * dt);
+                    const ux = dx / dist;
+                    const uz = dz / dist;
+                    this.heroPos.x += ux * step;
+                    this.heroPos.z += uz * step;
+                    this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z, this.isHeroSwimming);
+                    this.heroFacingYaw = Math.atan2(ux, uz);
+                }
+            } else if (this._manualWalkPulse > 0) {
+                isRunning = true;
+                actualMoveSpeed = this.isHeroSwimming ? 6.0 : (this.isHeroMountedOnTiger ? 12.0 : 7.5);
+                this._manualWalkPulse -= dt;
+            }
+        }
+
+        // Detect Authentic WoW Deep-Water Swimming State (in 5x Wider River or Wetlands Great Sea!)
+        const rawGroundY = getElwynnTerrainHeight(this.heroPos.x, this.heroPos.z);
+        const onBridgeDeckNow = !this.isHeroSwimming && this._isOnBridgeSpan(this.heroPos.x, this.heroPos.z);
+        const waterDepth = WATER_SURFACE_Y - rawGroundY;
+
+        if (!onBridgeDeckNow && this._detectBuildingZone(this.heroPos.x, this.heroPos.z) === "yard" && waterDepth > 1.05) {
+            this.isHeroSwimming = true;
+            if (this.isHeroMountedOnTiger) {
+                this.setTigerMountState({ owned: this.ownsTigerMount, mounted: false });
+                this.onToggleTigerMount?.(false);
+            }
+        } else if (this.isHeroSwimming && waterDepth < 0.78) {
+            this.isHeroSwimming = false;
+            this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z, false);
+        }
+
+        if (this.isHeroSwimming && !this._wasSwimming) {
+            this.onSwimSplash?.();
+            this._spawnSwimRipple(this.heroPos.x, this.heroPos.z, 1.5);
+        }
+        this._wasSwimming = this.isHeroSwimming;
+
+        // Jump / Buoyancy Physics
+        const jumpTriggered = Boolean(this._jumpJustTriggered);
+        this._jumpJustTriggered = false;
+        if (this.heroJumpY > 0 || this.heroJumpVel !== 0) {
+            this.heroJumpY += this.heroJumpVel * dt;
+            this.heroJumpVel -= (this.isHeroSwimming ? 14.0 : 19.2) * dt;
+            if (this.heroJumpY <= 0) {
+                this.heroJumpY = 0;
+                this.heroJumpVel = 0;
+            }
+        }
+
+        const isAirborne = !this.isHeroSwimming && (this.heroJumpY > 0.035 || jumpTriggered);
+        if (this._wasAirborne && !isAirborne) {
+            this.onFootstep?.({
+                surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
+                isMounted: Boolean(this.isHeroMountedOnTiger)
+            });
+        }
+        this._wasAirborne = isAirborne;
+
+        // Buoyant water surface floating height when swimming vs grounded terrain/bridge height
+        let displayY;
+        if (this.isHeroSwimming) {
+            const swimBob = Math.sin(elapsed * 2.6) * 0.045;
+            displayY = WATER_SURFACE_Y - 1.24 + swimBob + this.heroJumpY;
+            this._swimRippleTimer -= dt * (isRunning ? 2.8 : 1.0);
+            if (this._swimRippleTimer <= 0) {
+                this._swimRippleTimer = 0.65;
+                this._spawnSwimRipple(this.heroPos.x, this.heroPos.z, isRunning ? 1.25 : 0.85);
+            }
+        } else {
+            displayY = this.heroPos.y + this.heroJumpY;
+        }
+        this.heroCat.position.set(this.heroPos.x, displayY, this.heroPos.z);
+
+        let angleDiff = this.heroFacingYaw - this.heroCat.rotation.y;
+        while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+        while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+        this.heroCat.rotation.y += angleDiff * Math.min(1, dt * 16);
+        const targetBankZ = isRunning ? Math.max(-0.048, Math.min(0.048, -angleDiff * 0.085)) : 0;
+        this.heroCat.rotation.z += (targetBankZ - this.heroCat.rotation.z) * Math.min(1, dt * 12);
+
+        // Sync Authentic WoW Footsteps / Swim Strokes & GPU M2 Skeletal Animations
+        if (this.isHeroMountedOnTiger && this.riderTigerMount.visible) {
+            if (isRunning && !isAirborne) {
+                this._tigerWalkCycle += dt * (actualMoveSpeed * 1.12);
+                const tigerStepIdx = Math.floor(this._tigerWalkCycle / Math.PI);
+                if (tigerStepIdx !== this._lastTigerStrideIdx) {
+                    this._lastTigerStrideIdx = tigerStepIdx;
+                    this.onFootstep?.({
+                        surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
+                        isMounted: true
+                    });
+                }
+            }
+            if (this.riderTigerMesh) {
+                animateWowQuadrupedDeform(this.riderTigerMesh, {
+                    isRunning,
+                    moveSpeed: actualMoveSpeed,
+                    isAirborne,
+                    jumpTriggered,
+                    dt
+                });
+            }
+            if (activeHumanMesh) {
+                animateWowHumanoidDeform(activeHumanMesh, {
+                    isRunning,
+                    moveSpeed: actualMoveSpeed,
+                    isAirborne,
+                    isSwimming: false,
+                    isMounted: true,
+                    jumpTriggered,
+                    dt
+                });
+            }
+            if (activeHumanModel && this.riderTigerMesh?.userData?.attachments?.mountSeat) {
+                this.heroCat.updateMatrixWorld(true);
+                const seatWorld = new THREE.Vector3();
+                this.riderTigerMesh.userData.attachments.mountSeat.getWorldPosition(seatWorld);
+                this.heroCat.worldToLocal(seatWorld);
+                activeHumanModel.position.copy(seatWorld);
+            } else if (activeHumanModel) {
+                activeHumanModel.position.set(0, 1.32, -0.44);
+            }
+        } else {
+            if (activeHumanModel) {
+                activeHumanModel.position.set(0, 0, 0);
+            }
+            if (isRunning && !isAirborne) {
+                const cadence = this.isHeroSwimming ? 7.2 : Math.max(8.5, actualMoveSpeed * 1.52);
+                this._walkCycle += dt * cadence;
+                const strideIdx = Math.floor(this._walkCycle / Math.PI);
+                if (strideIdx !== this._lastStrideHalfIdx) {
+                    this._lastStrideHalfIdx = strideIdx;
+                    this.onFootstep?.({
+                        surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
+                        isMounted: false
+                    });
+                }
+            }
+            if (activeHumanMesh) {
+                animateWowHumanoidDeform(activeHumanMesh, {
+                    isRunning,
+                    moveSpeed: actualMoveSpeed,
+                    isAirborne,
+                    isSwimming: this.isHeroSwimming,
+                    isMounted: false,
+                    jumpTriggered,
+                    dt
+                });
+            }
+        }
+    }
+
+    _updateNpcsAndEnvironment(dt, elapsed) {
+        for (const entry of this.npcEntries.values()) {
+            const baseMarkerY = entry.id === "quartermaster" ? 1.98 : (entry.id === "commander" ? 2.75 : 2.45);
+            entry.marker.rotation.y = elapsed * 1.9;
+            entry.marker.position.y = baseMarkerY + Math.sin(elapsed * 3.1) * 0.08;
+        }
+
+        // Rigged Stormwind King Varian breathing Stand animation
+        if (this.stormwindKingMesh) {
+            animateWowHumanoidDeform(this.stormwindKingMesh, { isRunning: false, dt });
+        }
+
+        if (this.waterMesh) {
+            this.waterMesh.position.y = Math.sin(elapsed * 2.0) * 0.022;
+        }
+        if (this.waterTex) {
+            this.waterTex.offset.x = -(elapsed * 0.038) % 1; // Flows eastward toward the Great Sea!
+        }
+        if (this.seaTex) {
+            this.seaTex.offset.x = Math.sin(elapsed * 0.35) * 0.08;
+            this.seaTex.offset.y = (elapsed * 0.015) % 1;
+        }
+        for (const sf of this.surfFoamStrips) {
+            const wave = Math.sin(elapsed * 1.8 + sf.phase);
+            sf.mesh.position.x = sf.baseX - wave * 1.65;
+            sf.mesh.material.opacity = 0.28 + Math.max(0, wave) * 0.42;
+            sf.mesh.scale.x = 0.75 + Math.abs(wave) * 0.65;
+        }
+
+        // Update Swimming Water Ripples
+        for (let i = this.swimRipples.length - 1; i >= 0; i--) {
+            const rp = this.swimRipples[i];
+            rp.age += dt;
+            if (rp.age >= rp.maxAge) {
+                rp.mesh.parent?.remove(rp.mesh);
+                this.swimRipples.splice(i, 1);
+                continue;
+            }
+            const u = rp.age / rp.maxAge;
+            const sc = (0.45 + u * 2.2) * rp.maxScale;
+            rp.mesh.scale.set(sc, sc, 1);
+            rp.mesh.material.opacity = 0.75 * (1 - u);
+        }
+
+        // Update Druid Shapeshift Cyclone VFX
+        for (let i = this.shapeshiftEffects.length - 1; i >= 0; i--) {
+            const fx = this.shapeshiftEffects[i];
+            fx.age += dt;
+            if (fx.age >= fx.maxAge) {
+                fx.root.parent?.remove(fx.root);
+                this.shapeshiftEffects.splice(i, 1);
+                continue;
+            }
+            const u = fx.age / fx.maxAge;
+            const fade = 1 - u;
+            fx.root.position.set(this.heroPos.x, this.heroPos.y + this.heroJumpY, this.heroPos.z);
+            fx.ring1.position.y = 0.15 + u * 2.15;
+            fx.ring1.scale.setScalar(0.65 + u * 1.25);
+            fx.ring1.rotation.z = fx.age * 11.0;
+            fx.ring1.material.opacity = fade * 0.92;
+
+            fx.ring2.position.y = 1.95 - u * 1.45;
+            fx.ring2.scale.setScalar(0.75 + u * 0.95);
+            fx.ring2.rotation.z = -fx.age * 13.0;
+            fx.ring2.material.opacity = fade * 0.85;
+
+            fx.auraSprite.material.opacity = Math.sin(u * Math.PI) * 0.92;
+            const as = 2.2 + Math.sin(u * Math.PI) * 1.3;
+            fx.auraSprite.scale.set(as, as * 1.15, as);
+            fx.flashLight.intensity = fade * 3.8;
+
+            for (const lf of fx.leaves) {
+                const ang = lf.baseAng + fx.age * lf.spinSpeed;
+                const rad = lf.baseR + u * 1.05;
+                lf.mesh.position.set(Math.cos(ang) * rad, lf.baseY + u * 1.45, Math.sin(ang) * rad);
+                lf.mesh.rotation.y = -ang;
+                lf.mesh.rotation.z = fx.age * 8.0;
+                lf.mesh.material.opacity = fade * 0.95;
+            }
+        }
+
+        for (const f of this.koiFish) {
+            const t = elapsed * f.speed + f.phase;
+            const nx = f.centerX + Math.sin(t) * f.radiusX;
+            const nz = getCrystalbrookCenterZ(nx) + Math.cos(t * 0.82) * 3.2;
+            f.group.position.x = nx;
+            f.group.position.z = nz;
+            f.group.rotation.y = Math.atan2(Math.cos(t), -Math.sin(t * 0.82)) - Math.PI / 2;
+        }
+        for (const bf of this.butterflies) {
+            const t = elapsed * bf.speed + bf.phase;
+            bf.group.position.x = bf.cx + Math.cos(t) * bf.radius;
+            bf.group.position.z = bf.cz + Math.sin(t * 1.15) * bf.radius;
+            bf.group.position.y = bf.baseY + Math.sin(elapsed * 3.4 + bf.phase) * 0.22;
+            bf.group.rotation.y = -t;
+            const flap = Math.sin(elapsed * 18 + bf.phase) * 0.85;
+            bf.wL.rotation.y = flap;
+            bf.wR.rotation.y = -flap;
+        }
+        for (const fl of this.fireFlames) {
+            const s = 0.84 + Math.sin(elapsed * 14 + fl.phase) * 0.24;
+            fl.mesh.scale.set(1, s, 1);
+        }
+        if (this.innHearthLight) {
+            this.innHearthLight.intensity = 3.8 + Math.sin(elapsed * 11) * 0.55;
+        }
+        for (const sp of this.smokePuffs) {
+            const cycle = (elapsed * 0.28 + sp.offset) % 1;
+            sp.mesh.position.y = 36.5 + cycle * 5.8;
+            sp.mesh.position.x = -54.6 + Math.sin(cycle * 5) * 0.55;
+            const s = 0.8 + cycle * 1.5;
+            sp.mesh.scale.set(s, s, s);
+            sp.mesh.material.opacity = (1 - cycle) * 0.48;
+        }
+
+        if (this.homeFloorRuneRing) {
+            this.homeFloorRuneRing.rotation.y = elapsed * 0.28;
+        }
+        if (this.homeCrystalMesh) {
+            this.homeCrystalMesh.rotation.y = elapsed * 0.85;
+            this.homeCrystalMesh.position.y = Math.sin(elapsed * 2.1) * 0.08;
+        }
+        if (this.kidScarecrowPivot) {
+            if (this._scarecrowWaveTimer > 0) {
+                this._scarecrowWaveTimer -= dt;
+                this.kidScarecrowPivot.position.y = 0.24 + Math.abs(Math.sin(elapsed * 14)) * 0.16;
+                this.kidScarecrowPivot.rotation.z = Math.sin(elapsed * 16) * 0.16;
+            } else {
+                this.kidScarecrowPivot.position.y = 0.24;
+                this.kidScarecrowPivot.rotation.z = Math.sin(elapsed * 2.0) * 0.055;
+            }
+        }
+        if (this.parkedTigerMesh && this.yardTigerProp?.visible) {
+            animateWowQuadrupedDeform(this.parkedTigerMesh, { isRunning: false, isAirborne: false, dt });
+        }
+
+        // Rigged White Tiger King Bangalash (虎王邦加拉什): Stand breathing + authentic WoW skeletal Roar (animId=16)!
+        if (this.homeCatMesh) {
+            const roarTrig = Boolean(this._catPetRoarTrigger);
+            this._catPetRoarTrigger = false;
+            animateWowQuadrupedDeform(this.homeCatMesh, {
+                isRunning: false,
+                isAirborne: false,
+                roarTriggered: roarTrig,
+                dt
+            });
+            if (this._catPetAnimTimer > 0) {
+                this._catPetAnimTimer -= dt;
+            }
+        }
+        for (let i = this.catHeartPuffs.length - 1; i >= 0; i--) {
+            const p = this.catHeartPuffs[i];
+            p.age += dt;
+            if (p.age >= p.maxAge) {
+                p.mesh.parent?.remove(p.mesh);
+                this.catHeartPuffs.splice(i, 1);
+                continue;
+            }
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y += p.vy * dt;
+            p.mesh.rotation.y += dt * 4.2;
+            p.mesh.material.opacity = Math.max(0, 1 - p.age / p.maxAge);
+        }
+        if (this._catSpeechHideTimer > 0) {
+            this._catSpeechHideTimer -= dt;
+            if (this._catSpeechHideTimer <= 0 && this.catSpeechEl) {
+                this.catSpeechEl.classList.add("is-hidden");
+            }
+        }
+        if (this._clickRingAge < 1.0 && this.clickRing) {
+            this._clickRingAge += dt * 2.2;
+            const sc = 0.6 + this._clickRingAge * 1.65;
+            this.clickRing.scale.set(sc, sc, 1);
+            this.clickRing.material.opacity = Math.max(0, 0.85 * (1 - this._clickRingAge));
+        }
+    }
+
+    _updateCameraAndZones(dt) {
+        const focusX = this.isHeroLyingOnChair ? -13.60 : this.heroPos.x;
+        const focusZ = this.isHeroLyingOnChair ? 59.50 : this.heroPos.z;
+        const baseY = this.isHeroLyingOnChair
+            ? (HOME_FLOOR_Y + 0.95)
+            : (this.isHeroSwimming ? (WATER_SURFACE_Y - 0.85) : this.heroPos.y);
+        const focusY = baseY + 1.28 + this.heroJumpY * 0.35;
+
+        const zone = this._detectBuildingZone(focusX, focusZ);
+        if (zone !== this.activeBuildingZone) {
+            this.activeBuildingZone = zone;
+            this.currentSceneName = zone === "inn" ? "cabin" : (zone === "home" ? "home" : "yard");
+            if (zone !== "yard" && this.isHeroMountedOnTiger) {
+                this.setTigerMountState({ owned: this.ownsTigerMount, mounted: false });
+                this.onToggleTigerMount?.(false);
+            }
+            this._applyZoneCutaway(zone);
+            this.onZoneChange?.(zone);
+        }
+
+        const aspect = this.camera.aspect || 1.5;
+        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.5 : 0;
+        const effDist = this.cameraDist + portraitBoost;
+
+        const sinY = Math.sin(this.cameraYaw);
+        const cosY = Math.cos(this.cameraYaw);
+        const horizDist = Math.cos(this.cameraPitch) * effDist;
+        const camX = focusX + sinY * horizDist;
+        const camZ = focusZ + cosY * horizDist;
+        const minSurfaceY = Math.max(WATER_SURFACE_Y + 0.55, getElwynnTerrainHeight(camX, camZ) + 0.65);
+        const groundAtCam = zone === "yard" ? minSurfaceY : (baseY + 0.65);
+        const camY = Math.max(groundAtCam, focusY + Math.sin(this.cameraPitch) * effDist);
+
+        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 12.0));
+        this.camera.lookAt(focusX, focusY, focusZ);
+        if (this.skyDome) {
+            this.skyDome.position.set(focusX, 0, focusZ);
+        }
+        this._updateDynamicWallCutaway(zone, focusX, focusY, focusZ);
+
+        if (this.heroKeyLight) {
+            this.heroKeyLight.position.set(focusX + sinY * 2.4 + 0.8, focusY + 1.5, focusZ + cosY * 2.4);
+        }
+        if (this.sunLight) {
+            if (!this.sunLight.target.parent) {
+                this.scene.add(this.sunLight.target);
+            }
+            this.sunLight.position.set(focusX - 24, focusY + 36, focusZ + 24);
+            this.sunLight.target.position.set(focusX, focusY - 1.2, focusZ);
+            this.sunLight.target.updateMatrixWorld();
+        }
+    }
+
+    _projectFloatingLabels() {
+        if (!this.labelsLayer || !this.container) return;
+        const W = this.container.clientWidth;
+        const H = this.container.clientHeight;
+        if (W <= 0 || H <= 0) return;
+
+        const projectOne = (el, worldVec3) => {
+            if (!el) return;
+            const p = worldVec3.clone().project(this.camera);
+            if (p.z > 1 || p.z < -1) {
+                el.style.display = "none";
+                return;
+            }
+            const sx = (p.x * 0.5 + 0.5) * W;
+            const sy = (-p.y * 0.5 + 0.5) * H;
+            if (sx < -90 || sx > W + 90 || sy < -60 || sy > H + 60) {
+                el.style.display = "none";
+                return;
+            }
+            el.style.display = "";
+            el.style.left = `${sx}px`;
+            el.style.top = `${sy}px`;
+        };
+
+        const heroTopOffset = this.isHeroLyingOnChair
+            ? 0.85
+            : (this.isHeroSwimming ? 1.55 : (this.isHeroMountedOnTiger ? 2.68 : 2.32));
+        const heroWorldY = this.isHeroLyingOnChair
+            ? (HOME_FLOOR_Y + 0.95)
+            : (this.isHeroSwimming ? (WATER_SURFACE_Y - 0.95) : this.heroPos.y);
+        projectOne(
+            this.heroLabelEl,
+            new THREE.Vector3(
+                this.isHeroLyingOnChair ? -13.60 : this.heroPos.x,
+                heroWorldY + this.heroJumpY + heroTopOffset,
+                this.isHeroLyingOnChair ? 59.50 : this.heroPos.z
+            )
+        );
+
+        for (const entry of this.npcEntries.values()) {
+            const dist = Math.hypot(this.heroPos.x - entry.group.position.x, this.heroPos.z - entry.group.position.z);
+            if (dist > 64.0) {
+                entry.labelWrap.style.display = "none";
+                continue;
+            }
+            const labelH = entry.id === "quartermaster" ? 2.48 : (entry.id === "commander" ? 3.25 : 2.95);
+            projectOne(
+                entry.labelWrap,
+                new THREE.Vector3(entry.group.position.x, entry.group.position.y + labelH, entry.group.position.z)
+            );
+        }
+
+        if (this.yardTigerLabelEl && this.yardTigerProp) {
+            if (this.yardTigerProp.visible && Math.hypot(this.heroPos.x - 18.0, this.heroPos.z - 40.0) < 42.0) {
+                projectOne(
+                    this.yardTigerLabelEl,
+                    new THREE.Vector3(18.0, this.yardTigerProp.position.y + 1.95, 40.0)
+                );
+            } else {
+                this.yardTigerLabelEl.style.display = "none";
+            }
+        }
+
+        if (this.scarecrowLabelEl && this.frontFarmGroup) {
+            const dCrow = Math.hypot(this.heroPos.x + 24.2, this.heroPos.z - 39.2);
+            if (dCrow < 34.0 && this.activeBuildingZone === "yard") {
+                projectOne(this.scarecrowLabelEl, new THREE.Vector3(-24.1, 0.72 + 1.72, 39.2));
+            } else {
+                this.scarecrowLabelEl.style.display = "none";
+            }
+        }
+
+        for (const item of this.homeInteractables.values()) {
+            const dist = Math.hypot(this.heroPos.x - item.labelWorldPos.x, this.heroPos.z - item.labelWorldPos.z);
+            if (this.activeBuildingZone === "home" || dist < 24.0) {
+                projectOne(item.labelWrap, item.labelWorldPos);
+            } else {
+                item.labelWrap.style.display = "none";
+            }
+        }
+
+        if (this.catSpeechEl && !this.catSpeechEl.classList.contains("is-hidden") && this.homeCatGroup) {
+            projectOne(
+                this.catSpeechEl,
+                new THREE.Vector3(
+                    this.homeCatGroup.position.x,
+                    this.homeCatGroup.position.y + 2.38,
+                    this.homeCatGroup.position.z
+                )
+            );
+        } else if (this.catSpeechEl) {
+            this.catSpeechEl.style.display = "none";
+        }
+    }
+}

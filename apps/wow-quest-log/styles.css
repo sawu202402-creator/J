@@ -3539,4 +3539,28 @@ button:disabled {
         right: 12px;
         bottom: -2px;
     }
+    .wow-minimap-weather-pill {
+        font-size: 10px;
+        padding: 1px 7px;
+    }
+}
+
+.wow-minimap-weather-pill {
+    margin-top: 1px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(24, 20, 13, 0.92) 0%, rgba(10, 12, 18, 0.94) 100%);
+    border: 1.2px solid #c59b47;
+    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.62);
+    color: #fef3c7;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.wow-minimap-weather-pill:hover {
+    border-color: #fde047;
+    transform: translateY(-1px);
 }
