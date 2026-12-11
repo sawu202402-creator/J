@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.4.0";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.4.0";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.4.1";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.4.1";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.4.0";
+} from "/apps/wow-quest-log/db.js?v=6.4.1";
 
 const RARITY_LABELS = {
     common: "轻松日常",

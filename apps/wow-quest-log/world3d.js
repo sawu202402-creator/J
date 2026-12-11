@@ -3481,9 +3481,10 @@ export class CozyForestWorld3D {
                 }
             }
             if (isRunning && !isAirborne) {
-                const cadence = this.isHeroSwimming ? 7.2 : Math.max(8.5, actualMoveSpeed * 1.52);
+                const cadence = this.isHeroSwimming ? 6.4 : Math.max(8.5, actualMoveSpeed * 1.52);
                 this._walkCycle += dt * cadence;
-                const strideIdx = Math.floor(this._walkCycle / Math.PI);
+                const strideDiv = this.isHeroSwimming ? (Math.PI * 2.4) : Math.PI;
+                const strideIdx = Math.floor(this._walkCycle / strideDiv);
                 if (strideIdx !== this._lastStrideHalfIdx) {
                     this._lastStrideHalfIdx = strideIdx;
                     this.onFootstep?.({

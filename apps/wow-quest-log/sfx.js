@@ -93,6 +93,7 @@ export class CozyForestAudioEngine {
         this._pageTurnIdx = 0;
         this._footstepToggle = 0;
         this._lastFootstepAt = 0;
+        this._lastSwimSplashAt = 0;
         this._lastPlayedSfxKey = "";
 
         try {
@@ -118,7 +119,7 @@ export class CozyForestAudioEngine {
         }
     }
 
-    async _playWowSample(key, { volume = 0.80, rate = 1.0 } = {}) {
+    async _playWowSample(key, { volume = 0.80, rate = 1.0, lowpassHz = 0 } = {}) {
         if (this.muted) return false;
         const url = WOW_SFX_FILES[key];
         if (!url) return false;
@@ -155,7 +156,16 @@ export class CozyForestAudioEngine {
                 }
                 const g = ctx.createGain();
                 g.gain.setValueAtTime(volume, ctx.currentTime);
-                src.connect(g);
+                if (lowpassHz > 0) {
+                    const lp = ctx.createBiquadFilter();
+                    lp.type = "lowpass";
+                    lp.frequency.setValueAtTime(lowpassHz, ctx.currentTime);
+                    lp.Q.setValueAtTime(0.65, ctx.currentTime);
+                    src.connect(lp);
+                    lp.connect(g);
+                } else {
+                    src.connect(g);
+                }
                 g.connect(ctx.destination);
                 src.start(0);
                 return true;
@@ -1023,14 +1033,18 @@ export class CozyForestAudioEngine {
     }
 
     playSwimSplash() {
-        // Authentic WoW Water Entry Splash (`enterwatermediuma`)
-        this._playWowSample("swimSplash", { volume: 0.72 });
+        // Soft, soothing water entry ripple (ysan0: reduced ~80% in loudness + warm lowpass + anti-spam cooldown)
+        if (this.muted) return;
+        const nowMs = performance.now();
+        if (nowMs - this._lastSwimSplashAt < 1400) return;
+        this._lastSwimSplashAt = nowMs;
+        this._playWowSample("swimSplash", { volume: 0.16, rate: 0.92, lowpassHz: 1100 });
     }
 
     playFootstep(surface = "grass", isMounted = false) {
         if (this.muted) return;
         const nowMs = performance.now();
-        const minGapMs = surface === "water" ? 360 : (isMounted ? 135 : 155);
+        const minGapMs = surface === "water" ? 1150 : (isMounted ? 135 : 155);
         if (nowMs - this._lastFootstepAt < minGapMs) return;
         this._lastFootstepAt = nowMs;
 
@@ -1038,9 +1052,11 @@ export class CozyForestAudioEngine {
         const isA = this._footstepToggle === 0;
         let key;
         let vol = 0.56;
+        let lowpassHz = 0;
         if (surface === "water") {
             key = "swimStroke";
-            vol = 0.54;
+            vol = 0.10;
+            lowpassHz = 860;
         } else if (isMounted) {
             key = isA ? "tigerStepA" : "tigerStepB";
             vol = 0.62;
@@ -1057,8 +1073,10 @@ export class CozyForestAudioEngine {
             key = isA ? "stepGrassA" : "stepGrassB";
             vol = 0.54;
         }
-        const jitterRate = 0.95 + ((this._footstepToggle * 7 + Math.floor(nowMs) % 11) / 110);
-        this._playWowSample(key, { volume: vol, rate: jitterRate });
+        const jitterRate = surface === "water"
+            ? (0.86 + ((this._footstepToggle * 5 + Math.floor(nowMs) % 7) / 140))
+            : (0.95 + ((this._footstepToggle * 7 + Math.floor(nowMs) % 11) / 110));
+        this._playWowSample(key, { volume: vol, rate: jitterRate, lowpassHz });
     }
 
     /* ================= 3 Distinct Cat Vocalizations (2 Common + 1 Rare 5% Secret Sound!) ================= */
