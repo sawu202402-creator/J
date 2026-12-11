@@ -2038,7 +2038,31 @@ export default {
         }
 
         if (env && env.ASSETS) {
-            const assetResp = await env.ASSETS.fetch(request);
+            let assetReq = request;
+            const cleanPath = url.pathname.replace(/\/+$/, "") || "/";
+
+            // Pure Viewer / Showcase URLs (Zero AI Chat / Zero Studio Topbar)
+            // Note: Cloudflare Static Assets uses clean paths (/view for view.html, /apps/<id>/ for index.html)
+            if (cleanPath === "/works" || cleanPath === "/showcase" || url.pathname === "/view/") {
+                const targetUrl = new URL("/view" + url.search, url.origin);
+                assetReq = new Request(targetUrl.toString(), request);
+            } else if (cleanPath === "/play" || cleanPath === "/forest") {
+                const targetUrl = new URL("/apps/wow-quest-log/" + url.search, url.origin);
+                assetReq = new Request(targetUrl.toString(), request);
+            } else if (/^\/s\/[a-z0-9-]+$/i.test(cleanPath)) {
+                const appId = cleanPath.slice(3);
+                const targetUrl = new URL(`/apps/${appId}/` + url.search, url.origin);
+                assetReq = new Request(targetUrl.toString(), request);
+            }
+
+            let assetResp = await env.ASSETS.fetch(assetReq);
+            // Follow internal clean-URL 307/308 once on edge if ASSETS normalizes path
+            if ((assetResp.status === 307 || assetResp.status === 308) && cleanPath !== url.pathname) {
+                const loc = assetResp.headers.get("Location");
+                if (loc) {
+                    assetResp = await env.ASSETS.fetch(new Request(new URL(loc, url.origin).toString(), request));
+                }
+            }
             if (url.pathname === "/version.json" || url.pathname === "/apps/manifest.json" || url.pathname.endsWith(".json")) {
                 const headers = new Headers(assetResp.headers);
                 headers.set("Cache-Control", "no-store, no-cache, must-revalidate");

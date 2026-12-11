@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="作品纯净观看与体验空间" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <title>作品展厅</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: #f5f7f2;
+            color: #1e293b;
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+        }
+        .is-hidden {
+            display: none !important;
+        }
+
+        /* Mode A: Fullscreen Pure Work Player (Zero AI Chat / Zero Dev Chrome) */
+        .player-shell {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: #eef4e5;
+        }
+        .player-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+        .back-gallery-fab {
+            position: fixed;
+            left: 14px;
+            bottom: 14px;
+            z-index: 40;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(140, 98, 57, 0.35);
+            background: rgba(255, 253, 246, 0.92);
+            backdrop-filter: blur(8px);
+            color: #3d2c1e;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+            transition: transform 0.15s ease, opacity 0.2s ease;
+            opacity: 0.78;
+        }
+        .back-gallery-fab:hover {
+            opacity: 1;
+            transform: translateY(-1px);
+        }
+
+        /* Mode B: Multi-Work Pure Portfolio Gallery (Only shown when 2+ works exist or ?list=1) */
+        .gallery-shell {
+            max-width: 1220px;
+            margin: 0 auto;
+            padding: 36px 20px 56px;
+        }
+        .gallery-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 26px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+        }
+        .gallery-header h1 {
+            margin: 0;
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .gallery-count {
+            font-size: 13.5px;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+            gap: 20px;
+        }
+        .work-card {
+            background: #ffffff;
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+        .work-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 18px 38px rgba(15, 23, 42, 0.11);
+        }
+        .work-cover {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: linear-gradient(135deg, #d9f0e1, #fef3c7);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            font-weight: 800;
+            color: #276749;
+        }
+        .work-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .work-body {
+            padding: 18px 20px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1 1 auto;
+        }
+        .work-tag {
+            align-self: flex-start;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #ecfdf5;
+            color: #047857;
+        }
+        .work-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+        .work-desc {
+            margin: 0;
+            font-size: 13.5px;
+            line-height: 1.55;
+            color: #475569;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .work-enter {
+            margin-top: auto;
+            padding-top: 10px;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: #059669;
+        }
+        .empty-box {
+            text-align: center;
+            padding: 80px 20px;
+            color: #64748b;
+        }
+    </style>
+</head>
+<body>
+    <section id="playerShell" class="player-shell is-hidden" aria-label="作品沉浸式观看画面">
+        <iframe
+            id="playerFrame"
+            class="player-frame"
+            title="作品画面"
+            src="about:blank"
+            allow="autoplay; clipboard-read; clipboard-write; fullscreen"
+        ></iframe>
+        <button id="backGalleryBtn" class="back-gallery-fab is-hidden" type="button">全部作品</button>
+    </section>
+
+    <main id="galleryShell" class="gallery-shell is-hidden" aria-label="作品列表">
+        <header class="gallery-header">
+            <h1>作品展厅</h1>
+            <span id="galleryCountText" class="gallery-count"></span>
+        </header>
+        <div id="galleryGrid" class="gallery-grid"></div>
+    </main>
+
+    <script type="module">
+        const playerShell = document.getElementById("playerShell");
+        const playerFrame = document.getElementById("playerFrame");
+        const backGalleryBtn = document.getElementById("backGalleryBtn");
+        const galleryShell = document.getElementById("galleryShell");
+        const galleryCountText = document.getElementById("galleryCountText");
+        const galleryGrid = document.getElementById("galleryGrid");
+
+        let apps = [];
+        let currentAppId = "";
+        let currentBuild = null;
+
+        async function fetchJsonNoCache(url) {
+            const r = await fetch(`${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`, { cache: "no-store" });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+        }
+
+        function openWork(app, pushUrl = true) {
+            currentAppId = app.id;
+            document.title = app.title || "作品观看";
+            galleryShell.classList.add("is-hidden");
+            playerShell.classList.remove("is-hidden");
+            backGalleryBtn.classList.toggle("is-hidden", apps.length <= 1);
+
+            const sep = app.entry.includes("?") ? "&" : "?";
+            playerFrame.src = `${app.entry}${sep}v=${encodeURIComponent(app.version || "1")}&b=${currentBuild || 1}`;
+
+            if (pushUrl) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.delete("list");
+                if (apps.length > 1) {
+                    nextUrl.searchParams.set("app", app.id);
+                } else {
+                    nextUrl.searchParams.delete("app");
+                }
+                history.replaceState(null, "", nextUrl.pathname + nextUrl.search);
+            }
+        }
+
+        function showGallery(pushUrl = true) {
+            currentAppId = "";
+            document.title = "作品展厅";
+            playerFrame.src = "about:blank";
+            playerShell.classList.add("is-hidden");
+            galleryShell.classList.remove("is-hidden");
+
+            galleryCountText.textContent = `共 ${apps.length} 件作品`;
+            galleryGrid.innerHTML = "";
+
+            if (apps.length === 0) {
+                galleryGrid.innerHTML = `<div class="empty-box" style="grid-column: 1 / -1;">暂无已发布作品</div>`;
+                return;
+            }
+
+            for (const app of apps) {
+                const card = document.createElement("a");
+                card.className = "work-card";
+                card.href = `?app=${encodeURIComponent(app.id)}`;
+                card.addEventListener("click", (ev) => {
+                    ev.preventDefault();
+                    openWork(app, true);
+                });
+
+                const cover = document.createElement("div");
+                cover.className = "work-cover";
+                if (app.cover) {
+                    const img = document.createElement("img");
+                    img.src = app.cover;
+                    img.alt = app.title;
+                    cover.appendChild(img);
+                } else {
+                    cover.textContent = app.icon || "作";
+                }
+
+                const body = document.createElement("div");
+                body.className = "work-body";
+
+                const tag = document.createElement("span");
+                tag.className = "work-tag";
+                tag.textContent = `${app.categoryLabel || "作品"} · v${app.version || "1.0.0"}`;
+
+                const title = document.createElement("h2");
+                title.className = "work-title";
+                title.textContent = app.title;
+
+                const desc = document.createElement("p");
+                desc.className = "work-desc";
+                desc.textContent = app.description || "";
+
+                const enter = document.createElement("div");
+                enter.className = "work-enter";
+                enter.textContent = "打开作品 →";
+
+                body.append(tag, title, desc, enter);
+                card.append(cover, body);
+                galleryGrid.appendChild(card);
+            }
+
+            if (pushUrl) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.delete("app");
+                nextUrl.searchParams.set("list", "1");
+                history.replaceState(null, "", nextUrl.pathname + nextUrl.search);
+            }
+        }
+
+        backGalleryBtn.addEventListener("click", () => showGallery(true));
+
+        async function init() {
+            const [verData, manifest] = await Promise.all([
+                fetchJsonNoCache("/version.json").catch(() => ({})),
+                fetchJsonNoCache("/apps/manifest.json").catch(() => ({ apps: [] }))
+            ]);
+            currentBuild = verData.build || 1;
+            apps = Array.isArray(manifest.apps) ? manifest.apps : [];
+
+            const params = new URLSearchParams(window.location.search);
+            const reqAppId = params.get("app");
+            const forceList = params.get("list") === "1";
+
+            if (!forceList && reqAppId) {
+                const target = apps.find((a) => a.id === reqAppId);
+                if (target) {
+                    openWork(target, false);
+                    return;
+                }
+            }
+
+            // When only 1 work exists (and ?list=1 wasn't requested), jump straight into 100% fullscreen pure view!
+            if (!forceList && apps.length === 1) {
+                openWork(apps[0], false);
+            } else {
+                showGallery(false);
+            }
+        }
+
+        // Silent hot-update watcher: automatically refreshes the viewed work when a new build goes live
+        setInterval(async () => {
+            try {
+                const verData = await fetchJsonNoCache("/version.json");
+                if (currentBuild !== null && verData.build && verData.build !== currentBuild) {
+                    currentBuild = verData.build;
+                    const manifest = await fetchJsonNoCache("/apps/manifest.json");
+                    apps = Array.isArray(manifest.apps) ? manifest.apps : [];
+                    if (currentAppId) {
+                        const target = apps.find((a) => a.id === currentAppId) || apps[0];
+                        if (target) openWork(target, false);
+                    } else {
+                        showGallery(false);
+                    }
+                }
+            } catch (_) {}
+        }, 4500);
+
+        init();
+    </script>
+</body>
+</html>

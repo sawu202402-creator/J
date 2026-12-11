@@ -444,9 +444,18 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, { ok: true, messages: memMessages, replies: memReplies, serverTime: Date.now() });
     }
 
-    // Static assets serving
+    // Static assets serving (including pure viewer routes /view, /works, /play, /forest, /s/<app-id>)
+    const cleanPath = pathname.replace(/\/+$/, "") || "/";
     let relPath = pathname === "/" ? "/index.html" : pathname;
-    if (relPath.endsWith("/")) relPath += "index.html";
+    if (cleanPath === "/view" || cleanPath === "/works" || cleanPath === "/showcase") {
+        relPath = "/view.html";
+    } else if (cleanPath === "/play" || cleanPath === "/forest") {
+        relPath = "/apps/wow-quest-log/index.html";
+    } else if (/^\/s\/[a-z0-9-]+$/i.test(cleanPath)) {
+        relPath = `/apps/${cleanPath.slice(3)}/index.html`;
+    } else if (relPath.endsWith("/")) {
+        relPath += "index.html";
+    }
     const fullPath = path.resolve(ROOT, "." + relPath);
     if (!fullPath.startsWith(ROOT)) {
         res.writeHead(403);
