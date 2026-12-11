@@ -16,6 +16,9 @@
    - 如果对方希望将其上传的图片/视频直接作为页面展示素材使用，应将其优化（如图片转高清 `.webp`、视频整理命名）后拷入对应子项目的 `apps/<app-id>/assets/` 目录中使用（切勿直接引用 `.mailbox-cache/` 临时路径）。
 3. **全平台自适应体验**：
    - 做出的每一个工具、页面或应用，必须同时适配**桌面宽屏 (`1280px+`)**、**平板**与**手机竖屏 (`390px`)**，确保无横向溢出、触控与鼠键交互俱佳、视觉现代干净。
+4. **AI 视频生成接口优先铁律**：
+   - **所有涉及到生成视频（文生视频、图生视频、动态视频素材生成等）的需求，一律优先选择 Google AI Studio 接口服务**（如 Gemini / Veo 视频生成接口）。
+   - 本地调用密钥存储于受 `.gitignore` 与 `.assetsignore` 保护的 `.ai-studio.env`（`GOOGLE_AI_STUDIO_API_KEY`）及 `.agents/rules/video-gen-local.md` 中；本地生成视频素材后存入对应子项目 `apps/<app-id>/assets/`；若线上网页需实时生成视频，须通过 Cloudflare Worker 服务端环境变量/Secret 代理调用，严禁将明文密钥写入前端代码或提交至 Git。
 
 ---
 

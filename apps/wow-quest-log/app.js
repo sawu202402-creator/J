@@ -49,11 +49,11 @@ function xpForNextLevel(level) {
 
 function getHeroRankTitle(level) {
     const lv = Number(level) || 1;
-    if (lv >= 20) return "艾泽拉斯传奇精灵大领主";
-    if (lv >= 12) return "奎尔萨拉斯高阶统帅";
-    if (lv >= 7) return "暴风城荣耀百夫长";
-    if (lv >= 3) return "艾尔文皇家游侠";
-    return "闪金镇新锐精灵游侠";
+    if (lv >= 20) return "艾泽拉斯传奇大法师";
+    if (lv >= 12) return "太阳之井高阶魔导师";
+    if (lv >= 7) return "肯瑞托秘法统帅";
+    if (lv >= 3) return "达拉然奥术导师";
+    return "闪金镇奥术法师";
 }
 
 function formatDateTime(ts) {
@@ -153,10 +153,25 @@ class CozyForestQuestApp {
             shop: document.getElementById("tabViewShop")
         };
 
+        // Collapsible Top & Bottom Chrome Frames + Adventure Manual Booklet
+        this.wowShell = document.getElementById("wowShell") || document.querySelector(".wow-shell");
+        this.topChromeFrame = document.getElementById("topChromeFrame");
+        this.toggleTopFrameBtn = document.getElementById("toggleTopFrameBtn");
+        this.hudCollapseTopBtn = document.getElementById("hudCollapseTopBtn");
+        this.toggleBottomFrameBtn = document.getElementById("toggleBottomFrameBtn");
+        this.topCollapsed = true;
+        this.bottomCollapsed = true;
+
+        this.openManualBookBtn = document.getElementById("openManualBookBtn");
+        this.hudManualBookBtn = document.getElementById("hudManualBookBtn");
+        this.manualBookModal = document.getElementById("manualBookModal");
+        this.closeManualBookBtn = document.getElementById("closeManualBookBtn");
+
         // Dual-scene 3D World elements
         this.campStage = document.getElementById("campStage");
         this.world3dLabelsLayer = document.getElementById("world3dLabelsLayer");
         this.sceneHintPill = document.getElementById("sceneHintPill");
+        this.toggleTigerMountBtn = document.getElementById("toggleTigerMountBtn");
         this.switchYardBtn = document.getElementById("switchYardBtn");
         this.switchCabinBtn = document.getElementById("switchCabinBtn");
         this.switchHomeBtn = document.getElementById("switchHomeBtn");
@@ -164,6 +179,7 @@ class CozyForestQuestApp {
         this.scenePortalLabel = document.getElementById("scenePortalLabel");
         this.scenePortalBadge = document.getElementById("scenePortalBadge");
         this.bridgePortalBtn = document.getElementById("bridgePortalBtn");
+        this.homeDoorPortalBtn = document.getElementById("homeDoorPortalBtn");
         this.campEffectsLayer = document.getElementById("campEffectsLayer");
         this.npcQuickGrid = document.getElementById("npcQuickGrid");
         this.world3d = null;
@@ -297,6 +313,57 @@ class CozyForestQuestApp {
             setTimeout(() => this._renderAudioButtons(), 60);
         }, { passive: true });
 
+        if (this.toggleTopFrameBtn) {
+            this.toggleTopFrameBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                const nextCollapsed = !this.topCollapsed;
+                this.setTopFrameCollapsed(nextCollapsed);
+                this.setBottomFrameCollapsed(nextCollapsed);
+            });
+        }
+        if (this.hudCollapseTopBtn) {
+            this.hudCollapseTopBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.activeTab !== "camp") {
+                    this.switchTab("camp");
+                }
+                this.setTopFrameCollapsed(true);
+                this.setBottomFrameCollapsed(true);
+            });
+        }
+        if (this.toggleBottomFrameBtn) {
+            this.toggleBottomFrameBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.setBottomFrameCollapsed(!this.bottomCollapsed);
+            });
+        }
+
+        const openManual = (ev) => {
+            if (ev) ev.stopPropagation();
+            this.sfx.playQuestOpen();
+            if (this.manualBookModal) {
+                this.manualBookModal.classList.remove("is-hidden");
+            }
+        };
+        if (this.openManualBookBtn) this.openManualBookBtn.addEventListener("click", openManual);
+        if (this.hudManualBookBtn) this.hudManualBookBtn.addEventListener("click", openManual);
+        if (this.closeManualBookBtn) {
+            this.closeManualBookBtn.addEventListener("click", () => this.manualBookModal.classList.add("is-hidden"));
+        }
+        document.querySelectorAll("[data-mchap]").forEach((tabBtn) => {
+            tabBtn.addEventListener("click", () => {
+                const chap = tabBtn.dataset.mchap;
+                document.querySelectorAll("[data-mchap]").forEach((b) => b.classList.toggle("is-active", b === tabBtn));
+                document.querySelectorAll("[data-mpage]").forEach((p) => p.classList.toggle("is-hidden", p.dataset.mpage !== chap));
+            });
+        });
+
+        if (this.toggleTigerMountBtn) {
+            this.toggleTigerMountBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.toggleHeroTigerMount();
+            });
+        }
         this.switchYardBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             const fromHome = this.currentScene === "home";
@@ -310,7 +377,7 @@ class CozyForestQuestApp {
             this.switchHomeBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
-                    this.world3d.walkAcrossBridgeToHome();
+                    this.world3d.walkToSouthBankHomeDoorAndEnter();
                 } else {
                     this.sfx.playQuestOpen();
                     this.setScene("home");
@@ -321,7 +388,18 @@ class CozyForestQuestApp {
             this.bridgePortalBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
-                    this.world3d.walkAcrossBridgeToHome();
+                    this.world3d.walkAcrossBridgeToggle();
+                } else {
+                    this.sfx.playQuestOpen();
+                    this.setScene("yard", { spawnFromBridge: true });
+                }
+            });
+        }
+        if (this.homeDoorPortalBtn) {
+            this.homeDoorPortalBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkToSouthBankHomeDoorAndEnter();
                 } else {
                     this.sfx.playQuestOpen();
                     this.setScene("home");
@@ -496,7 +574,8 @@ class CozyForestQuestApp {
             this.dimensionFormModal,
             this.rewardFormModal,
             this.backupModal,
-            this.homeAttrMirrorModal
+            this.homeAttrMirrorModal,
+            this.manualBookModal
         ]) {
             if (!modalEl) continue;
             let downTarget = null;
@@ -540,6 +619,7 @@ class CozyForestQuestApp {
             labelsLayer: this.world3dLabelsLayer,
             portalBtnEl: this.scenePortalBtn,
             bridgePortalBtnEl: this.bridgePortalBtn,
+            homeDoorPortalBtnEl: this.homeDoorPortalBtn,
             onSelectNpc: (npcId) => this.openNpcInteraction(npcId),
             onTriggerPortal: (targetScene) => {
                 this.sfx.playQuestOpen();
@@ -551,7 +631,16 @@ class CozyForestQuestApp {
                     this.setScene(targetScene, { spawnAtDoor: true });
                 }
             },
-            onHomeAction: (action, payload) => this._handleHomeAction(action, payload)
+            onHomeAction: (action, payload) => this._handleHomeAction(action, payload),
+            onToggleTigerMount: (mounted) => {
+                if (mounted) {
+                    this.sfx.playTigerRoar();
+                    this.showLootToast("已骑上【迅捷暗夜装甲战虎】！移动速度大幅提升，可飞驰过桥巡游对岸空地与闪金镇！");
+                } else {
+                    this.showLootToast("已从【迅捷暗夜装甲战虎】下坐骑，战虎已停驻在过桥对岸自家空地。");
+                }
+                this.renderCamp();
+            }
         });
         if (this.world3d.webglReady) {
             this.campStage.dataset.webgl = "1";
@@ -569,6 +658,7 @@ class CozyForestQuestApp {
             this.rewardFormModal.classList.contains("is-hidden") &&
             this.backupModal.classList.contains("is-hidden") &&
             (!this.homeAttrMirrorModal || this.homeAttrMirrorModal.classList.contains("is-hidden")) &&
+            (!this.manualBookModal || this.manualBookModal.classList.contains("is-hidden")) &&
             this.filePreviewModal.classList.contains("is-hidden") &&
             this.celebrationOverlay.classList.contains("is-hidden")
         );
@@ -581,8 +671,43 @@ class CozyForestQuestApp {
         this.rewardFormModal.classList.add("is-hidden");
         this.backupModal.classList.add("is-hidden");
         if (this.homeAttrMirrorModal) this.homeAttrMirrorModal.classList.add("is-hidden");
+        if (this.manualBookModal) this.manualBookModal.classList.add("is-hidden");
         this.closeFilePreview();
         this.closeCelebration();
+    }
+
+    setTopFrameCollapsed(collapsed) {
+        this.topCollapsed = Boolean(collapsed);
+        if (this.topChromeFrame) {
+            this.topChromeFrame.classList.toggle("is-collapsed", this.topCollapsed);
+        }
+        if (this.wowShell) {
+            this.wowShell.dataset.topCollapsed = this.topCollapsed ? "1" : "0";
+        }
+        if (this.toggleTopFrameBtn) {
+            this.toggleTopFrameBtn.textContent = this.topCollapsed ? "展开菜单 ▼" : "收起菜单 ▲";
+        }
+        this._scheduleStageResize();
+    }
+
+    setBottomFrameCollapsed(collapsed) {
+        this.bottomCollapsed = Boolean(collapsed);
+        if (this.npcQuickGrid) {
+            this.npcQuickGrid.classList.toggle("is-collapsed", this.bottomCollapsed);
+        }
+        if (this.wowShell) {
+            this.wowShell.dataset.bottomCollapsed = this.bottomCollapsed ? "1" : "0";
+        }
+        if (this.toggleBottomFrameBtn) {
+            this.toggleBottomFrameBtn.textContent = this.bottomCollapsed ? "展开底部栏 ▲" : "收起底部栏 ▼";
+        }
+        this._scheduleStageResize();
+    }
+
+    _scheduleStageResize() {
+        if (!this.world3d) return;
+        requestAnimationFrame(() => this.world3d?.resize());
+        setTimeout(() => this.world3d?.resize(), 250);
     }
 
     _renderAudioButtons() {
@@ -612,8 +737,12 @@ class CozyForestQuestApp {
         for (const [k, el] of Object.entries(this.tabViews)) {
             el.classList.toggle("is-hidden", k !== tabName);
         }
+        if (tabName !== "camp" && this.topCollapsed) {
+            // Keep top navigation visible when viewing sub-directories so user can switch tabs freely
+            this.setTopFrameCollapsed(false);
+        }
         if (tabName === "camp" && this.world3d) {
-            requestAnimationFrame(() => this.world3d.resize());
+            this._scheduleStageResize();
         }
         if (tabName === "skills") this.renderSkills();
         if (tabName === "log") this.renderQuestLog();
@@ -694,20 +823,30 @@ class CozyForestQuestApp {
         const yardQuests = activeQuests.filter((q) => q.npcId === "loremaster");
 
         if (isYard) {
-            this.sceneHintPill.textContent = "3D 闪金镇：点击地面/WASD 控制 3D 精灵男奔跑 · 走过前方小桥即可回到自己的家（看属性、躺椅躺平、撸猫听 3 种叫声）";
-            this.scenePortalLabel.textContent = "进入 3D 狮王之傲旅馆 (找杜汉)";
+            if (this.sceneHintPill) this.sceneHintPill.textContent = "";
+            this.scenePortalLabel.textContent = "狮王之傲旅店";
             this.scenePortalBadge.textContent = String(cabinQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", cabinQuests.length === 0);
         } else if (isHome) {
-            this.sceneHintPill.textContent = "3D 我的家（桥南精灵宅邸）：点击奥术星盘台看属性、点击壁炉软垫躺椅躺下休息、摸摸灵猫咪咪（3种叫声·5%触发稀有喵歌）";
-            this.scenePortalLabel.textContent = "出门过桥回 3D 闪金镇";
+            if (this.sceneHintPill) this.sceneHintPill.textContent = "";
+            this.scenePortalLabel.textContent = "走出家门到院子空地";
             this.scenePortalBadge.textContent = String(activeQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", activeQuests.length === 0);
         } else {
-            this.sceneHintPill.textContent = "3D 狮王之傲旅馆大厅：走向作战桌前的 3D 治安官·杜汉快捷交付主线任务 · 走向下方大门回到闪金镇庭院";
-            this.scenePortalLabel.textContent = "离开旅馆回到 3D 闪金镇";
+            if (this.sceneHintPill) this.sceneHintPill.textContent = "";
+            this.scenePortalLabel.textContent = "返回闪金镇";
             this.scenePortalBadge.textContent = String(yardQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", yardQuests.length === 0);
+        }
+
+        const ownsTiger = Boolean(this.state.hero.ownsTigerMount);
+        const isMounted = Boolean(this.world3d?.isHeroMountedOnTiger && isYard);
+        if (this.toggleTigerMountBtn) {
+            this.toggleTigerMountBtn.classList.toggle("is-hidden", !ownsTiger);
+            const span = this.toggleTigerMountBtn.querySelector("span");
+            if (span) {
+                span.textContent = isMounted ? "下战虎" : "骑乘战虎";
+            }
         }
 
         const npcStatusList = [];
@@ -717,20 +856,24 @@ class CozyForestQuestApp {
             const readyQuests = npcQuests.filter((q) => isQuestObjectivesAllDone(q));
 
             let markerMode = "excl";
-            let subStatus = `点击发布${npc.roleTag}`;
+            let subStatus = "";
+            let cardDesc = npc.roleTag;
 
             if (npc.id === "quartermaster") {
                 const canBuy = this.state.rewards.filter(
                     (r) => (r.stock === -1 || r.stock > 0) && this.state.hero.points >= r.cost
                 ).length;
                 markerMode = "gift";
-                subStatus = canBuy > 0 ? `哨塔可兑 ${canBuy} 项现实战利品！` : "在古树哨塔查看与兑换战利品";
+                subStatus = canBuy > 0 ? `可兑 ${canBuy}` : "";
+                cardDesc = canBuy > 0 ? `可兑 ${canBuy} 项战利品` : "战利品军需官";
             } else if (readyQuests.length > 0) {
                 markerMode = "turnin";
-                subStatus = `${readyQuests.length} 项委托可打卡领赏`;
+                subStatus = `待交付 ${readyQuests.length}`;
+                cardDesc = `${readyQuests.length} 项委托待交付`;
             } else if (npcQuests.length > 0) {
                 markerMode = "silver";
-                subStatus = `${npcQuests.length} 项委托进行中`;
+                subStatus = `进行中 ${npcQuests.length}`;
+                cardDesc = `${npcQuests.length} 项委托进行中`;
             }
 
             npcStatusList.push({
@@ -753,11 +896,11 @@ class CozyForestQuestApp {
             cInfo.className = "npc-quick-info";
             const locChip = document.createElement("span");
             locChip.className = "npc-loc-chip";
-            locChip.textContent = `${npc.locationBadge} · 3D ${npc.roleTag}`;
+            locChip.textContent = `${npc.locationBadge} · ${npc.roleTag}`;
             const cTitle = document.createElement("h3");
             cTitle.textContent = npc.name;
             const cDesc = document.createElement("p");
-            cDesc.textContent = subStatus;
+            cDesc.textContent = cardDesc;
             cInfo.append(locChip, cTitle, cDesc);
 
             const actWrap = document.createElement("div");
@@ -811,11 +954,34 @@ class CozyForestQuestApp {
         if (this.world3d) {
             const h = this.state.hero;
             const lyingSuffix = (isHome && this.world3d.isHeroLyingOnChair) ? " · 惬意躺平中 Zzz" : "";
+            const mountSuffix = (isYard && this.world3d.isHeroMountedOnTiger) ? " · 迅捷暗夜战虎" : "";
             this.world3d.syncState({
-                heroTitleText: `Lv.${h.level || 1} ${h.name || "奎尔萨拉斯精灵领主"}${lyingSuffix}`,
-                npcStatusList
+                heroTitleText: `Lv.${h.level || 1} ${h.name || "暗夜精灵法师"}${mountSuffix}${lyingSuffix}`,
+                npcStatusList,
+                ownsTigerMount: Boolean(h.ownsTigerMount)
             });
         }
+    }
+
+    toggleHeroTigerMount(forceMount = null) {
+        if (!this.state.hero.ownsTigerMount) return;
+        if (this.activeTab !== "camp") {
+            this.switchTab("camp");
+        }
+        if (this.currentScene !== "yard") {
+            const fromHome = this.currentScene === "home";
+            this.setScene("yard", { spawnFromBridge: fromHome });
+        }
+        if (!this.world3d) return;
+        const nextMounted = forceMount !== null ? Boolean(forceMount) : !this.world3d.isHeroMountedOnTiger;
+        this.world3d.setTigerMountState({ owned: true, mounted: nextMounted });
+        if (nextMounted) {
+            this.sfx.playTigerRoar();
+            this.showLootToast("已召唤并骑上【迅捷暗夜装甲战虎】！快在闪金镇与过桥对岸空地尽情驰骋吧！");
+        } else {
+            this.showLootToast("已从【迅捷暗夜装甲战虎】下坐骑，战虎停驻在过桥对岸自家空地。");
+        }
+        this.renderCamp();
     }
 
     _renderHomeQuickCards() {
@@ -954,7 +1120,7 @@ class CozyForestQuestApp {
             </div>
             <div class="attr-stat-pill">
                 <div class="num" style="color: #facc15;">${h.points || 0}</div>
-                <div class="lbl">持有战功金币</div>
+                <div class="lbl">持有金</div>
             </div>
             <div class="attr-stat-pill">
                 <div class="num">${completedCount}</div>
@@ -1066,9 +1232,9 @@ class CozyForestQuestApp {
         balanceBar.innerHTML = `
             <div style="display:flex;align-items:center;gap:8px;font-weight:900;color:#facc15;">
                 <img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" />
-                <span>当前持有战功金币：${curPoints}</span>
+                <span>当前持有：${curPoints} 金</span>
             </div>
-            <button id="treeAddGiftQuickBtn" type="button" class="wow-btn-stone wow-btn-sm">+ 上架现实礼物</button>
+            <button id="treeAddGiftQuickBtn" type="button" class="wow-btn-stone wow-btn-sm">+ 上架礼物</button>
         `;
         this.npcDialogBody.appendChild(balanceBar);
 
@@ -1081,6 +1247,7 @@ class CozyForestQuestApp {
         listWrap.style.cssText = "display:flex;flex-direction:column;gap:10px;max-height:320px;overflow-y:auto;padding-right:2px;";
 
         for (const rw of this.state.rewards) {
+            const isOwnedTiger = rw.id === "rw_tiger_mount" && Boolean(this.state.hero.ownsTigerMount);
             const soldOut = rw.stock === 0;
             const canAfford = !soldOut && curPoints >= rw.cost;
             const iconSrc = rw.iconUrl || ASSET_ICONS.rewards[rw.id] || ASSET_ICONS.rewards.default;
@@ -1092,19 +1259,28 @@ class CozyForestQuestApp {
                     <img src="${iconSrc}" alt="" style="width:44px;height:44px;border-radius:10px;border:1.5px solid var(--wood-border);object-fit:cover;flex-shrink:0;" />
                     <div style="min-width:0;">
                         <div style="font-weight:800;color:var(--wood-dark);font-size:14px;">${rw.title}</div>
-                        <div style="font-size:12px;color:#facc15;font-weight:800;">需要 ${rw.cost} 金币 · ${rw.stock === -1 ? "不限次" : `库存 ${rw.stock}`}</div>
+                        <div style="font-size:12px;color:#facc15;font-weight:800;">需要 ${rw.cost} 金 · ${isOwnedTiger ? "已永久拥有 3D 坐骑" : (rw.stock === -1 ? "不限次" : `库存 ${rw.stock}`)}</div>
                     </div>
                 </div>
             `;
             const buyBtn = document.createElement("button");
             buyBtn.type = "button";
-            buyBtn.className = canAfford ? "wow-btn-gold wow-btn-sm" : "wow-btn-stone wow-btn-sm";
-            buyBtn.disabled = !canAfford;
-            buyBtn.textContent = soldOut ? "已兑完" : (canAfford ? "立即兑换" : `差 ${rw.cost - curPoints}`);
-            buyBtn.addEventListener("click", async () => {
-                await this._redeemReward(rw);
-                this._renderTreeSquirrelGiftDialog(npc);
-            });
+            if (isOwnedTiger) {
+                buyBtn.className = "wow-btn-gold wow-btn-sm";
+                buyBtn.textContent = "立即骑乘";
+                buyBtn.addEventListener("click", () => {
+                    this.npcDialogModal.classList.add("is-hidden");
+                    this.toggleHeroTigerMount(true);
+                });
+            } else {
+                buyBtn.className = canAfford ? "wow-btn-gold wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+                buyBtn.disabled = !canAfford;
+                buyBtn.textContent = soldOut ? "已兑完" : (canAfford ? "立即购买" : `差 ${rw.cost - curPoints} 金`);
+                buyBtn.addEventListener("click", async () => {
+                    await this._redeemReward(rw);
+                    this._renderTreeSquirrelGiftDialog(npc);
+                });
+            }
             row.appendChild(buyBtn);
             listWrap.appendChild(row);
         }
@@ -1162,7 +1338,7 @@ class CozyForestQuestApp {
             for (const q of npcActiveQuests) {
                 const opt = document.createElement("option");
                 opt.value = q.id;
-                opt.textContent = `${q.title}（+${q.basePoints} 金币 / +${q.baseXp || Math.round((Number(q.basePoints) || 50) * 1.2)} XP）`;
+                opt.textContent = `${q.title}（+${q.basePoints} 金 / +${q.baseXp || Math.round((Number(q.basePoints) || 50) * 1.2)} XP）`;
                 if (q.id === this.activeTurnInQuestId) opt.selected = true;
                 sel.appendChild(opt);
             }
@@ -1249,7 +1425,7 @@ class CozyForestQuestApp {
 
         const goldPill = document.createElement("span");
         goldPill.className = "turnin-reward-pill";
-        goldPill.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" style="width:18px;height:18px;" /><span>战功金币 +${basePts}</span>`;
+        goldPill.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" style="width:18px;height:18px;" /><span>+${basePts} 金</span>`;
 
         const xpPill = document.createElement("span");
         xpPill.className = "turnin-reward-pill is-xp";
@@ -1441,8 +1617,8 @@ class CozyForestQuestApp {
         const pts = Math.max(1, Math.floor(Number(quest?.basePoints) || 50));
         btn.disabled = false;
         btn.textContent = this.stagedProofs.length > 0
-            ? `交付任务并归档附件（领取 +${pts} 金币）`
-            : `快捷交付 · 立即领赏（+${pts} 金币）`;
+            ? `交付任务并归档附件（领取 +${pts} 金）`
+            : `快捷交付 · 立即领赏（+${pts} 金）`;
     }
 
     async _completeQuestTurnIn(quest) {
@@ -1538,7 +1714,7 @@ class CozyForestQuestApp {
         gain.className = "floating-gain";
         gain.style.left = "50%";
         gain.style.top = "52%";
-        gain.textContent = `+${points} 金币!`;
+        gain.textContent = `+${points} 金!`;
 
         this.campEffectsLayer.append(beam, gain);
         setTimeout(() => {
@@ -1568,7 +1744,7 @@ class CozyForestQuestApp {
         this.celebRewardsRow.innerHTML = `
             <span class="celeb-gain-pill" style="display:inline-flex;align-items:center;gap:6px;">
                 <img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" />
-                <span>战功金币 +${pointsGained}</span>
+                <span>+${pointsGained} 金</span>
             </span>
             <span class="celeb-gain-pill" style="color:#e9d5ff; border-color:#a855f7; background:rgba(147,51,234,0.18);">角色经验 +${xpGained} XP</span>
         `;
@@ -2015,7 +2191,7 @@ class CozyForestQuestApp {
 
         this.monthlyStatsBadges.innerHTML = `
             <span class="month-stat-pill">完成委托 ${filteredCompleted.length} 项</span>
-            <span class="month-stat-pill" style="color:#facc15;">斩获金币 ${totalGold}</span>
+            <span class="month-stat-pill" style="color:#facc15;">斩获 ${totalGold} 金</span>
             <span class="month-stat-pill" style="color:#c084fc;">累计经验 ${totalXp} XP</span>
             <span class="month-stat-pill" style="color:#38bdf8;">归档战报 ${totalFiles} 份</span>
         `;
@@ -2110,7 +2286,7 @@ class CozyForestQuestApp {
         rBox.className = "parchment-reward-box";
         const ptsVal = q.status === "completed" ? q.settledPoints : q.basePoints;
         const xpVal = q.status === "completed" ? (q.settledXp || 0) : (q.baseXp || Math.round(ptsVal * 1.2));
-        rBox.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${ptsVal} 金币  ·  ${xpVal} XP${skillLabels.length ? `  ·  ${skillLabels.join(" / ")}` : ""}</span>`;
+        rBox.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${ptsVal} 金  ·  ${xpVal} XP${skillLabels.length ? `  ·  ${skillLabels.join(" / ")}` : ""}</span>`;
         this.questDetailPane.append(rTitle, rBox);
 
         if (q.status === "completed") {
@@ -2179,7 +2355,7 @@ class CozyForestQuestApp {
             const quickTurnInBtn = document.createElement("button");
             quickTurnInBtn.type = "button";
             quickTurnInBtn.className = "wow-btn-gold";
-            quickTurnInBtn.textContent = `快捷交付 · 立即领赏 (+${q.basePoints} 金币)`;
+            quickTurnInBtn.textContent = `快捷交付 · 立即领赏 (+${q.basePoints} 金)`;
             quickTurnInBtn.addEventListener("click", () => {
                 this.stagedProofs = [];
                 this._completeQuestTurnIn(q);
@@ -2550,6 +2726,7 @@ class CozyForestQuestApp {
         const curPoints = Number(this.state.hero.points) || 0;
 
         for (const rw of this.state.rewards) {
+            const isOwnedTiger = rw.id === "rw_tiger_mount" && Boolean(this.state.hero.ownsTigerMount);
             const soldOut = rw.stock === 0;
             const canAfford = !soldOut && curPoints >= rw.cost;
             const iconSrc = rw.iconUrl || ASSET_ICONS.rewards[rw.id] || ASSET_ICONS.rewards.default;
@@ -2574,8 +2751,10 @@ class CozyForestQuestApp {
             tEl.textContent = rw.title;
             const stockEl = document.createElement("div");
             stockEl.style.fontSize = "11.5px";
-            stockEl.style.color = "var(--ink-sub)";
-            stockEl.textContent = rw.stock === -1 ? "库存：不限次数" : `剩余库存：${rw.stock}`;
+            stockEl.style.color = isOwnedTiger ? "#4ade80" : "var(--ink-sub)";
+            stockEl.textContent = isOwnedTiger
+                ? "已永久拥有 3D 虚拟坐骑（停驻过桥对岸自家空地）"
+                : (rw.stock === -1 ? "库存：不限次数" : `剩余库存：${rw.stock}`);
             titleWrap.append(tEl, stockEl);
 
             top.append(iconSlot, titleWrap);
@@ -2596,7 +2775,7 @@ class CozyForestQuestApp {
             costSpan.style.display = "inline-flex";
             costSpan.style.alignItems = "center";
             costSpan.style.gap = "5px";
-            costSpan.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${rw.cost} 金币</span>`;
+            costSpan.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${rw.cost} 金</span>`;
 
             const btns = document.createElement("div");
             btns.style.display = "flex";
@@ -2608,27 +2787,38 @@ class CozyForestQuestApp {
             editBtn.textContent = "编辑";
             editBtn.addEventListener("click", () => this.openRewardForm(rw));
 
-            const delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.className = "wow-btn-stone wow-btn-sm";
-            delBtn.textContent = "✕";
-            delBtn.title = "下架此礼物";
-            delBtn.addEventListener("click", async () => {
-                if (confirm(`确定下架礼物「${rw.title}」吗？`)) {
-                    this.state.rewards = this.state.rewards.filter((x) => x.id !== rw.id);
-                    this.renderAll();
-                    await saveGameState(this.state);
-                }
-            });
-
             const buyBtn = document.createElement("button");
             buyBtn.type = "button";
-            buyBtn.className = canAfford ? "wow-btn-gold wow-btn-sm" : "wow-btn-stone wow-btn-sm";
-            buyBtn.disabled = !canAfford;
-            buyBtn.textContent = soldOut ? "已兑完" : (canAfford ? "立即兑换" : `差 ${rw.cost - curPoints}`);
-            buyBtn.addEventListener("click", () => this._redeemReward(rw));
+            if (isOwnedTiger) {
+                buyBtn.className = "wow-btn-gold wow-btn-sm";
+                buyBtn.textContent = "立即骑乘战虎";
+                buyBtn.addEventListener("click", () => this.toggleHeroTigerMount(true));
+                btns.append(editBtn, buyBtn);
+            } else {
+                buyBtn.className = canAfford ? "wow-btn-gold wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+                buyBtn.disabled = !canAfford;
+                buyBtn.textContent = soldOut ? "已兑完" : (canAfford ? "立即购买" : `差 ${rw.cost - curPoints} 金`);
+                buyBtn.addEventListener("click", () => this._redeemReward(rw));
 
-            btns.append(editBtn, delBtn, buyBtn);
+                if (rw.id !== "rw_tiger_mount") {
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.className = "wow-btn-stone wow-btn-sm";
+                    delBtn.textContent = "✕";
+                    delBtn.title = "下架此礼物";
+                    delBtn.addEventListener("click", async () => {
+                        if (confirm(`确定下架礼物「${rw.title}」吗？`)) {
+                            this.state.rewards = this.state.rewards.filter((x) => x.id !== rw.id);
+                            this.renderAll();
+                            await saveGameState(this.state);
+                        }
+                    });
+                    btns.append(editBtn, delBtn, buyBtn);
+                } else {
+                    btns.append(editBtn, buyBtn);
+                }
+            }
+
             footer.append(costSpan, btns);
             card.appendChild(footer);
             this.rewardsGrid.appendChild(card);
@@ -2640,7 +2830,7 @@ class CozyForestQuestApp {
             const empty = document.createElement("div");
             empty.style.color = "var(--ink-sub)";
             empty.style.fontSize = "13px";
-            empty.textContent = "暂未兑换过现实战利品。完成委托向杜汉或塞林交差赚取战功金币吧！";
+            empty.textContent = "暂未兑换过礼物。完成委托向杜汉或暴风城卫兵快捷交付赚取金，攒够 1000 金即可购买迅捷暗夜装甲战虎虚拟坐骑！";
             this.redemptionList.appendChild(empty);
             return;
         }
@@ -2658,19 +2848,25 @@ class CozyForestQuestApp {
                 <img src="${iconSrc}" alt="" class="ai-icon-inline" />
                 <strong>${rec.title}</strong>
                 <span style="color: var(--ink-sub); font-size: 12px;">
-                    消耗 ${rec.cost} 金币 · ${formatDateTime(rec.redeemedAt)}
+                    消耗 ${rec.cost} 金 · ${formatDateTime(rec.redeemedAt)}
                 </span>
             `;
 
             const toggleClaimBtn = document.createElement("button");
             toggleClaimBtn.type = "button";
-            toggleClaimBtn.className = rec.fulfilledInRealLife ? "wow-btn-stone wow-btn-sm" : "wow-btn-gold wow-btn-sm";
-            toggleClaimBtn.textContent = rec.fulfilledInRealLife ? "现实已兑现" : "标记现实已兑现";
-            toggleClaimBtn.addEventListener("click", async () => {
-                rec.fulfilledInRealLife = !rec.fulfilledInRealLife;
-                this.renderShop();
-                await saveGameState(this.state);
-            });
+            if (rec.rewardId === "rw_tiger_mount") {
+                toggleClaimBtn.className = "wow-btn-gold wow-btn-sm";
+                toggleClaimBtn.textContent = "骑乘战虎";
+                toggleClaimBtn.addEventListener("click", () => this.toggleHeroTigerMount(true));
+            } else {
+                toggleClaimBtn.className = rec.fulfilledInRealLife ? "wow-btn-stone wow-btn-sm" : "wow-btn-gold wow-btn-sm";
+                toggleClaimBtn.textContent = rec.fulfilledInRealLife ? "现实已兑现" : "标记现实已兑现";
+                toggleClaimBtn.addEventListener("click", async () => {
+                    rec.fulfilledInRealLife = !rec.fulfilledInRealLife;
+                    this.renderShop();
+                    await saveGameState(this.state);
+                });
+            }
 
             row.append(left, toggleClaimBtn);
             this.redemptionList.appendChild(row);
@@ -2684,6 +2880,11 @@ class CozyForestQuestApp {
         this.state.hero.points -= rw.cost;
         if (rw.stock > 0) rw.stock -= 1;
 
+        const isTigerMount = rw.id === "rw_tiger_mount" || Boolean(rw.isVirtualMount);
+        if (isTigerMount) {
+            this.state.hero.ownsTigerMount = true;
+        }
+
         this.state.redemptions.unshift({
             id: `red_${Date.now()}`,
             rewardId: rw.id,
@@ -2691,11 +2892,20 @@ class CozyForestQuestApp {
             iconUrl: rw.iconUrl || ASSET_ICONS.rewards[rw.id] || ASSET_ICONS.rewards.default,
             cost: rw.cost,
             redeemedAt: Date.now(),
-            fulfilledInRealLife: false
+            fulfilledInRealLife: isTigerMount
         });
 
-        this.sfx.playRedeemLoot();
-        this.showLootToast(`战利品入手！在古树哨塔军需官铜须处消耗 ${rw.cost} 金币兑换了【${rw.title}】！`);
+        if (isTigerMount) {
+            this.sfx.playLevelUp();
+            this.sfx.playTigerRoar();
+            this.showLootToast(`传说虚拟礼物解锁！消耗 ${rw.cost} 金获得了【${rw.title}】！已自动为你骑乘并停驻在过桥对岸自家空地！`);
+            if (this.world3d) {
+                this.world3d.setTigerMountState({ owned: true, mounted: this.currentScene === "yard" });
+            }
+        } else {
+            this.sfx.playRedeemLoot();
+            this.showLootToast(`礼物入手！在古树哨塔军需官铜须处消耗 ${rw.cost} 金兑换了【${rw.title}】！`);
+        }
         this.renderAll();
         await saveGameState(this.state);
     }

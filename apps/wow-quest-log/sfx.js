@@ -313,6 +313,46 @@ export class CozyForestAudioEngine {
         this._playBrassHorn(587.33, 0.16, 0.52, 0.11);
     }
 
+    playTigerRoar() {
+        // Majestic Night Elf Saber-Tooth Tiger low growl-roar + Elune silver chime!
+        const ctx = this._ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const sub = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const g = ctx.createGain();
+
+        osc.type = "sawtooth";
+        sub.type = "triangle";
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(72, now + 0.62);
+        sub.frequency.setValueAtTime(72, now);
+        sub.frequency.exponentialRampToValueAtTime(42, now + 0.62);
+
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(360, now);
+        filter.frequency.exponentialRampToValueAtTime(180, now + 0.62);
+        filter.Q.setValueAtTime(1.8, now);
+
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.18, now + 0.08);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+        osc.connect(filter);
+        sub.connect(filter);
+        filter.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        sub.start(now);
+        osc.stop(now + 0.68);
+        sub.stop(now + 0.68);
+
+        this._playLutePluck(880.0, 0.10, 0.35, { gain: 0.06 });
+        this._playLutePluck(1318.5, 0.18, 0.42, { gain: 0.06 });
+    }
+
     playChairRelax(isLyingDown = true) {
         if (isLyingDown) {
             this._playLutePluck(349.23, 0.0, 0.38, { gain: 0.08 });

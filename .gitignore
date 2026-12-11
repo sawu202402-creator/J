@@ -10,6 +10,11 @@ scratch/
 .mailbox-config.json
 .mailbox-cache/
 
+# Local AI Studio secret & private local rules (never commit raw API keys)
+.ai-studio.env
+.dev.vars
+.agents/rules/video-gen-local.md
+
 # System & IDE files
 .DS_Store
 Thumbs.db

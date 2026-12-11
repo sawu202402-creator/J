@@ -91,10 +91,29 @@ button {
 .wow-shell {
     max-width: 1380px;
     margin: 0 auto;
-    padding: calc(14px + var(--app-safe-top)) max(18px, var(--app-safe-right)) calc(40px + var(--app-safe-bottom)) max(18px, var(--app-safe-left));
+    padding: calc(12px + var(--app-safe-top)) max(16px, var(--app-safe-right)) calc(24px + var(--app-safe-bottom)) max(16px, var(--app-safe-left));
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
+}
+
+.wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] {
+    padding-top: calc(10px + var(--app-safe-top));
+    padding-bottom: calc(10px + var(--app-safe-bottom));
+}
+
+.top-chrome-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.top-chrome-frame.is-collapsed {
+    display: none !important;
+}
+
+.npc-quick-grid.is-collapsed {
+    display: none !important;
 }
 
 /* Top Island Resident HUD */
@@ -385,7 +404,7 @@ button:disabled {
 .camp-stage {
     position: relative;
     width: 100%;
-    height: clamp(420px, 60vh, 580px);
+    height: clamp(410px, 58dvh, 580px);
     border-radius: 18px;
     border: 3px solid #d4af37;
     outline: 2px solid #3f2e14;
@@ -394,6 +413,96 @@ button:disabled {
     box-shadow: var(--shadow-float);
     cursor: grab;
     user-select: none;
+    transition: height 0.22s ease;
+}
+
+/* Spotlight 3D Game World when Top and/or Bottom frames are collapsed! */
+.wow-shell[data-top-collapsed="1"]:not([data-bottom-collapsed="1"]) .camp-stage {
+    height: clamp(460px, 74dvh, 760px);
+}
+
+.wow-shell[data-bottom-collapsed="1"]:not([data-top-collapsed="1"]) .camp-stage {
+    height: clamp(440px, 71dvh, 730px);
+}
+
+.wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] .camp-stage {
+    height: calc(100dvh - 24px - var(--app-safe-top) - var(--app-safe-bottom));
+    min-height: 440px;
+}
+
+.stage-utility-group {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stage-chrome-pill {
+    background: rgba(15, 23, 42, 0.90);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.stage-bottom-dock {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    pointer-events: auto;
+}
+
+/* Adventure Manual Booklet Styles */
+.manual-chapters-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+}
+
+.manual-chap-tab {
+    flex: 1 1 auto;
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1.5px solid var(--wood-border);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--ink-sub);
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.manual-chap-tab.is-active {
+    background: linear-gradient(135deg, #7f1d1d, #450a0a);
+    border-color: #facc15;
+    color: #fef08a;
+}
+
+.manual-book-pages {
+    background: rgba(2, 6, 23, 0.58);
+    border: 1.5px solid rgba(202, 138, 4, 0.45);
+    border-radius: 16px;
+    padding: 15px 18px;
+}
+
+.manual-page h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: #fde047;
+}
+
+.manual-page h4 + ul + h4 {
+    margin-top: 14px;
+}
+
+.manual-page ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: var(--ink-main);
+    font-size: 13.5px;
+    line-height: 1.55;
 }
 
 .camp-stage:active {
@@ -2118,6 +2227,25 @@ button:disabled {
     /* Hide verbose desktop WASD hint on narrow iPhone portrait so scene buttons at top of 3D stage are unobstructed */
     .camp-hint-pill {
         display: none;
+    }
+
+    .stage-utility-group {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .stage-utility-group button {
+        flex: 1 1 0;
+        justify-content: center;
+        min-height: 34px;
+        font-size: 11.5px;
+        padding: 5px 8px;
+    }
+
+    .wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] .camp-stage {
+        height: calc(100dvh - 20px - var(--app-safe-top) - var(--app-safe-bottom));
+        min-height: 420px;
     }
 
     .scene-switch-group {

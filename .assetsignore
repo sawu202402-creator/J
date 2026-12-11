@@ -3,6 +3,9 @@
 .wrangler
 .mailbox-config.json
 .mailbox-cache
+.ai-studio.env
+.dev.vars
+.agents
 node_modules
 package.json
 package-lock.json
