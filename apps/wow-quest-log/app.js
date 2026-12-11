@@ -159,12 +159,25 @@ class CozyForestQuestApp {
         this.sceneHintPill = document.getElementById("sceneHintPill");
         this.switchYardBtn = document.getElementById("switchYardBtn");
         this.switchCabinBtn = document.getElementById("switchCabinBtn");
+        this.switchHomeBtn = document.getElementById("switchHomeBtn");
         this.scenePortalBtn = document.getElementById("scenePortalBtn");
         this.scenePortalLabel = document.getElementById("scenePortalLabel");
         this.scenePortalBadge = document.getElementById("scenePortalBadge");
+        this.bridgePortalBtn = document.getElementById("bridgePortalBtn");
         this.campEffectsLayer = document.getElementById("campEffectsLayer");
         this.npcQuickGrid = document.getElementById("npcQuickGrid");
         this.world3d = null;
+
+        // In-Home Arcane Attributes Mirror Modal
+        this.homeAttrMirrorModal = document.getElementById("homeAttrMirrorModal");
+        this.homeMirrorHeroName = document.getElementById("homeMirrorHeroName");
+        this.homeMirrorHeroRank = document.getElementById("homeMirrorHeroRank");
+        this.homeMirrorStatsRow = document.getElementById("homeMirrorStatsRow");
+        this.homeAstrolabeCanvas = document.getElementById("homeAstrolabeCanvas");
+        this.homeMirrorDimsList = document.getElementById("homeMirrorDimsList");
+        this.closeHomeAttrMirrorBtn = document.getElementById("closeHomeAttrMirrorBtn");
+        this.homeMirrorFullTabBtn = document.getElementById("homeMirrorFullTabBtn");
+        this.homeMirrorDoneBtn = document.getElementById("homeMirrorDoneBtn");
 
         // Personal Attributes Directory ("查看我的属性")
         this.attrHeroName = document.getElementById("attrHeroName");
@@ -286,17 +299,42 @@ class CozyForestQuestApp {
 
         this.switchYardBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            this.setScene("yard", { spawnAtDoor: false });
+            const fromHome = this.currentScene === "home";
+            this.setScene("yard", { spawnAtDoor: false, spawnFromBridge: fromHome });
         });
         this.switchCabinBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             this.setScene("cabin", { spawnAtDoor: false });
         });
+        if (this.switchHomeBtn) {
+            this.switchHomeBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkAcrossBridgeToHome();
+                } else {
+                    this.sfx.playQuestOpen();
+                    this.setScene("home");
+                }
+            });
+        }
+        if (this.bridgePortalBtn) {
+            this.bridgePortalBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkAcrossBridgeToHome();
+                } else {
+                    this.sfx.playQuestOpen();
+                    this.setScene("home");
+                }
+            });
+        }
         this.scenePortalBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             this.sfx.playQuestOpen();
             if (this.currentScene === "yard") {
                 this.setScene("cabin", { spawnAtDoor: true });
+            } else if (this.currentScene === "home") {
+                this.setScene("yard", { spawnFromBridge: true });
             } else {
                 this.setScene("yard", { spawnAtDoor: true });
             }
@@ -438,6 +476,18 @@ class CozyForestQuestApp {
         this.cancelDimFormBtn.addEventListener("click", () => this.dimensionFormModal.classList.add("is-hidden"));
         this.closeRewardFormBtn.addEventListener("click", () => this.rewardFormModal.classList.add("is-hidden"));
         this.cancelRewardFormBtn.addEventListener("click", () => this.rewardFormModal.classList.add("is-hidden"));
+        if (this.closeHomeAttrMirrorBtn) {
+            this.closeHomeAttrMirrorBtn.addEventListener("click", () => this.homeAttrMirrorModal.classList.add("is-hidden"));
+        }
+        if (this.homeMirrorDoneBtn) {
+            this.homeMirrorDoneBtn.addEventListener("click", () => this.homeAttrMirrorModal.classList.add("is-hidden"));
+        }
+        if (this.homeMirrorFullTabBtn) {
+            this.homeMirrorFullTabBtn.addEventListener("click", () => {
+                this.homeAttrMirrorModal.classList.add("is-hidden");
+                this.switchTab("skills");
+            });
+        }
 
         // Click blank area outside any modal panel to close it cleanly (drag-safe from inputs)
         for (const modalEl of [
@@ -445,7 +495,8 @@ class CozyForestQuestApp {
             this.questFormModal,
             this.dimensionFormModal,
             this.rewardFormModal,
-            this.backupModal
+            this.backupModal,
+            this.homeAttrMirrorModal
         ]) {
             if (!modalEl) continue;
             let downTarget = null;
@@ -488,11 +539,19 @@ class CozyForestQuestApp {
             container: this.campStage,
             labelsLayer: this.world3dLabelsLayer,
             portalBtnEl: this.scenePortalBtn,
+            bridgePortalBtnEl: this.bridgePortalBtn,
             onSelectNpc: (npcId) => this.openNpcInteraction(npcId),
             onTriggerPortal: (targetScene) => {
                 this.sfx.playQuestOpen();
-                this.setScene(targetScene, { spawnAtDoor: true });
-            }
+                if (targetScene === "yard_from_bridge") {
+                    this.setScene("yard", { spawnFromBridge: true });
+                } else if (targetScene === "home") {
+                    this.setScene("home");
+                } else {
+                    this.setScene(targetScene, { spawnAtDoor: true });
+                }
+            },
+            onHomeAction: (action, payload) => this._handleHomeAction(action, payload)
         });
         if (this.world3d.webglReady) {
             this.campStage.dataset.webgl = "1";
@@ -509,6 +568,7 @@ class CozyForestQuestApp {
             this.dimensionFormModal.classList.contains("is-hidden") &&
             this.rewardFormModal.classList.contains("is-hidden") &&
             this.backupModal.classList.contains("is-hidden") &&
+            (!this.homeAttrMirrorModal || this.homeAttrMirrorModal.classList.contains("is-hidden")) &&
             this.filePreviewModal.classList.contains("is-hidden") &&
             this.celebrationOverlay.classList.contains("is-hidden")
         );
@@ -520,6 +580,7 @@ class CozyForestQuestApp {
         this.dimensionFormModal.classList.add("is-hidden");
         this.rewardFormModal.classList.add("is-hidden");
         this.backupModal.classList.add("is-hidden");
+        if (this.homeAttrMirrorModal) this.homeAttrMirrorModal.classList.add("is-hidden");
         this.closeFilePreview();
         this.closeCelebration();
     }
@@ -531,13 +592,13 @@ class CozyForestQuestApp {
         this.muteToggleBtn.textContent = this.sfx.muted ? "音效: 关" : "音效: 开";
     }
 
-    setScene(sceneName, { spawnAtDoor = false } = {}) {
-        const nextScene = sceneName === "cabin" ? "cabin" : "yard";
+    setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false } = {}) {
+        const nextScene = (sceneName === "cabin" || sceneName === "home") ? sceneName : "yard";
         this.currentScene = nextScene;
         this.campStage.dataset.scene = nextScene;
         this.sfx.setSceneAmbience(nextScene);
         if (this.world3d) {
-            this.world3d.setScene(nextScene, { spawnAtDoor });
+            this.world3d.setScene(nextScene, { spawnAtDoor, spawnFromBridge });
         }
         this.renderCamp();
     }
@@ -619,20 +680,31 @@ class CozyForestQuestApp {
         this.npcQuickGrid.innerHTML = "";
 
         const isYard = this.currentScene === "yard";
+        const isCabin = this.currentScene === "cabin";
+        const isHome = this.currentScene === "home";
+
         this.switchYardBtn.className = isYard ? "wow-btn-crimson wow-btn-sm" : "wow-btn-stone wow-btn-sm";
-        this.switchCabinBtn.className = !isYard ? "wow-btn-crimson wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+        this.switchCabinBtn.className = isCabin ? "wow-btn-crimson wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+        if (this.switchHomeBtn) {
+            this.switchHomeBtn.className = isHome ? "wow-btn-crimson wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+        }
 
         const activeQuests = this.state.quests.filter((q) => q.status === "active");
         const cabinQuests = activeQuests.filter((q) => q.npcId === "commander");
         const yardQuests = activeQuests.filter((q) => q.npcId === "loremaster");
 
         if (isYard) {
-            this.sceneHintPill.textContent = "3D 闪金镇：点击地面/WASD 控制 3D 精灵男英雄奔跑（拖拽旋转视角）· 找 3D 精灵游侠塞林、古树哨塔 3D 军需官铜须或进狮王之傲旅馆";
+            this.sceneHintPill.textContent = "3D 闪金镇：点击地面/WASD 控制 3D 精灵男奔跑 · 走过前方小桥即可回到自己的家（看属性、躺椅躺平、撸猫听 3 种叫声）";
             this.scenePortalLabel.textContent = "进入 3D 狮王之傲旅馆 (找杜汉)";
             this.scenePortalBadge.textContent = String(cabinQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", cabinQuests.length === 0);
+        } else if (isHome) {
+            this.sceneHintPill.textContent = "3D 我的家（桥南精灵宅邸）：点击奥术星盘台看属性、点击壁炉软垫躺椅躺下休息、摸摸灵猫咪咪（3种叫声·5%触发稀有喵歌）";
+            this.scenePortalLabel.textContent = "出门过桥回 3D 闪金镇";
+            this.scenePortalBadge.textContent = String(activeQuests.length);
+            this.scenePortalBadge.classList.toggle("is-hidden", activeQuests.length === 0);
         } else {
-            this.sceneHintPill.textContent = "3D 狮王之傲旅馆大厅：走向作战桌前的 3D 治安官·杜汉提交主线工作战报 · 走向下方大门可回到闪金镇庭院";
+            this.sceneHintPill.textContent = "3D 狮王之傲旅馆大厅：走向作战桌前的 3D 治安官·杜汉快捷交付主线任务 · 走向下方大门回到闪金镇庭院";
             this.scenePortalLabel.textContent = "离开旅馆回到 3D 闪金镇";
             this.scenePortalBadge.textContent = String(yardQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", yardQuests.length === 0);
@@ -668,7 +740,9 @@ class CozyForestQuestApp {
                 markerMode
             });
 
-            // Quick jump directory cards below the 3D viewport
+            // Quick jump directory cards below the 3D viewport (only when in Goldshire / Tavern; Home shows Home interactive cards!)
+            if (isHome) continue;
+
             const card = document.createElement("div");
             card.className = "npc-quick-card";
             const cImg = document.createElement("img");
@@ -730,13 +804,199 @@ class CozyForestQuestApp {
             this.npcQuickGrid.appendChild(card);
         }
 
+        if (isHome) {
+            this._renderHomeQuickCards();
+        }
+
         if (this.world3d) {
             const h = this.state.hero;
+            const lyingSuffix = (isHome && this.world3d.isHeroLyingOnChair) ? " · 惬意躺平中 Zzz" : "";
             this.world3d.syncState({
-                heroTitleText: `Lv.${h.level || 1} ${h.name || "奎尔萨拉斯精灵领主"}`,
+                heroTitleText: `Lv.${h.level || 1} ${h.name || "奎尔萨拉斯精灵领主"}${lyingSuffix}`,
                 npcStatusList
             });
         }
+    }
+
+    _renderHomeQuickCards() {
+        const h = this.state.hero;
+        const isLying = Boolean(this.world3d?.isHeroLyingOnChair);
+        const petCount = Number(h.catPetCount) || 0;
+        const rareCount = Number(h.catRareMeowCount) || 0;
+        const totalSkillPts = (this.state.dimensions || []).reduce((acc, d) => acc + (Number(d.points) || 0), 0);
+
+        const homeCards = [
+            {
+                key: "attributes",
+                icon: ASSET_ICONS.skills.vision,
+                loc: "我的家·奥术星盘魔镜台",
+                title: "查看我的属性",
+                desc: `当前 Lv.${h.level || 1} · 全维属性总计 ${totalSkillPts} 点`,
+                btnText: "走过去看属性",
+                btnClass: "wow-btn-crimson wow-btn-sm"
+            },
+            {
+                key: "chair",
+                icon: ASSET_ICONS.rewards.rw_1,
+                loc: "我的家·壁炉暖火旁",
+                title: "壁炉软垫躺椅",
+                desc: isLying ? "你正舒舒服服躺在椅子上休息 Zzz" : "走过去躺在松软的长椅上放松片刻",
+                btnText: isLying ? "从躺椅起身" : "去椅子躺下",
+                btnClass: isLying ? "wow-btn-stone wow-btn-sm" : "wow-btn-gold wow-btn-sm"
+            },
+            {
+                key: "cat",
+                icon: "/apps/wow-quest-log/assets/home-cat.webp",
+                loc: "我的家·天鹅绒猫垫 · 3种叫声 (5%稀有)",
+                title: "家养灵猫·咪咪",
+                desc: petCount > 0
+                    ? `已摸 ${petCount} 次 · 触发 5% 稀有叫声 ${rareCount} 次`
+                    : "摸摸猫咪会发出 3 种叫声，有 5% 几率触发稀有传说喵歌！",
+                btnText: "摸摸猫咪",
+                btnClass: "wow-btn-gold wow-btn-sm"
+            }
+        ];
+
+        for (const item of homeCards) {
+            const card = document.createElement("div");
+            card.className = "npc-quick-card";
+            const cImg = document.createElement("img");
+            cImg.src = item.icon;
+            cImg.alt = item.title;
+
+            const cInfo = document.createElement("div");
+            cInfo.className = "npc-quick-info";
+            const locChip = document.createElement("span");
+            locChip.className = "npc-loc-chip";
+            locChip.textContent = item.loc;
+            const cTitle = document.createElement("h3");
+            cTitle.textContent = item.title;
+            const cDesc = document.createElement("p");
+            cDesc.textContent = item.desc;
+            cInfo.append(locChip, cTitle, cDesc);
+
+            const actWrap = document.createElement("div");
+            actWrap.className = "npc-card-actions";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = item.btnClass;
+            btn.dataset.homeQuickBtn = item.key;
+            btn.textContent = item.btnText;
+            btn.addEventListener("click", () => {
+                if (this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkToAndInteractHomeProp(item.key);
+                } else {
+                    this._handleHomeAction(item.key, { isLying: !isLying });
+                }
+            });
+            actWrap.appendChild(btn);
+
+            card.append(cImg, cInfo, actWrap);
+            this.npcQuickGrid.appendChild(card);
+        }
+    }
+
+    async _handleHomeAction(action, payload = {}) {
+        if (action === "attributes") {
+            this.sfx.playQuestOpen();
+            this.openHomeAttributesMirror();
+            return;
+        }
+        if (action === "chair") {
+            const lying = payload?.isLying !== false;
+            this.sfx.playChairRelax(lying);
+            this.renderCamp();
+            this.showLootToast(
+                lying
+                    ? "已在自家壁炉软垫躺椅惬意躺下（点击地面、按方向键或再点躺椅即可起身）"
+                    : "已从软垫躺椅精神饱满地起身！"
+            );
+            return;
+        }
+        if (action === "cat") {
+            const meowRes = this.sfx.rollAndPlayCatMeow();
+            const h = this.state.hero;
+            h.catPetCount = (Number(h.catPetCount) || 0) + 1;
+            if (meowRes.isRare) {
+                h.catRareMeowCount = (Number(h.catRareMeowCount) || 0) + 1;
+            }
+            const subText = `已摸 ${h.catPetCount} 次 · 稀有 ${h.catRareMeowCount || 0} 次`;
+            if (this.world3d) {
+                this.world3d.triggerPetCatFeedback({
+                    bubbleText: meowRes.bubble,
+                    isRare: meowRes.isRare,
+                    subStatusText: subText
+                });
+            }
+            this.renderCamp();
+            this.showLootToast(meowRes.label);
+            await saveGameState(this.state);
+        }
+    }
+
+    openHomeAttributesMirror() {
+        if (!this.homeAttrMirrorModal) {
+            this.switchTab("skills");
+            return;
+        }
+        const h = this.state.hero;
+        const dims = this.state.dimensions || [];
+        const completedCount = this.state.quests.filter((q) => q.status === "completed").length;
+        const totalSkillPts = dims.reduce((acc, d) => acc + (Number(d.points) || 0), 0);
+
+        this.homeMirrorHeroName.textContent = `${h.name || "奎尔萨拉斯精灵领主"} · 宅邸奥术属性魔镜`;
+        this.homeMirrorHeroRank.textContent = `Lv.${h.level || 1} ${getHeroRankTitle(h.level)}`;
+
+        this.homeMirrorStatsRow.innerHTML = `
+            <div class="attr-stat-pill">
+                <div class="num">Lv.${h.level || 1}</div>
+                <div class="lbl">英雄等级</div>
+            </div>
+            <div class="attr-stat-pill">
+                <div class="num" style="color: #facc15;">${h.points || 0}</div>
+                <div class="lbl">持有战功金币</div>
+            </div>
+            <div class="attr-stat-pill">
+                <div class="num">${completedCount}</div>
+                <div class="lbl">累计凯旋委托</div>
+            </div>
+            <div class="attr-stat-pill">
+                <div class="num" style="color: #38bdf8;">${totalSkillPts}</div>
+                <div class="lbl">全维属性总点</div>
+            </div>
+        `;
+
+        this.homeMirrorDimsList.innerHTML = "";
+        for (const dim of dims) {
+            const pts = Number(dim.points) || 0;
+            const lv = Math.floor(pts / 20) + 1;
+            const inLvPts = pts % 20;
+            const pct = Math.min(100, Math.round((inLvPts / 20) * 100));
+            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+
+            const card = document.createElement("div");
+            card.className = "dim-row-card";
+            card.style.padding = "9px 12px";
+            card.innerHTML = `
+                <div class="dim-row-top" style="margin-bottom:6px;">
+                    <div class="dim-title-group" style="font-size:14px;">
+                        <div class="dim-icon-box" style="width:34px;height:34px;">
+                            <img src="${iconSrc}" alt="${dim.name}" class="dim-icon-img" />
+                        </div>
+                        <span style="color:${dim.color || "#38bdf8"};">${dim.name}</span>
+                        <span class="dim-lv-badge">Lv.${lv}</span>
+                    </div>
+                    <strong style="color:var(--wood-dark); font-size:12.5px;">${pts} 点 (${inLvPts}/20)</strong>
+                </div>
+                <div class="dim-prof-track" style="height:10px;">
+                    <div class="dim-prof-fill" style="width:${pct}%; background:${dim.color || "#38bdf8"};"></div>
+                </div>
+            `;
+            this.homeMirrorDimsList.appendChild(card);
+        }
+
+        this._renderAstrolabeCanvas(dims, this.homeAstrolabeCanvas, 94);
+        this.homeAttrMirrorModal.classList.remove("is-hidden");
     }
 
     approachAndInteractNpc(npcId, preselectQuestId = "") {
@@ -1485,15 +1745,15 @@ class CozyForestQuestApp {
         this._renderAstrolabeCanvas(dims);
     }
 
-    _renderAstrolabeCanvas(dims) {
-        const canvas = this.astrolabeCanvas;
+    _renderAstrolabeCanvas(dims, targetCanvas = null, customMaxR = 110) {
+        const canvas = targetCanvas || this.astrolabeCanvas;
         if (!canvas) return;
         const ctx = canvas.getContext("2d");
         const W = canvas.width;
         const H = canvas.height;
         const cx = W / 2;
         const cy = H / 2;
-        const maxR = 110;
+        const maxR = customMaxR;
 
         ctx.clearRect(0, 0, W, H);
         ctx.fillStyle = "rgba(8, 12, 22, 0.34)";

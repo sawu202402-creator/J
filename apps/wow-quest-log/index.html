@@ -101,21 +101,27 @@
             </button>
         </nav>
 
-        <!-- Directory 1: Full Real-Time 3D World of Warcraft Goldshire Lion's Pride Inn Exterior & Tavern Hall -->
-        <section id="tabViewCamp" class="camp-section" aria-label="闪金镇狮王之傲旅馆 3D 世界">
+        <!-- Directory 1: Full Real-Time 3D World of Warcraft Goldshire, Lion's Pride Inn & Hero Home Across the Bridge -->
+        <section id="tabViewCamp" class="camp-section" aria-label="闪金镇狮王之傲旅馆与我的家 3D 世界">
             <div id="campStage" class="camp-stage" data-scene="yard">
                 <div class="camp-hint-bar">
-                    <span id="sceneHintPill" class="camp-hint-pill">3D 闪金镇：点击地面/WASD 控制 3D 精灵男英雄奔跑（拖拽旋转 3D 视角）· 庭院找 3D 精灵游侠塞林、古树哨塔找 3D 军需官铜须、推门进狮王之傲旅馆找 3D 治安官杜汉</span>
+                    <span id="sceneHintPill" class="camp-hint-pill">3D 闪金镇：点击地面/WASD 控制 3D 精灵男英雄奔跑 · 走过前方小桥即可回到自己的家（看属性、躺椅休息、撸猫听 3 种叫声）</span>
                     <div class="scene-switch-group">
-                        <button id="switchYardBtn" class="wow-btn-crimson wow-btn-sm" type="button">3D 闪金镇旅馆外</button>
-                        <button id="switchCabinBtn" class="wow-btn-stone wow-btn-sm" type="button">3D 狮王之傲旅馆内</button>
+                        <button id="switchYardBtn" class="wow-btn-crimson wow-btn-sm" type="button">3D 闪金镇外</button>
+                        <button id="switchCabinBtn" class="wow-btn-stone wow-btn-sm" type="button">3D 狮王旅馆</button>
+                        <button id="switchHomeBtn" class="wow-btn-stone wow-btn-sm" type="button">3D 过桥回家</button>
                     </div>
                 </div>
 
-                <!-- Interactive Tavern Door Portal Hotspot -->
+                <!-- Interactive Tavern / Exit Door Portal Hotspot -->
                 <button id="scenePortalBtn" class="scene-portal-hotspot" type="button" style="left: 26%; top: 34%;">
                     <span id="scenePortalLabel">进入狮王之傲旅馆 (找杜汉交主线)</span>
                     <span id="scenePortalBadge" class="portal-badge">1</span>
+                </button>
+
+                <!-- Interactive Crystalbrook Bridge Portal Hotspot to Hero's Home -->
+                <button id="bridgePortalBtn" class="scene-portal-hotspot bridge-portal-hotspot" type="button" style="left: 58%; top: 82%;">
+                    <span>过桥回家 · 躺椅 / 撸猫 / 看属性</span>
                 </button>
 
                 <!-- 3D Projected Character Name Tags (No 2D Avatar Circles on Stage!) -->
@@ -124,7 +130,7 @@
                 <div id="campEffectsLayer"></div>
             </div>
 
-            <!-- All 3 NPCs Quick Access Cards (Indoor Tavern Marshal, Courtyard Elven Ranger, Tree-Tower Dwarf Quartermaster) -->
+            <!-- All 3 NPCs Quick Access Cards (or Home Interactive Furniture/Cat Cards when inside Home!) -->
             <div id="npcQuickGrid" class="npc-quick-grid"></div>
         </section>
 
@@ -484,6 +490,38 @@
                     <span>从备份文件恢复</span>
                     <input id="importBackupInput" type="file" accept=".json,application/json" class="is-hidden" />
                 </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 6: In-Home Arcane Attributes Mirror Modal (家里直接查看自己的属性) -->
+    <div id="homeAttrMirrorModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true">
+        <div class="wow-modal-card" style="max-width: 720px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="精灵英雄头像" style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid #facc15; object-fit: cover;" />
+                    <div>
+                        <h3 id="homeMirrorHeroName" style="margin: 0; font-size: 17px; color: var(--wood-dark);">奎尔萨拉斯精灵领主 · 宅邸属性魔镜</h3>
+                        <span id="homeMirrorHeroRank" class="hero-rank-badge">Lv.1 闪金镇新锐精灵游侠</span>
+                    </div>
+                </div>
+                <button id="closeHomeAttrMirrorBtn" class="wow-btn-stone wow-btn-sm" type="button">关闭</button>
+            </div>
+
+            <div id="homeMirrorStatsRow" class="attr-stat-cards" style="margin-bottom: 14px;"></div>
+
+            <div class="home-mirror-grid">
+                <div style="display: flex; flex-direction: column; align-items: center;">
+                    <div class="astrolabe-canvas-box" style="max-width: 240px;">
+                        <canvas id="homeAstrolabeCanvas" width="320" height="320"></canvas>
+                    </div>
+                </div>
+                <div id="homeMirrorDimsList" class="dimensions-list"></div>
+            </div>
+
+            <div class="modal-footer-btns" style="margin-top: 14px;">
+                <button id="homeMirrorFullTabBtn" class="wow-btn-stone wow-btn-sm" type="button">前往属性工坊新增/自定义属性</button>
+                <button id="homeMirrorDoneBtn" class="wow-btn-gold wow-btn-sm" type="button">继续在家里休息</button>
             </div>
         </div>
     </div>

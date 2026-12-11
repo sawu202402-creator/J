@@ -289,6 +289,7 @@ function buildMaleElfHero3D() {
 
     // Articulated Arms + Gauntlets + Enchanted Elven Runeblade in Right Hand!
     const arms = [];
+    let heroSword = null;
     for (const side of [-1, 1]) {
         const armPivot = new THREE.Group();
         armPivot.position.set(side * 0.39, 1.14, 0.0);
@@ -326,6 +327,7 @@ function buildMaleElfHero3D() {
 
             sword.add(hilt, pommel, guard, blade, bladeTip);
             armPivot.add(sword);
+            heroSword = sword;
         }
 
         bodyPivot.add(armPivot);
@@ -351,7 +353,7 @@ function buildMaleElfHero3D() {
         legs.push(legPivot);
     }
 
-    root.userData = { bodyPivot, headGroup, arms, legs, cloakPivot, walkCycle: 0 };
+    root.userData = { bodyPivot, headGroup, arms, legs, cloakPivot, heroSword, walkCycle: 0 };
     return root;
 }
 
@@ -688,17 +690,257 @@ function buildQuestMarker3D() {
     return group;
 }
 
-/* ================= Main WoW Goldshire Lion's Pride Inn 3D World Controller ================= */
+/* ================= 3. Home Interactive 3D Models: Pet Cat, Reclining Lounge Chair & Attribute Mirror Stand ================= */
+
+function buildHomePetCat3D() {
+    const root = new THREE.Group();
+    root.name = "HomePetCatMimi";
+
+    const velvetMat = new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.78 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.8 });
+    const furMainMat = new THREE.MeshStandardMaterial({ color: 0xebeef2, roughness: 0.68 });
+    const furSilverMat = new THREE.MeshStandardMaterial({ color: 0xbac4d0, roughness: 0.72 });
+    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.55 });
+    const emeraldEyeMat = new THREE.MeshBasicMaterial({ color: 0x10b981 });
+    const pupilMat = new THREE.MeshBasicMaterial({ color: 0x062016 });
+
+    // Plush Royal Cushion Bed for the Housecat
+    const bedBase = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.14, 24), velvetMat);
+    bedBase.position.y = 0.07;
+    bedBase.castShadow = true;
+    bedBase.receiveShadow = true;
+    const bedGoldRim = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.035, 10, 28), goldMat);
+    bedGoldRim.rotation.x = Math.PI / 2;
+    bedGoldRim.position.y = 0.12;
+    root.add(bedBase, bedGoldRim);
+
+    const catPivot = new THREE.Group();
+    catPivot.position.y = 0.14;
+    root.add(catPivot);
+
+    // Chubby Sitting Silver-Shaded Cat Body & White Chest Bib
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 18), furSilverMat);
+    body.scale.set(0.95, 1.12, 1.15);
+    body.position.set(0, 0.25, -0.02);
+    body.castShadow = true;
+    const chestBib = new THREE.Mesh(new THREE.SphereGeometry(0.20, 16, 14), furMainMat);
+    chestBib.scale.set(0.85, 0.96, 0.72);
+    chestBib.position.set(0, 0.25, 0.12);
+    catPivot.add(body, chestBib);
+
+    // Cute Front Paws & Hind Haunches
+    for (const side of [-1, 1]) {
+        const frontPaw = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 12), furMainMat);
+        frontPaw.scale.set(0.9, 0.65, 1.2);
+        frontPaw.position.set(side * 0.11, 0.055, 0.22);
+        frontPaw.castShadow = true;
+
+        const haunch = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), furSilverMat);
+        haunch.scale.set(0.75, 0.9, 1.05);
+        haunch.position.set(side * 0.18, 0.14, -0.08);
+        catPivot.add(frontPaw, haunch);
+    }
+
+    // Golden Elven Cat Collar & Bell
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.022, 8, 20), velvetMat);
+    collar.rotation.x = Math.PI / 2 + 0.16;
+    collar.position.set(0, 0.44, 0.06);
+    const bell = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), goldMat);
+    bell.position.set(0, 0.41, 0.22);
+    catPivot.add(collar, bell);
+
+    // Expressive Round Cat Head + Pointed Cat Ears + Emerald Eyes
+    const catHead = new THREE.Group();
+    catHead.position.set(0, 0.57, 0.10);
+    catPivot.add(catHead);
+
+    const skull = new THREE.Mesh(new THREE.SphereGeometry(0.23, 22, 18), furMainMat);
+    skull.scale.set(1.12, 0.96, 0.98);
+    skull.castShadow = true;
+    const crownPatch = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 12), furSilverMat);
+    crownPatch.position.set(0, 0.07, -0.04);
+    catHead.add(skull, crownPatch);
+
+    // Snowy Muzzle Puffs & Pink Triangle Nose
+    for (const side of [-1, 1]) {
+        const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 10), furMainMat);
+        muzzle.position.set(side * 0.052, -0.045, 0.19);
+        catHead.add(muzzle);
+
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), emeraldEyeMat);
+        eye.position.set(side * 0.095, 0.02, 0.195);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.024, 10, 10), pupilMat);
+        pupil.scale.set(0.65, 1.15, 0.6);
+        pupil.position.set(side * 0.098, 0.02, 0.232);
+        catHead.add(eye, pupil);
+
+        // Pointed Cat Ears
+        const earWrap = new THREE.Group();
+        earWrap.position.set(side * 0.145, 0.17, 0.0);
+        earWrap.rotation.z = -side * 0.34;
+        const earOuter = new THREE.Mesh(new THREE.ConeGeometry(0.092, 0.20, 10), furSilverMat);
+        earOuter.scale.set(1.0, 1.0, 0.55);
+        earOuter.castShadow = true;
+        const earInner = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.13, 8), pinkMat);
+        earInner.scale.set(1.0, 1.0, 0.35);
+        earInner.position.set(0, -0.01, 0.028);
+        earWrap.add(earOuter, earInner);
+        catHead.add(earWrap);
+    }
+
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.035, 3), pinkMat);
+    nose.rotation.x = Math.PI / 2;
+    nose.rotation.z = Math.PI;
+    nose.position.set(0, -0.02, 0.238);
+    catHead.add(nose);
+
+    // Swaying Fluffy Silver Tail
+    const tailPivot = new THREE.Group();
+    tailPivot.position.set(0, 0.16, -0.24);
+    const tailSeg1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.26, 8, 10), furSilverMat);
+    tailSeg1.position.set(0, 0.14, -0.10);
+    tailSeg1.rotation.x = -0.68;
+    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), furMainMat);
+    tailTip.position.set(0, 0.28, -0.20);
+    tailPivot.add(tailSeg1, tailTip);
+    catPivot.add(tailPivot);
+
+    root.traverse((c) => {
+        if (c.isMesh) c.userData.homeAction = "cat";
+    });
+    root.userData = { catPivot, catHead, tailPivot, homeAction: "cat" };
+    return root;
+}
+
+function buildHomeLoungeChair3D() {
+    // Cozy Elven Velvet & Carved Oak Reclining Chaise Longue (壁炉软垫躺椅)
+    const root = new THREE.Group();
+    root.name = "HomeRecliningChair";
+
+    const oakMat = new THREE.MeshStandardMaterial({ color: 0x4a2b13, roughness: 0.65 });
+    const cushionMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.72 });
+    const pillowMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.75 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.28, metalness: 0.8 });
+
+    // Chaise Wooden Frame & 6 Turned Legs (oriented along Z: head at -Z, footrest at +Z)
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.16, 2.08), oakMat);
+    frame.position.set(0, 0.34, 0);
+    frame.castShadow = true;
+    frame.receiveShadow = true;
+    root.add(frame);
+
+    for (const lx of [-0.46, 0.46]) {
+        for (const lz of [-0.90, 0.0, 0.90]) {
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.05, 0.30, 10), oakMat);
+            leg.position.set(lx, 0.15, lz);
+            leg.castShadow = true;
+            root.add(leg);
+        }
+        // Low Cozy Side Armrests with Gold Finials
+        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.26, 1.32), oakMat);
+        arm.position.set(lx, 0.56, -0.26);
+        arm.castShadow = true;
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), goldMat);
+        finial.position.set(lx, 0.70, 0.38);
+        root.add(arm, finial);
+    }
+
+    // Thick Plush Crimson Velvet Lounge Mattress
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.18, 1.96), cushionMat);
+    mattress.position.set(0, 0.49, 0.02);
+    mattress.castShadow = true;
+    mattress.receiveShadow = true;
+    root.add(mattress);
+
+    // Angled Reclining Backrest & Headboard + Soft Cream Head Pillow
+    const backrestWood = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.86, 0.14), oakMat);
+    backrestWood.position.set(0, 0.76, -0.96);
+    backrestWood.rotation.x = 0.38;
+    backrestWood.castShadow = true;
+
+    const backrestPad = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.76, 0.16), cushionMat);
+    backrestPad.position.set(0, 0.76, -0.86);
+    backrestPad.rotation.x = 0.38;
+
+    const headPillow = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.68, 14), pillowMat);
+    headPillow.rotation.z = Math.PI / 2;
+    headPillow.position.set(0, 0.72, -0.68);
+    headPillow.castShadow = true;
+
+    root.add(backrestWood, backrestPad, headPillow);
+
+    root.traverse((c) => {
+        if (c.isMesh) c.userData.homeAction = "chair";
+    });
+    root.userData = { homeAction: "chair" };
+    return root;
+}
+
+function buildHomeAttributeAltar3D() {
+    // Quel'Thalas Arcane Astrolabe & Attribute Mirror Stand (奥术属性星盘魔镜台)
+    const root = new THREE.Group();
+    root.name = "HomeAttributeAltar";
+
+    const oakMat = new THREE.MeshStandardMaterial({ color: 0x3b2312, roughness: 0.68 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.84 });
+    const crystalMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        emissive: 0x0ea5e9,
+        emissiveIntensity: 0.75,
+        roughness: 0.14,
+        metalness: 0.35
+    });
+    const mirrorGlassMat = new THREE.MeshStandardMaterial({
+        color: 0x1e3a8a,
+        emissive: 0x2563eb,
+        emissiveIntensity: 0.45,
+        roughness: 0.12,
+        metalness: 0.85
+    });
+
+    const baseStep = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.78, 0.16, 18), oakMat);
+    baseStep.position.y = 0.08;
+    baseStep.castShadow = true;
+    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 0.92, 16), oakMat);
+    pillar.position.y = 0.60;
+    pillar.castShadow = true;
+    const goldCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.30, 0.14, 16), goldMat);
+    goldCollar.position.y = 1.08;
+    root.add(baseStep, pillar, goldCollar);
+
+    // Floating Rotating Golden Astrolabe Mirror & Arcane Core
+    const mirrorPivot = new THREE.Group();
+    mirrorPivot.position.y = 1.72;
+    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.055, 12, 32), goldMat);
+    outerRing.castShadow = true;
+    const mirrorDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.04, 28), mirrorGlassMat);
+    mirrorDisc.rotation.x = Math.PI / 2;
+    const innerRuneRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 10, 24), goldMat);
+    const coreGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.15, 0), crystalMat);
+    coreGem.position.z = 0.08;
+    mirrorPivot.add(outerRing, mirrorDisc, innerRuneRing, coreGem);
+    root.add(mirrorPivot);
+
+    root.traverse((c) => {
+        if (c.isMesh) c.userData.homeAction = "attributes";
+    });
+    root.userData = { mirrorPivot, innerRuneRing, coreGem, homeAction: "attributes" };
+    return root;
+}
+
+/* ================= Main WoW Goldshire Lion's Pride Inn & Hero Home 3D World Controller ================= */
 
 export class CozyForestWorld3D {
-    constructor({ container, labelsLayer, portalBtnEl, onSelectNpc, onTriggerPortal }) {
+    constructor({ container, labelsLayer, portalBtnEl, bridgePortalBtnEl, onSelectNpc, onTriggerPortal, onHomeAction }) {
         this.container = container;
         this.labelsLayer = labelsLayer;
         this.portalBtnEl = portalBtnEl || null;
+        this.bridgePortalBtnEl = bridgePortalBtnEl || null;
         this.onSelectNpc = onSelectNpc;
         this.onTriggerPortal = onTriggerPortal;
+        this.onHomeAction = onHomeAction || null;
 
-        this.currentSceneName = "yard"; // "yard" (闪金镇·狮王之傲旅馆外) | "cabin" (狮王之傲旅馆·大厅)
+        this.currentSceneName = "yard"; // "yard" (闪金镇旅馆外) | "cabin" (狮王之傲旅馆大厅) | "home" (过桥·精灵领主我的家)
         this.webglReady = false;
         this.clock = new THREE.Clock();
 
@@ -710,6 +952,16 @@ export class CozyForestWorld3D {
         this.heroTarget = null;
         this.heroArriveCallback = null;
         this.heroFacingYaw = -0.15;
+
+        // Home relaxation & cat petting states
+        this.isHeroLyingOnChair = false;
+        this._heroPetArmTimer = 0;
+        this._catPetAnimTimer = 0;
+        this._catPetIsRare = false;
+        this._catSpeechHideTimer = 0;
+        this.homeInteractables = new Map();
+        this.catHeartPuffs = [];
+        this.homeFireFlames = [];
 
         this.npcEntries = new Map();
         this.koiFish = [];
@@ -751,6 +1003,7 @@ export class CozyForestWorld3D {
         this._setupLights();
         this._buildGoldshireExterior();
         this._buildLionsPrideInnInterior();
+        this._buildElfHeroHomeInterior();
         this._buildCharacters();
         this._buildClickIndicator();
         this._bindInteractions();
@@ -852,7 +1105,7 @@ export class CozyForestWorld3D {
             }
         }
 
-        // Alliance Stone-Pillar & Oak Bridge over the Brook
+        // Alliance Stone-Pillar & Oak Bridge over the Brook (Crossable Portal to Hero's Home!)
         const bridge = new THREE.Group();
         bridge.position.set(1.35, 0.02, 3.9);
         for (let i = -4; i <= 4; i++) {
@@ -860,6 +1113,7 @@ export class CozyForestWorld3D {
             plank.position.set(0, Math.cos((i / 4.5) * (Math.PI / 2)) * 0.24, i * 0.26);
             plank.castShadow = true;
             plank.receiveShadow = true;
+            plank.userData = { isPortal: "home" };
             bridge.add(plank);
         }
         for (const side of [-0.86, 0.86]) {
@@ -867,13 +1121,31 @@ export class CozyForestWorld3D {
                 const stonePost = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.24), cobbleMat);
                 stonePost.position.set(side, 0.30, pz);
                 stonePost.castShadow = true;
+                stonePost.userData = { isPortal: "home" };
                 bridge.add(stonePost);
             }
             const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 2.3), darkBeamMat);
             rail.position.set(side, 0.52, 0);
+            rail.userData = { isPortal: "home" };
             bridge.add(rail);
         }
         this.yardGroup.add(bridge);
+
+        // South-bank Homeward Cobblestone Path & Glowing Lantern Post across the Bridge
+        for (const [sx, sz] of [[1.35, 2.82], [1.35, 5.05], [1.45, 5.65]]) {
+            const stepSlab = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.66, 0.05, 12), cobbleMat);
+            stepSlab.position.set(sx, 0.02, sz);
+            stepSlab.receiveShadow = true;
+            stepSlab.userData = { isPortal: "home" };
+            this.yardGroup.add(stepSlab);
+        }
+        const homeSignPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.25, 8), darkBeamMat);
+        homeSignPost.position.set(2.35, 0.62, 4.95);
+        homeSignPost.userData = { isPortal: "home" };
+        const homeLantern = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
+        homeLantern.position.set(2.35, 1.28, 4.95);
+        homeLantern.userData = { isPortal: "home" };
+        this.yardGroup.add(homeSignPost, homeLantern);
 
         // Goldshire Cobblestone Road leading from Lion's Pride Inn Door to the Bridge
         const roadCoords = [
@@ -1264,6 +1536,186 @@ export class CozyForestWorld3D {
         this.cabinGroup.add(exitThreshold);
     }
 
+    /* ================= 2B. 3D Elf Hero's Cozy Manor Home Across the Bridge ("home") ================= */
+
+    _buildElfHeroHomeInterior() {
+        this.homeGroup = new THREE.Group();
+        this.homeGroup.visible = false;
+        this.scene.add(this.homeGroup);
+
+        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#6b3f21", "#3e2210"), roughness: 0.68 });
+        const wallMat = new THREE.MeshStandardMaterial({ map: makeHalfTimberPlasterTexture(), roughness: 0.8 });
+        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.86 });
+        const oakMat = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.66 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.82 });
+        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.88 });
+        const innerGoldRugMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
+        const windowGlowMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.72, roughness: 0.2 });
+
+        // Warm Polished Elven Cherry-Oak Floor
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(10.8, 0.5, 8.6), floorMat);
+        floor.position.set(0, -0.25, 0);
+        floor.receiveShadow = true;
+        this.homeGroup.add(floor);
+        this.homeWalkFloor = floor;
+
+        // Cozy Quel'Thalas Crimson & Sunwell Gold Woven Living-Room Rug
+        const rugOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 0.03, 36), goldMat);
+        rugOuter.position.set(0, 0.015, 0.35);
+        const rugMid = new THREE.Mesh(new THREE.CylinderGeometry(2.36, 2.36, 0.036, 36), crimsonRugMat);
+        rugMid.position.set(0, 0.018, 0.35);
+        const rugCenter = new THREE.Mesh(new THREE.CylinderGeometry(1.45, 1.45, 0.041, 36), innerGoldRugMat);
+        rugCenter.position.set(0, 0.021, 0.35);
+        this.homeGroup.add(rugOuter, rugMid, rugCenter);
+
+        // Cozy Manor Half-Timbered Walls + Sunlit Windows Overlooking Crystalbrook
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.8, 3.8, 0.36), wallMat);
+        backWall.position.set(0, 1.9, -4.12);
+        backWall.receiveShadow = true;
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 8.6), wallMat);
+        leftWall.position.set(-5.22, 1.9, 0);
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 8.6), wallMat);
+        rightWall.position.set(5.22, 1.9, 0);
+        this.homeGroup.add(backWall, leftWall, rightWall);
+
+        for (const wx of [-2.45, 2.45]) {
+            const wFrame = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.32, 0.12), oakMat);
+            wFrame.position.set(wx, 2.25, -3.92);
+            const wPane = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.10, 0.14), windowGlowMat);
+            wPane.position.set(wx, 2.25, -3.91);
+            this.homeGroup.add(wFrame, wPane);
+        }
+
+        // Home Warm Stone Fireplace on Left Wall (Beside the Reclining Lounge Chair!)
+        const homeHearth = new THREE.Group();
+        homeHearth.position.set(-4.45, 0, -1.05);
+        const hStone = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.3, 2.1), stoneMat);
+        hStone.position.y = 1.15;
+        hStone.castShadow = true;
+        const hChimney = new THREE.Mesh(new THREE.BoxGeometry(0.88, 1.45, 1.45), stoneMat);
+        hChimney.position.set(-0.08, 3.0, 0);
+        const hBox = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.05, 1.3), new THREE.MeshStandardMaterial({ color: 0x18100c }));
+        hBox.position.set(0.34, 0.56, 0);
+        homeHearth.add(hStone, hChimney, hBox);
+        for (let i = 0; i < 3; i++) {
+            const fl = new THREE.Mesh(
+                new THREE.ConeGeometry(0.20, 0.62, 10),
+                new THREE.MeshBasicMaterial({ color: i === 1 ? 0xfef08a : 0xff7b00 })
+            );
+            fl.position.set(0.45, 0.36, -0.32 + i * 0.32);
+            homeHearth.add(fl);
+            this.homeFireFlames.push({ mesh: fl, phase: i * 1.9 });
+        }
+        this.homeGroup.add(homeHearth);
+
+        // Elven Bookshelf & Tea Side-Table on Right Wall Behind Pet Cat
+        const shelf = new THREE.Group();
+        shelf.position.set(4.35, 0, -1.65);
+        const shelfBody = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.35, 2.15), oakMat);
+        shelfBody.position.y = 1.18;
+        shelfBody.castShadow = true;
+        shelf.add(shelfBody);
+        const bookColors = [0x991b1b, 0x1d4ed8, 0x047857, 0xb45309, 0x6d28d9];
+        for (let row = 0; row < 3; row++) {
+            for (let b = 0; b < 5; b++) {
+                const bk = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.26, 0.36, 0.14),
+                    new THREE.MeshStandardMaterial({ color: bookColors[(row + b) % bookColors.length], roughness: 0.6 })
+                );
+                bk.position.set(-0.32, 0.62 + row * 0.64, -0.68 + b * 0.32);
+                shelf.add(bk);
+            }
+        }
+        this.homeGroup.add(shelf);
+
+        // 1. Interactive 3D Arcane Attribute Mirror Stand (家里可以看自己的属性)
+        this.homeAltarGroup = buildHomeAttributeAltar3D();
+        this.homeAltarGroup.position.set(0.0, 0, -2.18);
+        this.homeGroup.add(this.homeAltarGroup);
+        this._registerHomeProp(
+            "attributes",
+            this.homeAltarGroup,
+            new THREE.Vector3(0.0, 0, -0.92),
+            new THREE.Vector3(0.0, -0.10, -1.68),
+            "奥术属性星盘台",
+            "点击查看我的属性"
+        );
+
+        // 2. Interactive 3D Reclining Lounge Chair (家里有椅子可以躺下)
+        this.homeChairGroup = buildHomeLoungeChair3D();
+        this.homeChairGroup.position.set(-2.35, 0, -0.55);
+        this.homeChairGroup.rotation.y = 0.28;
+        this.homeGroup.add(this.homeChairGroup);
+        this._registerHomeProp(
+            "chair",
+            this.homeChairGroup,
+            new THREE.Vector3(-1.38, 0, -0.35),
+            new THREE.Vector3(-2.35, -0.06, 0.42),
+            "壁炉软垫躺椅",
+            "点击走过去躺下休息"
+        );
+
+        // 3. Interactive 3D Pettable Silver-Shaded Housecat Mimi (有猫咪可以摸，3种叫声含5%稀有)
+        this.homeCatGroup = buildHomePetCat3D();
+        this.homeCatGroup.position.set(2.12, 0, -0.42);
+        this.homeCatGroup.rotation.y = -0.38;
+        this.homeGroup.add(this.homeCatGroup);
+        this._registerHomeProp(
+            "cat",
+            this.homeCatGroup,
+            new THREE.Vector3(1.22, 0, 0.08),
+            new THREE.Vector3(2.12, -0.08, 0.25),
+            "家养灵猫·咪咪",
+            "点击摸摸猫咪 (3种叫声·5%稀有)"
+        );
+
+        // Floating Cat Meow Speech Bubble Element
+        this.catSpeechEl = document.createElement("div");
+        this.catSpeechEl.className = "cat3d-speech-bubble is-hidden";
+        this.labelsLayer.appendChild(this.catSpeechEl);
+
+        // Glowing Golden-Crimson Home Front Door Threshold Mat (Return across Bridge to Goldshire!)
+        const homeExitMat = new THREE.Mesh(
+            new THREE.BoxGeometry(2.15, 0.06, 0.95),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, emissive: 0xd97706, emissiveIntensity: 0.28, roughness: 0.72 })
+        );
+        homeExitMat.position.set(0, 0.03, 3.28);
+        homeExitMat.userData = { isPortal: "yard_from_bridge" };
+        this.homeGroup.add(homeExitMat);
+    }
+
+    _registerHomeProp(action, group, approachPos, labelWorldPos, titleText, subText) {
+        const wrap = document.createElement("button");
+        wrap.type = "button";
+        wrap.className = "char3d-floating-label is-npc";
+        wrap.dataset.homeAction = action;
+        wrap.style.display = "none";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "char3d-name";
+        nameSpan.textContent = titleText;
+        const subSpan = document.createElement("span");
+        subSpan.className = "char3d-sub";
+        subSpan.textContent = subText;
+        wrap.append(nameSpan, subSpan);
+
+        wrap.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.walkToAndInteractHomeProp(action);
+        });
+        this.labelsLayer.appendChild(wrap);
+
+        this.homeInteractables.set(action, {
+            action,
+            group,
+            approachPos,
+            labelWorldPos,
+            labelWrap: wrap,
+            nameSpan,
+            subSpan
+        });
+    }
+
     /* ================= 3. Instantiate 3D Male Elf Protagonist & 3 WoW 3D NPCs ================= */
 
     _buildCharacters() {
@@ -1398,6 +1850,18 @@ export class CozyForestWorld3D {
         window.addEventListener("resize", () => this.resize());
     }
 
+    _getActiveSceneGroup() {
+        if (this.currentSceneName === "cabin") return this.cabinGroup;
+        if (this.currentSceneName === "home") return this.homeGroup;
+        return this.yardGroup;
+    }
+
+    _getActiveWalkFloor() {
+        if (this.currentSceneName === "cabin") return this.cabinWalkFloor;
+        if (this.currentSceneName === "home") return this.homeWalkFloor;
+        return this.yardWalkFloor;
+    }
+
     _handleCanvasClick(ev) {
         const rect = this.renderer.domElement.getBoundingClientRect();
         this.pointerNdc.x = ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
@@ -1405,7 +1869,7 @@ export class CozyForestWorld3D {
 
         this.raycaster.setFromCamera(this.pointerNdc, this.camera);
 
-        const activeRoot = this.currentSceneName === "yard" ? this.yardGroup : this.cabinGroup;
+        const activeRoot = this._getActiveSceneGroup();
         const hits = this.raycaster.intersectObjects(activeRoot.children, true);
 
         for (const h of hits) {
@@ -1415,11 +1879,20 @@ export class CozyForestWorld3D {
                     this.walkToAndInteractNpc(obj.userData.npcId);
                     return;
                 }
+                if (obj.userData?.homeAction) {
+                    this.walkToAndInteractHomeProp(obj.userData.homeAction);
+                    return;
+                }
                 if (obj.userData?.isPortal) {
                     const targetScene = obj.userData.isPortal;
+                    if (targetScene === "home" && this.currentSceneName === "yard") {
+                        this.walkAcrossBridgeToHome();
+                        return;
+                    }
+                    this.standUpFromChair();
                     const portalSpot = targetScene === "cabin"
                         ? new THREE.Vector3(-2.85, 0, -0.55)
-                        : new THREE.Vector3(0, 0, 3.15);
+                        : new THREE.Vector3(0, 0, 3.12);
                     this.walkHeroToPoint(portalSpot, () => {
                         if (typeof this.onTriggerPortal === "function") this.onTriggerPortal(targetScene);
                     });
@@ -1429,9 +1902,12 @@ export class CozyForestWorld3D {
             }
         }
 
-        const floorMesh = this.currentSceneName === "yard" ? this.yardWalkFloor : this.cabinWalkFloor;
+        const floorMesh = this._getActiveWalkFloor();
         const floorHits = this.raycaster.intersectObject(floorMesh, false);
         if (floorHits.length > 0) {
+            if (this.isHeroLyingOnChair) {
+                this.standUpFromChair();
+            }
             const pt = floorHits[0].point;
             const clamped = this._clampHeroPosition(pt.x, pt.z);
             this.clickRing.position.set(clamped.x, 0.04, clamped.z);
@@ -1440,8 +1916,33 @@ export class CozyForestWorld3D {
         }
     }
 
+    walkAcrossBridgeToHome() {
+        if (this.currentSceneName !== "yard") {
+            if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("home");
+            return;
+        }
+        const crossToSouthEnd = () => {
+            this.walkHeroToPoint(new THREE.Vector3(1.35, 0, 4.35), () => {
+                if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("home");
+            });
+        };
+        if (this.heroPos.z < 2.65 || Math.abs(this.heroPos.x - 1.35) > 0.75) {
+            this.walkHeroToPoint(new THREE.Vector3(1.35, 0, 2.75), crossToSouthEnd);
+        } else {
+            crossToSouthEnd();
+        }
+    }
+
     _clampHeroPosition(x, z) {
         if (this.currentSceneName === "yard") {
+            // Allow walking directly onto and across the Crystalbrook Bridge corridor (x ~ 1.35, z up to 4.55)!
+            if (z > 2.65 && Math.abs(x - 1.35) <= 1.85) {
+                return new THREE.Vector3(
+                    Math.max(0.82, Math.min(1.88, x)),
+                    0,
+                    Math.max(-1.2, Math.min(4.55, z))
+                );
+            }
             return new THREE.Vector3(
                 Math.max(-5.2, Math.min(4.8, x)),
                 0,
@@ -1449,13 +1950,16 @@ export class CozyForestWorld3D {
             );
         }
         return new THREE.Vector3(
-            Math.max(-3.6, Math.min(3.3, x)),
+            Math.max(-3.5, Math.min(3.3, x)),
             0,
-            Math.max(-0.55, Math.min(3.35, z))
+            Math.max(this.currentSceneName === "home" ? -1.15 : -0.65, Math.min(3.32, z))
         );
     }
 
     handleKeyStep(dx, dz) {
+        if (this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+        }
         this.heroTarget = null;
         this.heroArriveCallback = null;
         const speed = 0.36;
@@ -1469,6 +1973,9 @@ export class CozyForestWorld3D {
     }
 
     walkHeroToPoint(targetVec3, onArrive = null) {
+        if (this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+        }
         this.heroTarget = targetVec3.clone();
         this.heroArriveCallback = onArrive;
     }
@@ -1487,15 +1994,152 @@ export class CozyForestWorld3D {
         });
     }
 
+    walkToAndInteractHomeProp(action) {
+        if (this.currentSceneName !== "home") return;
+        const item = this.homeInteractables.get(action);
+        if (!item) return;
+
+        if (action === "chair" && this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+            if (typeof this.onHomeAction === "function") {
+                this.onHomeAction("chair", { isLying: false });
+            }
+            return;
+        }
+
+        if (this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+        }
+
+        const dist = Math.hypot(
+            this.heroPos.x - item.approachPos.x,
+            this.heroPos.z - item.approachPos.z
+        );
+
+        const finishInteract = () => {
+            this.heroFacingYaw = Math.atan2(
+                item.group.position.x - this.heroPos.x,
+                item.group.position.z - this.heroPos.z
+            );
+            if (action === "chair") {
+                this.setChairLyingState(true);
+                if (typeof this.onHomeAction === "function") {
+                    this.onHomeAction("chair", { isLying: true });
+                }
+            } else if (action === "cat") {
+                this._heroPetArmTimer = 0.72;
+                if (typeof this.onHomeAction === "function") {
+                    this.onHomeAction("cat");
+                }
+            } else if (action === "attributes") {
+                if (typeof this.onHomeAction === "function") {
+                    this.onHomeAction("attributes");
+                }
+            }
+        };
+
+        // If already standing right beside the cat/altar/chair, interact immediately so repeated cat petting has zero walk lag!
+        if (dist <= 0.46) {
+            finishInteract();
+        } else {
+            this.walkHeroToPoint(item.approachPos, finishInteract);
+        }
+    }
+
+    setChairLyingState(isLying) {
+        this.isHeroLyingOnChair = Boolean(isLying);
+        if (this.isHeroLyingOnChair) {
+            this.heroTarget = null;
+            this.heroArriveCallback = null;
+        } else if (this.heroCat) {
+            this.heroCat.rotation.x = 0;
+            this.heroCat.rotation.z = 0;
+            this.heroCat.position.y = 0;
+            const ud = this.heroCat.userData;
+            if (ud?.headGroup) ud.headGroup.rotation.set(0, 0, 0);
+            if (ud?.heroSword) ud.heroSword.visible = true;
+            this.heroPos.set(-1.38, 0, -0.35);
+            this.heroFacingYaw = 0.45;
+        }
+        const chairEntry = this.homeInteractables.get("chair");
+        if (chairEntry) {
+            chairEntry.subSpan.textContent = this.isHeroLyingOnChair
+                ? "惬意躺平休憩中 · 点击起身"
+                : "点击走过去躺下休息";
+            chairEntry.labelWrap.classList.toggle("has-turnin", this.isHeroLyingOnChair);
+        }
+    }
+
+    standUpFromChair() {
+        if (!this.isHeroLyingOnChair) return;
+        this.setChairLyingState(false);
+    }
+
+    triggerPetCatFeedback({ bubbleText = "喵呜～ ♥", isRare = false, subStatusText = "" } = {}) {
+        this._catPetIsRare = Boolean(isRare);
+        this._catPetAnimTimer = isRare ? 1.85 : 0.98;
+        this._heroPetArmTimer = 0.72;
+
+        if (this.catSpeechEl) {
+            this.catSpeechEl.textContent = bubbleText;
+            this.catSpeechEl.classList.toggle("is-rare", isRare);
+            this.catSpeechEl.classList.remove("is-hidden");
+            this._catSpeechHideTimer = isRare ? 3.8 : 2.1;
+        }
+
+        const catEntry = this.homeInteractables.get("cat");
+        if (catEntry && subStatusText) {
+            catEntry.subSpan.textContent = subStatusText;
+        }
+
+        // Spawn cute 3D floating golden/rose heart orbs above Mimi!
+        if (this.homeGroup && this.homeCatGroup) {
+            const count = isRare ? 7 : 3;
+            for (let i = 0; i < count; i++) {
+                const orb = new THREE.Mesh(
+                    new THREE.OctahedronGeometry(isRare ? 0.085 : 0.065, 0),
+                    new THREE.MeshBasicMaterial({
+                        color: isRare ? (i % 2 === 0 ? 0xfacc15 : 0x38bdf8) : 0xfb7185,
+                        transparent: true,
+                        opacity: 0.95
+                    })
+                );
+                orb.position.set(
+                    this.homeCatGroup.position.x + (Math.random() - 0.5) * 0.55,
+                    0.95 + Math.random() * 0.25,
+                    this.homeCatGroup.position.z + (Math.random() - 0.5) * 0.45
+                );
+                this.homeGroup.add(orb);
+                this.catHeartPuffs.push({
+                    mesh: orb,
+                    age: 0,
+                    maxAge: isRare ? 1.55 : 1.05,
+                    vx: (Math.random() - 0.5) * 0.35,
+                    vy: 0.75 + Math.random() * 0.45
+                });
+            }
+        }
+    }
+
     _checkProximityTriggers() {
         if (this.currentSceneName === "yard") {
             if (this.heroPos.distanceTo(new THREE.Vector3(-2.85, 0, -0.62)) < 0.66) {
                 if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("cabin");
                 return;
             }
-        } else {
+            // Crossing past the center-south of Crystalbrook Bridge enters Hero's Home!
+            if (this.heroPos.z >= 3.95 && Math.abs(this.heroPos.x - 1.35) <= 1.05) {
+                if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("home");
+                return;
+            }
+        } else if (this.currentSceneName === "cabin") {
             if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 3.28)) < 0.66) {
                 if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("yard");
+                return;
+            }
+        } else if (this.currentSceneName === "home") {
+            if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 3.22)) < 0.66) {
+                if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("yard_from_bridge");
                 return;
             }
         }
@@ -1513,16 +2157,28 @@ export class CozyForestWorld3D {
         }
     }
 
-    setScene(sceneName, { spawnAtDoor = false } = {}) {
-        this.currentSceneName = sceneName === "cabin" ? "cabin" : "yard";
+    setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false } = {}) {
+        this.standUpFromChair();
+        if (this.catSpeechEl) {
+            this.catSpeechEl.classList.add("is-hidden");
+        }
+
+        if (sceneName === "cabin" || sceneName === "home") {
+            this.currentSceneName = sceneName;
+        } else {
+            this.currentSceneName = "yard";
+        }
         const isYard = this.currentSceneName === "yard";
+        const isCabin = this.currentSceneName === "cabin";
+        const isHome = this.currentSceneName === "home";
 
         if (this.yardGroup) this.yardGroup.visible = isYard;
-        if (this.cabinGroup) this.cabinGroup.visible = !isYard;
+        if (this.cabinGroup) this.cabinGroup.visible = isCabin;
+        if (this.homeGroup) this.homeGroup.visible = isHome;
 
         if (this.scene) {
-            this.scene.background = new THREE.Color(isYard ? 0x7daee0 : 0x1a120b);
-            this.scene.fog.color.setHex(isYard ? 0x99bddb : 0x22170e);
+            this.scene.background = new THREE.Color(isYard ? 0x7daee0 : (isHome ? 0x1f140d : 0x1a120b));
+            this.scene.fog.color.setHex(isYard ? 0x99bddb : (isHome ? 0x261810 : 0x22170e));
         }
         if (this.fireplaceLight) {
             this.fireplaceLight.intensity = isYard ? 0 : 2.6;
@@ -1531,7 +2187,7 @@ export class CozyForestWorld3D {
             this.lanternLight.intensity = isYard ? 1.8 : 0;
         }
         if (this.sunLight) {
-            this.sunLight.intensity = isYard ? 1.85 : 1.05;
+            this.sunLight.intensity = isYard ? 1.85 : (isHome ? 1.22 : 1.05);
         }
 
         this.heroTarget = null;
@@ -1539,9 +2195,21 @@ export class CozyForestWorld3D {
         this.cameraYaw = isYard ? 0.10 : 0.0;
 
         if (isYard) {
-            this.heroPos.set(spawnAtDoor ? -2.65 : 1.05, 0, spawnAtDoor ? -0.05 : 1.65);
-            this.heroFacingYaw = spawnAtDoor ? 0.35 : -0.18;
+            if (spawnFromBridge) {
+                this.heroPos.set(1.35, 0, 2.52);
+                this.heroFacingYaw = Math.PI;
+            } else if (spawnAtDoor) {
+                this.heroPos.set(-2.65, 0, -0.05);
+                this.heroFacingYaw = 0.35;
+            } else {
+                this.heroPos.set(1.05, 0, 1.65);
+                this.heroFacingYaw = -0.18;
+            }
             this.cameraDist = 12.2;
+        } else if (isHome) {
+            this.heroPos.set(0.0, 0, 2.15);
+            this.heroFacingYaw = Math.PI;
+            this.cameraDist = 9.6;
         } else {
             this.heroPos.set(spawnAtDoor ? 0.0 : -1.1, 0, spawnAtDoor ? 2.35 : 1.35);
             this.heroFacingYaw = Math.PI;
@@ -1550,7 +2218,7 @@ export class CozyForestWorld3D {
 
         if (this.heroCat) {
             this.heroCat.position.copy(this.heroPos);
-            this.heroCat.rotation.y = this.heroFacingYaw;
+            this.heroCat.rotation.set(0, this.heroFacingYaw, 0);
         }
     }
 
@@ -1596,6 +2264,30 @@ export class CozyForestWorld3D {
     _updateMaleElfAnimation(dt, elapsed) {
         if (!this.heroCat) return;
         const ud = this.heroCat.userData;
+
+        // Special Pose: Lying down relaxing on the 3D Lounge Chair inside Home!
+        if (this.isHeroLyingOnChair && this.currentSceneName === "home") {
+            const breath = Math.sin(elapsed * 1.85) * 0.016;
+            this.heroCat.position.set(-2.32, 0.74 + breath, -0.42);
+            this.heroCat.rotation.set(-1.32, 0.28, 0);
+            if (ud.heroSword) ud.heroSword.visible = false;
+            ud.bodyPivot.position.y = 0;
+            ud.legs[0].rotation.x = 0.08;
+            ud.legs[1].rotation.x = 0.04;
+            ud.arms[0].rotation.x = 0.22;
+            ud.arms[1].rotation.x = 0.20;
+            ud.headGroup.rotation.set(0.46, Math.sin(elapsed * 0.85) * 0.06, 0);
+            ud.cloakPivot.rotation.x = 0.04;
+            return;
+        }
+
+        if (ud.heroSword && !ud.heroSword.visible) {
+            ud.heroSword.visible = true;
+        }
+        this.heroCat.rotation.x = 0;
+        this.heroCat.rotation.z = 0;
+        ud.headGroup.rotation.x = 0;
+
         let isRunning = false;
 
         if (this.heroTarget) {
@@ -1620,7 +2312,15 @@ export class CozyForestWorld3D {
             this._manualWalkPulse -= dt;
         }
 
+        // Smooth bridge arch elevation when walking across Crystalbrook Bridge in Goldshire!
+        let bridgeY = 0;
+        if (this.currentSceneName === "yard" && this.heroPos.z > 2.75 && Math.abs(this.heroPos.x - 1.35) <= 1.2) {
+            const norm = Math.max(-1, Math.min(1, (this.heroPos.z - 3.9) / 1.18));
+            bridgeY = Math.max(0, Math.cos(norm * (Math.PI / 2)) * 0.28);
+        }
+
         this.heroCat.position.x = this.heroPos.x;
+        this.heroCat.position.y = bridgeY;
         this.heroCat.position.z = this.heroPos.z;
 
         let angleDiff = this.heroFacingYaw - this.heroCat.rotation.y;
@@ -1640,7 +2340,13 @@ export class CozyForestWorld3D {
         } else {
             ud.legs[0].rotation.x *= 0.82;
             ud.legs[1].rotation.x *= 0.82;
-            ud.arms[0].rotation.x = Math.sin(elapsed * 1.9) * 0.05;
+            if (this._heroPetArmTimer > 0) {
+                this._heroPetArmTimer -= dt;
+                // Gentle petting hand gesture with left arm!
+                ud.arms[0].rotation.x = -0.85 + Math.sin(elapsed * 16) * 0.22;
+            } else {
+                ud.arms[0].rotation.x = Math.sin(elapsed * 1.9) * 0.05;
+            }
             ud.arms[1].rotation.x = -0.12 + Math.sin(elapsed * 1.9) * 0.05;
             ud.bodyPivot.position.y = Math.sin(elapsed * 2.2) * 0.02;
             ud.headGroup.rotation.y = Math.sin(elapsed * 1.1) * 0.06;
@@ -1695,13 +2401,68 @@ export class CozyForestWorld3D {
                 sp.mesh.scale.set(s, s, s);
                 sp.mesh.material.opacity = (1 - cycle) * 0.52;
             }
-        } else {
+        } else if (this.currentSceneName === "cabin") {
             for (const fl of this.fireFlames) {
                 const s = 0.82 + Math.sin(elapsed * 14 + fl.phase) * 0.24;
                 fl.mesh.scale.set(1, s, 1);
             }
             if (this.fireplaceLight) {
                 this.fireplaceLight.intensity = 2.4 + Math.sin(elapsed * 12) * 0.42;
+            }
+        } else if (this.currentSceneName === "home") {
+            for (const fl of this.homeFireFlames) {
+                const s = 0.84 + Math.sin(elapsed * 13 + fl.phase) * 0.22;
+                fl.mesh.scale.set(1, s, 1);
+            }
+            if (this.fireplaceLight) {
+                this.fireplaceLight.intensity = 2.3 + Math.sin(elapsed * 10) * 0.35;
+            }
+            // Animate 3D Arcane Attribute Mirror Stand
+            if (this.homeAltarGroup?.userData) {
+                const aud = this.homeAltarGroup.userData;
+                if (aud.mirrorPivot) aud.mirrorPivot.position.y = 1.72 + Math.sin(elapsed * 2.2) * 0.06;
+                if (aud.innerRuneRing) aud.innerRuneRing.rotation.z = elapsed * 0.9;
+                if (aud.coreGem) aud.coreGem.rotation.y = elapsed * 1.8;
+            }
+            // Animate 3D Pet Cat Mimi (idle tail sway, head look, and happy bounce when petted!)
+            if (this.homeCatGroup?.userData) {
+                const cud = this.homeCatGroup.userData;
+                if (this._catPetAnimTimer > 0) {
+                    this._catPetAnimTimer -= dt;
+                    const boost = this._catPetIsRare ? 0.26 : 0.13;
+                    cud.catPivot.position.y = 0.14 + Math.abs(Math.sin(elapsed * 16)) * boost;
+                    cud.catHead.rotation.z = Math.sin(elapsed * 18) * 0.26;
+                    cud.tailPivot.rotation.z = Math.sin(elapsed * 24) * 0.62;
+                    if (this._catPetIsRare) {
+                        cud.catPivot.rotation.y = Math.sin(elapsed * 10) * 0.35;
+                    }
+                } else {
+                    cud.catPivot.position.y = 0.14 + Math.sin(elapsed * 2.4) * 0.012;
+                    cud.catPivot.rotation.y *= 0.88;
+                    cud.catHead.rotation.z = Math.sin(elapsed * 1.4) * 0.06;
+                    cud.catHead.rotation.y = Math.sin(elapsed * 0.95) * 0.16;
+                    cud.tailPivot.rotation.z = Math.sin(elapsed * 3.2) * 0.26;
+                }
+            }
+            // Update floating 3D heart/star particles above Mimi
+            for (let i = this.catHeartPuffs.length - 1; i >= 0; i--) {
+                const p = this.catHeartPuffs[i];
+                p.age += dt;
+                if (p.age >= p.maxAge) {
+                    p.mesh.parent?.remove(p.mesh);
+                    this.catHeartPuffs.splice(i, 1);
+                    continue;
+                }
+                p.mesh.position.x += p.vx * dt;
+                p.mesh.position.y += p.vy * dt;
+                p.mesh.rotation.y += dt * 4.2;
+                p.mesh.material.opacity = Math.max(0, 1 - p.age / p.maxAge);
+            }
+            if (this._catSpeechHideTimer > 0) {
+                this._catSpeechHideTimer -= dt;
+                if (this._catSpeechHideTimer <= 0 && this.catSpeechEl) {
+                    this.catSpeechEl.classList.add("is-hidden");
+                }
             }
         }
 
@@ -1714,9 +2475,13 @@ export class CozyForestWorld3D {
     }
 
     _updateCamera(dt) {
-        const focusX = this.heroPos.x * 0.42;
+        const effectiveHeroX = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -1.8 : this.heroPos.x;
+        const effectiveHeroZ = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -0.4 : this.heroPos.z;
+        const focusX = effectiveHeroX * 0.42;
         const focusY = this.currentSceneName === "yard" ? 1.15 : 1.08;
-        const focusZ = this.currentSceneName === "yard" ? (this.heroPos.z * 0.35 + 0.15) : (this.heroPos.z * 0.28 + 0.1);
+        const focusZ = this.currentSceneName === "yard"
+            ? (effectiveHeroZ * 0.35 + 0.15)
+            : (effectiveHeroZ * 0.28 + 0.1);
 
         const aspect = this.camera.aspect || 1.5;
         const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.0 : 0;
@@ -1751,7 +2516,10 @@ export class CozyForestWorld3D {
         };
 
         if (this.heroCat && this.heroLabelEl) {
-            project(new THREE.Vector3(this.heroPos.x, -0.12, this.heroPos.z + 0.35), this.heroLabelEl);
+            const hx = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -2.32 : this.heroPos.x;
+            const hy = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? 1.52 : -0.12;
+            const hz = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -0.95 : (this.heroPos.z + 0.35);
+            project(new THREE.Vector3(hx, hy, hz), this.heroLabelEl);
         }
 
         if (this.portalBtnEl) {
@@ -1761,6 +2529,14 @@ export class CozyForestWorld3D {
             project(portalWorld, this.portalBtnEl);
         }
 
+        if (this.bridgePortalBtnEl) {
+            if (this.currentSceneName === "yard") {
+                project(new THREE.Vector3(1.35, 0.78, 3.85), this.bridgePortalBtnEl);
+            } else {
+                this.bridgePortalBtnEl.style.display = "none";
+            }
+        }
+
         for (const entry of this.npcEntries.values()) {
             if (entry.scene !== this.currentSceneName) {
                 entry.labelWrap.style.display = "none";
@@ -1768,6 +2544,22 @@ export class CozyForestWorld3D {
             }
             const p = entry.group.position;
             project(new THREE.Vector3(p.x, p.y - 0.14, p.z + 0.38), entry.labelWrap);
+        }
+
+        for (const item of this.homeInteractables.values()) {
+            if (this.currentSceneName !== "home") {
+                item.labelWrap.style.display = "none";
+                continue;
+            }
+            project(item.labelWorldPos, item.labelWrap);
+        }
+
+        if (this.catSpeechEl) {
+            if (this.currentSceneName === "home" && !this.catSpeechEl.classList.contains("is-hidden")) {
+                project(new THREE.Vector3(2.12, 1.32, -0.42), this.catSpeechEl);
+            } else {
+                this.catSpeechEl.style.display = "none";
+            }
         }
     }
 }

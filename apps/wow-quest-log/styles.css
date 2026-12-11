@@ -549,6 +549,50 @@ button:disabled {
     font-size: 11.5px;
 }
 
+.bridge-portal-hotspot {
+    background: linear-gradient(135deg, rgba(120, 53, 15, 0.94), rgba(15, 23, 42, 0.94));
+    border-color: #38bdf8;
+    color: #e0f2fe;
+}
+
+.cat3d-speech-bubble {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    z-index: 12;
+    pointer-events: none;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.95);
+    border: 2px solid #f472b6;
+    color: #fce7f3;
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+    animation: floatMarker 0.9s ease-in-out infinite;
+}
+
+.cat3d-speech-bubble.is-rare {
+    background: linear-gradient(135deg, #422006, #1e1b4b);
+    border-color: #facc15;
+    color: #fef08a;
+    font-size: 13.5px;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.85), 0 8px 24px rgba(0, 0, 0, 0.75);
+}
+
+.home-mirror-grid {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 16px;
+    align-items: center;
+}
+
+@media (max-width: 680px) {
+    .home-mirror-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
 /* NPC & Hero Tokens on Scene */
 .camp-npc {
     position: absolute;
@@ -2079,18 +2123,24 @@ button:disabled {
     .scene-switch-group {
         width: 100%;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
     }
 
     .scene-switch-group button {
         flex: 1 1 0;
         min-height: 36px;
-        font-size: 12.5px;
+        padding: 6px 8px;
+        font-size: 11.5px;
     }
 
-    .camp-stage[data-scene="yard"] .scene-portal-hotspot {
+    .camp-stage[data-scene="yard"] #scenePortalBtn {
         left: 34% !important;
-        padding: 5px 11px;
+        padding: 5px 10px;
+        font-size: 11px;
+    }
+
+    .camp-stage[data-scene="yard"] #bridgePortalBtn {
+        padding: 5px 10px;
         font-size: 11px;
     }
 
