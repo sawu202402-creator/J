@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.5.0";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.5.0";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.6.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.6.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.5.0";
+} from "/apps/wow-quest-log/db.js?v=6.6.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -1072,8 +1072,13 @@ class CozyForestQuestApp {
             this.wowMinimapQuestBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 if (this.isMentorMode()) {
-                    const defNpc = this.currentScene === "cabin" ? "commander" : "loremaster";
-                    this.openQuestForm({ defaultNpcId: defNpc });
+                    // hltcl ("导师和谁对话就是派发给谁"): walk to & talk with the closest NPC if nearby, else guide Mentor to click any NPC!
+                    const nearestNpcId = this._findNearest3dNpcId(22.0);
+                    if (nearestNpcId) {
+                        this.approachAndInteractNpc(nearestNpcId);
+                    } else {
+                        this.showLootToast("请直接点击场景中任意一位 NPC 与之对话——导师和谁对话，任务即派发给谁！");
+                    }
                 } else {
                     this.toggleClassicQuestLog();
                 }
@@ -1709,12 +1714,12 @@ class CozyForestQuestApp {
                     cardDesc = `${npcQuests.length} 项委托进行中`;
                 } else {
                     markerMode = "gift";
-                    subStatus = canBuy > 0 ? `可兑 ${canBuy}` : "";
+                    subStatus = canBuy > 0 ? `可兑 ${canBuy}` : (npc.guildTitle || "");
                     cardDesc = canBuy > 0 ? `可兑 ${canBuy} 项战利品` : "战利品军需官";
                 }
             } else if (isMentor) {
                 markerMode = "excl";
-                subStatus = npcQuests.length > 0 ? `已派 ${npcQuests.length} · 可派发` : "可派发任务";
+                subStatus = npcQuests.length > 0 ? `已派 ${npcQuests.length} · 点击派发` : "点击对话派发";
                 cardDesc = npcQuests.length > 0 ? `当前驻有 ${npcQuests.length} 项任务 · 可继续派发` : "云端导师可向此 NPC 派发新任务";
             } else if (readyQuests.length > 0) {
                 markerMode = "turnin";
@@ -1726,7 +1731,7 @@ class CozyForestQuestApp {
                 cardDesc = `${npcQuests.length} 项委托进行中`;
             } else {
                 markerMode = "none";
-                subStatus = "";
+                subStatus = npc.guildTitle || "";
                 cardDesc = "暂无任务（切换云端导师可派发）";
             }
 
@@ -2060,6 +2065,25 @@ class CozyForestQuestApp {
         return this.openNpcInteraction(npc.id, preselectQuestId);
     }
 
+    _findNearest3dNpcId(maxDist = 24.0) {
+        if (!this.world3d || !this.world3d.npcEntries) return "";
+        const hx = this.world3d.heroPos.x;
+        const hz = this.world3d.heroPos.z;
+        const curZone = this.world3d.activeBuildingZone;
+        let bestId = "";
+        let bestD = maxDist;
+        for (const entry of this.world3d.npcEntries.values()) {
+            if (entry.indoorZone && entry.indoorZone !== curZone) continue;
+            if (!entry.indoorZone && curZone !== "yard") continue;
+            const d = Math.hypot(hx - entry.group.position.x, hz - entry.group.position.z);
+            if (d < bestD) {
+                bestD = d;
+                bestId = entry.id;
+            }
+        }
+        return bestId;
+    }
+
     openNpcInteraction(npcId, preselectQuestId = "", { openedFromQuestLog = false, skipOpenSfx = false } = {}) {
         const npc = NPCS.find((n) => n.id === npcId);
         if (!npc) return false;
@@ -2074,12 +2098,11 @@ class CozyForestQuestApp {
 
         this.world3d?.clearMoveKeys();
 
-        // STRICT RULE (es7o2: 云端导师不能做任务，没有做任务界面，只有创建任务的界面):
-        // Clicking any NPC while in Cloud Mentor mode opens ONLY the Create Quest dialog targeted to that NPC!
+        // STRICT RULE (es7o2 + hltcl: 云端导师和谁对话就是派发给谁！直接锁定为当前对话的 NPC！):
         if (this.isMentorMode()) {
             this.npcDialogModal.classList.add("is-hidden");
-            this.openQuestForm({ defaultNpcId: npc.id });
-            return;
+            this.openQuestForm({ defaultNpcId: npc.id, lockedToTalkedNpc: true });
+            return true;
         }
 
         if (!skipOpenSfx) {
@@ -2307,6 +2330,19 @@ class CozyForestQuestApp {
             opts.appendChild(newQuestRow);
         }
 
+        // Steward Bodin in Manor Home also offers quick access to the Daily Chronicle Calendar!
+        if (!isMentor && npc.id === "bodin") {
+            const calRow = document.createElement("button");
+            calRow.type = "button";
+            calRow.className = "wow-gossip-option-btn" + (npcActiveQuests.length === 0 ? " is-highlighted" : "");
+            calRow.innerHTML = `<span class="wow-gossip-sym is-excl">❖</span><span>翻阅《每日记事日历》</span>`;
+            calRow.addEventListener("click", () => {
+                this.npcDialogModal.classList.add("is-hidden");
+                this.openWowCalendarModal();
+            });
+            opts.appendChild(calRow);
+        }
+
         // Removed "翻阅全部任务日志 (L)" row per user request (flt64: 接任务的界面去掉“翻阅全部任务日志”这个栏目)
         this.npcDialogBody.appendChild(opts);
 
@@ -2491,23 +2527,11 @@ class CozyForestQuestApp {
             return hay.includes(this.lLogSearchQuery);
         };
 
-        const zones = [
-            {
-                id: "zone_inn",
-                title: "狮王之傲旅店 · 治安官杜汉",
-                quests: activeQuests.filter((q) => q.npcId === "commander" && qMatch(q))
-            },
-            {
-                id: "zone_goldshire",
-                title: "闪金镇广场 · 暴风城卫兵",
-                quests: activeQuests.filter((q) => q.npcId === "loremaster" && qMatch(q))
-            },
-            {
-                id: "zone_watchtower",
-                title: "古树哨塔 · 皇家军需官铜须",
-                quests: activeQuests.filter((q) => q.npcId === "quartermaster" && qMatch(q))
-            }
-        ];
+        const zones = NPCS.map((n) => ({
+            id: `zone_${n.id}`,
+            title: `${n.locationBadge} · ${n.name}`,
+            quests: activeQuests.filter((q) => q.npcId === n.id && qMatch(q))
+        }));
         const matchedCompleted = completedQuests.filter(qMatch);
         if (matchedCompleted.length > 0) {
             zones.push({
@@ -3726,7 +3750,7 @@ class CozyForestQuestApp {
         this.renderAll();
     }
 
-    openQuestForm({ quest = null, defaultNpcId = "commander" } = {}) {
+    openQuestForm({ quest = null, defaultNpcId = "commander", lockedToTalkedNpc = false } = {}) {
         this.world3d?.clearMoveKeys();
         if (!this.isMentorMode()) {
             this.showLootToast("当前为【主角】模式，无法创建任务；请点击左上角头像切换【云端导师】向各 NPC 派发任务！");
@@ -3735,6 +3759,10 @@ class CozyForestQuestApp {
         const idField = document.getElementById("qFormId");
         const titleField = document.getElementById("qFormTitle");
         const npcField = document.getElementById("qFormNpc");
+        const npcSelectGroup = document.getElementById("qFormNpcSelectGroup");
+        const lockedBanner = document.getElementById("qFormLockedNpcBanner");
+        const lockedAvatar = document.getElementById("qFormLockedNpcAvatar");
+        const lockedText = document.getElementById("qFormLockedNpcText");
         const rarityField = document.getElementById("qFormRarity");
         const ptsField = document.getElementById("qFormPoints");
         const xpField = document.getElementById("qFormXp");
@@ -3742,16 +3770,49 @@ class CozyForestQuestApp {
         const objField = document.getElementById("qFormObjectives");
         const descField = document.getElementById("qFormDesc");
 
-        const validNpcIds = ["commander", "loremaster", "quartermaster"];
-        const targetDefaultNpc = validNpcIds.includes(defaultNpcId) ? defaultNpcId : "commander";
+        // Dynamically sync all 8 world NPCs into #qFormNpc so names & IDs always match 100%!
+        const validNpcIds = NPCS.map((n) => n.id);
+        npcField.innerHTML = "";
+        for (const n of NPCS) {
+            const opt = document.createElement("option");
+            opt.value = n.id;
+            opt.textContent = `【${n.locationBadge}】${n.name}`;
+            npcField.appendChild(opt);
+        }
+
+        const resolvedNpcId = quest?.npcId && validNpcIds.includes(quest.npcId)
+            ? quest.npcId
+            : (validNpcIds.includes(defaultNpcId) ? defaultNpcId : NPCS[0].id);
+        const targetNpcObj = NPCS.find((n) => n.id === resolvedNpcId) || NPCS[0];
+
+        // hltcl ("导师和谁对话就是派发给谁"): lock recipient directly to the NPC the Mentor talked to!
+        const shouldLockNpc = Boolean(lockedToTalkedNpc && !quest);
+        if (lockedBanner) {
+            lockedBanner.classList.toggle("is-hidden", !shouldLockNpc);
+            if (lockedAvatar) lockedAvatar.src = targetNpcObj.avatar;
+            if (lockedText) lockedText.textContent = `【${targetNpcObj.name}】 · ${targetNpcObj.locationBadge}`;
+        }
+        if (npcSelectGroup) {
+            npcSelectGroup.classList.toggle("is-hidden", shouldLockNpc);
+        }
+
+        const primaryDimByNpc = {
+            commander: "specialty",
+            innkeeper: "family",
+            loremaster: "physique",
+            guard: "physique",
+            quartermaster: "specialty",
+            weaponsmith: "specialty",
+            remy: "communication",
+            bodin: "family"
+        };
+        const prefDim = primaryDimByNpc[resolvedNpcId] || "specialty";
         const plan = quest?.skillPlan || {};
         this.qFormSkillPlanGrid.innerHTML = "";
         for (const dim of this.state.dimensions || []) {
             const chip = document.createElement("label");
             chip.className = "skill-plan-chip";
-            const defaultDimVal = targetDefaultNpc === "loremaster"
-                ? (dim.id === "physique" ? 5 : 0)
-                : (dim.id === "specialty" ? 5 : 0);
+            const defaultDimVal = dim.id === prefDim ? 5 : 0;
             const val = Number(plan[dim.id] ?? (quest ? 0 : defaultDimVal));
             const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
             chip.innerHTML = `
@@ -3768,7 +3829,7 @@ class CozyForestQuestApp {
             this.questFormTitle.textContent = "✦ 云端导师 · 编辑派发任务";
             idField.value = quest.id;
             titleField.value = quest.title || "";
-            npcField.value = quest.npcId || "commander";
+            npcField.value = resolvedNpcId;
             rarityField.value = quest.rarity || "epic";
             ptsField.value = String(quest.basePoints || 100);
             xpField.value = String(quest.baseXp || 120);
@@ -3776,15 +3837,15 @@ class CozyForestQuestApp {
             objField.value = (quest.objectives || []).map((o) => o.text).join("\n");
             descField.value = quest.description || "";
         } else {
-            const targetNpcObj = NPCS.find((n) => n.id === targetDefaultNpc) || NPCS[0];
-            this.questFormTitle.textContent = `✦ 云端导师 · 向【${targetNpcObj.name}】派发任务`;
+            this.questFormTitle.textContent = `✦ 云端导师 · 派发任务给【${targetNpcObj.name}】`;
             idField.value = "";
             titleField.value = "";
-            npcField.value = targetDefaultNpc;
-            rarityField.value = targetDefaultNpc === "loremaster" ? "rare" : (targetDefaultNpc === "quartermaster" ? "legendary" : "epic");
-            ptsField.value = targetDefaultNpc === "loremaster" ? "60" : (targetDefaultNpc === "quartermaster" ? "180" : "100");
-            xpField.value = targetDefaultNpc === "loremaster" ? "80" : (targetDefaultNpc === "quartermaster" ? "200" : "120");
-            dailyField.value = targetDefaultNpc === "loremaster" ? "1" : "0";
+            npcField.value = resolvedNpcId;
+            const isDailyNpc = resolvedNpcId === "loremaster" || resolvedNpcId === "guard" || resolvedNpcId === "innkeeper" || resolvedNpcId === "bodin";
+            rarityField.value = resolvedNpcId === "quartermaster" ? "legendary" : (isDailyNpc ? "rare" : "epic");
+            ptsField.value = resolvedNpcId === "quartermaster" ? "180" : (isDailyNpc ? "60" : "100");
+            xpField.value = resolvedNpcId === "quartermaster" ? "200" : (isDailyNpc ? "80" : "120");
+            dailyField.value = isDailyNpc ? "1" : "0";
             objField.value = "";
             descField.value = "";
         }

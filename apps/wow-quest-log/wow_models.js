@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "6.5.0";
+const ASSET_CACHE_VER = "6.6.0";
 
 export const WATER_SURFACE_Y = -0.22;
 

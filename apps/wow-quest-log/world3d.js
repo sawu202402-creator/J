@@ -27,10 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.5.0";
+} from "/apps/wow-quest-log/wow_models.js?v=6.6.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.5.0";
+const WOW_ASSET_VER = "6.6.0";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
@@ -1400,19 +1400,11 @@ export class CozyForestWorld3D {
             "<荆棘谷白虎之王>"
         );
 
-        // Home Prop 4: Daily Chronicle Merchant Bodin (-20.0, 0.38, 66.8) - 1:1 Proportion!
+        // Home Prop 4: Daily Chronicle Steward Bodin (-20.0, 0.38, 66.8) — Registered as First-Class NPC "bodin" (hltcl: 导师和谁对话就是派发给谁)!
         this.homeChronicleStallGroup = new THREE.Group();
         this.homeChronicleStallGroup.position.set(-20.0, HOME_FLOOR_Y, 66.8);
         this.homeChronicleStallGroup.rotation.y = Math.PI;
         this.homePropsGroup.add(this.homeChronicleStallGroup);
-        this._registerHomeProp(
-            "calendar",
-            this.homeChronicleStallGroup,
-            new THREE.Vector3(-20.0, HOME_FLOOR_Y, 64.2),
-            new THREE.Vector3(-20.0, HOME_FLOOR_Y + 2.35, 66.8),
-            "博丁",
-            "<每日记事>"
-        );
 
         // Front-Door Homestead Farmland & Child-Sized Scarecrow outside Manor Home's North Doorway (-24.2, 0.36, 39.2)!
         this.frontFarmGroup = new THREE.Group();
@@ -1584,88 +1576,72 @@ export class CozyForestWorld3D {
             new THREE.Vector3(-15.8, getElwynnTerrainHeight(-15.8, -15.0), -15.0)
         );
 
-        // Canonical Goldshire Ambient Interactive Townsfolk (Innkeeper Farley, Weaponsmith Corina Steele, Remy "Two Times", Stormwind Crossroads Guard)!
+        // All Additional Goldshire & Homestead First-Class Quest NPCs (hltcl: 导师和谁对话就是派发给谁 — zero redirection!)
         this._buildCanonicalGoldshireTownsfolkSlots();
     }
 
-    _registerTownFolk3D(nameText, subText, posVec3, rotY, linkedNpcId = "") {
+    _spawnFirstClassTownNpc(id, posVec3, rotY, approachVec3, { indoorZone = "", markerY = 2.38 } = {}) {
         const group = new THREE.Group();
         group.position.copy(posVec3);
         group.rotation.y = rotY;
         this.yardGroup.add(group);
 
-        const wrap = document.createElement("button");
-        wrap.type = "button";
-        wrap.className = "char3d-floating-label is-npc";
-        wrap.style.display = "none";
-        const nameSpan = document.createElement("span");
-        nameSpan.className = "char3d-name";
-        nameSpan.textContent = nameText;
-        const subSpan = document.createElement("span");
-        subSpan.className = "char3d-sub";
-        subSpan.textContent = subText;
-        const hpBar = document.createElement("span");
-        hpBar.className = "wow-nameplate-hpbar";
-        wrap.append(nameSpan, subSpan, hpBar);
+        const marker = buildQuestMarker3D();
+        marker.position.set(0, markerY, 0);
+        group.add(marker);
 
-        const interact = () => {
-            if (linkedNpcId) {
-                if (this.isNpcInteractLocked?.()) return;
-                this.walkToAndInteractNpc(linkedNpcId);
-            } else {
-                const ax = posVec3.x + Math.sin(rotY) * 1.7;
-                const az = posVec3.z + Math.cos(rotY) * 1.7;
-                this.walkHeroToPoint(this._makeGroundedVec(ax, az));
-            }
-        };
-        wrap.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            interact();
-        });
-        this.labelsLayer.appendChild(wrap);
-
-        const entry = { nameText, group, labelWrap: wrap, labelHeight: 2.38, interact };
-        this.townFolkEntries.push(entry);
-        return entry;
+        this._registerNpc3D(id, "yard", group, marker, approachVec3, indoorZone);
+        return group;
     }
 
     _buildCanonicalGoldshireTownsfolkSlots() {
-        // 1. Innkeeper Farley (旅店老板·法雷, 43.8, 65.8) inside East Lion's Pride Inn
-        this._townInnkeeper = this._registerTownFolk3D(
-            "旅店老板·法雷",
-            "<狮王之傲旅店老板>",
+        // 4. Innkeeper Farley (旅店老板·法雷, id="innkeeper") inside East Lion's Pride Inn
+        this._townInnkeeperGroup = this._spawnFirstClassTownNpc(
+            "innkeeper",
             new THREE.Vector3(30.2, INN_FLOOR_Y, -35.6),
             -1.45,
-            "commander"
+            new THREE.Vector3(27.8, INN_FLOOR_Y, -35.2),
+            { indoorZone: "inn", markerY: 2.36 }
         );
-        this._townInnkeeper.indoorZone = "inn";
-        // 2. Corina Steele (科瑞娜·斯蒂利, 41.5, 65.9) beside Northwest Goldshire Blacksmith
-        this._townWeaponsmith = this._registerTownFolk3D(
-            "科瑞娜·斯蒂利",
-            "<武器商>",
+        // 5. Corina Steele (科瑞娜·斯蒂利, id="weaponsmith") beside Northwest Goldshire Blacksmith
+        this._townWeaponsmithGroup = this._spawnFirstClassTownNpc(
+            "weaponsmith",
             new THREE.Vector3(-21.6, getElwynnTerrainHeight(-21.6, -14.8), -14.8),
             0.78,
-            "quartermaster"
+            new THREE.Vector3(-19.8, getElwynnTerrainHeight(-19.8, -13.2), -13.2),
+            { markerY: 2.38 }
         );
-        // 3. Stormwind Guard standing watch with Marshal Dughan at Goldshire Crossroads
-        this._townCrossroadsGuard = this._registerTownFolk3D(
-            "暴风城卫兵",
-            "<闪金镇卫戍部队>",
+        // 6. Stormwind Guard (暴风城卫兵, id="guard") standing watch at Goldshire Crossroads
+        this._townCrossroadsGuardGroup = this._spawnFirstClassTownNpc(
+            "guard",
             new THREE.Vector3(-6.4, getElwynnTerrainHeight(-6.4, -12.6), -12.6),
             0.35,
-            "loremaster"
+            new THREE.Vector3(-5.0, getElwynnTerrainHeight(-5.0, -10.8), -10.8),
+            { markerY: 2.42 }
         );
-        // 4. Remy "Two Times" (雷米, 42.1, 67.3) along the South Goldshire road toward the river bridge
-        this._townRemy = this._registerTownFolk3D(
-            "雷米",
-            "<闪金镇行商>",
+        // 7. Remy "Two Times" (雷米, id="remy") along the South Goldshire road toward the river bridge
+        this._townRemyGroup = this._spawnFirstClassTownNpc(
+            "remy",
             new THREE.Vector3(5.6, getElwynnTerrainHeight(5.6, -1.6), -1.6),
             -0.62,
-            "loremaster"
+            new THREE.Vector3(4.1, getElwynnTerrainHeight(4.1, -0.4), -0.4),
+            { markerY: 2.34 }
+        );
+        // 8. Steward Bodin (博丁, id="bodin") inside South-Bank Manor Home ("我的家")
+        const bodinMarker = buildQuestMarker3D();
+        bodinMarker.position.set(0, 2.36, 0);
+        this.homeChronicleStallGroup.add(bodinMarker);
+        this._registerNpc3D(
+            "bodin",
+            "home",
+            this.homeChronicleStallGroup,
+            bodinMarker,
+            new THREE.Vector3(-20.0, HOME_FLOOR_Y, 64.2),
+            "home"
         );
     }
 
-    _registerNpc3D(id, sceneName, group, marker, approachPos) {
+    _registerNpc3D(id, sceneName, group, marker, approachPos, indoorZone = "") {
         const wrap = document.createElement("button");
         wrap.type = "button";
         wrap.className = "char3d-floating-label is-npc";
@@ -1689,6 +1665,7 @@ export class CozyForestWorld3D {
         this.npcEntries.set(id, {
             id,
             scene: sceneName,
+            indoorZone: indoorZone || (id === "commander" ? "inn" : ""),
             group,
             marker,
             approachPos,
@@ -1896,28 +1873,28 @@ export class CozyForestWorld3D {
                 }
             }),
             safeLoad("npc-stormwind-guard", { deformable: false }, (m) => {
-                if (this._townCrossroadsGuard) {
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "loremaster"; });
-                    this._townCrossroadsGuard.group.add(m);
+                if (this._townCrossroadsGuardGroup) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "guard"; });
+                    this._townCrossroadsGuardGroup.add(m);
                 }
             }),
             safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
-                if (this._townInnkeeper) {
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "commander"; });
-                    this._townInnkeeper.group.add(m);
+                if (this._townInnkeeperGroup) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "innkeeper"; });
+                    this._townInnkeeperGroup.add(m);
                 }
             }),
             safeLoad("npc-female-guard-b", { deformable: false }, (m) => {
-                if (this._townWeaponsmith) {
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
-                    this._townWeaponsmith.group.add(m);
+                if (this._townWeaponsmithGroup) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "weaponsmith"; });
+                    this._townWeaponsmithGroup.add(m);
                 }
             }),
             safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
-                if (this._townRemy) {
+                if (this._townRemyGroup) {
                     m.scale.setScalar(0.96);
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "loremaster"; });
-                    this._townRemy.group.add(m);
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "remy"; });
+                    this._townRemyGroup.add(m);
                 }
             }),
             safeLoad("npc-dwarf-quartermaster", { deformable: false }, (m) => {
@@ -1944,16 +1921,16 @@ export class CozyForestWorld3D {
                 }
             }),
 
-            // 11. 2x-Area Manor Home Interior Props at Original 1:1 Human Proportions (4mhkv)!
+            // 11. 2x-Area Manor Home Interior Props at Original 1:1 Human Proportions (4mhkv + hltcl)!
             safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
                 m.scale.setScalar(1.0);
-                m.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
+                m.traverse((c) => { if (c.isMesh) c.userData.npcId = "bodin"; });
                 this.homeChronicleStallGroup.add(m);
             }),
             safeLoad("wow-inn-table", { deformable: false }, (tbl) => {
                 tbl.scale.setScalar(0.62);
                 tbl.position.set(0, 0, 1.05);
-                tbl.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
+                tbl.traverse((c) => { if (c.isMesh) c.userData.npcId = "bodin"; });
                 this.homeChronicleStallGroup.add(tbl);
             }),
             safeLoad("wow-bookshelf", { deformable: false }, (shelf) => {
@@ -3756,8 +3733,8 @@ export class CozyForestWorld3D {
         }
 
         for (const entry of this.npcEntries.values()) {
-            // Occlude indoor Lion's Pride Inn NPC overhead nameplates behind closed walls when player is outdoors!
-            if (entry.id === "commander" && this.activeBuildingZone !== "inn") {
+            // Occlude indoor building NPC overhead nameplates behind closed walls when player is outside that building!
+            if (entry.indoorZone && this.activeBuildingZone !== entry.indoorZone) {
                 entry.labelWrap.style.display = "none";
                 continue;
             }
@@ -3766,26 +3743,10 @@ export class CozyForestWorld3D {
                 entry.labelWrap.style.display = "none";
                 continue;
             }
-            const labelH = entry.id === "quartermaster" ? 2.48 : (entry.id === "commander" ? 3.25 : 2.95);
+            const labelH = entry.id === "quartermaster" ? 2.48 : (entry.id === "commander" ? 3.25 : 2.88);
             projectOne(
                 entry.labelWrap,
                 new THREE.Vector3(entry.group.position.x, entry.group.position.y + labelH, entry.group.position.z)
-            );
-        }
-
-        for (const tf of this.townFolkEntries) {
-            if (tf.indoorZone && this.activeBuildingZone !== tf.indoorZone) {
-                tf.labelWrap.style.display = "none";
-                continue;
-            }
-            const dist = Math.hypot(this.heroPos.x - tf.group.position.x, this.heroPos.z - tf.group.position.z);
-            if (dist > 54.0) {
-                tf.labelWrap.style.display = "none";
-                continue;
-            }
-            projectOne(
-                tf.labelWrap,
-                new THREE.Vector3(tf.group.position.x, tf.group.position.y + tf.labelHeight, tf.group.position.z)
             );
         }
 

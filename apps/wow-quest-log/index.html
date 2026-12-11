@@ -27,7 +27,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.5.0" />
+    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.6.0" />
 </head>
 <body>
     <div class="ios-safe-top-shield" aria-hidden="true"></div>
@@ -360,14 +360,18 @@
                     <input id="qFormTitle" class="wow-input" type="text" required maxlength="80" placeholder="例如：完成项目方案终稿 / 晨跑 5 公里 / 深度阅读 45 分钟" />
                 </div>
 
+                <div id="qFormLockedNpcBanner" class="is-hidden" style="display:flex;align-items:center;gap:10px;padding:9px 13px;margin-bottom:12px;border-radius:12px;background:rgba(245, 158, 11, 0.14);border:1.5px solid #d4af37;">
+                    <img id="qFormLockedNpcAvatar" src="/apps/wow-quest-log/assets/npc-yard.webp" alt="" style="width:38px;height:38px;border-radius:50%;border:1.5px solid #facc15;object-fit:cover;flex-shrink:0;" />
+                    <div style="min-width:0;">
+                        <div style="font-size:11.5px;color:#fde68a;font-weight:800;">当前对话派发对象（和谁对话即派发给谁）</div>
+                        <div id="qFormLockedNpcText" style="font-size:14px;color:#ffffff;font-weight:900;">治安官·杜汉</div>
+                    </div>
+                </div>
+
                 <div class="form-row-2">
-                    <div class="form-group">
+                    <div id="qFormNpcSelectGroup" class="form-group">
                         <label for="qFormNpc">派发给哪位驻地 3D NPC（主角将前往该 NPC 处交付）</label>
-                        <select id="qFormNpc" class="wow-select">
-                            <option value="commander">【旅店内 · 主任务 NPC】治安官·杜汉（主线任务 / 核心工作）</option>
-                            <option value="loremaster">【闪金镇外 · 日常 NPC】暴风城卫兵（日常委托 / 运动训练）</option>
-                            <option value="quartermaster">【古树哨塔 · 军需 NPC】皇家军需官·铜须（里程碑 / 装备挑战）</option>
-                        </select>
+                        <select id="qFormNpc" class="wow-select"></select>
                     </div>
                     <div class="form-group">
                         <label for="qFormRarity">委托品质阶级</label>
@@ -756,6 +760,6 @@
     <!-- Toast Notification -->
     <div id="lootToast" class="loot-toast is-hidden" role="status"></div>
 
-    <script type="module" src="/apps/wow-quest-log/app.js?v=6.5.0"></script>
+    <script type="module" src="/apps/wow-quest-log/app.js?v=6.6.0"></script>
 </body>
 </html>
