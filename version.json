@@ -1,12 +1,19 @@
 {
-  "version": "1.8.0",
-  "build": 13,
-  "activeAppId": "planet-lumina-doc",
+  "version": "1.8.1",
+  "build": 14,
+  "activeAppId": "wow-quest-log",
   "silent": false,
-  "announcement": "全新 AI 原生有声纪录片《地球秘境：微光与生灵》v1.0.0 已上线，支持四章 720p 中文旁白音画无缝连播，点击即可观影！",
-  "summary": "上线四章 Gemini Omni 1.2 Flash 原生有声自然纪录片《地球秘境：微光与生灵》",
-  "updatedAt": "2026-12-11T09:52:40+05:30",
+  "announcement": "「闪金镇委托录」v4.6.0 已上线：3 倍广阔地图与繁花道路、60 帧丝滑 WASD 移动与空格跳跃、360° 自由旋转及全角色场景精细化建模全面就绪！",
+  "summary": "升级 60fps 丝滑 WASD 移动、空格跳跃、360° 自由旋转、3 倍大地图与建筑间距及繁花道路、同位置菜单键、全角色与场景精细化建模 v4.6.0",
+  "updatedAt": "2026-12-11T10:05:26+05:30",
   "history": [
+    {
+      "version": "1.8.1",
+      "build": 14,
+      "appId": "wow-quest-log",
+      "summary": "升级 60fps 丝滑 WASD 移动、空格跳跃、360° 自由旋转、3 倍大地图与建筑间距及繁花道路、同位置菜单键、全角色与场景精细化建模 v4.6.0",
+      "updatedAt": "2026-12-11T10:05:26+05:30"
+    },
     {
       "version": "1.8.0",
       "build": 13,

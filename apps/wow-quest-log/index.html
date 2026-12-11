@@ -32,6 +32,9 @@
 <body>
     <div class="ios-safe-top-shield" aria-hidden="true"></div>
     <div id="wowShell" class="wow-shell" data-top-collapsed="1" data-bottom-collapsed="1">
+        <!-- Fixed Single-Position Expand/Collapse Menu Button (Never moves between collapsed & expanded states!) -->
+        <button id="toggleTopFrameBtn" class="wow-btn-stone wow-btn-sm fixed-menu-toggle-btn" type="button">展开菜单 ▼</button>
+
         <!-- Collapsible Top Frame (Hidden by Default to Spotlight the 3D Game World!) -->
         <div id="topChromeFrame" class="top-chrome-frame is-collapsed">
             <!-- Top Warcraft Elven Archmage HUD -->
@@ -71,7 +74,6 @@
                         <button id="bgmToggleBtn" class="wow-btn-stone wow-btn-sm is-music-on" type="button">酒馆音乐: 开</button>
                         <button id="muteToggleBtn" class="wow-btn-stone wow-btn-sm" type="button">音效: 开</button>
                         <button id="backupMenuBtn" class="wow-btn-stone wow-btn-sm" type="button">存档备份</button>
-                        <button id="hudCollapseTopBtn" class="wow-btn-stone wow-btn-sm" type="button">收起菜单 ▲</button>
                     </div>
                 </div>
             </header>
@@ -111,7 +113,6 @@
             <div id="campStage" class="camp-stage" data-scene="yard">
                 <div class="camp-hint-bar">
                     <div class="stage-utility-group">
-                        <button id="toggleTopFrameBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">展开菜单 ▼</button>
                         <button id="openLQuestLogBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">任务 (L)</button>
                         <button id="openManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">
                             <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
@@ -558,10 +559,10 @@
                         <li><strong>过桥对岸（自家小院空地 & 3D 家园房子）</strong>：走过溪桥即抵达对岸开阔草地，可在房子四周空地自由散步或骑虎驰骋；推开对岸房子的前门即可进入「我的家」室内，走出家门也会回到对岸自家门前空地。</li>
                         <li><strong>狮王之傲旅店大厅</strong>：中世纪半木酒馆大厅，壁炉燃烧，治安官·杜汉驻守作战长桌前。</li>
                     </ul>
-                    <h4>2. 3D 暗夜精灵法师操控与坐骑</h4>
+                    <h4>2. 3D 暗夜精灵法师操控、跳跃与 360° 视角</h4>
                     <ul>
-                        <li><strong>移动角色</strong>：点击 3D 地面（含闪金镇、木桥与过桥对岸空地）自动寻路过桥前往，或使用键盘 <code>W / A / S / D</code> 与方向键移动。</li>
-                        <li><strong>旋转与缩放视角</strong>：按住画面左右拖拽可旋转 3D 环绕视角；鼠标滚轮可远近缩放。</li>
+                        <li><strong>丝滑移动与空格跳跃</strong>：按住键盘 <code>W / A / S / D</code> 或方向键可 60 帧丝滑连续奔跑（支持斜向跑动），按 <code>Space（空格键）</code>可随时起跳；也可点击 3D 地面自动寻路前往。</li>
+                        <li><strong>360° 无死角旋转与缩放</strong>：按住画面拖拽（或按 <code>Q / E</code> 键）可 360° 全方位自由旋转视角；鼠标滚轮可远近缩放。</li>
                     </ul>
                 </article>
 

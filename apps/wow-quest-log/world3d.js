@@ -224,20 +224,31 @@ function makeElwynnGrassTexture() {
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext("2d");
-    // Elwynn Forest rich sunlit emerald & golden-olive grass
-    ctx.fillStyle = "#4d7c32";
+    // Elwynn Forest rich sunlit emerald, clover & golden-olive meadow grass
+    ctx.fillStyle = "#48782e";
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 4200; i++) {
+    for (let i = 0; i < 6500; i++) {
         const x = Math.random() * 512;
         const y = Math.random() * 512;
-        ctx.fillStyle = Math.random() > 0.42 ? "rgba(116, 158, 56, 0.36)" : "rgba(54, 98, 34, 0.34)";
+        ctx.fillStyle = Math.random() > 0.45 ? "rgba(116, 162, 54, 0.34)" : "rgba(44, 88, 28, 0.34)";
         ctx.beginPath();
-        ctx.arc(x, y, 2 + Math.random() * 5, 0, Math.PI * 2);
+        ctx.arc(x, y, 1.8 + Math.random() * 4.5, 0, Math.PI * 2);
         ctx.fill();
+    }
+    // Fine grass blade strokes for crisp close-up detail
+    ctx.lineWidth = 1.2;
+    for (let i = 0; i < 2400; i++) {
+        const bx = Math.random() * 512;
+        const by = Math.random() * 512;
+        ctx.strokeStyle = i % 3 === 0 ? "rgba(148,188,68,0.42)" : "rgba(38,76,24,0.38)";
+        ctx.beginPath();
+        ctx.moveTo(bx, by);
+        ctx.lineTo(bx + (Math.random() - 0.5) * 4, by - 4 - Math.random() * 6);
+        ctx.stroke();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(14, 10);
+    tex.repeat.set(42, 24);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
@@ -249,6 +260,10 @@ function makeDarkOakPlankTexture(base = "#5c3b20", line = "#382210") {
     const ctx = c.getContext("2d");
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 900; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "rgba(255,235,205,0.06)" : "rgba(20,10,4,0.08)";
+        ctx.fillRect(Math.random() * 256, Math.random() * 256, 18 + Math.random() * 26, 2);
+    }
     ctx.strokeStyle = line;
     ctx.lineWidth = 3;
     for (let y = 0; y < 256; y += 32) {
@@ -264,120 +279,227 @@ function makeDarkOakPlankTexture(base = "#5c3b20", line = "#382210") {
     return tex;
 }
 
-/* ================= 1. Protagonist 3D Model: World of Warcraft Male Elf Hero ================= */
+function makeSculptedTorsoGeometry(profilePairs, radialSegs = 24) {
+    const pts = profilePairs.map(([r, y]) => new THREE.Vector2(r, y));
+    return new THREE.LatheGeometry(pts, radialSegs);
+}
+
+/* ================= 1. Protagonist 3D Model: Sculpted High-Detail WoW Night Elf Archmage ================= */
 
 function buildMaleElfHero3D() {
-    // 1:1 Faithful WoW Female Night Elf Protagonist (matching ku1ei 3 screenshots + glowing Arcane Mage Staff!)
+    // High-detail sculpted WoW Female Night Elf Archmage (organic Lathe torso, sculpted face/nose/lips, layered hair locks, ear cuffs, articulated joints & Twin-Crescent Staff!)
     const root = new THREE.Group();
     root.name = "HeroWoWNightElfMage";
 
-    const neSkinMat = new THREE.MeshStandardMaterial({ color: 0xc582b3, roughness: 0.60 }); // Violet-pink Night Elf skin!
-    const silverHairMat = new THREE.MeshStandardMaterial({ color: 0xd8e2ee, roughness: 0.38, metalness: 0.12 });
-    const vestMat = new THREE.MeshStandardMaterial({ map: makeNightElfVestTexture(), roughness: 0.65 });
-    const scalePantsMat = new THREE.MeshStandardMaterial({ map: makeDragonscalePantsTexture(), roughness: 0.62 });
-    const goldBracerMat = new THREE.MeshStandardMaterial({ color: 0xd4a656, roughness: 0.34, metalness: 0.62 });
-    const leatherGloveMat = new THREE.MeshStandardMaterial({ color: 0x7c4318, roughness: 0.72 });
-    const beltMat = new THREE.MeshStandardMaterial({ color: 0x8f5622, roughness: 0.68 });
-    const turtleShellMat = new THREE.MeshStandardMaterial({ color: 0x6f836c, roughness: 0.58, metalness: 0.18 });
-    const shellRimMat = new THREE.MeshStandardMaterial({ color: 0xb4c0ae, roughness: 0.52 });
-    const eluneEyeMat = new THREE.MeshBasicMaterial({ color: 0xe8f8ff }); // Glowing silver-white Night Elf eyes!
-    const markingMat = new THREE.MeshBasicMaterial({ color: 0x3b175e }); // Dark purple Night Elf eye markings!
-    const staffWoodMat = new THREE.MeshStandardMaterial({ color: 0x4a2c15, roughness: 0.68 });
+    const neSkinMat = new THREE.MeshStandardMaterial({ color: 0xc886b7, roughness: 0.54 });
+    const lipMat = new THREE.MeshStandardMaterial({ color: 0x93467d, roughness: 0.45 });
+    const silverHairMat = new THREE.MeshStandardMaterial({ color: 0xe2eaf4, roughness: 0.34, metalness: 0.14 });
+    const vestTex = makeNightElfVestTexture();
+    const vestMat = new THREE.MeshStandardMaterial({ map: vestTex, bumpMap: vestTex, bumpScale: 0.015, roughness: 0.58 });
+    const crimsonSilkMat = new THREE.MeshStandardMaterial({ color: 0x881824, roughness: 0.55 });
+    const scaleTex = makeDragonscalePantsTexture();
+    const scalePantsMat = new THREE.MeshStandardMaterial({ map: scaleTex, bumpMap: scaleTex, bumpScale: 0.018, roughness: 0.56 });
+    const goldBracerMat = new THREE.MeshStandardMaterial({ color: 0xdba94e, roughness: 0.28, metalness: 0.72 });
+    const leatherGloveMat = new THREE.MeshStandardMaterial({ color: 0x743d16, roughness: 0.68 });
+    const beltMat = new THREE.MeshStandardMaterial({ color: 0x5c3415, roughness: 0.62 });
+    const turtleShellMat = new THREE.MeshStandardMaterial({ color: 0x677c64, roughness: 0.50, metalness: 0.22 });
+    const shellRimMat = new THREE.MeshStandardMaterial({ color: 0xbac6b3, roughness: 0.46, metalness: 0.18 });
+    const eluneEyeMat = new THREE.MeshBasicMaterial({ color: 0xf0fbff });
+    const markingMat = new THREE.MeshBasicMaterial({ color: 0x43186c });
+    const staffWoodMat = new THREE.MeshStandardMaterial({ color: 0x4c2b14, roughness: 0.60 });
     const staffCrystalMat = new THREE.MeshStandardMaterial({
         color: 0xa5f3fc,
         emissive: 0x6366f1,
-        emissiveIntensity: 1.15,
-        roughness: 0.10,
-        metalness: 0.35
+        emissiveIntensity: 1.25,
+        roughness: 0.08,
+        metalness: 0.38
     });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // Lithe Athletic Female Night Elf Sleeveless Tunic Vest + Crimson Corset Waist
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.175, 0.66, 16), vestMat);
-    torso.scale.set(1.08, 1.0, 0.78);
-    torso.position.y = 0.96;
+    // Sculpted Hourglass Elven Tunic Torso (LatheGeometry eliminates stiff cylinder look!)
+    const torsoGeo = makeSculptedTorsoGeometry([
+        [0.195, 0.58],
+        [0.172, 0.70],
+        [0.156, 0.82],
+        [0.188, 0.96],
+        [0.226, 1.08],
+        [0.214, 1.20],
+        [0.155, 1.28],
+        [0.105, 1.32]
+    ], 26);
+    const torso = new THREE.Mesh(torsoGeo, vestMat);
+    torso.scale.set(1.06, 1.0, 0.78);
     torso.castShadow = true;
     bodyPivot.add(torso);
 
-    // Golden-Trimmed V-Collar & Studded Leather Belt
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.195, 0.21, 0.09, 16), beltMat);
-    belt.scale.set(1.08, 1, 0.84);
-    belt.position.y = 0.63;
-    bodyPivot.add(belt);
-
-    // Iconic Octagonal Grey-Green Turtle-Shell Shield Strapped on Her Back (from 02_截屏!)
-    const cloakPivot = new THREE.Group();
-    cloakPivot.position.set(0, 1.08, -0.17);
-    const shellDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.27, 0.11, 8), turtleShellMat);
-    shellDisc.rotation.x = Math.PI / 2;
-    shellDisc.scale.set(0.86, 1.0, 1.18);
-    shellDisc.castShadow = true;
-    const shellRim = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.032, 8, 8), shellRimMat);
-    shellRim.scale.set(0.86, 1.18, 1.0);
-    shellRim.position.z = -0.02;
-    cloakPivot.add(shellDisc, shellRim);
-    bodyPivot.add(cloakPivot);
-
-    // Night Elf Head + Straight Silver-White Hair + Glowing Silver Eyes + Violet Markings + Long Horizontal Ears!
-    const headGroup = new THREE.Group();
-    headGroup.position.y = 1.50;
-    bodyPivot.add(headGroup);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.18, 12), neSkinMat);
-    neck.position.y = -0.16;
-    headGroup.add(neck);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 20), neSkinMat);
-    head.scale.set(0.92, 1.05, 0.95);
-    head.castShadow = true;
-    headGroup.add(head);
+    // Filigree Elven Golden Collar & Shoulder Epaulettes + Jeweled Belt & Flared Battle-Skirt Tassets
+    const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.020, 10, 24), goldBracerMat);
+    collarRing.rotation.x = Math.PI / 2 + 0.14;
+    collarRing.scale.set(1.08, 0.85, 1.0);
+    collarRing.position.set(0, 1.28, 0.01);
+    bodyPivot.add(collarRing);
 
     for (const side of [-1, 1]) {
-        // Dark purple Night Elf claw facial tattoo marking around eye
-        const tattoo = new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 10), markingMat);
-        tattoo.scale.set(1.15, 1.55, 0.35);
-        tattoo.position.set(side * 0.082, 0.012, 0.192);
-        headGroup.add(tattoo);
+        const epaulette = new THREE.Mesh(
+            new THREE.SphereGeometry(0.115, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+            goldBracerMat
+        );
+        epaulette.scale.set(1.18, 0.75, 0.92);
+        epaulette.position.set(side * 0.27, 1.23, 0);
+        epaulette.rotation.z = -side * 0.34;
+        epaulette.castShadow = true;
+        const epGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), staffCrystalMat);
+        epGem.position.set(side * 0.31, 1.24, 0.04);
+        bodyPivot.add(epaulette, epGem);
 
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 10, 10), eluneEyeMat);
-        eye.scale.set(1.38, 0.75, 0.6);
-        eye.position.set(side * 0.082, 0.022, 0.204);
-        headGroup.add(eye);
-
-        const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.004, 0.17, 6), silverHairMat);
-        brow.rotation.z = side * 1.25;
-        brow.position.set(side * 0.115, 0.075, 0.20);
-        headGroup.add(brow);
-
-        // Long Horizontal-Swept Pointed Night Elf Ears!
-        const earGroup = new THREE.Group();
-        earGroup.position.set(side * 0.19, 0.02, -0.01);
-        earGroup.rotation.z = -side * 1.32;
-        earGroup.rotation.y = -side * 0.42;
-        const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.048, 0.42, 12), neSkinMat);
-        earCone.scale.set(0.70, 1.0, 0.45);
-        earCone.position.y = 0.19;
-        earCone.castShadow = true;
-        earGroup.add(earCone);
-        headGroup.add(earGroup);
-
-        // Straight Shoulder-Length Silver-White Hair Locks Framing Face!
-        const frontHair = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.34, 0.11), silverHairMat);
-        frontHair.position.set(side * 0.175, -0.07, 0.07);
-        frontHair.rotation.z = side * 0.06;
-        headGroup.add(frontHair);
+        // Hip tasset side drapes
+        const tasset = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), crimsonSilkMat);
+        tasset.scale.set(0.32, 1.25, 0.85);
+        tasset.position.set(side * 0.20, 0.53, 0);
+        tasset.rotation.z = -side * 0.16;
+        bodyPivot.add(tasset);
     }
 
-    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.236, 22, 18), silverHairMat);
-    hairCrown.scale.set(0.98, 1.05, 1.04);
-    hairCrown.position.set(0, 0.05, -0.03);
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.40, 0.16), silverHairMat);
-    hairBack.position.set(0, -0.09, -0.15);
-    headGroup.add(hairCrown, hairBack);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.202, 0.085, 24), beltMat);
+    belt.scale.set(1.08, 1, 0.82);
+    belt.position.y = 0.63;
+    const beltBuckle = new THREE.Mesh(new THREE.OctahedronGeometry(0.058, 0), goldBracerMat);
+    beltBuckle.scale.set(1.2, 0.9, 0.45);
+    beltBuckle.position.set(0, 0.63, 0.17);
+    const beltGem = new THREE.Mesh(new THREE.SphereGeometry(0.026, 10, 10), staffCrystalMat);
+    beltGem.position.set(0, 0.63, 0.19);
+    const frontSash = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.28, 4), crimsonSilkMat);
+    frontSash.rotation.x = Math.PI;
+    frontSash.rotation.y = Math.PI / 4;
+    frontSash.scale.set(1.2, 1.0, 0.22);
+    frontSash.position.set(0, 0.48, 0.165);
+    bodyPivot.add(belt, beltBuckle, beltGem, frontSash);
 
-    // Bare Violet-Pink Night Elf Arms + Studded Golden Bracers + Brown Gloves + Arcane Mage Staff!
+    // Crossed Leather Back-Straps + Sculpted Convex Turtle-Shell Shield with Raised Hexagonal Scutes!
+    for (const rotZ of [-0.62, 0.62]) {
+        const strap = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.014, 8, 22), beltMat);
+        strap.scale.set(0.95, 1.45, 0.76);
+        strap.rotation.y = Math.PI / 2;
+        strap.rotation.x = rotZ;
+        strap.position.set(0, 0.98, 0);
+        bodyPivot.add(strap);
+    }
+
+    const cloakPivot = new THREE.Group();
+    cloakPivot.position.set(0, 1.06, -0.17);
+    const shellDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.31, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.48),
+        turtleShellMat
+    );
+    shellDome.rotation.x = -Math.PI / 2;
+    shellDome.scale.set(0.86, 0.65, 1.18);
+    shellDome.castShadow = true;
+    const shellRim = new THREE.Mesh(new THREE.TorusGeometry(0.295, 0.030, 10, 16), shellRimMat);
+    shellRim.scale.set(0.86, 1.18, 1.0);
+    shellRim.position.z = -0.01;
+    cloakPivot.add(shellDome, shellRim);
+    for (const [sx, sy, sr] of [[0, 0, 0.09], [0, 0.14, 0.065], [0, -0.14, 0.065], [-0.11, 0.06, 0.06], [0.11, 0.06, 0.06], [-0.11, -0.06, 0.06], [0.11, -0.06, 0.06]]) {
+        const scute = new THREE.Mesh(new THREE.CylinderGeometry(sr * 0.85, sr, 0.035, 6), turtleShellMat);
+        scute.rotation.x = Math.PI / 2;
+        scute.position.set(sx, sy, -0.12);
+        cloakPivot.add(scute);
+    }
+    bodyPivot.add(cloakPivot);
+
+    // Sculpted Night Elf Head: Tapered Jaw/Chin, Nose Bridge, Lips, Cheekbones, Golden Ear-Cuffs & Layered Flowing Silver Hair!
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 1.49;
+    bodyPivot.add(headGroup);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.092, 0.19, 16), neSkinMat);
+    neck.position.y = -0.15;
+    headGroup.add(neck);
+
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.205, 28, 24), neSkinMat);
+    cranium.scale.set(0.92, 1.04, 0.96);
+    cranium.position.y = 0.02;
+    cranium.castShadow = true;
+    const jawChin = new THREE.Mesh(new THREE.SphereGeometry(0.135, 20, 16), neSkinMat);
+    jawChin.scale.set(0.86, 1.02, 0.95);
+    jawChin.position.set(0, -0.075, 0.045);
+    const noseBridge = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.088, 10), neSkinMat);
+    noseBridge.rotation.x = Math.PI * 0.42;
+    noseBridge.position.set(0, -0.005, 0.204);
+    const lips = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), lipMat);
+    lips.scale.set(1.35, 0.48, 0.55);
+    lips.position.set(0, -0.068, 0.188);
+    headGroup.add(cranium, jawChin, noseBridge, lips);
+
+    // Golden Elven Circlet Tiara with Moonstone
+    const tiara = new THREE.Mesh(new THREE.TorusGeometry(0.192, 0.012, 8, 28, Math.PI * 1.15), goldBracerMat);
+    tiara.rotation.x = Math.PI / 2 - 0.18;
+    tiara.rotation.z = -0.18;
+    tiara.position.set(0, 0.11, 0.01);
+    const tiaraGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.028, 0), staffCrystalMat);
+    tiaraGem.position.set(0, 0.125, 0.198);
+    headGroup.add(tiara, tiaraGem);
+
+    for (const side of [-1, 1]) {
+        const tattoo = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), markingMat);
+        tattoo.scale.set(1.12, 1.52, 0.32);
+        tattoo.position.set(side * 0.078, 0.020, 0.182);
+        headGroup.add(tattoo);
+
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.031, 14, 12), eluneEyeMat);
+        eye.scale.set(1.38, 0.72, 0.58);
+        eye.position.set(side * 0.078, 0.028, 0.194);
+        headGroup.add(eye);
+
+        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.007, 0.13, 6, 8), silverHairMat);
+        brow.rotation.z = side * 1.28;
+        brow.position.set(side * 0.105, 0.078, 0.188);
+        headGroup.add(brow);
+
+        // Long Swept Pointed Night Elf Ears with Golden Ear-Cuffs!
+        const earGroup = new THREE.Group();
+        earGroup.position.set(side * 0.178, 0.025, -0.01);
+        earGroup.rotation.z = -side * 1.30;
+        earGroup.rotation.y = -side * 0.38;
+        const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.044, 0.44, 16), neSkinMat);
+        earCone.scale.set(0.68, 1.0, 0.42);
+        earCone.position.y = 0.20;
+        earCone.castShadow = true;
+        const earCuff = new THREE.Mesh(new THREE.TorusGeometry(0.030, 0.008, 8, 14), goldBracerMat);
+        earCuff.rotation.x = Math.PI / 2;
+        earCuff.position.y = 0.11;
+        earGroup.add(earCone, earCuff);
+        headGroup.add(earGroup);
+
+        // Tapered Curved Silver-White Hair Locks Framing Face (no boxy blocks!)
+        for (const [lx, ly, lz, len, rz] of [
+            [side * 0.162, -0.06, 0.08, 0.24, side * 0.08],
+            [side * 0.185, -0.08, -0.02, 0.28, side * 0.14]
+        ]) {
+            const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, len, 8, 12), silverHairMat);
+            lock.scale.set(0.85, 1.0, 0.72);
+            lock.position.set(lx, ly, lz);
+            lock.rotation.z = rz;
+            lock.castShadow = true;
+            headGroup.add(lock);
+        }
+    }
+
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.222, 26, 20), silverHairMat);
+    hairCrown.scale.set(0.98, 1.06, 1.05);
+    hairCrown.position.set(0, 0.055, -0.032);
+    headGroup.add(hairCrown);
+    for (let s = -2; s <= 2; s++) {
+        const backStrand = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.34, 8, 12), silverHairMat);
+        backStrand.scale.set(0.95, 1.0, 0.58);
+        backStrand.position.set(s * 0.065, -0.11, -0.155 - Math.abs(s) * 0.006);
+        backStrand.rotation.x = 0.10;
+        backStrand.castShadow = true;
+        headGroup.add(backStrand);
+    }
+
+    // Articulated Arms (Shoulder -> Upper Arm -> Elbow -> Filigree Golden Bracer -> Gloved Hand & Fingers) + Ornate Twin-Crescent Staff!
     const arms = [];
     let heroSword = null;
     let staffCrystal = null;
@@ -385,50 +507,77 @@ function buildMaleElfHero3D() {
 
     for (const side of [-1, 1]) {
         const armPivot = new THREE.Group();
-        armPivot.position.set(side * 0.31, 1.18, 0.0);
+        armPivot.position.set(side * 0.29, 1.19, 0.0);
 
-        const bareShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), neSkinMat);
-        const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.064, 0.21, 8, 12), neSkinMat);
-        upperArm.position.y = -0.14;
+        const bareShoulder = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 14), neSkinMat);
+        const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.18, 10, 14), neSkinMat);
+        upperArm.position.y = -0.12;
         upperArm.castShadow = true;
 
-        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.066, 0.17, 12), goldBracerMat);
-        bracer.position.y = -0.32;
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 12), neSkinMat);
+        elbowJoint.position.y = -0.23;
+
+        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.056, 0.18, 16), goldBracerMat);
+        bracer.position.y = -0.33;
         bracer.castShadow = true;
+        const bracerTrim = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.010, 8, 16), goldBracerMat);
+        bracerTrim.rotation.x = Math.PI / 2;
+        bracerTrim.position.y = -0.24;
 
-        const glove = new THREE.Mesh(new THREE.SphereGeometry(0.066, 10, 10), leatherGloveMat);
-        glove.scale.set(0.9, 1.25, 0.95);
-        glove.position.set(0, -0.44, 0.02);
+        const glove = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), leatherGloveMat);
+        glove.scale.set(0.86, 1.18, 0.96);
+        glove.position.set(0, -0.45, 0.02);
+        const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.035, 6, 8), leatherGloveMat);
+        thumb.position.set(-side * 0.038, -0.44, 0.055);
+        thumb.rotation.x = 0.5;
 
-        armPivot.add(bareShoulder, upperArm, bracer, glove);
+        armPivot.add(bareShoulder, upperArm, elbowJoint, bracer, bracerTrim, glove, thumb);
 
-        // Right arm wields the Enchanted Arcane Crystal Staff!
         if (side === 1) {
             const staff = new THREE.Group();
-            staff.position.set(0.05, -0.38, 0.15);
+            staff.position.set(0.04, -0.39, 0.14);
             staff.rotation.x = 0.20;
-            staff.rotation.z = -0.05;
+            staff.rotation.z = -0.04;
 
-            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 1.80, 12), staffWoodMat);
-            shaft.position.y = 0.24;
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.020, 1.86, 16), staffWoodMat);
+            shaft.position.y = 0.25;
             shaft.castShadow = true;
 
-            const cradleHorn = new THREE.Mesh(
-                new THREE.TorusGeometry(0.18, 0.034, 10, 24, Math.PI * 1.35),
+            const buttSpike = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.14, 10), goldBracerMat);
+            buttSpike.rotation.x = Math.PI;
+            buttSpike.position.y = -0.72;
+
+            // Golden Grip Rings & Filigree Collar
+            for (const gy of [0.05, 0.42, 1.02]) {
+                const ring = new THREE.Mesh(new THREE.TorusGeometry(0.033, 0.008, 8, 16), goldBracerMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = gy;
+                staff.add(ring);
+            }
+
+            const cradleOuter = new THREE.Mesh(
+                new THREE.TorusGeometry(0.185, 0.028, 12, 28, Math.PI * 1.42),
                 goldBracerMat
             );
-            cradleHorn.rotation.z = Math.PI * 0.82;
-            cradleHorn.position.y = 1.22;
-            cradleHorn.castShadow = true;
+            cradleOuter.rotation.z = Math.PI * 0.79;
+            cradleOuter.position.y = 1.24;
+            cradleOuter.castShadow = true;
 
-            staffHalo = new THREE.Mesh(new THREE.TorusGeometry(0.135, 0.015, 8, 24), goldBracerMat);
-            staffHalo.position.y = 1.24;
+            const cradleInner = new THREE.Mesh(
+                new THREE.TorusGeometry(0.125, 0.014, 10, 24, Math.PI * 1.2),
+                goldBracerMat
+            );
+            cradleInner.rotation.z = -Math.PI * 0.22;
+            cradleInner.position.y = 1.24;
 
-            staffCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), staffCrystalMat);
-            staffCrystal.scale.set(0.80, 1.45, 0.80);
-            staffCrystal.position.y = 1.25;
+            staffHalo = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.012, 10, 28), goldBracerMat);
+            staffHalo.position.y = 1.26;
 
-            staff.add(shaft, cradleHorn, staffHalo, staffCrystal);
+            staffCrystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.105, 1), staffCrystalMat);
+            staffCrystal.scale.set(0.76, 1.48, 0.76);
+            staffCrystal.position.y = 1.27;
+
+            staff.add(shaft, buttSpike, cradleOuter, cradleInner, staffHalo, staffCrystal);
             armPivot.add(staff);
             heroSword = staff;
         }
@@ -437,23 +586,34 @@ function buildMaleElfHero3D() {
         arms.push(armPivot);
     }
 
-    // Brown & Green Dragonscale Leggings + Flared Scaled Cuffed Boots (from ku1ei screenshots!)
+    // Articulated Sculpted Legs: Thigh -> Golden Knee-Guard -> Calf -> Flared Cuffed Elven Boots & Foot!
     const legs = [];
     for (const side of [-1, 1]) {
         const legPivot = new THREE.Group();
-        legPivot.position.set(side * 0.125, 0.60, 0.0);
+        legPivot.position.set(side * 0.118, 0.60, 0.0);
 
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.082, 0.32, 12), scalePantsMat);
-        thigh.position.y = -0.15;
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.084, 0.18, 10, 16), scalePantsMat);
+        thigh.position.y = -0.14;
         thigh.castShadow = true;
 
-        const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.095, 0.12, 12), scalePantsMat);
-        bootCuff.position.y = -0.34;
-        const bootLower = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.098, 0.22, 12), scalePantsMat);
-        bootLower.position.y = -0.47;
-        bootLower.castShadow = true;
+        const kneeGuard = new THREE.Mesh(new THREE.SphereGeometry(0.072, 14, 12), goldBracerMat);
+        kneeGuard.scale.set(0.92, 1.05, 0.75);
+        kneeGuard.position.set(0, -0.27, 0.042);
 
-        legPivot.add(thigh, bootCuff, bootLower);
+        const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.080, 0.10, 16), goldBracerMat);
+        bootCuff.position.y = -0.32;
+
+        const calfBoot = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.068, 0.22, 16), scalePantsMat);
+        calfBoot.position.y = -0.45;
+        calfBoot.castShadow = true;
+
+        const bootFoot = new THREE.Mesh(new THREE.CapsuleGeometry(0.062, 0.10, 8, 12), leatherGloveMat);
+        bootFoot.rotation.x = Math.PI / 2;
+        bootFoot.scale.set(1.0, 1.0, 0.72);
+        bootFoot.position.set(0, -0.555, 0.045);
+        bootFoot.castShadow = true;
+
+        legPivot.add(thigh, kneeGuard, bootCuff, calfBoot, bootFoot);
         root.add(legPivot);
         legs.push(legPivot);
     }
@@ -462,114 +622,157 @@ function buildMaleElfHero3D() {
     return root;
 }
 
-/* ================= 2. Three 3D Modeled WoW NPCs (1:1 Matched to Uploaded Screenshots!) ================= */
+/* ================= 2. Three High-Detail Sculpted 3D WoW NPCs ================= */
 
 function buildMarshalCommanderNpc3D() {
-    // 1:1 Marshal Dughan (pbq2g): Bare-headed brown-haired Human Commander, Silver-White & Blue Plate Pauldrons, Stormwind Lion Tabard, Steel Flanged Mace!
+    // High-detail Marshal Dughan: Sculpted Lathe Plate Cuirass, Layered Lion Pauldrons, Sculpted Human Face/Nose/Brows/Hair, Articulated Greaves & 8-Flanged Ceremonial War-Mace!
     const root = new THREE.Group();
-    const brightSteelMat = new THREE.MeshStandardMaterial({ color: 0xd8e0e8, roughness: 0.26, metalness: 0.82 });
-    const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.78 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.30, metalness: 0.76 });
-    const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x172e6e, roughness: 0.62 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe2b18c, roughness: 0.66 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x52361e, roughness: 0.80 });
+    const brightSteelMat = new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.22, metalness: 0.85 });
+    const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x5b6b80, roughness: 0.32, metalness: 0.80 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.26, metalness: 0.82 });
+    const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x173178, roughness: 0.56 });
+    const crimsonCapeMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.68, side: THREE.DoubleSide });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe4b38e, roughness: 0.58 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x4f331b, roughness: 0.74 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.27, 0.72, 16), brightSteelMat);
-    torso.scale.set(1.22, 1, 0.9);
-    torso.position.y = 0.94;
+    const cuirassGeo = makeSculptedTorsoGeometry([
+        [0.26, 0.56],
+        [0.24, 0.68],
+        [0.27, 0.84],
+        [0.34, 1.04],
+        [0.32, 1.22],
+        [0.19, 1.32]
+    ], 24);
+    const torso = new THREE.Mesh(cuirassGeo, brightSteelMat);
+    torso.scale.set(1.16, 1.0, 0.86);
     torso.castShadow = true;
     bodyPivot.add(torso);
 
-    // Stormwind Navy-Blue Tabard with Golden Lion Crest & Front/Back Gold-Edged Flaps
-    const tabardChest = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.66, 0.50), royalBlueMat);
-    tabardChest.position.set(0, 0.90, 0.01);
-    const goldCrest = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.04, 12), goldMat);
-    goldCrest.rotation.x = Math.PI / 2;
-    goldCrest.position.set(0, 1.0, 0.27);
+    // Stormwind Navy Tabard, Raised 3D Golden Lion Medallion & Commander Cloak
+    const tabardChest = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.66, 20), royalBlueMat);
+    tabardChest.scale.set(1.06, 1.0, 0.90);
+    tabardChest.position.set(0, 0.92, 0.01);
+    const lionRim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 10, 22), goldMat);
+    lionRim.position.set(0, 1.01, 0.26);
+    const goldCrest = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), goldMat);
+    goldCrest.scale.set(1.0, 1.0, 0.42);
+    goldCrest.position.set(0, 1.01, 0.26);
+
+    const commanderCape = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.38, 0.96, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.70), crimsonCapeMat);
+    commanderCape.rotation.y = Math.PI;
+    commanderCape.position.set(0, 0.80, -0.08);
 
     for (const fz of [0.22, -0.22]) {
-        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.44, 0.04), royalBlueMat);
-        flap.position.set(0, 0.40, fz);
-        for (const gx of [-0.13, 0.13]) {
-            const gEdge = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.44, 0.045), goldMat);
-            gEdge.position.set(gx, 0.40, fz);
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.44, 0.032), royalBlueMat);
+        flap.position.set(0, 0.39, fz);
+        for (const gx of [-0.125, 0.125]) {
+            const gEdge = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 10), goldMat);
+            gEdge.position.set(gx, 0.39, fz);
             bodyPivot.add(gEdge);
         }
         bodyPivot.add(flap);
     }
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.30, 0.10, 16), brightSteelMat);
-    belt.scale.set(1.18, 1, 0.88);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.285, 0.10, 24), goldMat);
+    belt.scale.set(1.16, 1, 0.88);
     belt.position.y = 0.60;
-    bodyPivot.add(tabardChest, goldCrest, belt);
+    bodyPivot.add(tabardChest, lionRim, goldCrest, commanderCape, belt);
 
-    // Polished Silver-White Plate Pauldrons with Royal-Blue Rim (from pbq2g!)
+    // Multi-Tiered Silver & Gold-Trimmed Stormwind Pauldrons
     for (const side of [-1, 1]) {
-        const p = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), brightSteelMat);
-        p.scale.set(1.18, 0.92, 1.02);
-        p.position.set(side * 0.48, 1.24, 0);
-        p.rotation.z = -side * 0.22;
-        p.castShadow = true;
-        const blueRim = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.032, 8, 18), royalBlueMat);
-        blueRim.rotation.x = Math.PI / 2;
-        blueRim.rotation.y = -side * 0.22;
-        blueRim.position.set(side * 0.48, 1.18, 0);
-        bodyPivot.add(p, blueRim);
+        const pUpper = new THREE.Mesh(new THREE.SphereGeometry(0.23, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.58), brightSteelMat);
+        pUpper.scale.set(1.18, 0.90, 1.02);
+        pUpper.position.set(side * 0.46, 1.25, 0);
+        pUpper.rotation.z = -side * 0.24;
+        pUpper.castShadow = true;
+        const pLower = new THREE.Mesh(new THREE.SphereGeometry(0.20, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), royalBlueMat);
+        pLower.position.set(side * 0.48, 1.18, 0);
+        pLower.rotation.z = -side * 0.32;
+        const goldRim = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.026, 10, 22), goldMat);
+        goldRim.rotation.x = Math.PI / 2;
+        goldRim.rotation.y = -side * 0.24;
+        goldRim.position.set(side * 0.46, 1.19, 0);
+        bodyPivot.add(pUpper, pLower, goldRim);
     }
 
-    // Bare-Headed Marshal Dughan: Short Swept-Back Brown Hair + Mustache/Goatee!
+    // Sculpted Bare-Headed Marshal Dughan: Cranium, Jaw, Nose Bridge, Brow Ridges, Swept Hair Locks & Sculpted Beard!
     const headGroup = new THREE.Group();
     headGroup.position.y = 1.54;
     bodyPivot.add(headGroup);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 22, 18), skinMat);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.18, 14), skinMat);
+    neck.position.y = -0.16;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.225, 26, 22), skinMat);
+    head.scale.set(0.95, 1.05, 0.98);
     head.castShadow = true;
-    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.44), hairMat);
-    hairTop.position.set(0, 0.17, -0.02);
-    const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.26, 0.16), hairMat);
-    hairBack.position.set(0, 0.04, -0.18);
-    const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.045, 0.08), hairMat);
-    mustache.position.set(0, -0.06, 0.22);
-    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.14, 8), hairMat);
-    goatee.rotation.x = Math.PI;
-    goatee.position.set(0, -0.15, 0.20);
-    headGroup.add(head, hairTop, hairBack, mustache, goatee);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.095, 10), skinMat);
+    nose.rotation.x = Math.PI * 0.44;
+    nose.position.set(0, 0.0, 0.222);
+
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.236, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+    hairCrown.position.set(0, 0.03, -0.02);
+    const hairSwept = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.16, 10, 14), hairMat);
+    hairSwept.rotation.z = Math.PI / 2;
+    hairSwept.scale.set(0.75, 1.0, 0.95);
+    hairSwept.position.set(0, 0.16, 0.03);
+    const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.13, 8, 12), hairMat);
+    mustache.rotation.z = Math.PI / 2;
+    mustache.position.set(0, -0.058, 0.212);
+    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.16, 12), hairMat);
+    goatee.rotation.x = Math.PI - 0.12;
+    goatee.position.set(0, -0.15, 0.195);
+    headGroup.add(neck, head, nose, hairCrown, hairSwept, mustache, goatee);
 
     for (const side of [-1, 1]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.030, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
-        eye.position.set(side * 0.082, 0.03, 0.222);
-        headGroup.add(eye);
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), skinMat);
+        ear.scale.set(0.5, 1.1, 0.8);
+        ear.position.set(side * 0.215, 0.01, -0.01);
+        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.065, 6, 8), hairMat);
+        brow.rotation.z = Math.PI / 2 - side * 0.12;
+        brow.position.set(side * 0.082, 0.072, 0.206);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+        eye.position.set(side * 0.080, 0.030, 0.212);
+        headGroup.add(ear, brow, eye);
     }
 
-    // Silver-White Plate Gauntlets + Heavy Steel Spiked/Flanged War-Mace!
     const arms = [];
     for (const side of [-1, 1]) {
         const armPivot = new THREE.Group();
-        armPivot.position.set(side * 0.48, 1.08, 0);
-        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.20, 8, 12), darkSteelMat);
-        upper.position.y = -0.14;
-        const gauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.092, 0.24, 12), brightSteelMat);
-        gauntlet.position.y = -0.32;
+        armPivot.position.set(side * 0.46, 1.08, 0);
+        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.18, 10, 14), darkSteelMat);
+        upper.position.y = -0.13;
+        const elbowCup = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 12), goldMat);
+        elbowCup.position.y = -0.24;
+        const gauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.086, 0.22, 16), brightSteelMat);
+        gauntlet.position.y = -0.34;
         gauntlet.castShadow = true;
-        armPivot.add(upper, gauntlet);
+        const fist = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 12), darkSteelMat);
+        fist.position.y = -0.46;
+        armPivot.add(upper, elbowCup, gauntlet, fist);
 
         if (side === 1) {
             const mace = new THREE.Group();
-            mace.position.set(0, -0.40, 0.14);
+            mace.position.set(0, -0.43, 0.14);
             mace.rotation.x = Math.PI * 0.36;
-            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.82, 8), hairMat);
-            shaft.position.y = 0.22;
-            const maceCore = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.24, 8), darkSteelMat);
-            maceCore.position.y = 0.64;
-            for (let f = 0; f < 4; f++) {
-                const flange = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.22, 0.035), brightSteelMat);
-                flange.position.y = 0.64;
-                flange.rotation.y = (f * Math.PI) / 4;
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.88, 14), hairMat);
+            shaft.position.y = 0.24;
+            const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 12), goldMat);
+            pommel.position.y = -0.21;
+            const maceCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.045, 0.09, 14), goldMat);
+            maceCollar.position.y = 0.52;
+            const maceCore = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.25, 16), darkSteelMat);
+            maceCore.position.y = 0.67;
+            const maceSpike = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.12, 12), goldMat);
+            maceSpike.position.y = 0.85;
+            for (let f = 0; f < 6; f++) {
+                const flange = new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.23, 0.026), brightSteelMat);
+                flange.position.y = 0.67;
+                flange.rotation.y = (f * Math.PI) / 6;
                 mace.add(flange);
             }
-            mace.add(shaft, maceCore);
+            mace.add(shaft, pommel, maceCollar, maceCore, maceSpike);
             armPivot.add(mace);
         }
         bodyPivot.add(armPivot);
@@ -577,13 +780,19 @@ function buildMarshalCommanderNpc3D() {
     }
 
     for (const side of [-1, 1]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.115, 0.56, 12), brightSteelMat);
-        leg.position.set(side * 0.16, 0.28, 0);
-        leg.castShadow = true;
-        const bootRim = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 8, 16), royalBlueMat);
-        bootRim.rotation.x = Math.PI / 2;
-        bootRim.position.set(side * 0.16, 0.36, 0);
-        root.add(leg, bootRim);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.18, 10, 14), darkSteelMat);
+        thigh.position.set(side * 0.16, 0.44, 0);
+        const kneeWing = new THREE.Mesh(new THREE.SphereGeometry(0.086, 14, 12), goldMat);
+        kneeWing.scale.set(1.0, 1.1, 0.8);
+        kneeWing.position.set(side * 0.16, 0.32, 0.04);
+        const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.092, 0.26, 16), brightSteelMat);
+        greave.position.set(side * 0.16, 0.18, 0);
+        greave.castShadow = true;
+        const sabaton = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.12, 8, 12), brightSteelMat);
+        sabaton.rotation.x = Math.PI / 2;
+        sabaton.scale.set(1.0, 1.0, 0.68);
+        sabaton.position.set(side * 0.16, 0.055, 0.05);
+        root.add(thigh, kneeWing, greave, sabaton);
     }
 
     root.userData = { bodyPivot, headGroup, arms };
@@ -591,108 +800,144 @@ function buildMarshalCommanderNpc3D() {
 }
 
 function buildElvenRangerNpc3D() {
-    // 1:1 Stormwind City Guard (暴风城卫兵 from r27b3): Silver T-Visor Knight Helmet + Tall Royal-Blue Plume + Sword + Golden Lion Heater Shield!
+    // High-detail Stormwind City Guard: Sculpted Plate Cuirass, Layered Feather-Plumed Knight Helm, Fuller Broadsword & Raised 3D Golden Lion Heater Shield!
     const root = new THREE.Group();
-    const brightSteelMat = new THREE.MeshStandardMaterial({ color: 0xdbe3ec, roughness: 0.25, metalness: 0.84 });
-    const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55 });
-    const darkNavyMat = new THREE.MeshStandardMaterial({ color: 0x172e6e, roughness: 0.62 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.28, metalness: 0.78 });
-    const shieldFaceMat = new THREE.MeshStandardMaterial({ map: makeStormwindShieldTexture(), roughness: 0.36, metalness: 0.45 });
+    const brightSteelMat = new THREE.MeshStandardMaterial({ color: 0xdfe7f0, roughness: 0.22, metalness: 0.86 });
+    const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x556478, roughness: 0.34, metalness: 0.78 });
+    const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.50 });
+    const darkNavyMat = new THREE.MeshStandardMaterial({ color: 0x172e6e, roughness: 0.58 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.24, metalness: 0.82 });
+    const shieldTex = makeStormwindShieldTexture();
+    const shieldFaceMat = new THREE.MeshStandardMaterial({ map: shieldTex, bumpMap: shieldTex, bumpScale: 0.02, roughness: 0.32, metalness: 0.50 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.24, 0.70, 16), brightSteelMat);
-    torso.scale.set(1.18, 1, 0.88);
-    torso.position.y = 0.94;
+    const cuirassGeo = makeSculptedTorsoGeometry([
+        [0.23, 0.56],
+        [0.21, 0.68],
+        [0.24, 0.84],
+        [0.31, 1.04],
+        [0.29, 1.22],
+        [0.18, 1.30]
+    ], 24);
+    const torso = new THREE.Mesh(cuirassGeo, brightSteelMat);
+    torso.scale.set(1.14, 1.0, 0.86);
     torso.castShadow = true;
     bodyPivot.add(torso);
 
-    // Stormwind Navy Tabard with Gold Lion Crest & Front/Back Gold-Trimmed Flaps
-    const tabard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.65, 0.46), darkNavyMat);
-    tabard.position.set(0, 0.90, 0.01);
-    const lionCrest = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 12), goldMat);
-    lionCrest.rotation.x = Math.PI / 2;
-    lionCrest.position.set(0, 1.0, 0.25);
+    const tabard = new THREE.Mesh(new THREE.CylinderGeometry(0.255, 0.22, 0.64, 20), darkNavyMat);
+    tabard.scale.set(1.06, 1.0, 0.88);
+    tabard.position.set(0, 0.91, 0.01);
+    const lionCrest = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.022, 10, 20), goldMat);
+    lionCrest.position.set(0, 1.0, 0.24);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.26, 0.09, 22), goldMat);
+    belt.scale.set(1.14, 1.0, 0.88);
+    belt.position.y = 0.60;
     for (const fz of [0.20, -0.20]) {
-        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.44, 0.04), darkNavyMat);
-        flap.position.set(0, 0.40, fz);
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.42, 0.03), darkNavyMat);
+        flap.position.set(0, 0.39, fz);
         for (const gx of [-0.11, 0.11]) {
-            const gLine = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.44, 0.044), goldMat);
-            gLine.position.set(gx, 0.40, fz);
+            const gLine = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.42, 10), goldMat);
+            gLine.position.set(gx, 0.39, fz);
             bodyPivot.add(gLine);
         }
         bodyPivot.add(flap);
     }
-    bodyPivot.add(tabard, lionCrest);
+    bodyPivot.add(tabard, lionCrest, belt);
 
-    // Silver-White Pauldrons with Royal-Blue Trim
     for (const side of [-1, 1]) {
-        const sh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), brightSteelMat);
-        sh.scale.set(1.15, 0.88, 0.98);
-        sh.position.set(side * 0.44, 1.22, 0);
+        const sh = new THREE.Mesh(new THREE.SphereGeometry(0.215, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.60), brightSteelMat);
+        sh.scale.set(1.16, 0.88, 1.0);
+        sh.position.set(side * 0.43, 1.23, 0);
         sh.rotation.z = -side * 0.22;
         sh.castShadow = true;
-        const trim = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.028, 8, 18), royalBlueMat);
+        const trim = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.025, 10, 22), goldMat);
         trim.rotation.x = Math.PI / 2;
-        trim.position.set(side * 0.44, 1.17, 0);
+        trim.position.set(side * 0.43, 1.17, 0);
         bodyPivot.add(sh, trim);
     }
 
-    // Full Silver-Steel Visored Knight Helmet + T-Shaped Blue Visor + Tall Curving Royal-Blue Plume!
+    // Sculpted Knight Great-Helm + Golden Brow Crown + Multi-Feather Sweeping Royal-Blue Plume!
     const headGroup = new THREE.Group();
     headGroup.position.y = 1.52;
     bodyPivot.add(headGroup);
 
-    const helmDome = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 18), brightSteelMat);
-    helmDome.position.y = 0.04;
+    const helmDome = new THREE.Mesh(new THREE.SphereGeometry(0.232, 24, 20), brightSteelMat);
+    helmDome.position.y = 0.045;
     helmDome.castShadow = true;
-    const helmSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.235, 0.245, 0.26, 18), brightSteelMat);
-    helmSkirt.position.y = -0.08;
-    // T-shaped blue-trimmed visor slit
-    const visorHoriz = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.06, 0.06), royalBlueMat);
-    visorHoriz.position.set(0, 0.02, 0.22);
-    const visorVert = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.22, 0.06), royalBlueMat);
-    visorVert.position.set(0, -0.07, 0.22);
-    // Golden Plume Socket + Sweeping Tall Blue Feather Plume!
-    const plumeSocket = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.08, 10), goldMat);
+    const helmFace = new THREE.Mesh(new THREE.CylinderGeometry(0.225, 0.215, 0.26, 20), brightSteelMat);
+    helmFace.position.y = -0.075;
+    const browBand = new THREE.Mesh(new THREE.TorusGeometry(0.228, 0.018, 8, 24), goldMat);
+    browBand.rotation.x = Math.PI / 2;
+    browBand.position.y = 0.065;
+    const visorHoriz = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.046, 0.05), darkNavyMat);
+    visorHoriz.position.set(0, 0.02, 0.215);
+    const visorVert = new THREE.Mesh(new THREE.BoxGeometry(0.044, 0.21, 0.05), darkNavyMat);
+    visorVert.position.set(0, -0.065, 0.215);
+    const plumeSocket = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.056, 0.09, 14), goldMat);
     plumeSocket.position.set(0, 0.28, -0.02);
-    const plumeTop = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), royalBlueMat);
-    plumeTop.scale.set(0.65, 1.45, 1.15);
-    plumeTop.position.set(0, 0.43, -0.06);
-    const plumeTail = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.42, 10), royalBlueMat);
-    plumeTail.rotation.x = Math.PI * 0.85;
-    plumeTail.position.set(0, 0.28, -0.22);
-    headGroup.add(helmDome, helmSkirt, visorHoriz, visorVert, plumeSocket, plumeTop, plumeTail);
+    headGroup.add(helmDome, helmFace, browBand, visorHoriz, visorVert, plumeSocket);
 
-    // Right Arm: Steel Sword | Left Arm: Large Golden-Yellow Stormwind Lion Heater Shield!
+    for (const [py, pz, rx, sc] of [
+        [0.42, -0.04, -0.35, 1.0],
+        [0.39, -0.14, -0.95, 0.92],
+        [0.29, -0.24, -1.55, 0.85]
+    ]) {
+        const feather = new THREE.Mesh(new THREE.CapsuleGeometry(0.068 * sc, 0.18 * sc, 8, 12), royalBlueMat);
+        feather.scale.set(0.68, 1.0, 1.05);
+        feather.position.set(0, py, pz);
+        feather.rotation.x = rx;
+        feather.castShadow = true;
+        headGroup.add(feather);
+    }
+
     const arms = [];
     for (const side of [-1, 1]) {
         const armPivot = new THREE.Group();
-        armPivot.position.set(side * 0.43, 1.10, 0);
-        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.085, 0.38, 12), brightSteelMat);
-        arm.position.y = -0.20;
-        arm.castShadow = true;
-        armPivot.add(arm);
+        armPivot.position.set(side * 0.42, 1.10, 0);
+        const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.080, 0.16, 10, 14), darkSteelMat);
+        upper.position.y = -0.12;
+        const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.076, 12, 12), goldMat);
+        elbow.position.y = -0.22;
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.094, 0.080, 0.20, 16), brightSteelMat);
+        forearm.position.y = -0.32;
+        forearm.castShadow = true;
+        armPivot.add(upper, elbow, forearm);
 
         if (side === 1) {
-            // Right Hand: Stormwind Broadsword
+            // Detailed Stormwind Knight Broadsword (Lion Pommel, Leather Grip, Winged Gold Crossguard, Diamond Blade & Tip)
             const sword = new THREE.Group();
-            sword.position.set(0.02, -0.38, 0.14);
+            sword.position.set(0.02, -0.40, 0.14);
             sword.rotation.x = Math.PI * 0.38;
-            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.045, 0.07), brightSteelMat);
-            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.76, 0.025), brightSteelMat);
-            blade.position.y = 0.40;
+            const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 12), goldMat);
+            pommel.position.y = -0.16;
+            const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.024, 0.16, 12), darkNavyMat);
+            grip.position.y = -0.07;
+            const guard = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.24, 8, 12), goldMat);
+            guard.rotation.z = Math.PI / 2;
+            const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.052, 0.78, 4), brightSteelMat);
+            blade.scale.set(1.3, 1.0, 0.36);
+            blade.position.y = 0.41;
             blade.castShadow = true;
-            sword.add(guard, blade);
+            sword.add(pommel, grip, guard, blade);
             armPivot.add(sword);
         } else {
-            // Left Arm: Iconic Golden-Yellow Stormwind Lion Heater Shield!
-            const shield = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.78, 0.58), shieldFaceMat);
-            shield.position.set(-0.08, -0.26, 0.14);
-            shield.rotation.y = 0.25;
-            shield.castShadow = true;
-            armPivot.add(shield);
+            // Sculpted Heater Shield with Golden Frame & 3D Raised Stormwind Lion Boss!
+            const shieldGroup = new THREE.Group();
+            shieldGroup.position.set(-0.08, -0.27, 0.15);
+            shieldGroup.rotation.y = 0.28;
+            const shieldBody = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.24, 0.78, 16), shieldFaceMat);
+            shieldBody.scale.set(0.18, 1.0, 0.92);
+            shieldBody.castShadow = true;
+            const shieldRim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.026, 10, 24), goldMat);
+            shieldRim.rotation.y = Math.PI / 2;
+            shieldRim.scale.set(1.0, 1.15, 0.85);
+            const lionBoss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), goldMat);
+            lionBoss.scale.set(0.45, 1.0, 1.0);
+            lionBoss.position.set(-0.06, 0.04, 0);
+            shieldGroup.add(shieldBody, shieldRim, lionBoss);
+            armPivot.add(shieldGroup);
         }
 
         bodyPivot.add(armPivot);
@@ -700,13 +945,18 @@ function buildElvenRangerNpc3D() {
     }
 
     for (const side of [-1, 1]) {
-        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.56, 12), brightSteelMat);
-        leg.position.set(side * 0.15, 0.28, 0);
-        leg.castShadow = true;
-        const bootRim = new THREE.Mesh(new THREE.TorusGeometry(0.108, 0.02, 8, 14), royalBlueMat);
-        bootRim.rotation.x = Math.PI / 2;
-        bootRim.position.set(side * 0.15, 0.35, 0);
-        root.add(leg, bootRim);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.18, 10, 14), darkSteelMat);
+        thigh.position.set(side * 0.15, 0.43, 0);
+        const knee = new THREE.Mesh(new THREE.SphereGeometry(0.080, 12, 12), goldMat);
+        knee.position.set(side * 0.15, 0.31, 0.035);
+        const greave = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.088, 0.25, 16), brightSteelMat);
+        greave.position.set(side * 0.15, 0.18, 0);
+        greave.castShadow = true;
+        const boot = new THREE.Mesh(new THREE.CapsuleGeometry(0.076, 0.11, 8, 12), brightSteelMat);
+        boot.rotation.x = Math.PI / 2;
+        boot.scale.set(1.0, 1.0, 0.68);
+        boot.position.set(side * 0.15, 0.055, 0.045);
+        root.add(thigh, knee, greave, boot);
     }
 
     root.userData = { bodyPivot, headGroup, arms };
@@ -714,78 +964,118 @@ function buildElvenRangerNpc3D() {
 }
 
 function buildDwarfQuartermasterNpc3D() {
-    // Royal Dwarven Quartermaster Bronzebeard perched up on the Ancient Tree Watchtower
+    // High-detail Dwarven Quartermaster Bronzebeard: Layered Runed Pauldrons, Sculpted Dwarven Nose/Brows, Golden Beard-Clasps on Fiery Braids & Iron-Bound Treasure Coffer!
     const root = new THREE.Group();
-    const goldPlateMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.28, metalness: 0.78 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.75 });
-    const redBeardMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.8 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1bfa0, roughness: 0.65 });
-    const chestWoodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
+    const goldPlateMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.82 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x5c6b7f, roughness: 0.32, metalness: 0.78 });
+    const redBeardMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.74 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1bfa0, roughness: 0.58 });
+    const chestWoodMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#78350f", "#451a03"), roughness: 0.58 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // Stocky Broad Dwarven Torso
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), ironMat);
-    torso.scale.set(1.15, 0.95, 0.95);
-    torso.position.y = 0.66;
+    const torsoGeo = makeSculptedTorsoGeometry([
+        [0.34, 0.28],
+        [0.42, 0.52],
+        [0.45, 0.74],
+        [0.38, 0.94],
+        [0.24, 1.05]
+    ], 24);
+    const torso = new THREE.Mesh(torsoGeo, ironMat);
+    torso.scale.set(1.12, 1.0, 0.94);
     torso.castShadow = true;
-    bodyPivot.add(torso);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.41, 0.40, 0.11, 22), goldPlateMat);
+    belt.scale.set(1.13, 1.0, 0.95);
+    belt.position.y = 0.48;
+    bodyPivot.add(torso, belt);
 
     for (const side of [-1, 1]) {
-        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), goldPlateMat);
-        pauldron.position.set(side * 0.45, 0.88, 0);
+        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.22, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.60), goldPlateMat);
+        pauldron.position.set(side * 0.45, 0.92, 0);
+        pauldron.rotation.z = -side * 0.24;
         pauldron.castShadow = true;
-        bodyPivot.add(pauldron);
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.22, 10, 14), ironMat);
+        arm.position.set(side * 0.42, 0.68, 0.14);
+        arm.rotation.x = -0.68;
+        arm.rotation.z = side * 0.22;
+        bodyPivot.add(pauldron, arm);
     }
 
-    // Dwarven Head + Winged Golden Helm + Magnificent Braided Fiery Red Beard!
     const headGroup = new THREE.Group();
     headGroup.position.y = 1.18;
     bodyPivot.add(headGroup);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), skinMat);
-    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), goldPlateMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 20), skinMat);
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), skinMat);
+    nose.scale.set(1.05, 0.88, 1.15);
+    nose.position.set(0, -0.02, 0.245);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.272, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.54), goldPlateMat);
     helm.castShadow = true;
-    headGroup.add(head, helm);
+    const helmRim = new THREE.Mesh(new THREE.TorusGeometry(0.262, 0.024, 10, 24), ironMat);
+    helmRim.rotation.x = Math.PI / 2;
+    helmRim.position.y = 0.03;
+    headGroup.add(head, nose, helm, helmRim);
 
     for (const side of [-1, 1]) {
-        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 10), goldPlateMat);
-        horn.position.set(side * 0.29, 0.16, 0);
-        horn.rotation.z = -side * 0.68;
-        headGroup.add(horn);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+        eye.position.set(side * 0.092, 0.02, 0.228);
+        const bushyBrow = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.075, 6, 10), redBeardMat);
+        bushyBrow.rotation.z = Math.PI / 2 - side * 0.18;
+        bushyBrow.position.set(side * 0.095, 0.068, 0.228);
 
-        const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.34, 8, 10), redBeardMat);
-        braid.position.set(side * 0.11, -0.28, 0.18);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.26, 14), goldPlateMat);
+        horn.position.set(side * 0.30, 0.17, 0);
+        horn.rotation.z = -side * 0.72;
+
+        const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.34, 10, 14), redBeardMat);
+        braid.position.set(side * 0.115, -0.28, 0.18);
         braid.rotation.z = side * 0.12;
-        headGroup.add(braid);
+        const clasp1 = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.014, 8, 16), goldPlateMat);
+        clasp1.rotation.x = Math.PI / 2;
+        clasp1.position.set(side * 0.122, -0.25, 0.18);
+        const clasp2 = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.013, 8, 16), goldPlateMat);
+        clasp2.rotation.x = Math.PI / 2;
+        clasp2.position.set(side * 0.132, -0.39, 0.18);
+        headGroup.add(eye, bushyBrow, horn, braid, clasp1, clasp2);
     }
-    const centerBeard = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.38, 12), redBeardMat);
+    const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.18, 8, 12), redBeardMat);
+    mustache.rotation.z = Math.PI / 2;
+    mustache.position.set(0, -0.075, 0.225);
+    const centerBeard = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.38, 16), redBeardMat);
     centerBeard.rotation.x = Math.PI;
-    centerBeard.position.set(0, -0.24, 0.19);
-    headGroup.add(centerBeard);
+    centerBeard.position.set(0, -0.25, 0.19);
+    headGroup.add(mustache, centerBeard);
 
-    // Hands Holding a Glowing Golden Alliance Treasure Chest!
     const giftGroup = new THREE.Group();
-    giftGroup.position.set(0, 0.62, 0.42);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.28), chestWoodMat);
+    giftGroup.position.set(0, 0.62, 0.44);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.26, 0.30), chestWoodMat);
     box.castShadow = true;
-    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.38, 12, 1, false, 0, Math.PI), goldPlateMat);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.40, 16, 1, false, 0, Math.PI), goldPlateMat);
     lid.rotation.z = Math.PI / 2;
     lid.position.y = 0.13;
+    for (const bx of [-0.14, 0.14]) {
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.28, 0.32), goldPlateMat);
+        band.position.x = bx;
+        giftGroup.add(band);
+    }
     const lockGem = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.055, 0),
-        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.9 })
+        new THREE.OctahedronGeometry(0.058, 1),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 1.0 })
     );
-    lockGem.position.set(0, 0.08, 0.15);
+    lockGem.position.set(0, 0.09, 0.16);
     giftGroup.add(box, lid, lockGem);
     bodyPivot.add(giftGroup);
 
     for (const side of [-1, 1]) {
-        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.32, 10), goldPlateMat);
-        boot.position.set(side * 0.18, 0.16, 0);
-        boot.castShadow = true;
-        root.add(boot);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.135, 0.30, 16), ironMat);
+        leg.position.set(side * 0.18, 0.18, 0);
+        const bootToe = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.12, 8, 12), goldPlateMat);
+        bootToe.rotation.x = Math.PI / 2;
+        bootToe.scale.set(1.1, 1.0, 0.65);
+        bootToe.position.set(side * 0.18, 0.06, 0.05);
+        bootToe.castShadow = true;
+        root.add(leg, bootToe);
     }
 
     root.userData = { bodyPivot, headGroup, giftGroup };
@@ -1417,17 +1707,21 @@ function buildHomeChronicleStallAndNpc3D() {
         wagonGroup.add(brl);
     }
 
-    // 4 Large Spoked Wooden Wagon Wheels with Iron Rims!
+    // 4 Large 8-Spoked Wooden Wagon Wheels with Iron Tires & Hubs!
     for (const wx of [-0.76, 0.76]) {
         for (const wz of [-0.76, 0.76]) {
             const wheel = new THREE.Group();
             wheel.position.set(wx, 0.46, wz);
-            const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 8, 14), wheelRimMat);
-            const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.39, 0.39, 0.07, 12), wheelWoodMat);
-            disc.rotation.x = Math.PI / 2;
-            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.14, 10), wheelRimMat);
+            const tire = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.052, 10, 22), wheelRimMat);
+            const felloe = new THREE.Mesh(new THREE.TorusGeometry(0.37, 0.036, 8, 22), wheelWoodMat);
+            const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 0.15, 14), wheelRimMat);
             hub.rotation.x = Math.PI / 2;
-            wheel.add(tire, disc, hub);
+            wheel.add(tire, felloe, hub);
+            for (let sp = 0; sp < 8; sp++) {
+                const spoke = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 0.74, 8), wheelWoodMat);
+                spoke.rotation.z = (sp * Math.PI) / 4;
+                wheel.add(spoke);
+            }
             wagonGroup.add(wheel);
         }
     }
@@ -1450,81 +1744,105 @@ function buildHomeChronicleStallAndNpc3D() {
     wagonGroup.add(awningLeft, awningRight, valenceTrim);
 
     for (const px of [-1.06, 1.06]) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 1.86, 8), poleWoodMat);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.052, 1.86, 10), poleWoodMat);
         pole.position.set(px, 0.93, 1.50);
         pole.castShadow = true;
         wagonGroup.add(pole);
     }
 
-    // 3. Bearded Green-Shirt Human Chronicle Merchant NPC (1:1 matching 01_截屏2026-12-11_11.34.40.png!)
+    // 3. Sculpted Bearded Green-Shirt Human Chronicle Merchant NPC (Bodin <每日记事>)
     const npc = new THREE.Group();
     npc.position.set(0.32, 0, 0.72);
     root.add(npc);
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xdca782, roughness: 0.65 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x4a2c16, roughness: 0.80 });
-    const greenSleeveMat = new THREE.MeshStandardMaterial({ color: 0x216e1b, roughness: 0.68 });
-    const oliveVestMat = new THREE.MeshStandardMaterial({ color: 0x5c5536, roughness: 0.72 });
-    const olivePantsMat = new THREE.MeshStandardMaterial({ color: 0x566b24, roughness: 0.74 });
-    const beltMat = new THREE.MeshStandardMaterial({ color: 0x633b18, roughness: 0.65 });
-    const cuffBootMat = new THREE.MeshStandardMaterial({ color: 0x9e9886, roughness: 0.72 });
-    const darkShoeMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.75 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xdfa984, roughness: 0.58 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0x4a2c16, roughness: 0.74 });
+    const greenSleeveMat = new THREE.MeshStandardMaterial({ color: 0x216e1b, roughness: 0.64 });
+    const oliveVestMat = new THREE.MeshStandardMaterial({ color: 0x5c5536, roughness: 0.68 });
+    const olivePantsMat = new THREE.MeshStandardMaterial({ color: 0x566b24, roughness: 0.70 });
+    const beltMat = new THREE.MeshStandardMaterial({ color: 0x633b18, roughness: 0.60 });
+    const goldBuckleMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, roughness: 0.30, metalness: 0.75 });
+    const cuffBootMat = new THREE.MeshStandardMaterial({ color: 0x9e9886, roughness: 0.68 });
+    const darkShoeMat = new THREE.MeshStandardMaterial({ color: 0x231f1d, roughness: 0.72 });
 
     const npcBody = new THREE.Group();
     npc.add(npcBody);
 
-    const vestTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.23, 0.68, 16), oliveVestMat);
-    vestTorso.scale.set(1.16, 1.0, 0.86);
-    vestTorso.position.y = 0.96;
+    const vestGeo = makeSculptedTorsoGeometry([
+        [0.23, 0.58],
+        [0.22, 0.72],
+        [0.25, 0.92],
+        [0.28, 1.10],
+        [0.24, 1.24],
+        [0.15, 1.30]
+    ], 22);
+    const vestTorso = new THREE.Mesh(vestGeo, oliveVestMat);
+    vestTorso.scale.set(1.12, 1.0, 0.86);
     vestTorso.castShadow = true;
-    const collarGreen = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.12, 12), greenSleeveMat);
-    collarGreen.position.set(0, 1.28, 0.04);
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.245, 0.255, 0.11, 16), beltMat);
-    belt.scale.set(1.16, 1.0, 0.88);
+    const collarGreen = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.175, 0.12, 16), greenSleeveMat);
+    collarGreen.position.set(0, 1.28, 0.03);
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.242, 0.252, 0.10, 20), beltMat);
+    belt.scale.set(1.14, 1.0, 0.88);
     belt.position.y = 0.62;
-    npcBody.add(vestTorso, collarGreen, belt);
+    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.09, 0.04), goldBuckleMat);
+    buckle.position.set(0, 0.62, 0.22);
+    const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 10), beltMat);
+    pouch.scale.set(0.8, 1.1, 0.7);
+    pouch.position.set(0.24, 0.56, 0.10);
+    npcBody.add(vestTorso, collarGreen, belt, buckle, pouch);
 
     const npcHead = new THREE.Group();
     npcHead.position.y = 1.50;
     npcBody.add(npcHead);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 18), skinMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.215, 24, 20), skinMat);
+    head.scale.set(0.96, 1.04, 0.98);
     head.castShadow = true;
-    const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.15, 0.40), hairMat);
-    hairTop.position.set(0, 0.16, -0.02);
-    const mustache = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.045, 0.08), hairMat);
-    mustache.position.set(0, -0.05, 0.20);
-    const goatee = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.13, 0.09), hairMat);
-    goatee.position.set(0, -0.13, 0.19);
-    npcHead.add(head, hairTop, mustache, goatee);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.085, 10), skinMat);
+    nose.rotation.x = Math.PI * 0.44;
+    nose.position.set(0, 0.0, 0.212);
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.226, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.60), hairMat);
+    hairCrown.position.set(0, 0.03, -0.02);
+    const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.12, 8, 12), hairMat);
+    mustache.rotation.z = Math.PI / 2;
+    mustache.position.set(0, -0.055, 0.202);
+    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.082, 0.15, 12), hairMat);
+    goatee.rotation.x = Math.PI - 0.1;
+    goatee.position.set(0, -0.14, 0.188);
+    npcHead.add(head, nose, hairCrown, mustache, goatee);
     for (const side of [-1, 1]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
-        eye.position.set(side * 0.075, 0.03, 0.205);
-        npcHead.add(eye);
+        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.055, 6, 8), hairMat);
+        brow.rotation.z = Math.PI / 2 - side * 0.12;
+        brow.position.set(side * 0.076, 0.072, 0.198);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 10), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+        eye.position.set(side * 0.075, 0.03, 0.202);
+        npcHead.add(brow, eye);
     }
 
     for (const side of [-1, 1]) {
         const arm = new THREE.Group();
-        arm.position.set(side * 0.38, 1.18, 0);
-        const upperSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.092, 0.22, 8, 10), greenSleeveMat);
-        upperSleeve.position.y = -0.14;
+        arm.position.set(side * 0.36, 1.18, 0);
+        const upperSleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.20, 10, 14), greenSleeveMat);
+        upperSleeve.position.y = -0.13;
         upperSleeve.castShadow = true;
-        const puffedCuff = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), greenSleeveMat);
-        puffedCuff.scale.set(1.0, 1.15, 1.0);
-        puffedCuff.position.y = -0.32;
-        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.072, 10, 10), skinMat);
-        hand.position.y = -0.45;
+        const puffedCuff = new THREE.Mesh(new THREE.SphereGeometry(0.108, 14, 12), greenSleeveMat);
+        puffedCuff.scale.set(0.96, 1.15, 0.96);
+        puffedCuff.position.y = -0.31;
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.066, 12, 12), skinMat);
+        hand.position.y = -0.44;
         arm.add(upperSleeve, puffedCuff, hand);
         npcBody.add(arm);
 
-        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.095, 0.34, 12), olivePantsMat);
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.20, 10, 14), olivePantsMat);
         thigh.position.set(side * 0.14, 0.44, 0);
         thigh.castShadow = true;
-        const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.092, 0.22, 12), cuffBootMat);
+        const bootCuff = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.088, 0.22, 16), cuffBootMat);
         bootCuff.position.set(side * 0.14, 0.20, 0);
         bootCuff.castShadow = true;
-        const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.10, 0.24), darkShoeMat);
-        shoe.position.set(side * 0.14, 0.05, 0.04);
+        const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.072, 0.11, 8, 12), darkShoeMat);
+        shoe.rotation.x = Math.PI / 2;
+        shoe.scale.set(1.0, 1.0, 0.66);
+        shoe.position.set(side * 0.14, 0.055, 0.045);
         npc.add(thigh, bootCuff, shoe);
     }
 
@@ -1549,19 +1867,28 @@ export class CozyForestWorld3D {
         this.onHomeAction = onHomeAction || null;
         this.onToggleTigerMount = onToggleTigerMount || null;
 
-        this.currentSceneName = "yard"; // "yard" (闪金镇 + 过桥对岸家园房子与空地) | "cabin" (狮王之傲旅馆大厅) | "home" (我的家室内)
+        this.currentSceneName = "yard"; // "yard" (3x 广阔闪金镇 + 繁花道路 + 过桥对岸家园房子与空地) | "cabin" (狮王之傲旅馆大厅) | "home" (我的家室内)
         this.webglReady = false;
         this.clock = new THREE.Clock();
 
-        this.cameraYaw = 0.10;
-        this.cameraPitch = 0.56;
-        this.cameraDist = 12.2;
+        this.cameraYaw = 0.08;
+        this.cameraPitch = 0.50;
+        this.cameraDist = 13.2;
 
-        this.heroPos = new THREE.Vector3(1.05, 0, 1.65);
+        this.heroPos = new THREE.Vector3(1.2, 0, 2.2);
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
-        this.heroFacingYaw = -0.15;
+        this.heroFacingYaw = -0.18;
+
+        // 60fps Continuous Keyboard Movement & Spacebar Jump Physics
+        this.pressedMoveKeys = new Set();
+        this.keyVelX = 0;
+        this.keyVelZ = 0;
+        this.heroJumpY = 0;
+        this.heroJumpVel = 0;
+        this._portalCooldown = 0;
+        this._npcTriggerCooldown = 0;
 
         // 1000-Gold Armored Saber-Tooth Tiger Virtual Mount states
         this.ownsTigerMount = false;
@@ -1571,6 +1898,15 @@ export class CozyForestWorld3D {
         this.riderTigerMount = null;
         this.bridgeWalkMeshes = [];
         this.southWalkFloor = null;
+
+        // Indoor 360° wall cutaway materials
+        this.cabinWallFaders = [];
+        this.homeWallFaders = [];
+
+        // Lush roadside flora instanced meshes
+        this.grassInstancedMesh = null;
+        this.flowerStemInstancedMesh = null;
+        this.flowerBloomInstancedMesh = null;
 
         // Home relaxation & cat petting states
         this.isHeroLyingOnChair = false;
@@ -1598,10 +1934,10 @@ export class CozyForestWorld3D {
         const H = Math.max(300, this.container.clientHeight || 500);
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x87b5e5);
-        this.scene.fog = new THREE.FogExp2(0x9ec0df, 0.018);
+        this.scene.background = new THREE.Color(0x82b4e6);
+        this.scene.fog = new THREE.FogExp2(0x9ec4e2, 0.0052);
 
-        this.camera = new THREE.PerspectiveCamera(38, W / H, 0.5, 95);
+        this.camera = new THREE.PerspectiveCamera(40, W / H, 0.45, 290);
 
         try {
             this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -1632,201 +1968,325 @@ export class CozyForestWorld3D {
     }
 
     _setupLights() {
-        this.hemiLight = new THREE.HemisphereLight(0xffe9b8, 0x3b5e2b, 1.08);
-        this.hemiLight.position.set(0, 20, 0);
+        this.hemiLight = new THREE.HemisphereLight(0xffebc2, 0x3b602b, 1.10);
+        this.hemiLight.position.set(0, 28, 0);
         this.scene.add(this.hemiLight);
 
-        // Warm golden Elwynn afternoon sun
-        this.sunLight = new THREE.DirectionalLight(0xffe09e, 1.85);
-        this.sunLight.position.set(-8, 14, 9);
+        // Warm golden Elwynn afternoon sun covering the 3x expanded landscape
+        this.sunLight = new THREE.DirectionalLight(0xffe1a3, 1.88);
+        this.sunLight.position.set(-18, 30, 18);
         this.sunLight.castShadow = true;
-        this.sunLight.shadow.mapSize.set(1024, 1024);
+        this.sunLight.shadow.mapSize.set(2048, 2048);
         this.sunLight.shadow.camera.near = 1;
-        this.sunLight.shadow.camera.far = 42;
-        const d = 11.5;
+        this.sunLight.shadow.camera.far = 96;
+        const d = 34.0;
         this.sunLight.shadow.camera.left = -d;
         this.sunLight.shadow.camera.right = d;
         this.sunLight.shadow.camera.top = d;
         this.sunLight.shadow.camera.bottom = -d;
-        this.sunLight.shadow.bias = -0.0008;
+        this.sunLight.shadow.bias = -0.0006;
         this.scene.add(this.sunLight);
 
-        // Warm Goldshire Tavern Porch Lantern Light
-        this.lanternLight = new THREE.PointLight(0xff9f2e, 1.8, 7.5, 1.6);
-        this.lanternLight.position.set(-2.2, 1.8, -0.5);
+        // Warm Goldshire Tavern Porch Lantern Light (at 3x separated Inn location)
+        this.lanternLight = new THREE.PointLight(0xffa133, 2.0, 11.0, 1.5);
+        this.lanternLight.position.set(-14.6, 1.9, -9.1);
         this.scene.add(this.lanternLight);
 
-        // Indoor Tavern Roaring Hearth Light
-        this.fireplaceLight = new THREE.PointLight(0xff7b1c, 0, 10, 1.4);
+        // Indoor Tavern / Manor Roaring Hearth Light
+        this.fireplaceLight = new THREE.PointLight(0xff7b1c, 0, 12, 1.4);
         this.fireplaceLight.position.set(-3.5, 1.3, -1.2);
         this.scene.add(this.fireplaceLight);
     }
 
-    /* ================= 1. 3D Goldshire Exterior & Lion's Pride Inn ("yard") ================= */
+    /* ================= 1. 3x Expanded High-Detail Goldshire Exterior, Winding Roads & Lush Flora ("yard") ================= */
+
+    _buildDetailedWindow(width, height, frameMat, glassMat, flowerColors = [0xfb7185, 0xfacc15, 0xc084fc]) {
+        const win = new THREE.Group();
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.16), frameMat);
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(width - 0.16, height - 0.16, 0.175), glassMat);
+        const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.055, height - 0.12, 0.19), frameMat);
+        const mullionH = new THREE.Mesh(new THREE.BoxGeometry(width - 0.12, 0.055, 0.19), frameMat);
+        const sill = new THREE.Mesh(new THREE.BoxGeometry(width + 0.18, 0.09, 0.28), frameMat);
+        sill.position.set(0, -height * 0.5 - 0.03, 0.06);
+        win.add(frame, glass, mullionV, mullionH, sill);
+
+        // Carved wooden side shutters & blooming window flower-box
+        for (const side of [-1, 1]) {
+            const shutter = new THREE.Mesh(new THREE.BoxGeometry(width * 0.34, height * 0.92, 0.06), frameMat);
+            shutter.position.set(side * (width * 0.5 + width * 0.19), 0, 0.07);
+            shutter.rotation.y = -side * 0.22;
+            win.add(shutter);
+        }
+        if (flowerColors && flowerColors.length > 0) {
+            const planter = new THREE.Mesh(new THREE.BoxGeometry(width * 0.92, 0.16, 0.24), frameMat);
+            planter.position.set(0, -height * 0.5 - 0.10, 0.14);
+            const foliageMat = new THREE.MeshStandardMaterial({ color: 0x2f732b, roughness: 0.85 });
+            win.add(planter);
+            for (let i = -2; i <= 2; i++) {
+                const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.085, 8, 8), foliageMat);
+                leaf.position.set(i * (width * 0.17), -height * 0.5 + 0.01, 0.16);
+                const bloom = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.052, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: flowerColors[(i + 2) % flowerColors.length] })
+                );
+                bloom.position.set(leaf.position.x, leaf.position.y + 0.07, 0.18);
+                win.add(leaf, bloom);
+            }
+        }
+        return win;
+    }
+
+    _buildDetailedOakTree(tx, tz, scale = 1.0, trunkMat, leafMats) {
+        // Sculpted Gnarled Elwynn Broadleaf Oak: Flared Root Buttresses, Tapered Trunk, Forked Boughs & 8 Layered Foliage Clusters!
+        const oak = new THREE.Group();
+        oak.position.set(tx, 0, tz);
+        oak.scale.setScalar(scale);
+
+        const trunkGeo = makeSculptedTorsoGeometry([
+            [0.64, 0.0],
+            [0.44, 0.45],
+            [0.34, 1.25],
+            [0.29, 2.15],
+            [0.22, 2.85]
+        ], 14);
+        const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+        trunk.castShadow = true;
+        trunk.receiveShadow = true;
+        oak.add(trunk);
+
+        for (let r = 0; r < 4; r++) {
+            const ang = (r * Math.PI) / 2 + 0.35;
+            const rootButtress = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.85, 8), trunkMat);
+            rootButtress.position.set(Math.cos(ang) * 0.42, 0.28, Math.sin(ang) * 0.42);
+            rootButtress.rotation.z = -Math.cos(ang) * 0.58;
+            rootButtress.rotation.x = Math.sin(ang) * 0.58;
+            oak.add(rootButtress);
+        }
+
+        const boughs = [
+            [0.52, 2.45, 0.22, -0.58, 0.22, 1.35],
+            [-0.48, 2.38, -0.26, 0.55, -0.26, 1.30],
+            [0.14, 2.55, -0.52, 0.16, -0.56, 1.25],
+            [-0.18, 2.48, 0.48, -0.18, 0.52, 1.20]
+        ];
+        for (const [bx, by, bz, rz, rx, blen] of boughs) {
+            const bough = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.18, blen, 10), trunkMat);
+            bough.position.set(bx, by, bz);
+            bough.rotation.z = rz;
+            bough.rotation.x = rx;
+            bough.castShadow = true;
+            oak.add(bough);
+        }
+
+        const clusters = [
+            [0, 3.65, 0, 1.38],
+            [0.95, 3.15, 0.38, 1.08],
+            [-0.92, 3.08, -0.36, 1.06],
+            [0.32, 3.22, -0.92, 1.02],
+            [-0.36, 3.18, 0.88, 1.00],
+            [0.62, 3.85, -0.42, 0.92],
+            [-0.58, 3.80, 0.35, 0.90]
+        ];
+        clusters.forEach(([cx, cy, cz, cr], idx) => {
+            const fol = new THREE.Mesh(new THREE.DodecahedronGeometry(cr, 2), leafMats[idx % leafMats.length]);
+            fol.scale.set(1.12, 0.84, 1.08);
+            fol.position.set(cx, cy, cz);
+            fol.castShadow = true;
+            oak.add(fol);
+        });
+        return oak;
+    }
 
     _buildGoldshireExterior() {
         this.yardGroup = new THREE.Group();
         this.scene.add(this.yardGroup);
 
-        const grassMat = new THREE.MeshStandardMaterial({ map: makeElwynnGrassTexture(), roughness: 0.92 });
-        const cobbleMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.86 });
-        const halfTimberMat = new THREE.MeshStandardMaterial({ map: makeHalfTimberPlasterTexture(), roughness: 0.8 });
-        const blueRoofMat = new THREE.MeshStandardMaterial({ map: makeBlueSlateRoofTexture(), roughness: 0.62 });
-        const darkBeamMat = new THREE.MeshStandardMaterial({ color: 0x3f2613, roughness: 0.82 });
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.3, metalness: 0.78 });
-        const glowingWindowMat = new THREE.MeshStandardMaterial({ color: 0xffdf7a, emissive: 0xf59e0b, emissiveIntensity: 0.85, roughness: 0.2 });
+        const grassTex = makeElwynnGrassTexture();
+        const cobbleTex = makeCobblestoneTexture();
+        const plasterTex = makeHalfTimberPlasterTexture();
+        const blueRoofTex = makeBlueSlateRoofTexture();
+        const redBrickTex = makeRedBrickTexture();
+        const dirtTex = makeGoldshireDirtTexture();
 
-        // Elwynn Forest Terrain + Crystalbrook River Channel
-        const northLawn = new THREE.Mesh(new THREE.BoxGeometry(84, 0.8, 36.0), grassMat);
-        northLawn.position.set(0, -0.4, -15.0);
+        const grassMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.92 });
+        const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, bumpMap: cobbleTex, bumpScale: 0.04, roughness: 0.84 });
+        const halfTimberMat = new THREE.MeshStandardMaterial({ map: plasterTex, bumpMap: plasterTex, bumpScale: 0.03, roughness: 0.78 });
+        const blueRoofMat = new THREE.MeshStandardMaterial({ map: blueRoofTex, bumpMap: blueRoofTex, bumpScale: 0.035, roughness: 0.58 });
+        const redBrickMat = new THREE.MeshStandardMaterial({ map: redBrickTex, bumpMap: redBrickTex, bumpScale: 0.04, roughness: 0.82 });
+        const dirtRoadMat = new THREE.MeshStandardMaterial({ map: dirtTex, bumpMap: dirtTex, bumpScale: 0.025, roughness: 0.92 });
+        const darkBeamMat = new THREE.MeshStandardMaterial({ color: 0x3f2613, roughness: 0.80 });
+        const tanTimberMat = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.76 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.28, metalness: 0.80 });
+        const glowingWindowMat = new THREE.MeshStandardMaterial({ color: 0xffdf7a, emissive: 0xf59e0b, emissiveIntensity: 0.88, roughness: 0.18 });
+
+        // 1. 3x Expanded Elwynn Forest Terrain (260 x 244 total world footprint!) + Crystalbrook River at z = 11.7
+        const northLawn = new THREE.Mesh(new THREE.BoxGeometry(260, 0.8, 120.0), grassMat);
+        northLawn.position.set(0, -0.4, -50.15); // Ends at North Riverbank z = +9.85
         northLawn.receiveShadow = true;
         this.yardGroup.add(northLawn);
         this.yardWalkFloor = northLawn;
 
-        const southBank = new THREE.Mesh(new THREE.BoxGeometry(84, 0.8, 28.0), grassMat);
-        southBank.position.set(0, -0.4, 18.8);
+        const southBank = new THREE.Mesh(new THREE.BoxGeometry(260, 0.8, 120.0), grassMat);
+        southBank.position.set(0, -0.4, 73.55); // Starts at South Riverbank z = +13.55
         southBank.receiveShadow = true;
         this.yardGroup.add(southBank);
         this.southWalkFloor = southBank;
 
-        // Distant Elwynn Rolling Hills
-        const hillMat = new THREE.MeshStandardMaterial({ color: 0x3b6928, roughness: 0.95 });
-        for (const [hx, hy, hz, hr] of [[-13, -2.5, -17, 9.0], [0, -2.8, -20, 11.0], [14, -2.2, -16, 8.6]]) {
-            const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 22, 16), hillMat);
-            hill.scale.set(1.5, 0.65, 1.0);
+        // 360° Horizon Ring of Distant Elwynn Rolling Hills (so 360° camera rotation sees scenic mountain ridges in every direction!)
+        const hillMatNear = new THREE.MeshStandardMaterial({ color: 0x3b6b29, roughness: 0.95 });
+        const hillMatFar = new THREE.MeshStandardMaterial({ color: 0x2f5a27, roughness: 0.96 });
+        const horizonHills = [
+            [-48, -5.5, -68, 26, hillMatNear], [-12, -6.2, -74, 30, hillMatFar], [28, -5.8, -70, 27, hillMatNear], [64, -5.2, -62, 24, hillMatFar],
+            [-78, -5.5, -24, 25, hillMatFar], [-82, -5.8, 18, 27, hillMatNear], [-66, -5.6, 58, 25, hillMatFar],
+            [80, -5.5, -20, 26, hillMatNear], [84, -6.0, 22, 28, hillMatFar], [68, -5.6, 62, 25, hillMatNear],
+            [-32, -6.0, 82, 28, hillMatNear], [10, -6.4, 86, 31, hillMatFar], [46, -5.8, 78, 26, hillMatNear]
+        ];
+        for (const [hx, hy, hz, hr, hMat] of horizonHills) {
+            const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 24, 16), hMat);
+            hill.scale.set(1.55, 0.62, 1.05);
             hill.position.set(hx, hy, hz);
             this.yardGroup.add(hill);
         }
 
-        // Crystalbrook River + Shimmering Water + Stone & Timber Alliance Footbridge
+        // Crystalbrook River Channel (centered at z = 11.7, spanning z = 9.85 .. 13.55)
         const creekBed = new THREE.Mesh(
-            new THREE.BoxGeometry(84, 0.4, 2.2),
-            new THREE.MeshStandardMaterial({ color: 0x334e4b, roughness: 0.9 })
+            new THREE.BoxGeometry(260, 0.5, 4.0),
+            new THREE.MeshStandardMaterial({ color: 0x2d4846, roughness: 0.92 })
         );
-        creekBed.position.set(0, -0.58, 3.9);
+        creekBed.position.set(0, -0.62, 11.7);
         this.yardGroup.add(creekBed);
 
         this.waterMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(84, 1.95, 48, 6),
-            new THREE.MeshStandardMaterial({ color: 0x2a85b5, transparent: true, opacity: 0.8, roughness: 0.14, metalness: 0.2 })
+            new THREE.PlaneGeometry(260, 3.55, 96, 8),
+            new THREE.MeshStandardMaterial({ color: 0x2686b8, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.24 })
         );
         this.waterMesh.rotation.x = -Math.PI / 2;
-        this.waterMesh.position.set(0, -0.14, 3.9);
+        this.waterMesh.position.set(0, -0.14, 11.7);
         this.yardGroup.add(this.waterMesh);
 
-        for (let x = -8.0; x <= 8.0; x += 0.72) {
-            for (const bz of [2.95, 4.85]) {
-                if (Math.abs(x - 1.35) < 1.0) continue;
-                const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24), cobbleMat);
-                boulder.scale.set(1.25, 0.68, 1.0);
-                boulder.position.set(x, -0.02, bz);
+        // Riverbank Mossy Boulders & Cattail Reeds along Crystalbrook
+        const reedStemMat = new THREE.MeshStandardMaterial({ color: 0x3d6e29, roughness: 0.85 });
+        const reedHeadMat = new THREE.MeshStandardMaterial({ color: 0x5c3419, roughness: 0.88 });
+        for (let x = -46.0; x <= 46.0; x += 1.55) {
+            for (const bz of [9.95, 13.45]) {
+                if (Math.abs(x - 2.0) < 1.85) continue;
+                const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 1), cobbleMat);
+                boulder.scale.set(1.35, 0.68, 1.05);
+                boulder.position.set(x + Math.sin(x * 1.7) * 0.25, -0.02, bz);
                 boulder.receiveShadow = true;
                 this.yardGroup.add(boulder);
+
+                if (Math.abs(Math.sin(x * 2.3)) > 0.52) {
+                    for (let r = -1; r <= 1; r++) {
+                        const rx = x + r * 0.14;
+                        const rz = bz + (bz < 11.7 ? -0.18 : 0.18);
+                        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.02, 0.82, 6), reedStemMat);
+                        stem.position.set(rx, 0.36, rz);
+                        stem.rotation.z = r * 0.11;
+                        const head = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.14, 6, 8), reedHeadMat);
+                        head.position.set(rx + r * 0.04, 0.72, rz);
+                        head.rotation.z = r * 0.11;
+                        this.yardGroup.add(stem, head);
+                    }
+                }
             }
         }
 
-        // Alliance Stone-Pillar & Oak Bridge over the Brook (Walkable Bridge to South-Bank Open Ground & Hero's House!)
+        // Sculpted Arched Stone-Masonry & Oak Bridge over Crystalbrook (at x = 2.0, z = 11.7)
         this.bridgeWalkMeshes = [];
         const bridge = new THREE.Group();
-        bridge.position.set(1.35, 0.02, 3.9);
-        for (let i = -4; i <= 4; i++) {
-            const plank = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.10, 0.26), darkBeamMat);
-            plank.position.set(0, Math.cos((i / 4.5) * (Math.PI / 2)) * 0.24, i * 0.26);
+        bridge.position.set(2.0, 0.02, 11.7);
+        for (let i = -6; i <= 6; i++) {
+            const archY = Math.cos((i / 6.5) * (Math.PI / 2)) * 0.34;
+            const plank = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.12, 0.29), darkBeamMat);
+            plank.position.set(0, archY, i * 0.31);
             plank.castShadow = true;
             plank.receiveShadow = true;
             bridge.add(plank);
             this.bridgeWalkMeshes.push(plank);
         }
-        for (const side of [-0.86, 0.86]) {
-            for (const pz of [-1.05, 1.05]) {
-                const stonePost = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.24), cobbleMat);
-                stonePost.position.set(side, 0.30, pz);
+        for (const side of [-1.16, 1.16]) {
+            for (const pz of [-1.88, 0, 1.88]) {
+                const baseY = pz === 0 ? 0.34 : 0.04;
+                const stonePost = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.76, 0.30), cobbleMat);
+                stonePost.position.set(side, baseY + 0.34, pz);
                 stonePost.castShadow = true;
-                bridge.add(stonePost);
+                const postCap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 4), blueRoofMat);
+                postCap.rotation.y = Math.PI / 4;
+                postCap.position.set(side, baseY + 0.80, pz);
+                bridge.add(stonePost, postCap);
+
+                if (pz !== 0) {
+                    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), glowingWindowMat);
+                    orb.position.set(side, baseY + 0.96, pz);
+                    bridge.add(orb);
+                }
             }
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 2.3), darkBeamMat);
-            rail.position.set(side, 0.52, 0);
-            bridge.add(rail);
+            for (const [rz, rotX] of [[-0.94, -0.18], [0.94, 0.18]]) {
+                const rail = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 1.92), tanTimberMat);
+                rail.position.set(side, 0.76, rz);
+                rail.rotation.x = rotX;
+                bridge.add(rail);
+            }
         }
         this.yardGroup.add(bridge);
 
-        // South-Bank Open Lawn Winding Flagstone Path & Homestead House Exterior Across the Bridge!
-        for (const [sx, sz, rad] of [
-            [1.35, 2.82, 0.62],
-            [1.35, 5.18, 0.72],
-            [0.95, 5.95, 0.74],
-            [0.35, 6.72, 0.76],
-            [-0.38, 7.45, 0.76],
-            [-1.18, 8.05, 0.82],
-            [1.95, 6.35, 0.72]
-        ]) {
-            const stepSlab = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.05, 0.045, 14), cobbleMat);
-            stepSlab.position.set(sx, 0.02, sz);
-            stepSlab.receiveShadow = true;
-            this.yardGroup.add(stepSlab);
-        }
-        const homeSignPost = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 1.35, 8), darkBeamMat);
-        homeSignPost.position.set(2.45, 0.68, 5.15);
-        const homeLantern = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-        homeLantern.position.set(2.45, 1.38, 5.15);
-        this.yardGroup.add(homeSignPost, homeLantern);
+        // 2. Build Continuous Winding Cobblestone-Edged Sandy Roads + Lush Roadside Wildflowers & Grass!
+        this._buildWindingRoadsAndLushFlora({ dirtRoadMat, cobbleMat, tanTimberMat, glowingWindowMat });
 
+        // 3. Central Goldshire Crossroads Plaza: Sculpted Stone Well & Multi-Arm Directional Signpost!
+        this._buildGoldshireCrossroadsWellAndSign({ cobbleMat, blueRoofMat, darkBeamMat, tanTimberMat, goldMat });
+
+        // 4. South-Bank Hero's Homestead Cottage (Separated 3x across the river & meadow at x = -11.2, z = 22.8!)
         this._buildSouthBankHomestead({ cobbleMat, halfTimberMat, blueRoofMat, darkBeamMat, goldMat, glowingWindowMat });
 
-        // Warm Sandy-Ochre Goldshire Dirt Roads (from Lion's Pride Inn & Blacksmith to the Bridge!)
-        const dirtMat = new THREE.MeshStandardMaterial({ map: makeGoldshireDirtTexture(), roughness: 0.94 });
-        const redBrickMat = new THREE.MeshStandardMaterial({ map: makeRedBrickTexture(), roughness: 0.85 });
-        const roadPatches = [
-            [-2.85, -0.45, 1.25], [-2.15, 0.15, 1.35], [-1.35, 0.72, 1.45],
-            [-0.45, 1.25, 1.55], [0.45, 1.78, 1.50], [1.22, 2.38, 1.35],
-            [1.65, 1.25, 1.25], [2.75, 0.92, 1.20], [3.75, 0.72, 1.12]
-        ];
-        for (const [rx, rz, rad] of roadPatches) {
-            const patch = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad * 1.05, 0.035, 14), dirtMat);
-            patch.position.set(rx, 0.015, rz);
-            patch.receiveShadow = true;
-            this.yardGroup.add(patch);
-        }
-
-        /* ====== 1:1 AUTHENTIC WOW CLASSIC LION'S PRIDE INN (闪金镇·狮王之傲旅店) ====== */
+        /* ====== 5. HIGH-DETAIL LION'S PRIDE INN (3x Separated at x = -13.5, z = -11.5!) ====== */
         const inn = new THREE.Group();
-        inn.position.set(-3.15, 0, -2.85);
+        inn.position.set(-13.5, 0, -11.5);
 
-        // A. Left Long Horizontal Tavern Wing (with Tall Red-Brick Chimney & Roof Dormers!)
-        const leftFound = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.44, 2.95), cobbleMat);
-        leftFound.position.set(-1.35, 0.22, -0.15);
+        // A. Left Long Horizontal Tavern Wing
+        const leftFound = new THREE.Mesh(new THREE.BoxGeometry(3.45, 0.46, 2.98), cobbleMat);
+        leftFound.position.set(-1.35, 0.23, -0.15);
         leftFound.receiveShadow = true;
-        const leftWall1 = new THREE.Mesh(new THREE.BoxGeometry(3.25, 1.58, 2.75), halfTimberMat);
+        const leftWall1 = new THREE.Mesh(new THREE.BoxGeometry(3.28, 1.58, 2.78), halfTimberMat);
         leftWall1.position.set(-1.35, 1.20, -0.15);
         leftWall1.castShadow = true;
-        const leftWall2 = new THREE.Mesh(new THREE.BoxGeometry(3.42, 1.32, 2.95), halfTimberMat);
-        leftWall2.position.set(-1.35, 2.62, -0.15);
+        const leftWall2 = new THREE.Mesh(new THREE.BoxGeometry(3.44, 1.34, 2.96), halfTimberMat);
+        leftWall2.position.set(-1.35, 2.63, -0.15);
         leftWall2.castShadow = true;
-        const leftBeam = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.18, 3.06), darkBeamMat);
+        const leftBeam = new THREE.Mesh(new THREE.BoxGeometry(3.54, 0.18, 3.08), darkBeamMat);
         leftBeam.position.set(-1.35, 1.96, -0.15);
         inn.add(leftFound, leftWall1, leftWall2, leftBeam);
 
-        // Weathered Turquoise-Blue Pitched Roof over Left Wing
-        const leftRoof = new THREE.Mesh(new THREE.CylinderGeometry(1.85, 1.85, 3.65, 3), blueRoofMat);
+        const leftFrontWin = this._buildDetailedWindow(0.88, 0.72, darkBeamMat, glowingWindowMat);
+        leftFrontWin.position.set(-1.15, 1.25, 1.28);
+        const leftBackWin = this._buildDetailedWindow(0.92, 0.72, darkBeamMat, glowingWindowMat);
+        leftBackWin.rotation.y = Math.PI;
+        leftBackWin.position.set(-1.35, 1.25, -1.58);
+        const leftSideWin = this._buildDetailedWindow(0.86, 0.70, darkBeamMat, glowingWindowMat);
+        leftSideWin.rotation.y = -Math.PI / 2;
+        leftSideWin.position.set(-3.02, 1.25, -0.15);
+        inn.add(leftFrontWin, leftBackWin, leftSideWin);
+
+        const leftRoof = new THREE.Mesh(new THREE.CylinderGeometry(1.86, 1.86, 3.68, 3), blueRoofMat);
         leftRoof.rotation.z = Math.PI / 2;
         leftRoof.rotation.x = Math.PI / 6;
         leftRoof.scale.set(1.0, 1.0, 1.12);
-        leftRoof.position.set(-1.35, 3.85, -0.15);
+        leftRoof.position.set(-1.35, 3.86, -0.15);
         leftRoof.castShadow = true;
         inn.add(leftRoof);
 
-        // Iconic Massive Tall Red-Brick Chimney on Front-Left of Lion's Pride Inn (from 远看的闪金镇 & 正面看的闪金镇!)
+        // Tall Red-Brick Chimney on Front-Left of Lion's Pride Inn
         const brickChimneyBase = new THREE.Mesh(new THREE.BoxGeometry(0.92, 3.65, 0.88), redBrickMat);
         brickChimneyBase.position.set(-2.05, 1.82, 1.25);
         brickChimneyBase.castShadow = true;
         const brickChimneyTop = new THREE.Mesh(new THREE.BoxGeometry(0.76, 1.95, 0.74), redBrickMat);
         brickChimneyTop.position.set(-2.05, 4.55, 1.10);
         brickChimneyTop.castShadow = true;
-        const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.14, 0.84), cobbleMat);
+        const chimneyCap = new THREE.Mesh(new THREE.BoxGeometry(0.90, 0.16, 0.88), cobbleMat);
         chimneyCap.position.set(-2.05, 5.56, 1.10);
         inn.add(brickChimneyBase, brickChimneyTop, chimneyCap);
 
-        // Arched Roof Dormer Windows along the Blue Shingle Roof (from 右侧看的狮王之傲旅店!)
         for (const dx of [-1.25, -0.35]) {
             const dBox = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.68, 0.72), halfTimberMat);
             dBox.position.set(dx, 3.92, 0.92);
@@ -1838,31 +2298,28 @@ export class CozyForestWorld3D {
             inn.add(dBox, dRoof, dWin);
         }
 
-        // B. Right Projecting Front Gable Wing (with Large Arched 2nd-Floor Window, Projecting Apex Beam & Stone Corner Buttresses!)
+        // B. Right Projecting Front Gable Wing
         const rightWingX = 1.05;
-        const rightFound = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.46, 3.45), cobbleMat);
+        const rightFound = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.46, 3.46), cobbleMat);
         rightFound.position.set(rightWingX, 0.23, 0.18);
         rightFound.receiveShadow = true;
-        const rightWall1 = new THREE.Mesh(new THREE.BoxGeometry(2.78, 1.64, 3.25), halfTimberMat);
+        const rightWall1 = new THREE.Mesh(new THREE.BoxGeometry(2.80, 1.64, 3.26), halfTimberMat);
         rightWall1.position.set(rightWingX, 1.25, 0.18);
         rightWall1.castShadow = true;
-        const rightWall2 = new THREE.Mesh(new THREE.BoxGeometry(2.96, 1.48, 3.42), halfTimberMat);
+        const rightWall2 = new THREE.Mesh(new THREE.BoxGeometry(2.98, 1.48, 3.44), halfTimberMat);
         rightWall2.position.set(rightWingX, 2.78, 0.18);
         rightWall2.castShadow = true;
-        const rightMidBeam = new THREE.Mesh(new THREE.BoxGeometry(3.12, 0.22, 3.55), darkBeamMat);
+        const rightMidBeam = new THREE.Mesh(new THREE.BoxGeometry(3.14, 0.22, 3.56), darkBeamMat);
         rightMidBeam.position.set(rightWingX, 2.04, 0.18);
         inn.add(rightFound, rightWall1, rightWall2, rightMidBeam);
 
-        // Tapered Stone-Inlaid Corner Buttress Pillars (from 正面看的闪金镇!)
-        const tanTimberMat = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.78 });
         for (const bx of [-2.88, -0.18, 2.42]) {
-            const buttress = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 3.35, 6), tanTimberMat);
+            const buttress = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.34, 3.35, 8), tanTimberMat);
             buttress.position.set(bx, 1.68, 1.75);
             buttress.castShadow = true;
             inn.add(buttress);
         }
 
-        // Front-Facing Steep Turquoise-Blue Gable Roof + Thick Projecting Ridge Timber Beam!
         const rightGableWall = new THREE.Mesh(new THREE.ConeGeometry(2.12, 1.55, 4), halfTimberMat);
         rightGableWall.rotation.y = Math.PI / 4;
         rightGableWall.scale.set(0.98, 1.0, 1.12);
@@ -1880,15 +2337,14 @@ export class CozyForestWorld3D {
         apexRidgeBeam.castShadow = true;
         inn.add(rightGableWall, rightGableRoofL, rightGableRoofR, apexRidgeBeam);
 
-        // Large Glowing Arched 2nd-Floor Window + Small Square Attic Window + Wide Ground Lattice Window!
         const archFrame = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.96, 0.16), darkBeamMat);
         archFrame.position.set(rightWingX, 2.76, 1.88);
-        const archTopFrame = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 16), darkBeamMat);
+        const archTopFrame = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.16, 20), darkBeamMat);
         archTopFrame.rotation.x = Math.PI / 2;
         archTopFrame.position.set(rightWingX, 3.22, 1.88);
         const archGlass = new THREE.Mesh(new THREE.BoxGeometry(1.02, 0.86, 0.18), glowingWindowMat);
         archGlass.position.set(rightWingX, 2.76, 1.89);
-        const archTopGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.18, 16), glowingWindowMat);
+        const archTopGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.50, 0.18, 20), glowingWindowMat);
         archTopGlass.rotation.x = Math.PI / 2;
         archTopGlass.position.set(rightWingX, 3.20, 1.89);
 
@@ -1897,220 +2353,214 @@ export class CozyForestWorld3D {
         const atticGlass = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.30, 0.18), glowingWindowMat);
         atticGlass.position.set(rightWingX, 4.02, 1.87);
 
-        const groundLatticeFrame = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.86, 0.18), darkBeamMat);
-        groundLatticeFrame.position.set(rightWingX, 1.10, 1.82);
-        const groundLatticeGlass = new THREE.Mesh(new THREE.BoxGeometry(1.30, 0.66, 0.20), glowingWindowMat);
-        groundLatticeGlass.position.set(rightWingX, 1.10, 1.83);
-        inn.add(archFrame, archTopFrame, archGlass, archTopGlass, atticFrame, atticGlass, groundLatticeFrame, groundLatticeGlass);
+        const groundBayWin = this._buildDetailedWindow(1.36, 0.82, darkBeamMat, glowingWindowMat);
+        groundBayWin.position.set(rightWingX, 1.16, 1.83);
+        const eastSideWin = this._buildDetailedWindow(1.10, 0.78, darkBeamMat, glowingWindowMat);
+        eastSideWin.rotation.y = Math.PI / 2;
+        eastSideWin.position.set(rightWingX + 1.44, 1.24, 0.18);
+        inn.add(archFrame, archTopFrame, archGlass, archTopGlass, atticFrame, atticGlass, groundBayWin, eastSideWin);
 
-        // Wooden Hitching Rail & Tethered 3D Chestnut Horse in Front of Right Gable Window (from 正面看的闪金镇!)
+        // Wooden Hitching Rail & Detailed 3D Chestnut Horse with Saddle & Bridle
         const hitchRail = new THREE.Group();
-        hitchRail.position.set(rightWingX + 0.25, 0, 2.35);
+        hitchRail.position.set(rightWingX + 0.25, 0, 2.55);
         for (const hx of [-0.68, 0.68]) {
-            const hp = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.78, 8), tanTimberMat);
-            hp.position.set(hx, 0.39, 0);
+            const hp = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.82, 10), tanTimberMat);
+            hp.position.set(hx, 0.41, 0);
             hitchRail.add(hp);
         }
-        const hBar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.48, 8), tanTimberMat);
+        const hBar = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.52, 10), tanTimberMat);
         hBar.rotation.z = Math.PI / 2;
-        hBar.position.y = 0.68;
+        hBar.position.y = 0.70;
         hitchRail.add(hBar);
 
-        const horseMat = new THREE.MeshStandardMaterial({ color: 0x7c4722, roughness: 0.72 });
-        const maneMat = new THREE.MeshStandardMaterial({ color: 0xf5deb3, roughness: 0.8 });
+        const horseMat = new THREE.MeshStandardMaterial({ color: 0x7c4520, roughness: 0.66 });
+        const maneMat = new THREE.MeshStandardMaterial({ color: 0xf3d9a4, roughness: 0.76 });
         const horse = new THREE.Group();
-        horse.position.set(rightWingX + 0.65, 0, 2.68);
+        horse.position.set(rightWingX + 0.72, 0, 2.95);
         horse.rotation.y = -0.35;
-        const hBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.56, 8, 12), horseMat);
+        const hBody = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.58, 10, 16), horseMat);
         hBody.rotation.x = Math.PI / 2;
-        hBody.position.y = 0.78;
+        hBody.position.y = 0.80;
         hBody.castShadow = true;
-        const hNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.44, 10), horseMat);
-        hNeck.position.set(0, 1.06, -0.34);
-        hNeck.rotation.x = -0.45;
-        const hHead = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.18, 0.36), horseMat);
-        hHead.position.set(0, 1.20, -0.52);
-        hHead.rotation.x = 0.32;
-        const hTail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.46, 8), maneMat);
-        hTail.position.set(0, 0.70, 0.46);
-        hTail.rotation.x = -0.25;
-        horse.add(hBody, hNeck, hHead, hTail);
+        const hSaddle = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.18, 0.44), darkBeamMat);
+        hSaddle.position.set(0, 0.98, -0.02);
+        const hNeck = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.34, 8, 12), horseMat);
+        hNeck.position.set(0, 1.08, -0.34);
+        hNeck.rotation.x = -0.52;
+        const hHead = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.24, 8, 12), horseMat);
+        hHead.position.set(0, 1.22, -0.54);
+        hHead.rotation.x = 0.95;
+        const hMane = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.34, 6, 10), maneMat);
+        hMane.position.set(0, 1.16, -0.26);
+        hMane.rotation.x = -0.52;
+        const hTail = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.52, 10), maneMat);
+        hTail.position.set(0, 0.70, 0.48);
+        hTail.rotation.x = -0.28;
+        horse.add(hBody, hSaddle, hNeck, hHead, hMane, hTail);
         for (const lx of [-0.14, 0.14]) {
-            for (const lz of [-0.24, 0.24]) {
-                const hLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.038, 0.68, 8), horseMat);
-                hLeg.position.set(lx, 0.34, lz);
-                horse.add(hLeg);
+            for (const lz of [-0.25, 0.25]) {
+                const hLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.038, 0.70, 10), horseMat);
+                hLeg.position.set(lx, 0.35, lz);
+                const hoof = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.050, 0.08, 10), darkBeamMat);
+                hoof.position.set(lx, 0.04, lz);
+                horse.add(hLeg, hoof);
             }
         }
         inn.add(hitchRail, horse);
 
-        // C. Covered Turquoise-Shingle Gable Entrance Porch at the Inner Junction (x = -0.55 -> world x ~ -3.7 / -2.85)
+        // C. Covered Entrance Porch (local x = -0.52, z = 1.85 -> world (-14.02, 0, -9.65))
         const porchX = -0.52;
-        const porchStep = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.20, 1.25), cobbleMat);
+        const porchStep = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.20, 1.32), cobbleMat);
         porchStep.position.set(porchX, 0.10, 1.85);
         porchStep.receiveShadow = true;
         porchStep.userData = { isPortal: "cabin" };
 
-        const porchRoofL = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 1.32), blueRoofMat);
+        const porchRoofL = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 1.36), blueRoofMat);
         porchRoofL.position.set(porchX - 0.44, 1.98, 1.92);
         porchRoofL.rotation.z = 0.48;
         porchRoofL.castShadow = true;
-        const porchRoofR = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.12, 1.32), blueRoofMat);
+        const porchRoofR = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.12, 1.36), blueRoofMat);
         porchRoofR.position.set(porchX + 0.44, 1.98, 1.92);
         porchRoofR.rotation.z = -0.48;
         porchRoofR.castShadow = true;
 
-        for (const px of [porchX - 0.72, porchX + 0.72]) {
-            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.72, 0.16), tanTimberMat);
+        for (const px of [porchX - 0.74, porchX + 0.74]) {
+            const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.095, 1.74, 12), tanTimberMat);
             pillar.position.set(px, 0.96, 2.38);
             pillar.castShadow = true;
             inn.add(pillar);
         }
 
-        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.12, 1.58, 0.16), darkBeamMat);
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.14, 1.60, 0.16), darkBeamMat);
         doorFrame.position.set(porchX, 1.12, 1.32);
         const doorWood = new THREE.Mesh(
-            new THREE.BoxGeometry(0.92, 1.44, 0.18),
-            new THREE.MeshStandardMaterial({ color: 0x5c3416, roughness: 0.70 })
+            new THREE.BoxGeometry(0.94, 1.46, 0.18),
+            new THREE.MeshStandardMaterial({ color: 0x5c3416, roughness: 0.66 })
         );
         doorWood.position.set(porchX, 1.08, 1.34);
         doorWood.userData = { isPortal: "cabin" };
 
-        const signArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.65), darkBeamMat);
-        signArm.position.set(porchX + 0.78, 1.92, 2.22);
-        this.innSignBoard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.40, 0.52), goldMat);
-        this.innSignBoard.position.set(porchX + 0.78, 1.64, 2.36);
+        const signArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.68), darkBeamMat);
+        signArm.position.set(porchX + 0.80, 1.92, 2.22);
+        this.innSignBoard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.54), goldMat);
+        this.innSignBoard.position.set(porchX + 0.80, 1.64, 2.36);
 
-        // Wooden Ale Barrels Beside Porch (from 正面看的闪金镇!)
-        const barrelMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.75 });
-        for (const [bx, by, bz] of [[porchX + 0.85, 0.34, 1.88], [porchX + 1.18, 0.34, 1.96]]) {
-            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.18, 0.48, 12), barrelMat);
+        const barrelMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.72 });
+        for (const [bx, by, bz] of [[porchX + 0.88, 0.34, 1.88], [porchX + 1.22, 0.34, 1.98]]) {
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.18, 0.48, 14), barrelMat);
             barrel.position.set(bx, by, bz);
             barrel.castShadow = true;
             inn.add(barrel);
         }
 
         const lanternOrb = new THREE.Mesh(
-            new THREE.SphereGeometry(0.12, 12, 12),
+            new THREE.SphereGeometry(0.13, 12, 12),
             new THREE.MeshBasicMaterial({ color: 0xffcf56 })
         );
-        lanternOrb.position.set(porchX - 0.72, 1.56, 2.48);
+        lanternOrb.position.set(porchX - 0.74, 1.56, 2.48);
         inn.add(porchStep, porchRoofL, porchRoofR, doorFrame, doorWood, signArm, this.innSignBoard, lanternOrb);
         this.yardGroup.add(inn);
 
-        // Red-Brick Chimney Smoke Puffs
+        // Red-Brick Chimney Smoke Puffs (matching new Inn position -13.5 - 2.05 = -15.55, -11.5 + 1.10 = -10.40)
         const smokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55, roughness: 1 });
-        for (let i = 0; i < 4; i++) {
-            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 10), smokeMat.clone());
-            puff.position.set(-5.2, 5.6 + i * 0.48, -1.75);
+        for (let i = 0; i < 5; i++) {
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), smokeMat.clone());
+            puff.position.set(-15.55, 5.6 + i * 0.52, -10.40);
             this.yardGroup.add(puff);
-            this.smokePuffs.push({ mesh: puff, offset: i * 0.25 });
+            this.smokePuffs.push({ mesh: puff, offset: i * 0.20 });
         }
 
-        /* ====== 2. GOLDSHIRE BLACKSMITH FORGE ON THE RIGHT (右侧闪金镇铁匠铺 from 远看的闪金镇!) ====== */
+        /* ====== 6. HIGH-DETAIL GOLDSHIRE BLACKSMITH FORGE (3x Separated at x = 16.8, z = 2.8!) ====== */
         const smithy = new THREE.Group();
-        smithy.position.set(5.35, 0, 0.55);
-        smithy.rotation.y = -0.22;
+        smithy.position.set(16.8, 0, 2.8);
+        smithy.rotation.y = -0.38;
 
-        const smBase = new THREE.Mesh(new THREE.BoxGeometry(2.95, 0.38, 2.45), cobbleMat);
-        smBase.position.y = 0.19;
-        const smBody = new THREE.Mesh(new THREE.BoxGeometry(2.75, 1.85, 2.25), cobbleMat);
-        smBody.position.y = 1.28;
+        const smBase = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.40, 2.65), cobbleMat);
+        smBase.position.y = 0.20;
+        const smBody = new THREE.Mesh(new THREE.BoxGeometry(2.96, 1.92, 2.42), cobbleMat);
+        smBody.position.y = 1.32;
         smBody.castShadow = true;
-        const smRoof = new THREE.Mesh(new THREE.ConeGeometry(2.25, 1.38, 4), blueRoofMat);
+        const smRoof = new THREE.Mesh(new THREE.ConeGeometry(2.42, 1.48, 4), blueRoofMat);
         smRoof.rotation.y = Math.PI / 4;
-        smRoof.position.y = 2.86;
+        smRoof.position.y = 2.98;
         smRoof.castShadow = true;
 
-        // Tapered Stone Forge Chimney Hood & Glowing Orange Furnace Opening with 4 Bars!
-        const forgeHood = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.62, 1.85, 4), cobbleMat);
+        const forgeHood = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.68, 2.15, 4), cobbleMat);
         forgeHood.rotation.y = Math.PI / 4;
-        forgeHood.position.set(0.15, 2.25, 1.15);
-        const furnaceFrame = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.52, 0.22), darkBeamMat);
-        furnaceFrame.position.set(0.15, 0.92, 1.12);
+        forgeHood.position.set(0.15, 2.45, 1.24);
+        const furnaceFrame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.56, 0.24), darkBeamMat);
+        furnaceFrame.position.set(0.15, 0.94, 1.20);
         const furnaceGlow = new THREE.Mesh(
-            new THREE.BoxGeometry(0.92, 0.36, 0.24),
+            new THREE.BoxGeometry(0.98, 0.40, 0.26),
             new THREE.MeshBasicMaterial({ color: 0xff8c1a })
         );
-        furnaceGlow.position.set(0.15, 0.92, 1.13);
+        furnaceGlow.position.set(0.15, 0.94, 1.21);
         smithy.add(smBase, smBody, smRoof, forgeHood, furnaceFrame, furnaceGlow);
-        for (const barX of [-0.24, 0.0, 0.24]) {
-            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.38, 0.26), cobbleMat);
-            bar.position.set(0.15 + barX, 0.92, 1.14);
+        for (const barX of [-0.26, 0.0, 0.26]) {
+            const bar = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.42, 0.28), cobbleMat);
+            bar.position.set(0.15 + barX, 0.94, 1.22);
             smithy.add(bar);
         }
+
+        // Outdoor Forge Workyard: Iron Anvil on Oak Stump, Glowing Red-Hot Blade, Quenching Water Barrel & Weapon Rack!
+        const ironAnvilMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.35, metalness: 0.85 });
+        const anvilStump = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.52, 12), tanTimberMat);
+        anvilStump.position.set(-0.85, 0.26, 2.05);
+        const anvilBase = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.24, 0.28), ironAnvilMat);
+        anvilBase.position.set(-0.85, 0.62, 2.05);
+        const anvilHorn = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 10), ironAnvilMat);
+        anvilHorn.rotation.z = Math.PI / 2;
+        anvilHorn.position.set(-0.48, 0.65, 2.05);
+        const hotBlade = new THREE.Mesh(
+            new THREE.BoxGeometry(0.46, 0.03, 0.08),
+            new THREE.MeshBasicMaterial({ color: 0xff6b00 })
+        );
+        hotBlade.position.set(-0.82, 0.75, 2.05);
+        const quenchBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.64, 14), barrelMat);
+        quenchBarrel.position.set(-1.55, 0.32, 1.85);
+        const quenchWater = new THREE.Mesh(new THREE.CircleGeometry(0.25, 14), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+        quenchWater.rotation.x = -Math.PI / 2;
+        quenchWater.position.set(-1.55, 0.65, 1.85);
+        smithy.add(anvilStump, anvilBase, anvilHorn, hotBlade, quenchBarrel, quenchWater);
         this.yardGroup.add(smithy);
 
-        /* ====== 3. GOLDSHIRE SPLIT-RAIL WOODEN FENCES & WOODEN T-POST HANGING LANTERNS (from 远看的闪金镇!) ====== */
-        const buildFenceSegment = (fx, fz, rotY) => {
-            const fg = new THREE.Group();
-            fg.position.set(fx, 0, fz);
-            fg.rotation.y = rotY;
-            for (const px of [-0.68, 0.68]) {
-                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.74, 8), tanTimberMat);
-                post.position.set(px, 0.37, 0);
-                post.castShadow = true;
-                fg.add(post);
-            }
-            for (const ry of [0.28, 0.56]) {
-                const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 1.44, 8), tanTimberMat);
-                rail.rotation.z = Math.PI / 2;
-                rail.position.y = ry;
-                fg.add(rail);
-            }
-            this.yardGroup.add(fg);
-        };
-        buildFenceSegment(-3.85, 1.65, 0.25);
-        buildFenceSegment(3.15, 1.85, -0.18);
-
-        const buildWoodenLanternPost = (lx, lz) => {
-            const lg = new THREE.Group();
-            lg.position.set(lx, 0, lz);
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 1.92, 8), tanTimberMat);
-            post.position.y = 0.96;
-            post.castShadow = true;
-            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.08, 0.08), tanTimberMat);
-            arm.position.set(0.18, 1.78, 0);
-            const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.26, 0.18), glowingWindowMat);
-            lamp.position.set(0.38, 1.56, 0);
-            lg.add(post, arm, lamp);
-            this.yardGroup.add(lg);
-        };
-        buildWoodenLanternPost(-2.75, 1.35);
-        buildWoodenLanternPost(2.45, 1.45);
-
-        /* ====== 4. 3D ELWYNN GREAT-TREE ALLIANCE WATCHTOWER (大树皇家军需哨塔) ====== */
+        /* ====== 7. 3D ELWYNN GREAT-TREE ALLIANCE WATCHTOWER (3x Separated at x = 13.8, z = -10.6!) ====== */
         const treeBastion = new THREE.Group();
-        treeBastion.position.set(3.85, 0, -2.05);
+        treeBastion.position.set(13.8, 0, -10.6);
 
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.98, 2.7, 16), darkBeamMat);
-        trunk.position.y = 1.35;
+        const trunkGeo = makeSculptedTorsoGeometry([
+            [1.18, 0.0],
+            [0.92, 0.65],
+            [0.74, 1.55],
+            [0.64, 2.75]
+        ], 18);
+        const trunk = new THREE.Mesh(trunkGeo, darkBeamMat);
         trunk.castShadow = true;
         trunk.receiveShadow = true;
         treeBastion.add(trunk);
 
-        const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.36, 0.22, 18), darkBeamMat);
+        const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.56, 1.42, 0.24, 22), darkBeamMat);
         deck.position.set(-0.2, 2.22, 0.25);
         deck.castShadow = true;
         deck.receiveShadow = true;
         deck.userData = { npcId: "quartermaster" };
         treeBastion.add(deck);
 
-        const towerHut = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.15, 1.12), halfTimberMat);
+        const towerHut = new THREE.Mesh(new THREE.BoxGeometry(1.26, 1.18, 1.16), halfTimberMat);
         towerHut.position.set(0.28, 2.86, -0.36);
         towerHut.castShadow = true;
         towerHut.userData = { npcId: "quartermaster" };
-        const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(1.08, 0.85, 4), blueRoofMat);
+        const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(1.14, 0.92, 4), blueRoofMat);
         towerRoof.rotation.y = Math.PI / 4;
-        towerRoof.position.set(0.28, 3.82, -0.36);
+        towerRoof.position.set(0.28, 3.86, -0.36);
         treeBastion.add(towerHut, towerRoof);
 
         for (let a = -0.8; a <= 1.5; a += 0.58) {
-            const rx = -0.2 + Math.cos(a) * 1.34;
-            const rz = 0.25 + Math.sin(a) * 1.34;
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.46, 0.10), darkBeamMat);
+            const rx = -0.2 + Math.cos(a) * 1.38;
+            const rz = 0.25 + Math.sin(a) * 1.38;
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.48, 0.10), darkBeamMat);
             post.position.set(rx, 2.48, rz);
-            const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.05, 6), goldMat);
+            const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.05, 8), goldMat);
             shield.rotation.x = Math.PI / 2;
             shield.rotation.z = -a;
             shield.position.set(rx * 1.04, 2.46, rz * 1.04);
@@ -2118,17 +2568,17 @@ export class CozyForestWorld3D {
         }
 
         const ladderGroup = new THREE.Group();
-        ladderGroup.position.set(-1.08, 1.12, 0.88);
+        ladderGroup.position.set(-1.12, 1.12, 0.92);
         ladderGroup.rotation.x = -0.26;
         ladderGroup.rotation.z = -0.14;
-        for (const lx of [-0.24, 0.24]) {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.34, 0.08), darkBeamMat);
+        for (const lx of [-0.25, 0.25]) {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.38, 0.08), darkBeamMat);
             rail.position.x = lx;
             rail.userData = { npcId: "quartermaster" };
             ladderGroup.add(rail);
         }
         for (let ly = -0.88; ly <= 0.88; ly += 0.34) {
-            const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.50, 8), darkBeamMat);
+            const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.52, 8), darkBeamMat);
             rung.rotation.z = Math.PI / 2;
             rung.position.y = ly;
             rung.userData = { npcId: "quartermaster" };
@@ -2136,202 +2586,594 @@ export class CozyForestWorld3D {
         }
         treeBastion.add(ladderGroup);
 
-        const elwynnLeaves = [0x2d6a31, 0x3f8238, 0x7c8c2b, 0x357536, 0x9c7224];
+        const elwynnLeafMats = [
+            new THREE.MeshStandardMaterial({ color: 0x2d6a31, roughness: 0.85 }),
+            new THREE.MeshStandardMaterial({ color: 0x3f8238, roughness: 0.85 }),
+            new THREE.MeshStandardMaterial({ color: 0x6f8729, roughness: 0.85 }),
+            new THREE.MeshStandardMaterial({ color: 0x337334, roughness: 0.85 }),
+            new THREE.MeshStandardMaterial({ color: 0x8f6f24, roughness: 0.85 })
+        ];
         const canopyOffsets = [
-            [0.3, 4.1, -0.4, 1.4],
-            [-0.95, 3.8, -0.3, 1.08],
-            [1.15, 3.7, 0.2, 1.12],
-            [0.1, 4.65, 0.2, 1.18],
-            [0.65, 3.6, -1.1, 1.05]
+            [0.3, 4.25, -0.4, 1.55],
+            [-1.1, 3.9, -0.3, 1.20],
+            [1.25, 3.8, 0.25, 1.22],
+            [0.1, 4.85, 0.2, 1.28],
+            [0.7, 3.7, -1.2, 1.15],
+            [-0.4, 4.1, 0.9, 1.08]
         ];
         canopyOffsets.forEach(([cx, cy, cz, r], idx) => {
-            const foliage = new THREE.Mesh(
-                new THREE.SphereGeometry(r, 18, 16),
-                new THREE.MeshStandardMaterial({ color: elwynnLeaves[idx % elwynnLeaves.length], roughness: 0.86 })
-            );
+            const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 2), elwynnLeafMats[idx % elwynnLeafMats.length]);
+            foliage.scale.set(1.1, 0.85, 1.08);
             foliage.position.set(cx, cy, cz);
             foliage.castShadow = true;
             treeBastion.add(foliage);
         });
         this.yardGroup.add(treeBastion);
 
-        // Towering Giant Elwynn Forest Broadleaf Oak Trees (matching the massive trunks & leafy canopy in the WoW screenshots!)
-        const oakLeafMat1 = new THREE.MeshStandardMaterial({ color: 0x2c612a, roughness: 0.88 });
-        const oakLeafMat2 = new THREE.MeshStandardMaterial({ color: 0x45752d, roughness: 0.88 });
-        for (const [tx, tz, sc] of [[-7.2, -3.6, 1.35], [-5.8, -6.2, 1.5], [-0.4, -5.8, 1.45], [6.8, -4.4, 1.35], [8.2, -1.5, 1.25]]) {
-            const oak = new THREE.Group();
-            oak.position.set(tx, 0, tz);
-            oak.scale.setScalar(sc);
-            const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.52, 2.8, 10), tanTimberMat);
-            trk.position.y = 1.4;
-            trk.castShadow = true;
-            const cr1 = new THREE.Mesh(new THREE.SphereGeometry(1.35, 14, 12), oakLeafMat1);
-            cr1.position.set(0, 3.1, 0);
-            cr1.castShadow = true;
-            const cr2 = new THREE.Mesh(new THREE.SphereGeometry(1.05, 14, 12), oakLeafMat2);
-            cr2.position.set(0.65, 2.75, 0.35);
-            oak.add(trk, cr1, cr2);
-            this.yardGroup.add(oak);
+        // 8. Gnarled Multi-Branch Elwynn Broadleaf Oak Grove Across All 4 Quadrants of the 3x Map!
+        const oakCoords = [
+            [-24.5, -16.5, 1.55], [-19.5, -22.0, 1.70], [-8.5, -24.5, 1.60], [6.5, -25.0, 1.65],
+            [21.5, -18.5, 1.55], [27.5, -9.5, 1.48], [26.0, 7.5, 1.45], [-25.0, -3.5, 1.48],
+            [-22.5, 6.2, 1.38], [-6.8, -16.2, 1.35], [7.2, -16.8, 1.38], [23.5, 18.5, 1.50],
+            [18.5, 29.5, 1.60], [3.5, 33.5, 1.55], [-19.5, 29.5, 1.58], [-24.5, 18.2, 1.45],
+            [-36.0, -18.0, 1.75], [36.5, -16.0, 1.72], [-34.0, 28.0, 1.68], [34.0, 26.0, 1.65]
+        ];
+        for (const [tx, tz, sc] of oakCoords) {
+            this.yardGroup.add(this._buildDetailedOakTree(tx, tz, sc, tanTimberMat, elwynnLeafMats));
         }
 
-        // Floating Golden Elwynn Forest Sunbeam Motes
+        // Floating Golden Elwynn Forest Sunbeam Motes Across the Expanded Valley
         const moteMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-        for (let i = 0; i < 12; i++) {
-            const mote = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), moteMat);
-            mote.position.set(-3.5 + Math.random() * 8.0, 0.6 + Math.random() * 1.8, -1.5 + Math.random() * 3.8);
+        for (let i = 0; i < 28; i++) {
+            const mote = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), moteMat);
+            mote.position.set(-22 + Math.random() * 44, 0.7 + Math.random() * 2.2, -16 + Math.random() * 44);
             this.yardGroup.add(mote);
-            this.arcaneMotes.push({ mesh: mote, baseY: mote.position.y, phase: i * 1.1 });
+            this.arcaneMotes.push({ mesh: mote, baseY: mote.position.y, phase: i * 0.85 });
+        }
+    }
+
+    _buildGoldshireCrossroadsWellAndSign({ cobbleMat, blueRoofMat, darkBeamMat, tanTimberMat, goldMat }) {
+        // Central Goldshire Crossroads Sculpted Stone Wishing Well (at x = 1.2, z = -3.4)
+        const well = new THREE.Group();
+        well.position.set(1.2, 0, -3.4);
+
+        const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.08, 0.68, 16), cobbleMat);
+        baseRing.position.y = 0.34;
+        baseRing.castShadow = true;
+        baseRing.receiveShadow = true;
+        const innerWater = new THREE.Mesh(
+            new THREE.CircleGeometry(0.76, 16),
+            new THREE.MeshStandardMaterial({ color: 0x1d77a8, roughness: 0.12, metalness: 0.3 })
+        );
+        innerWater.rotation.x = -Math.PI / 2;
+        innerWater.position.y = 0.56;
+        const wellLip = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.10, 10, 20), cobbleMat);
+        wellLip.rotation.x = Math.PI / 2;
+        wellLip.position.y = 0.68;
+        well.add(baseRing, innerWater, wellLip);
+
+        for (const sx of [-0.78, 0.78]) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 1.65, 10), darkBeamMat);
+            post.position.set(sx, 1.45, 0);
+            post.castShadow = true;
+            well.add(post);
+        }
+        const winchAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 1.62, 10), tanTimberMat);
+        winchAxle.rotation.z = Math.PI / 2;
+        winchAxle.position.y = 1.92;
+        const bucketRope = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.62, 6), goldMat);
+        bucketRope.position.y = 1.60;
+        const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.24, 12), tanTimberMat);
+        bucket.position.y = 1.24;
+        const canopyL = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.10, 1.36), blueRoofMat);
+        canopyL.position.set(-0.46, 2.48, 0);
+        canopyL.rotation.z = 0.52;
+        canopyL.castShadow = true;
+        const canopyR = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.10, 1.36), blueRoofMat);
+        canopyR.position.set(0.46, 2.48, 0);
+        canopyR.rotation.z = -0.52;
+        canopyR.castShadow = true;
+        well.add(winchAxle, bucketRope, bucket, canopyL, canopyR);
+        this.yardGroup.add(well);
+
+        // Multi-Arm Wooden Goldshire Directional Signpost (at x = -0.95, z = -2.45)
+        const sign = new THREE.Group();
+        sign.position.set(-0.95, 0, -2.45);
+        const sPost = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 2.25, 10), darkBeamMat);
+        sPost.position.y = 1.12;
+        sPost.castShadow = true;
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.10, 10, 10), goldMat);
+        finial.position.y = 2.28;
+        sign.add(sPost, finial);
+        const arms = [
+            [1.96, 2.45, -0.32], // Points NW toward Lion's Pride Inn
+            [1.76, 0.55, 0.32],  // Points NE toward Great-Tree Watchtower
+            [1.56, -0.25, 0.34], // Points SE toward Blacksmith Forge
+            [1.36, -1.45, -0.32] // Points South toward Bridge & My Home
+        ];
+        for (const [ay, rotY, offsetX] of arms) {
+            const plank = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.15, 0.05), tanTimberMat);
+            plank.position.set(Math.cos(rotY) * offsetX, ay, -Math.sin(rotY) * offsetX);
+            plank.rotation.y = rotY;
+            plank.castShadow = true;
+            sign.add(plank);
+        }
+        this.yardGroup.add(sign);
+    }
+
+    _buildWindingRoadsAndLushFlora({ dirtRoadMat, cobbleMat, tanTimberMat, glowingWindowMat }) {
+        const isClearForFlora = (x, z) => {
+            // Keep clear of Crystalbrook River & Bridge
+            if (z > 9.35 && z < 14.05) return false;
+            // Keep clear of Lion's Pride Inn (-13.5, -11.5)
+            if (x > -17.4 && x < -9.8 && z > -13.9 && z < -8.6) return false;
+            // Keep clear of Great-Tree Watchtower (13.8, -10.6)
+            if (Math.hypot(x - 13.8, z + 10.6) < 2.6) return false;
+            // Keep clear of Blacksmith Forge (16.8, 2.8)
+            if (x > 14.4 && x < 19.2 && z > 0.5 && z < 5.4) return false;
+            // Keep clear of Crossroads Well (1.2, -3.4)
+            if (Math.hypot(x - 1.2, z + 3.4) < 1.8) return false;
+            // Keep clear of South-Bank Homestead Cottage (-11.2, 22.8)
+            if (x > -13.8 && x < -8.6 && z > 20.4 && z < 25.4) return false;
+            return true;
+        };
+
+        const roadDefinitions = [
+            // 1. King's North-South Highway to Crystalbrook Bridge
+            { halfW: 1.55, pts: [[0.8, -36.0], [0.9, -20.0], [1.1, -9.0], [1.3, -1.2], [1.8, 4.8], [2.0, 9.75]] },
+            // 2. Winding Lane from Crossroads to Lion's Pride Inn Porch
+            { halfW: 1.45, pts: [[1.1, -1.4], [-3.4, -3.2], [-8.6, -6.0], [-12.6, -8.2], [-14.0, -9.1]] },
+            // 3. Winding Avenue from Crossroads to Great-Tree Watchtower
+            { halfW: 1.38, pts: [[1.4, -1.6], [5.6, -4.2], [9.6, -6.8], [12.4, -8.9]] },
+            // 4. Blacksmith & Eastward Elwynn Forest Road
+            { halfW: 1.42, pts: [[1.5, -0.8], [7.8, 0.8], [14.8, 2.6], [24.0, 3.6], [38.0, 4.2]] },
+            // 5. Westward Elwynn Forest Road beyond Lion's Pride Inn
+            { halfW: 1.35, pts: [[-14.0, -8.8], [-22.0, -8.6], [-38.0, -7.4]] },
+            // 6. South-Bank Bridge Landing -> Hero's Homestead Cottage Front Porch
+            { halfW: 1.42, pts: [[2.0, 13.65], [0.2, 16.8], [-3.8, 20.4], [-7.6, 23.4], [-10.1, 24.6]] },
+            // 7. South-Bank Fork -> Frostsaber Tiger Meadow & Scenic East Lawn
+            { halfW: 1.30, pts: [[1.4, 15.2], [4.6, 17.6], [7.8, 20.2], [15.5, 23.2], [26.0, 25.0]] }
+        ];
+
+        const allRoadSamples = [];
+
+        // Build smooth continuous ribbon road meshes + cobblestone curb edging stones!
+        for (const rd of roadDefinitions) {
+            const vecPts = rd.pts.map(([x, z]) => new THREE.Vector3(x, 0.025, z));
+            const curve = new THREE.CatmullRomCurve3(vecPts);
+            const totalLen = curve.getLength();
+            const segs = Math.max(20, Math.ceil(totalLen * 2.0));
+
+            const positions = [];
+            const normals = [];
+            const uvs = [];
+            const indices = [];
+
+            for (let i = 0; i <= segs; i++) {
+                const t = i / segs;
+                const pt = curve.getPoint(t);
+                const tan = curve.getTangent(t);
+                const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+
+                const left = pt.clone().addScaledVector(perp, -rd.halfW);
+                const right = pt.clone().addScaledVector(perp, rd.halfW);
+
+                positions.push(left.x, 0.026, left.z, right.x, 0.026, right.z);
+                normals.push(0, 1, 0, 0, 1, 0);
+                const vCoord = (t * totalLen) / 3.2;
+                uvs.push(0, vCoord, 1, vCoord);
+
+                if (i < segs) {
+                    const base = i * 2;
+                    indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+                }
+
+                if (i % 2 === 0) {
+                    allRoadSamples.push({ pt, perp, halfW: rd.halfW });
+                }
+            }
+
+            const roadGeo = new THREE.BufferGeometry();
+            roadGeo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+            roadGeo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+            roadGeo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+            roadGeo.setIndex(indices);
+
+            const roadMesh = new THREE.Mesh(roadGeo, dirtRoadMat);
+            roadMesh.receiveShadow = true;
+            this.yardGroup.add(roadMesh);
+        }
+
+        // Helper ensuring roadside flora never spills onto ANY road surface at intersections
+        const isInsideAnyRoad = (x, z) => {
+            for (const s of allRoadSamples) {
+                const dx = x - s.pt.x;
+                const dz = z - s.pt.z;
+                if (dx * dx + dz * dz < (s.halfW + 0.22) * (s.halfW + 0.22)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+
+        // Cobblestone road curb stones along road shoulders
+        const curbStoneGeo = new THREE.DodecahedronGeometry(0.18, 0);
+        const curbPositions = [];
+        for (let idx = 0; idx < allRoadSamples.length; idx += 2) {
+            const s = allRoadSamples[idx];
+            for (const side of [-1, 1]) {
+                const cx = s.pt.x + s.perp.x * side * (s.halfW + 0.06);
+                const cz = s.pt.z + s.perp.z * side * (s.halfW + 0.06);
+                if (!isClearForFlora(cx, cz)) continue;
+                // Skip curb stone if it overlaps an intersecting road's interior
+                let insideOther = false;
+                for (const o of allRoadSamples) {
+                    const dx = cx - o.pt.x;
+                    const dz = cz - o.pt.z;
+                    if (dx * dx + dz * dz < (o.halfW - 0.12) * (o.halfW - 0.12)) {
+                        insideOther = true;
+                        break;
+                    }
+                }
+                if (!insideOther) curbPositions.push([cx, cz, idx * 1.3 + side]);
+            }
+        }
+        if (curbPositions.length > 0) {
+            const curbInst = new THREE.InstancedMesh(curbStoneGeo, cobbleMat, curbPositions.length);
+            curbInst.receiveShadow = true;
+            const dummy = new THREE.Object3D();
+            curbPositions.forEach(([cx, cz, rot], i) => {
+                dummy.position.set(cx, 0.03, cz);
+                dummy.rotation.set(0, rot, 0);
+                dummy.scale.set(1.25, 0.52, 0.95);
+                dummy.updateMatrix();
+                curbInst.setMatrixAt(i, dummy.matrix);
+            });
+            this.yardGroup.add(curbInst);
+        }
+
+        // Deterministic PRNG so lush roadside flowers & grass look natural and reproducible
+        let seed = 133742;
+        const rand = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+        };
+
+        // Build Multi-Blade 3D Grass Tuft Geometry (3 crossed tapered grass blades per tuft!)
+        const makeGrassTuftGeometry = () => {
+            const positions = [];
+            const normals = [];
+            for (let b = 0; b < 3; b++) {
+                const ang = (b * Math.PI) / 3 + 0.2;
+                const ca = Math.cos(ang);
+                const sa = Math.sin(ang);
+                const lean = (b - 1) * 0.10;
+                const w = 0.065;
+                const h = 0.42 + (b % 2) * 0.10;
+                const p0 = [-ca * w, 0, -sa * w];
+                const p1 = [ca * w, 0, sa * w];
+                const p2 = [lean - sa * 0.05, h, lean + ca * 0.05];
+                positions.push(...p0, ...p1, ...p2);
+                normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+            g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+            return g;
+        };
+
+        // Build Sculpted 5-Petal 3D Wildflower Blossom Geometry!
+        const makeWildflowerBlossomGeometry = () => {
+            const positions = [];
+            const normals = [];
+            const petalCount = 5;
+            for (let p = 0; p < petalCount; p++) {
+                const a0 = (p / petalCount) * Math.PI * 2;
+                const aL = a0 - 0.36;
+                const aR = a0 + 0.36;
+                const rOut = 0.135;
+                const lift = 0.032;
+                positions.push(
+                    0, 0, 0,
+                    Math.cos(aL) * rOut * 0.82, lift, Math.sin(aL) * rOut * 0.82,
+                    Math.cos(a0) * rOut, lift * 1.25, Math.sin(a0) * rOut,
+                    0, 0, 0,
+                    Math.cos(a0) * rOut, lift * 1.25, Math.sin(a0) * rOut,
+                    Math.cos(aR) * rOut * 0.82, lift, Math.sin(aR) * rOut * 0.82
+                );
+                for (let k = 0; k < 6; k++) normals.push(0, 1, 0);
+            }
+            const g = new THREE.BufferGeometry();
+            g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+            g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+            return g;
+        };
+
+        const grassSpots = [];
+        const flowerSpots = [];
+
+        // Densely line BOTH sides of every winding road with lush grass & blooming wildflowers!
+        for (const s of allRoadSamples) {
+            for (const side of [-1, 1]) {
+                for (let g = 0; g < 4; g++) {
+                    const offset = s.halfW + 0.30 + rand() * 3.2;
+                    const jitterAlong = (rand() - 0.5) * 1.2;
+                    const gx = s.pt.x + s.perp.x * side * offset - s.perp.z * jitterAlong;
+                    const gz = s.pt.z + s.perp.z * side * offset + s.perp.x * jitterAlong;
+                    if (isClearForFlora(gx, gz) && !isInsideAnyRoad(gx, gz)) {
+                        grassSpots.push([gx, gz, 0.78 + rand() * 0.85, rand() * Math.PI * 2]);
+                    }
+                }
+                for (let f = 0; f < 2; f++) {
+                    const offset = s.halfW + 0.35 + rand() * 2.6;
+                    const jitterAlong = (rand() - 0.5) * 1.1;
+                    const fx = s.pt.x + s.perp.x * side * offset - s.perp.z * jitterAlong;
+                    const fz = s.pt.z + s.perp.z * side * offset + s.perp.x * jitterAlong;
+                    if (isClearForFlora(fx, fz) && !isInsideAnyRoad(fx, fz)) {
+                        flowerSpots.push([fx, fz, 0.82 + rand() * 0.65, rand() * Math.PI * 2]);
+                    }
+                }
+            }
+        }
+
+        // Additional wildflower & grass patches across the scenic North & South meadows
+        for (let m = 0; m < 360; m++) {
+            const mx = (rand() - 0.5) * 76;
+            const mz = -32 + rand() * 72;
+            if (isClearForFlora(mx, mz) && !isInsideAnyRoad(mx, mz)) {
+                grassSpots.push([mx, mz, 0.85 + rand() * 0.9, rand() * Math.PI * 2]);
+                if (m % 3 === 0) {
+                    flowerSpots.push([mx + 0.18, mz + 0.14, 0.85 + rand() * 0.6, rand() * Math.PI * 2]);
+                }
+            }
+        }
+
+        const dummy = new THREE.Object3D();
+        const colorTmp = new THREE.Color();
+
+        // Instanced Multi-Blade Grass Tufts (1 single fast GPU draw call!)
+        const grassMatInst = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            roughness: 0.78,
+            side: THREE.DoubleSide
+        });
+        const grassPalette = [0x3d7c2a, 0x4f9132, 0x679e36, 0x356e26, 0x7aa63a];
+        this.grassInstancedMesh = new THREE.InstancedMesh(makeGrassTuftGeometry(), grassMatInst, grassSpots.length);
+        grassSpots.forEach(([gx, gz, sc, rot], i) => {
+            dummy.position.set(gx, 0.01, gz);
+            dummy.rotation.set(0, rot, 0);
+            dummy.scale.set(sc, sc, sc);
+            dummy.updateMatrix();
+            this.grassInstancedMesh.setMatrixAt(i, dummy.matrix);
+            colorTmp.setHex(grassPalette[i % grassPalette.length]);
+            this.grassInstancedMesh.setColorAt(i, colorTmp);
+        });
+        this.grassInstancedMesh.instanceMatrix.needsUpdate = true;
+        if (this.grassInstancedMesh.instanceColor) this.grassInstancedMesh.instanceColor.needsUpdate = true;
+        this.yardGroup.add(this.grassInstancedMesh);
+
+        // Instanced Wildflower Stems & 5-Petal Colorful Blossoms (2 fast GPU draw calls!)
+        const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.34, 6);
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x3d7a28, roughness: 0.80 });
+        const bloomMat = new THREE.MeshStandardMaterial({
+            color: 0xffffff,
+            emissive: 0x222222,
+            roughness: 0.42,
+            side: THREE.DoubleSide
+        });
+        const flowerPalette = [0xfacc15, 0xfb7185, 0xc084fc, 0x60a5fa, 0xfef08a, 0xf472b6];
+
+        this.flowerStemInstancedMesh = new THREE.InstancedMesh(stemGeo, stemMat, flowerSpots.length);
+        this.flowerBloomInstancedMesh = new THREE.InstancedMesh(makeWildflowerBlossomGeometry(), bloomMat, flowerSpots.length);
+
+        flowerSpots.forEach(([fx, fz, sc, rot], i) => {
+            const h = 0.34 * sc;
+            dummy.position.set(fx, h * 0.5, fz);
+            dummy.rotation.set(0, rot, 0);
+            dummy.scale.set(sc, sc, sc);
+            dummy.updateMatrix();
+            this.flowerStemInstancedMesh.setMatrixAt(i, dummy.matrix);
+
+            dummy.position.set(fx, h, fz);
+            dummy.rotation.set(0.16, rot, 0.08);
+            dummy.scale.set(sc, sc, sc);
+            dummy.updateMatrix();
+            this.flowerBloomInstancedMesh.setMatrixAt(i, dummy.matrix);
+            colorTmp.setHex(flowerPalette[i % flowerPalette.length]);
+            this.flowerBloomInstancedMesh.setColorAt(i, colorTmp);
+        });
+        this.flowerStemInstancedMesh.instanceMatrix.needsUpdate = true;
+        this.flowerBloomInstancedMesh.instanceMatrix.needsUpdate = true;
+        if (this.flowerBloomInstancedMesh.instanceColor) this.flowerBloomInstancedMesh.instanceColor.needsUpdate = true;
+        this.yardGroup.add(this.flowerStemInstancedMesh, this.flowerBloomInstancedMesh);
+
+        // Sculpted Multi-Lobe Flowering Shrubs, Rustic Split-Rail Fences & Wooden T-Post Hanging Road Lanterns!
+        const shrubMat1 = new THREE.MeshStandardMaterial({ color: 0x33752c, roughness: 0.84 });
+        const shrubMat2 = new THREE.MeshStandardMaterial({ color: 0x4b8a34, roughness: 0.84 });
+        const shrubSpots = [
+            [-6.4, -4.4], [-10.5, -7.2], [-15.8, -7.8], [4.8, -4.8], [9.2, -7.8],
+            [6.4, 1.8], [12.2, 3.4], [-0.4, 4.6], [3.8, 5.2], [-0.2, 8.2],
+            [3.8, 15.8], [-2.2, 16.8], [-6.4, 20.6], [-8.8, 25.8], [5.8, 20.8], [10.4, 21.8]
+        ];
+        shrubSpots.forEach(([sx, sz], idx) => {
+            const bush = new THREE.Group();
+            bush.position.set(sx, 0, sz);
+            for (const [ox, oy, oz, r] of [[0, 0.28, 0, 0.42], [0.28, 0.22, 0.16, 0.32], [-0.26, 0.20, -0.14, 0.30]]) {
+                const lobe = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), idx % 2 === 0 ? shrubMat1 : shrubMat2);
+                lobe.scale.set(1.15, 0.80, 1.08);
+                lobe.position.set(ox, oy, oz);
+                lobe.castShadow = true;
+                bush.add(lobe);
+            }
+            for (let b = 0; b < 4; b++) {
+                const ang = b * 1.55 + idx;
+                const fl = new THREE.Mesh(
+                    new THREE.SphereGeometry(0.068, 8, 8),
+                    new THREE.MeshBasicMaterial({ color: flowerPalette[(idx + b) % flowerPalette.length] })
+                );
+                fl.position.set(Math.cos(ang) * 0.32, 0.46, Math.sin(ang) * 0.28);
+                bush.add(fl);
+            }
+            this.yardGroup.add(bush);
+        });
+
+        const buildFenceSegment = (fx, fz, rotY) => {
+            const fg = new THREE.Group();
+            fg.position.set(fx, 0, fz);
+            fg.rotation.y = rotY;
+            for (const px of [-0.95, 0.95]) {
+                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.082, 0.82, 8), tanTimberMat);
+                post.position.set(px, 0.41, 0);
+                post.castShadow = true;
+                fg.add(post);
+            }
+            for (const ry of [0.30, 0.60]) {
+                const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 2.02, 8), tanTimberMat);
+                rail.rotation.z = Math.PI / 2;
+                rail.position.y = ry;
+                fg.add(rail);
+            }
+            this.yardGroup.add(fg);
+        };
+        const fencePlacements = [
+            [-6.8, -2.6, 0.48], [-9.2, -3.9, 0.50], [6.4, -2.4, -0.46], [8.8, -3.8, -0.48],
+            [-0.4, 6.2, 1.48], [3.9, 6.2, 1.62], [8.8, 0.9, -0.24], [11.4, 1.5, -0.24],
+            [-4.8, 17.8, 0.72], [-6.8, 19.6, 0.72], [5.8, 16.4, -0.62], [-14.2, 24.8, 1.35]
+        ];
+        for (const [fx, fz, ry] of fencePlacements) {
+            buildFenceSegment(fx, fz, ry);
+        }
+
+        const buildWoodenLanternPost = (lx, lz, rotY = 0) => {
+            const lg = new THREE.Group();
+            lg.position.set(lx, 0, lz);
+            lg.rotation.y = rotY;
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 2.15, 10), tanTimberMat);
+            post.position.y = 1.07;
+            post.castShadow = true;
+            const brace = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.06), tanTimberMat);
+            brace.position.set(0.14, 1.82, 0);
+            brace.rotation.z = 0.65;
+            const arm = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.08), tanTimberMat);
+            arm.position.set(0.22, 1.98, 0);
+            const lampCap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.14, 4), cobbleMat);
+            lampCap.rotation.y = Math.PI / 4;
+            lampCap.position.set(0.44, 1.86, 0);
+            const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.19, 0.28, 0.19), glowingWindowMat);
+            lamp.position.set(0.44, 1.68, 0);
+            lg.add(post, brace, arm, lampCap, lamp);
+            this.yardGroup.add(lg);
+        };
+        for (const [lx, lz, ry] of [
+            [-11.6, -7.2, 0.3], [-5.4, -4.6, 0.4], [3.2, -1.2, -0.5], [10.4, -6.2, -0.4],
+            [13.4, 3.6, -0.3], [0.2, 8.6, 0.0], [3.8, 14.6, Math.PI], [-8.2, 23.2, 0.5], [6.4, 19.2, -0.6]
+        ]) {
+            buildWoodenLanternPost(lx, lz, ry);
         }
     }
 
     _buildSouthBankHomestead({ cobbleMat, halfTimberMat, blueRoofMat, darkBeamMat, goldMat, glowingWindowMat }) {
-        // 3D Hero's Homestead Cottage Across the Bridge + Surrounded by Walkable South-Bank Open Meadow!
+        // 3D Hero's Homestead Cottage Across the Bridge (3x Separated at x = -11.2, z = 22.8!)
         const house = new THREE.Group();
-        house.position.set(-2.65, 0, 6.55);
-        house.rotation.y = 0.55; // Faces southeast toward camera & South-Bank Open Lawn!
+        house.position.set(-11.2, 0, 22.8);
+        house.rotation.y = 0.55; // Front porch door faces southeast toward world (-10.43, 0, 24.06)!
 
-        const redBrickMat = new THREE.MeshStandardMaterial({ map: makeRedBrickTexture(), roughness: 0.84 });
-        const tanTimberMat = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.78 });
+        const redBrickTex = makeRedBrickTexture();
+        const redBrickMat = new THREE.MeshStandardMaterial({ map: redBrickTex, bumpMap: redBrickTex, bumpScale: 0.04, roughness: 0.82 });
+        const tanTimberMat = new THREE.MeshStandardMaterial({ color: 0x7a5432, roughness: 0.76 });
 
-        const found = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.36, 2.35), cobbleMat);
-        found.position.y = 0.18;
+        const found = new THREE.Mesh(new THREE.BoxGeometry(3.05, 0.38, 2.52), cobbleMat);
+        found.position.y = 0.19;
         found.receiveShadow = true;
 
-        const wall1 = new THREE.Mesh(new THREE.BoxGeometry(2.68, 1.56, 2.18), halfTimberMat);
-        wall1.position.y = 1.14;
+        const wall1 = new THREE.Mesh(new THREE.BoxGeometry(2.86, 1.62, 2.34), halfTimberMat);
+        wall1.position.y = 1.16;
         wall1.castShadow = true;
 
-        const midBeam = new THREE.Mesh(new THREE.BoxGeometry(2.86, 0.16, 2.34), darkBeamMat);
-        midBeam.position.y = 1.94;
+        const midBeam = new THREE.Mesh(new THREE.BoxGeometry(3.04, 0.18, 2.50), darkBeamMat);
+        midBeam.position.y = 1.98;
 
-        const atticGable = new THREE.Mesh(new THREE.ConeGeometry(1.88, 1.38, 4), halfTimberMat);
+        const atticGable = new THREE.Mesh(new THREE.ConeGeometry(2.02, 1.44, 4), halfTimberMat);
         atticGable.rotation.y = Math.PI / 4;
         atticGable.scale.set(1.06, 1.0, 0.88);
-        atticGable.position.y = 2.68;
+        atticGable.position.y = 2.74;
 
-        const roofL = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.15, 2.68), blueRoofMat);
-        roofL.position.set(-0.74, 2.68, 0);
+        const roofL = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.16, 2.86), blueRoofMat);
+        roofL.position.set(-0.78, 2.74, 0);
         roofL.rotation.z = 0.62;
         roofL.castShadow = true;
 
-        const roofR = new THREE.Mesh(new THREE.BoxGeometry(1.82, 0.15, 2.68), blueRoofMat);
-        roofR.position.set(0.74, 2.68, 0);
+        const roofR = new THREE.Mesh(new THREE.BoxGeometry(1.94, 0.16, 2.86), blueRoofMat);
+        roofR.position.set(0.78, 2.74, 0);
         roofR.rotation.z = -0.62;
         roofR.castShadow = true;
 
-        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.26, 2.92), tanTimberMat);
-        ridge.position.set(0, 3.22, 0.05);
+        const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 3.12), tanTimberMat);
+        ridge.position.set(0, 3.30, 0.05);
 
-        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.58, 2.95, 0.58), redBrickMat);
-        chimney.position.set(-1.05, 1.95, -0.35);
+        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.62, 3.12, 0.62), redBrickMat);
+        chimney.position.set(-1.12, 2.02, -0.38);
         chimney.castShadow = true;
 
         house.add(found, wall1, midBeam, atticGable, roofL, roofR, ridge, chimney);
 
-        // Glowing Cozy Home Windows (Front & East Lawn-Facing Side)
-        for (const wx of [-0.82, 0.82]) {
-            const wf = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.58, 0.14), darkBeamMat);
-            wf.position.set(wx, 1.22, 1.10);
-            const wg = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.16), glowingWindowMat);
-            wg.position.set(wx, 1.22, 1.11);
-            house.add(wf, wg);
+        // Detailed Mullioned Windows with Shutters & Blooming Flower-Boxes on All Sides!
+        for (const wx of [-0.88, 0.88]) {
+            const frontWin = this._buildDetailedWindow(0.62, 0.62, darkBeamMat, glowingWindowMat);
+            frontWin.position.set(wx, 1.24, 1.18);
+            house.add(frontWin);
         }
-        const atticWinF = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.44, 0.14), darkBeamMat);
-        atticWinF.position.set(0, 2.46, 1.06);
-        const atticWinG = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.30, 0.16), glowingWindowMat);
-        atticWinG.position.set(0, 2.46, 1.07);
-        const sideWinF = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.62, 0.78), darkBeamMat);
-        sideWinF.position.set(1.35, 1.22, 0.0);
-        const sideWinG = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.48, 0.62), glowingWindowMat);
-        sideWinG.position.set(1.36, 1.22, 0.0);
-        house.add(atticWinF, atticWinG, sideWinF, sideWinG);
+        const atticWinF = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.46, 0.14), darkBeamMat);
+        atticWinF.position.set(0, 2.52, 1.12);
+        const atticWinG = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.32, 0.16), glowingWindowMat);
+        atticWinG.position.set(0, 2.52, 1.13);
+        const eastWin = this._buildDetailedWindow(0.84, 0.66, darkBeamMat, glowingWindowMat);
+        eastWin.rotation.y = Math.PI / 2;
+        eastWin.position.set(1.44, 1.24, 0.0);
+        const backWin = this._buildDetailedWindow(0.88, 0.66, darkBeamMat, glowingWindowMat);
+        backWin.rotation.y = Math.PI;
+        backWin.position.set(0.0, 1.24, -1.18);
+        house.add(atticWinF, atticWinG, eastWin, backWin);
 
         // Covered Front Porch & Interactive Wooden Front Door (Enters "home" Interior!)
-        const porchStep = new THREE.Mesh(new THREE.BoxGeometry(1.36, 0.18, 0.92), cobbleMat);
-        porchStep.position.set(0, 0.09, 1.48);
+        const porchStep = new THREE.Mesh(new THREE.BoxGeometry(1.46, 0.18, 0.98), cobbleMat);
+        porchStep.position.set(0, 0.09, 1.54);
         porchStep.receiveShadow = true;
         porchStep.userData = { isPortal: "home" };
 
-        const porchRoof = new THREE.Mesh(new THREE.ConeGeometry(1.02, 0.56, 4), blueRoofMat);
+        const porchRoof = new THREE.Mesh(new THREE.ConeGeometry(1.10, 0.60, 4), blueRoofMat);
         porchRoof.rotation.y = Math.PI / 4;
-        porchRoof.scale.set(1.05, 1.0, 0.76);
-        porchRoof.position.set(0, 2.02, 1.52);
+        porchRoof.scale.set(1.06, 1.0, 0.78);
+        porchRoof.position.set(0, 2.08, 1.58);
         porchRoof.castShadow = true;
 
-        for (const px of [-0.54, 0.54]) {
-            const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.62, 0.12), tanTimberMat);
-            post.position.set(px, 0.92, 1.84);
+        for (const px of [-0.58, 0.58]) {
+            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.078, 1.66, 10), tanTimberMat);
+            post.position.set(px, 0.94, 1.90);
             post.castShadow = true;
             house.add(post);
         }
 
-        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.38, 0.14), darkBeamMat);
-        doorFrame.position.set(0, 1.02, 1.10);
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.42, 0.14), darkBeamMat);
+        doorFrame.position.set(0, 1.04, 1.18);
         const doorWood = new THREE.Mesh(
-            new THREE.BoxGeometry(0.76, 1.26, 0.16),
-            new THREE.MeshStandardMaterial({ color: 0x6b3b19, roughness: 0.68 })
+            new THREE.BoxGeometry(0.80, 1.30, 0.16),
+            new THREE.MeshStandardMaterial({ color: 0x6b3b19, roughness: 0.64 })
         );
-        doorWood.position.set(0, 0.98, 1.12);
+        doorWood.position.set(0, 1.00, 1.20);
         doorWood.userData = { isPortal: "home" };
-        const doorRing = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.016, 8, 16), goldMat);
-        doorRing.position.set(0.22, 0.96, 1.21);
+        const doorRing = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.016, 8, 16), goldMat);
+        doorRing.position.set(0.24, 0.98, 1.29);
         doorRing.userData = { isPortal: "home" };
 
         const porchLantern = new THREE.Mesh(
-            new THREE.SphereGeometry(0.10, 10, 10),
+            new THREE.SphereGeometry(0.11, 12, 12),
             new THREE.MeshBasicMaterial({ color: 0xffdf7a })
         );
-        porchLantern.position.set(0.56, 1.54, 1.92);
+        porchLantern.position.set(0.60, 1.58, 1.98);
 
         house.add(porchStep, porchRoof, doorFrame, doorWood, doorRing, porchLantern);
         this.yardGroup.add(house);
-
-        // South-Bank Open Meadow Perimeter Wooden Fences, Trees & Flower Garden around the Open Walkable Ground!
-        const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b7a33, roughness: 0.86 });
-        const flowerColors = [0xf472b6, 0xfacc15, 0x60a5fa];
-        for (let f = 0; f < 6; f++) {
-            const bush = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), leafMat);
-            bush.scale.set(1.2, 0.75, 1.0);
-            bush.position.set(-0.95 + (f % 3) * 0.46, 0.14, 5.45 + Math.floor(f / 3) * 0.42);
-            const bloom = new THREE.Mesh(
-                new THREE.SphereGeometry(0.08, 8, 8),
-                new THREE.MeshBasicMaterial({ color: flowerColors[f % flowerColors.length] })
-            );
-            bloom.position.set(bush.position.x, 0.30, bush.position.z + 0.05);
-            this.yardGroup.add(bush, bloom);
-        }
-
-        for (const [fx, fz, rotY] of [[3.85, 5.35, -0.15], [4.95, 7.25, 1.42], [-4.65, 8.65, 1.38]]) {
-            const fg = new THREE.Group();
-            fg.position.set(fx, 0, fz);
-            fg.rotation.y = rotY;
-            for (const px of [-0.68, 0.68]) {
-                const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.72, 8), tanTimberMat);
-                p.position.set(px, 0.36, 0);
-                fg.add(p);
-            }
-            for (const ry of [0.26, 0.54]) {
-                const r = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.44, 8), tanTimberMat);
-                r.rotation.z = Math.PI / 2;
-                r.position.y = ry;
-                fg.add(r);
-            }
-            this.yardGroup.add(fg);
-        }
-
-        for (const [tx, tz, sc] of [[5.6, 6.2, 1.15], [5.4, 9.8, 1.25], [-5.4, 9.6, 1.2]]) {
-            const tree = new THREE.Group();
-            tree.position.set(tx, 0, tz);
-            tree.scale.setScalar(sc);
-            const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.40, 2.3, 10), tanTimberMat);
-            trk.position.y = 1.15;
-            trk.castShadow = true;
-            const cr = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 12), leafMat);
-            cr.position.y = 2.6;
-            cr.castShadow = true;
-            tree.add(trk, cr);
-            this.yardGroup.add(tree);
-        }
     }
 
     /* ================= 2. 3D Lion's Pride Inn Tavern Hall Interior ("cabin") ================= */
@@ -2341,53 +3183,74 @@ export class CozyForestWorld3D {
         this.cabinGroup.visible = false;
         this.scene.add(this.cabinGroup);
 
-        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#5c3a1e", "#36200f"), roughness: 0.74 });
-        const wallMat = new THREE.MeshStandardMaterial({ map: makeHalfTimberPlasterTexture(), roughness: 0.82 });
-        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.88 });
-        const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x432711, roughness: 0.68 });
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.28, metalness: 0.78 });
-        const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.85 });
-        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 });
+        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#5c3a1e", "#36200f"), roughness: 0.72 });
+        const plasterTex = makeHalfTimberPlasterTexture();
+        const makeFadeWallMat = () => new THREE.MeshStandardMaterial({
+            map: plasterTex,
+            bumpMap: plasterTex,
+            bumpScale: 0.025,
+            roughness: 0.80,
+            transparent: true,
+            opacity: 1.0
+        });
+        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.86 });
+        const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x432711, roughness: 0.66 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.26, metalness: 0.80 });
+        const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.82 });
+        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.88 });
 
-        // Dark Oak Tavern Floor (Expanded Full-Screen Walkable Hall!)
         const floor = new THREE.Mesh(new THREE.BoxGeometry(17.2, 0.5, 11.4), floorMat);
         floor.position.set(0, -0.25, 0.4);
         floor.receiveShadow = true;
         this.cabinGroup.add(floor);
         this.cabinWalkFloor = floor;
 
-        // Royal Stormwind Alliance Crest Rug in Center of Inn
-        const rugGoldBorder = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.03, 32), goldMat);
+        const rugGoldBorder = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.03, 36), goldMat);
         rugGoldBorder.position.set(0, 0.015, 0.4);
-        const rugBlue = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 0.036, 32), royalBlueMat);
+        const rugBlue = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 0.036, 36), royalBlueMat);
         rugBlue.position.set(0, 0.018, 0.4);
-        const rugCrimsonInner = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.04, 32), crimsonRugMat);
+        const rugCrimsonInner = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.04, 36), crimsonRugMat);
         rugCrimsonInner.position.set(0, 0.021, 0.4);
         this.cabinGroup.add(rugGoldBorder, rugBlue, rugCrimsonInner);
 
-        // Half-Timbered Medieval Tavern Walls
-        const backWall = new THREE.Mesh(new THREE.BoxGeometry(17.2, 3.8, 0.36), wallMat);
-        backWall.position.set(0, 1.9, -4.22);
-        backWall.receiveShadow = true;
-        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), wallMat);
-        leftWall.position.set(-8.42, 1.9, 0.4);
-        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), wallMat);
-        rightWall.position.set(8.42, 1.9, 0.4);
-        this.cabinGroup.add(backWall, leftWall, rightWall);
+        // 4 Half-Timbered Medieval Tavern Walls with Auto-Fade Cutaway for Full 360° Camera Rotation!
+        const backMat = makeFadeWallMat();
+        const leftMat = makeFadeWallMat();
+        const rightMat = makeFadeWallMat();
+        const frontMat = makeFadeWallMat();
+        this.cabinWallFaders = [
+            { mat: backMat, nx: 0, nz: -1 },
+            { mat: leftMat, nx: -1, nz: 0 },
+            { mat: rightMat, nx: 1, nz: 0 },
+            { mat: frontMat, nx: 0, nz: 1 }
+        ];
 
-        // Alliance Blue & Gold Banners Hanging on Back Tavern Wall
-        for (const bx of [-2.4, 2.4]) {
-            const banner = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.65, 0.06), royalBlueMat);
-            banner.position.set(bx, 2.25, -3.98);
-            const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 8), goldMat);
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(17.2, 3.8, 0.36), backMat);
+        backWall.position.set(0, 1.9, -5.12);
+        backWall.receiveShadow = true;
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), leftMat);
+        leftWall.position.set(-8.42, 1.9, 0.4);
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), rightMat);
+        rightWall.position.set(8.42, 1.9, 0.4);
+        const frontWallL = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.8, 0.36), frontMat);
+        frontWallL.position.set(-5.0, 1.9, 5.92);
+        const frontWallR = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.8, 0.36), frontMat);
+        frontWallR.position.set(5.0, 1.9, 5.92);
+        const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2, 0.36), frontMat);
+        frontHeader.position.set(0, 3.2, 5.92);
+        this.cabinGroup.add(backWall, leftWall, rightWall, frontWallL, frontWallR, frontHeader);
+
+        for (const bx of [-2.6, 2.6]) {
+            const banner = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.72, 0.06), royalBlueMat);
+            banner.position.set(bx, 2.25, -4.88);
+            const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 12), goldMat);
             crest.rotation.x = Math.PI / 2;
-            crest.position.set(bx, 2.35, -3.96);
+            crest.position.set(bx, 2.35, -4.86);
             this.cabinGroup.add(banner, crest);
         }
 
-        // Massive Roaring 3D Stone Tavern Hearth Fireplace (Left Wall)
         const hearthGroup = new THREE.Group();
-        hearthGroup.position.set(-4.5, 0, -1.2);
+        hearthGroup.position.set(-5.8, 0, -1.2);
         const hearthStone = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.45, 2.35), stoneMat);
         hearthStone.position.y = 1.22;
         hearthStone.castShadow = true;
@@ -2402,7 +3265,7 @@ export class CozyForestWorld3D {
 
         for (let i = 0; i < 4; i++) {
             const flame = new THREE.Mesh(
-                new THREE.ConeGeometry(0.22, 0.68, 10),
+                new THREE.ConeGeometry(0.22, 0.68, 12),
                 new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xfef08a })
             );
             flame.position.set(0.48, 0.38, -0.42 + i * 0.28);
@@ -2411,53 +3274,49 @@ export class CozyForestWorld3D {
         }
         this.cabinGroup.add(hearthGroup);
 
-        // Commander's Oak War-Table Behind Marshal Dughan
         const warTable = new THREE.Group();
-        warTable.position.set(0, 0, -2.35);
-        const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 1.25), darkOakMat);
+        warTable.position.set(0, 0, -2.55);
+        const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.9, 0.16, 1.28), darkOakMat);
         tableTop.position.y = 0.90;
         tableTop.castShadow = true;
         warTable.add(tableTop);
-        for (const lx of [-1.2, 1.2]) {
+        for (const lx of [-1.24, 1.24]) {
             for (const lz of [-0.48, 0.48]) {
-                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.88, 0.16), darkOakMat);
+                const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.075, 0.88, 12), darkOakMat);
                 leg.position.set(lx, 0.44, lz);
                 warTable.add(leg);
             }
         }
-        // Parchment Strategy Map & Glowing Tavern Candle on Table
-        const mapScroll = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.72), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+        const mapScroll = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.03, 0.74), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
         mapScroll.position.set(-0.2, 1.0, 0.05);
-        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0xfffbeb }));
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.24, 12), new THREE.MeshStandardMaterial({ color: 0xfffbeb }));
         candle.position.set(0.95, 1.10, -0.2);
-        const candleFlame = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        const candleFlame = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
         candleFlame.position.set(0.95, 1.26, -0.2);
         warTable.add(mapScroll, candle, candleFlame);
         this.cabinGroup.add(warTable);
 
-        // Lion's Pride Inn Oak Bar Counter & Stacked Dwarven Ale Kegs (Right Wall)
-        const barCounter = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.12, 3.4), darkOakMat);
-        barCounter.position.set(3.85, 0.56, -0.9);
+        const barCounter = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.12, 3.6), darkOakMat);
+        barCounter.position.set(4.65, 0.56, -0.9);
         barCounter.castShadow = true;
         this.cabinGroup.add(barCounter);
 
         const kegMat = new THREE.MeshStandardMaterial({ color: 0x78441c, roughness: 0.72 });
         for (let r = 0; r < 2; r++) {
             for (let k = 0; k < 3; k++) {
-                const keg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.64, 14), kegMat);
+                const keg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.64, 16), kegMat);
                 keg.rotation.z = Math.PI / 2;
-                keg.position.set(4.65, 0.42 + r * 0.58, -2.0 + k * 0.85);
+                keg.position.set(5.65, 0.42 + r * 0.58, -2.0 + k * 0.85);
                 keg.castShadow = true;
                 this.cabinGroup.add(keg);
             }
         }
 
-        // Glowing Royal Blue & Gold Tavern Exit Threshold Mat (z = +3.35)
         const exitThreshold = new THREE.Mesh(
-            new THREE.BoxGeometry(2.1, 0.06, 0.95),
-            new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x1e40af, emissiveIntensity: 0.25, roughness: 0.75 })
+            new THREE.BoxGeometry(2.2, 0.06, 0.98),
+            new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x1e40af, emissiveIntensity: 0.28, roughness: 0.72 })
         );
-        exitThreshold.position.set(0, 0.03, 3.35);
+        exitThreshold.position.set(0, 0.03, 4.15);
         exitThreshold.userData = { isPortal: "yard" };
         this.cabinGroup.add(exitThreshold);
     }
@@ -2469,23 +3328,29 @@ export class CozyForestWorld3D {
         this.homeGroup.visible = false;
         this.scene.add(this.homeGroup);
 
-        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#6b3f21", "#3e2210"), roughness: 0.68 });
-        const wallMat = new THREE.MeshStandardMaterial({ map: makeHalfTimberPlasterTexture(), roughness: 0.8 });
-        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.86 });
-        const oakMat = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.66 });
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.25, metalness: 0.82 });
-        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.88 });
-        const innerGoldRugMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.85 });
-        const windowGlowMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.72, roughness: 0.2 });
+        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#6b3f21", "#3e2210"), roughness: 0.66 });
+        const plasterTex = makeHalfTimberPlasterTexture();
+        const makeFadeWallMat = () => new THREE.MeshStandardMaterial({
+            map: plasterTex,
+            bumpMap: plasterTex,
+            bumpScale: 0.025,
+            roughness: 0.78,
+            transparent: true,
+            opacity: 1.0
+        });
+        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.84 });
+        const oakMat = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.64 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.84 });
+        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.86 });
+        const innerGoldRugMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.84 });
+        const windowGlowMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.75, roughness: 0.18 });
 
-        // Warm Polished Elven Cherry-Oak Floor (Expanded Full-Screen Walkable Manor Hall!)
         const floor = new THREE.Mesh(new THREE.BoxGeometry(17.2, 0.5, 11.4), floorMat);
         floor.position.set(0, -0.25, 0.4);
         floor.receiveShadow = true;
         this.homeGroup.add(floor);
         this.homeWalkFloor = floor;
 
-        // Cozy Quel'Thalas Crimson & Sunwell Gold Woven Living-Room Rug
         const rugOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.55, 2.55, 0.03, 36), goldMat);
         rugOuter.position.set(-0.4, 0.015, 0.35);
         const rugMid = new THREE.Mesh(new THREE.CylinderGeometry(2.36, 2.36, 0.036, 36), crimsonRugMat);
@@ -2494,27 +3359,42 @@ export class CozyForestWorld3D {
         rugCenter.position.set(-0.4, 0.021, 0.35);
         this.homeGroup.add(rugOuter, rugMid, rugCenter);
 
-        // Cozy Manor Half-Timbered Walls + Sunlit Windows Overlooking Crystalbrook
-        const backWall = new THREE.Mesh(new THREE.BoxGeometry(17.2, 3.8, 0.36), wallMat);
-        backWall.position.set(0, 1.9, -4.12);
-        backWall.receiveShadow = true;
-        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), wallMat);
-        leftWall.position.set(-8.42, 1.9, 0.4);
-        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), wallMat);
-        rightWall.position.set(8.42, 1.9, 0.4);
-        this.homeGroup.add(backWall, leftWall, rightWall);
+        const backMat = makeFadeWallMat();
+        const leftMat = makeFadeWallMat();
+        const rightMat = makeFadeWallMat();
+        const frontMat = makeFadeWallMat();
+        this.homeWallFaders = [
+            { mat: backMat, nx: 0, nz: -1 },
+            { mat: leftMat, nx: -1, nz: 0 },
+            { mat: rightMat, nx: 1, nz: 0 },
+            { mat: frontMat, nx: 0, nz: 1 }
+        ];
 
-        for (const wx of [-3.25, 1.65]) {
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(17.2, 3.8, 0.36), backMat);
+        backWall.position.set(0, 1.9, -5.02);
+        backWall.receiveShadow = true;
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), leftMat);
+        leftWall.position.set(-8.42, 1.9, 0.4);
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 11.4), rightMat);
+        rightWall.position.set(8.42, 1.9, 0.4);
+        const frontWallL = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.8, 0.36), frontMat);
+        frontWallL.position.set(-5.0, 1.9, 5.92);
+        const frontWallR = new THREE.Mesh(new THREE.BoxGeometry(7.2, 3.8, 0.36), frontMat);
+        frontWallR.position.set(5.0, 1.9, 5.92);
+        const frontHeader = new THREE.Mesh(new THREE.BoxGeometry(2.8, 1.2, 0.36), frontMat);
+        frontHeader.position.set(0, 3.2, 5.92);
+        this.homeGroup.add(backWall, leftWall, rightWall, frontWallL, frontWallR, frontHeader);
+
+        for (const wx of [-3.65, 1.65]) {
             const wFrame = new THREE.Mesh(new THREE.BoxGeometry(1.38, 1.32, 0.12), oakMat);
-            wFrame.position.set(wx, 2.25, -3.92);
+            wFrame.position.set(wx, 2.25, -4.82);
             const wPane = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.10, 0.14), windowGlowMat);
-            wPane.position.set(wx, 2.25, -3.91);
+            wPane.position.set(wx, 2.25, -4.81);
             this.homeGroup.add(wFrame, wPane);
         }
 
-        // Home Warm Stone Fireplace on Left Wall (Beside the Reclining Lounge Chair!)
         const homeHearth = new THREE.Group();
-        homeHearth.position.set(-5.65, 0, -1.05);
+        homeHearth.position.set(-6.25, 0, -1.05);
         const hStone = new THREE.Mesh(new THREE.BoxGeometry(1.25, 2.3, 2.1), stoneMat);
         hStone.position.y = 1.15;
         hStone.castShadow = true;
@@ -2525,7 +3405,7 @@ export class CozyForestWorld3D {
         homeHearth.add(hStone, hChimney, hBox);
         for (let i = 0; i < 3; i++) {
             const fl = new THREE.Mesh(
-                new THREE.ConeGeometry(0.20, 0.62, 10),
+                new THREE.ConeGeometry(0.20, 0.62, 12),
                 new THREE.MeshBasicMaterial({ color: i === 1 ? 0xfef08a : 0xff7b00 })
             );
             fl.position.set(0.45, 0.36, -0.32 + i * 0.32);
@@ -2534,9 +3414,8 @@ export class CozyForestWorld3D {
         }
         this.homeGroup.add(homeHearth);
 
-        // Elven Bookshelf along Back Wall
         const shelf = new THREE.Group();
-        shelf.position.set(-1.85, 0, -3.45);
+        shelf.position.set(-1.85, 0, -4.35);
         shelf.rotation.y = Math.PI / 2;
         const shelfBody = new THREE.Mesh(new THREE.BoxGeometry(0.82, 2.35, 2.15), oakMat);
         shelfBody.position.y = 1.18;
@@ -2547,7 +3426,7 @@ export class CozyForestWorld3D {
             for (let b = 0; b < 5; b++) {
                 const bk = new THREE.Mesh(
                     new THREE.BoxGeometry(0.26, 0.36, 0.14),
-                    new THREE.MeshStandardMaterial({ color: bookColors[(row + b) % bookColors.length], roughness: 0.6 })
+                    new THREE.MeshStandardMaterial({ color: bookColors[(row + b) % bookColors.length], roughness: 0.58 })
                 );
                 bk.position.set(-0.32, 0.62 + row * 0.64, -0.68 + b * 0.32);
                 shelf.add(bk);
@@ -2557,70 +3436,68 @@ export class CozyForestWorld3D {
 
         // 1. Interactive 3D Arcane Attribute Mirror Stand
         this.homeAltarGroup = buildHomeAttributeAltar3D();
-        this.homeAltarGroup.position.set(-0.25, 0, -2.18);
+        this.homeAltarGroup.position.set(-0.25, 0, -2.35);
         this.homeGroup.add(this.homeAltarGroup);
         this._registerHomeProp(
             "attributes",
             this.homeAltarGroup,
-            new THREE.Vector3(-0.25, 0, -0.92),
-            new THREE.Vector3(-0.25, -0.10, -1.68),
+            new THREE.Vector3(-0.25, 0, -1.02),
+            new THREE.Vector3(-0.25, -0.10, -1.82),
             "奥术属性星盘台",
             ""
         );
 
         // 2. Interactive 3D Reclining Lounge Chair
         this.homeChairGroup = buildHomeLoungeChair3D();
-        this.homeChairGroup.position.set(-2.65, 0, -0.55);
+        this.homeChairGroup.position.set(-2.95, 0, -0.55);
         this.homeChairGroup.rotation.y = 0.28;
         this.homeGroup.add(this.homeChairGroup);
         this._registerHomeProp(
             "chair",
             this.homeChairGroup,
-            new THREE.Vector3(-1.68, 0, -0.35),
-            new THREE.Vector3(-2.65, -0.06, 0.42),
+            new THREE.Vector3(-1.88, 0, -0.35),
+            new THREE.Vector3(-2.95, -0.06, 0.42),
             "壁炉软垫躺椅",
             ""
         );
 
         // 3. Interactive 3D Pettable Silver-Shaded Housecat Mimi
         this.homeCatGroup = buildHomePetCat3D();
-        this.homeCatGroup.position.set(1.15, 0, 0.18);
+        this.homeCatGroup.position.set(1.15, 0, 0.22);
         this.homeCatGroup.rotation.y = -0.32;
         this.homeGroup.add(this.homeCatGroup);
         this._registerHomeProp(
             "cat",
             this.homeCatGroup,
-            new THREE.Vector3(0.45, 0, 0.62),
-            new THREE.Vector3(1.15, -0.08, 0.85),
+            new THREE.Vector3(0.45, 0, 0.68),
+            new THREE.Vector3(1.15, -0.08, 0.88),
             "家养灵猫·咪咪",
             ""
         );
 
-        // 4. Interactive 3D Covered Wooden Wagon Stall + Bearded Green-Shirt Daily Chronicle Merchant NPC (o8qw0 & snn93!)
+        // 4. Interactive 3D Covered Wooden Wagon Stall + Bearded Green-Shirt Daily Chronicle Merchant NPC
         this.homeChronicleStallGroup = buildHomeChronicleStallAndNpc3D();
-        this.homeChronicleStallGroup.position.set(3.85, 0, -1.35);
+        this.homeChronicleStallGroup.position.set(4.35, 0, -1.65);
         this.homeChronicleStallGroup.rotation.y = -0.38;
         this.homeGroup.add(this.homeChronicleStallGroup);
         this._registerHomeProp(
             "calendar",
             this.homeChronicleStallGroup,
-            new THREE.Vector3(2.85, 0, 0.22),
-            new THREE.Vector3(3.75, -0.08, -0.35),
+            new THREE.Vector3(3.25, 0, 0.05),
+            new THREE.Vector3(4.25, -0.08, -0.60),
             "博丁 <每日记事>",
             "点击打开日历"
         );
 
-        // Floating Cat Meow Speech Bubble Element
         this.catSpeechEl = document.createElement("div");
         this.catSpeechEl.className = "cat3d-speech-bubble is-hidden";
         this.labelsLayer.appendChild(this.catSpeechEl);
 
-        // Glowing Golden-Crimson Home Front Door Threshold Mat (Return across Bridge to Goldshire!)
         const homeExitMat = new THREE.Mesh(
-            new THREE.BoxGeometry(2.15, 0.06, 0.95),
-            new THREE.MeshStandardMaterial({ color: 0xb45309, emissive: 0xd97706, emissiveIntensity: 0.28, roughness: 0.72 })
+            new THREE.BoxGeometry(2.2, 0.06, 0.98),
+            new THREE.MeshStandardMaterial({ color: 0xb45309, emissive: 0xd97706, emissiveIntensity: 0.30, roughness: 0.70 })
         );
-        homeExitMat.position.set(0, 0.03, 3.28);
+        homeExitMat.position.set(0, 0.03, 4.10);
         homeExitMat.userData = { isPortal: "yard_from_bridge" };
         this.homeGroup.add(homeExitMat);
     }
@@ -2658,10 +3535,9 @@ export class CozyForestWorld3D {
         });
     }
 
-    /* ================= 3. Instantiate 3D Male Elf Protagonist & 3 WoW 3D NPCs ================= */
+    /* ================= 3. Instantiate 3D Night Elf Archmage Protagonist & 3 WoW 3D NPCs ================= */
 
     _buildCharacters() {
-        // Protagonist: 3D WoW Night Elf Mage Hero (+ Mounted Armored Saber-Tooth Tiger child!)
         this.heroCat = buildMaleElfHero3D();
         this.riderTigerMount = buildArmoredFrostsaber3D();
         this.riderTigerMount.visible = false;
@@ -2674,10 +3550,10 @@ export class CozyForestWorld3D {
         this.heroLabelEl.className = "char3d-floating-label is-hero";
         this.labelsLayer.appendChild(this.heroLabelEl);
 
-        // 1000-Gold Virtual Mount Parked in South-Bank Homestead Open Lawn (when owned & dismounted!)
+        // 1000-Gold Virtual Mount Parked in South-Bank Flower Meadow (at x = 8.2, z = 20.4!)
         this.yardTigerProp = buildArmoredFrostsaber3D();
-        this.yardTigerProp.position.set(2.15, 0, 6.85);
-        this.yardTigerProp.rotation.y = -0.42;
+        this.yardTigerProp.position.set(8.2, 0, 20.4);
+        this.yardTigerProp.rotation.y = -0.48;
         this.yardTigerProp.visible = false;
         this.yardTigerProp.traverse((c) => {
             if (c.isMesh) c.userData.isTigerMount = true;
@@ -2697,33 +3573,33 @@ export class CozyForestWorld3D {
 
         // 3D NPC 1: Marshal Commander Dughan (Inside Lion's Pride Inn)
         const marshalGroup = buildMarshalCommanderNpc3D();
-        marshalGroup.position.set(0.0, 0, -1.05);
+        marshalGroup.position.set(0.0, 0, -1.25);
         const marshalMarker = buildQuestMarker3D();
         marshalMarker.position.set(0, 2.22, 0);
         marshalGroup.add(marshalMarker);
         this.cabinGroup.add(marshalGroup);
         this._registerNpc3D("commander", "cabin", marshalGroup, marshalMarker, new THREE.Vector3(0.0, 0, 0.25));
 
-        // 3D NPC 2: Elven Ranger Trainer Serin (Outside in Goldshire Courtyard)
+        // 3D NPC 2: Stormwind City Guard (At Goldshire Crossroads Plaza beside the Signpost!)
         const rangerGroup = buildElvenRangerNpc3D();
-        rangerGroup.position.set(-0.85, 0, -0.25);
-        rangerGroup.rotation.y = 0.28;
+        rangerGroup.position.set(-2.4, 0, -1.2);
+        rangerGroup.rotation.y = 0.34;
         const rangerMarker = buildQuestMarker3D();
         rangerMarker.position.set(0, 2.18, 0);
         rangerGroup.add(rangerMarker);
         this.yardGroup.add(rangerGroup);
-        this._registerNpc3D("loremaster", "yard", rangerGroup, rangerMarker, new THREE.Vector3(-0.85, 0, 0.98));
+        this._registerNpc3D("loremaster", "yard", rangerGroup, rangerMarker, new THREE.Vector3(-1.95, 0, 0.15));
 
-        // 3D NPC 3: Dwarven Royal Quartermaster Bronzebeard (Up on the 3D Great-Tree Watchtower!)
+        // 3D NPC 3: Dwarven Royal Quartermaster Bronzebeard (Up on the 3x-Separated Great-Tree Watchtower at 13.2, 2.33, -10.0!)
         const dwarfGroup = buildDwarfQuartermasterNpc3D();
-        dwarfGroup.position.set(3.25, 2.33, -1.45);
-        dwarfGroup.rotation.y = -0.48;
+        dwarfGroup.position.set(13.2, 2.33, -10.0);
+        dwarfGroup.rotation.y = -0.52;
         const dwarfMarker = buildQuestMarker3D();
         dwarfMarker.position.set(0, 1.92, 0);
         dwarfMarker.userData.setMode("gift");
         dwarfGroup.add(dwarfMarker);
         this.yardGroup.add(dwarfGroup);
-        this._registerNpc3D("quartermaster", "yard", dwarfGroup, dwarfMarker, new THREE.Vector3(2.42, 0, -0.62));
+        this._registerNpc3D("quartermaster", "yard", dwarfGroup, dwarfMarker, new THREE.Vector3(12.15, 0, -8.95));
     }
 
     _registerNpc3D(id, sceneName, group, marker, approachPos) {
@@ -2772,7 +3648,57 @@ export class CozyForestWorld3D {
         this._clickRingAge = 99;
     }
 
-    /* ================= 4. Raycasting, Orbit Rotation & WASD Movement ================= */
+    /* ================= 4. Raycasting, Full 360° Orbit Rotation, 60fps WASD & Spacebar Jump ================= */
+
+    _normalizeControlKey(codeOrKey) {
+        const s = String(codeOrKey || "").toLowerCase();
+        if (s === "keyw" || s === "w" || s === "arrowup") return "w";
+        if (s === "keys" || s === "s" || s === "arrowdown") return "s";
+        if (s === "keya" || s === "a" || s === "arrowleft") return "a";
+        if (s === "keyd" || s === "d" || s === "arrowright") return "d";
+        if (s === "keyq" || s === "q") return "q";
+        if (s === "keye" || s === "e") return "e";
+        return "";
+    }
+
+    setMoveKeyState(codeOrKey, isDown) {
+        const k = this._normalizeControlKey(codeOrKey);
+        if (!k) return;
+        if (isDown) {
+            this.pressedMoveKeys.add(k);
+            if (k === "w" || k === "a" || k === "s" || k === "d") {
+                if (this.isHeroLyingOnChair) {
+                    this.standUpFromChair();
+                }
+                this.heroTarget = null;
+                this.heroWaypointQueue = [];
+                this.heroArriveCallback = null;
+            }
+        } else {
+            this.pressedMoveKeys.delete(k);
+        }
+    }
+
+    clearMoveKeys() {
+        this.pressedMoveKeys.clear();
+        this.keyVelX = 0;
+        this.keyVelZ = 0;
+    }
+
+    triggerHeroJump() {
+        if (this.isHeroLyingOnChair) {
+            this.standUpFromChair();
+        }
+        // Allow responsive jump when on or very close to the ground
+        if (this.heroJumpY > 0.08) return false;
+        this.heroJumpY = Math.max(0.01, this.heroJumpY);
+        this.heroJumpVel = this.isHeroMountedOnTiger ? 8.8 : 7.8;
+        if (this.clickRing) {
+            this.clickRing.position.set(this.heroPos.x, 0.05, this.heroPos.z);
+            this._clickRingAge = 0;
+        }
+        return true;
+    }
 
     _bindInteractions() {
         this.raycaster = new THREE.Raycaster();
@@ -2782,6 +3708,7 @@ export class CozyForestWorld3D {
         let downX = 0;
         let downY = 0;
         let startYaw = 0;
+        let startPitch = 0;
 
         const dom = this.renderer.domElement;
 
@@ -2790,13 +3717,17 @@ export class CozyForestWorld3D {
             downX = ev.clientX;
             downY = ev.clientY;
             startYaw = this.cameraYaw;
+            startPitch = this.cameraPitch;
         });
 
         window.addEventListener("pointermove", (ev) => {
             if (!isDragging) return;
             const dx = ev.clientX - downX;
-            if (Math.abs(dx) > 6) {
-                this.cameraYaw = Math.max(-0.88, Math.min(0.88, startYaw - dx * 0.0045));
+            const dy = ev.clientY - downY;
+            if (Math.hypot(dx, dy) > 4) {
+                // Full Unclamped 360° Horizontal Rotation + Smooth Vertical Pitch!
+                this.cameraYaw = startYaw - dx * 0.0058;
+                this.cameraPitch = Math.max(0.22, Math.min(1.08, startPitch + dy * 0.0035));
             }
         });
 
@@ -2811,7 +3742,7 @@ export class CozyForestWorld3D {
 
         dom.addEventListener("wheel", (ev) => {
             ev.preventDefault();
-            this.cameraDist = Math.max(7.6, Math.min(15.2, this.cameraDist + ev.deltaY * 0.005));
+            this.cameraDist = Math.max(6.4, Math.min(26.0, this.cameraDist + ev.deltaY * 0.0075));
         }, { passive: false });
 
         window.addEventListener("resize", () => this.resize());
@@ -2863,8 +3794,8 @@ export class CozyForestWorld3D {
                     }
                     this.standUpFromChair();
                     const portalSpot = targetScene === "cabin"
-                        ? new THREE.Vector3(-2.85, 0, -0.55)
-                        : new THREE.Vector3(0, 0, 3.12);
+                        ? new THREE.Vector3(-14.02, 0, -9.05)
+                        : new THREE.Vector3(0, 0, 3.85);
                     this.walkHeroToPoint(portalSpot, () => {
                         if (typeof this.onTriggerPortal === "function") this.onTriggerPortal(targetScene);
                     });
@@ -2890,12 +3821,12 @@ export class CozyForestWorld3D {
 
     walkAcrossBridgeToggle() {
         if (this.currentSceneName !== "yard") return;
-        if (this.heroPos.z < 3.9) {
-            // Cross southward over the Crystalbrook Bridge onto the walkable South-Bank Open Ground!
-            this.walkHeroToPoint(new THREE.Vector3(0.95, 0, 6.25));
+        if (this.heroPos.z < 11.7) {
+            // Cross southward over the Crystalbrook Bridge onto the 3x South-Bank Open Meadow!
+            this.walkHeroToPoint(new THREE.Vector3(1.85, 0, 16.2));
         } else {
-            // Cross northward over the bridge back to Goldshire Village!
-            this.walkHeroToPoint(new THREE.Vector3(1.15, 0, 1.85));
+            // Cross northward over the bridge back to Goldshire Crossroads!
+            this.walkHeroToPoint(new THREE.Vector3(1.85, 0, 7.2));
         }
     }
 
@@ -2904,8 +3835,7 @@ export class CozyForestWorld3D {
             if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("home");
             return;
         }
-        // Walk across the bridge (if on North Bank), across the South-Bank yard path to the House front porch, then enter Home!
-        this.walkHeroToPoint(new THREE.Vector3(-1.45, 0, 8.28), () => {
+        this.walkHeroToPoint(new THREE.Vector3(-10.05, 0, 24.65), () => {
             if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("home");
         });
     }
@@ -2917,7 +3847,7 @@ export class CozyForestWorld3D {
             if (typeof this.onToggleTigerMount === "function") this.onToggleTigerMount(false);
             return;
         }
-        this.walkHeroToPoint(new THREE.Vector3(1.52, 0, 6.85), () => {
+        this.walkHeroToPoint(new THREE.Vector3(7.35, 0, 20.4), () => {
             this.setTigerMountState({ owned: true, mounted: true });
             if (typeof this.onToggleTigerMount === "function") this.onToggleTigerMount(true);
         });
@@ -2941,63 +3871,80 @@ export class CozyForestWorld3D {
 
     _clampHeroPosition(x, z, fromClick = false) {
         if (this.currentSceneName === "yard") {
-            // 1. Bridge corridor over Crystalbrook River (2.72 < z < 5.02)
-            if (z > 2.72 && z < 5.02) {
-                if (fromClick || Math.abs(x - 1.35) <= 1.25 || (this.heroPos.z > 2.68 && this.heroPos.z < 5.06)) {
+            // 1. Bridge corridor over Crystalbrook River (9.85 < z < 13.55, bridge centered at x = 2.0)
+            if (z > 9.85 && z < 13.55) {
+                if (fromClick || Math.abs(x - 2.0) <= 1.55 || (this.heroPos.z > 9.78 && this.heroPos.z < 13.62)) {
                     return new THREE.Vector3(
-                        Math.max(0.82, Math.min(1.88, x)),
+                        Math.max(1.02, Math.min(2.98, x)),
                         0,
-                        Math.max(2.72, Math.min(5.02, z))
+                        Math.max(9.85, Math.min(13.55, z))
                     );
                 }
-                const bankZ = this.heroPos.z >= 3.9 ? 5.04 : 2.70;
+                const bankZ = this.heroPos.z >= 11.7 ? 13.58 : 9.82;
                 return new THREE.Vector3(
-                    Math.max(-16.5, Math.min(16.5, x)),
+                    Math.max(-52.0, Math.min(52.0, x)),
                     0,
                     bankZ
                 );
             }
 
-            // 2. Full-Screen South-Bank Open Walkable Ground Around Hero's Homestead House (z >= 5.02)
-            if (z >= 5.02) {
-                let sx = Math.max(-16.5, Math.min(16.5, x));
-                let sz = Math.max(5.02, Math.min(17.5, z));
-                // Slide cleanly outside the solid walls of the South-Bank Homestead Cottage (centered at -2.65, 6.55)
-                if (sx > -4.25 && sx < -1.15 && sz > 5.15 && sz < 7.92) {
-                    if (sz >= 7.15 || this.heroPos.z >= 7.85) {
-                        sz = 7.95;
-                    } else if (sx <= -2.65) {
-                        sx = -4.28;
+            // 2. 3x Expanded South-Bank Open Walkable Meadow Around Hero's Homestead Cottage (z >= 13.55)
+            if (z >= 13.55) {
+                let sx = Math.max(-52.0, Math.min(52.0, x));
+                let sz = Math.max(13.55, Math.min(54.0, z));
+                // Slide smoothly outside the solid walls of South-Bank Homestead Cottage (centered at -11.2, 22.8)
+                if (sx > -13.05 && sx < -9.45 && sz > 21.15 && sz < 24.22) {
+                    if (sz >= 23.45 || this.heroPos.z >= 24.15) {
+                        sz = 24.25;
+                    } else if (sx <= -11.2) {
+                        sx = -13.08;
                     } else {
-                        sx = -1.12;
+                        sx = -9.42;
                     }
                 }
                 return new THREE.Vector3(sx, 0, sz);
             }
 
-            // 3. Full-Screen North-Bank Goldshire Terrain (z <= 2.72 across entire screen!)
-            let nx = Math.max(-16.5, Math.min(16.5, x));
-            let nz = Math.max(-11.5, Math.min(2.72, z));
-            // Slide around solid walls of Lion's Pride Inn (-6.3..-0.45, -4.6..-1.15)
-            if (nx > -6.35 && nx < -0.45 && nz > -4.65 && nz < -1.15) {
-                if (this.heroPos.z >= -1.25) nz = -1.12;
-                else if (nx < -3.4) nx = -6.38;
-                else nx = -0.42;
+            // 3. 3x Expanded North-Bank Goldshire & Elwynn Forest Terrain (z <= 9.85)
+            let nx = Math.max(-52.0, Math.min(52.0, x));
+            let nz = Math.max(-42.0, Math.min(9.85, z));
+
+            // Slide around solid walls of Lion's Pride Inn (centered at -13.5, -11.5)
+            if (nx > -16.85 && nx < -10.75 && nz > -13.35 && nz < -9.75) {
+                if (this.heroPos.z >= -9.90) nz = -9.72;
+                else if (nx < -13.8) nx = -16.88;
+                else nx = -10.72;
             }
-            // Slide around solid walls of Blacksmith Forge (3.75..6.95, -0.75..1.82)
-            if (nx > 3.75 && nx < 6.95 && nz > -0.75 && nz < 1.82) {
-                if (this.heroPos.x <= 3.85) nx = 3.72;
-                else nz = 1.85;
+            // Slide around solid walls of Blacksmith Forge (centered at 16.8, 2.8)
+            if (nx > 15.05 && nx < 18.55 && nz > 1.35 && nz < 4.25) {
+                if (this.heroPos.x <= 15.2) nx = 15.02;
+                else if (this.heroPos.z >= 4.1) nz = 4.28;
+                else nz = 1.32;
+            }
+            // Slide smoothly around Great-Tree Watchtower Trunk (13.8, -10.6)
+            const dxTree = nx - 13.8;
+            const dzTree = nz - (-10.6);
+            const distTree = Math.hypot(dxTree, dzTree);
+            if (distTree < 1.28 && distTree > 0.001) {
+                nx = 13.8 + (dxTree / distTree) * 1.28;
+                nz = -10.6 + (dzTree / distTree) * 1.28;
+            }
+            // Slide smoothly around Goldshire Crossroads Stone Well (1.2, -3.4)
+            const dxWell = nx - 1.2;
+            const dzWell = nz - (-3.4);
+            const distWell = Math.hypot(dxWell, dzWell);
+            if (distWell < 1.18 && distWell > 0.001) {
+                nx = 1.2 + (dxWell / distWell) * 1.18;
+                nz = -3.4 + (dzWell / distWell) * 1.18;
             }
             return new THREE.Vector3(nx, 0, nz);
         }
 
         // Full-Screen Indoor Walkable Hall ("cabin" & "home")
-        let ix = Math.max(-7.3, Math.min(7.3, x));
-        let iz = Math.max(-3.05, Math.min(4.55, z));
-        if (this.currentSceneName === "home" && ix > 2.45 && ix < 5.25 && iz < -0.25) {
-            // Keep clear of the solid wooden wagon chassis inside Home while allowing walking right up to the merchant
-            iz = -0.22;
+        let ix = Math.max(-7.5, Math.min(7.5, x));
+        let iz = Math.max(-3.85, Math.min(4.85, z));
+        if (this.currentSceneName === "home" && ix > 2.85 && ix < 5.85 && iz < -0.55) {
+            iz = -0.52;
         }
         return new THREE.Vector3(ix, 0, iz);
     }
@@ -3009,7 +3956,7 @@ export class CozyForestWorld3D {
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
-        const speed = this.isHeroMountedOnTiger ? 0.54 : 0.36;
+        const speed = this.isHeroMountedOnTiger ? 0.58 : 0.38;
         const next = this._clampHeroPosition(this.heroPos.x + dx * speed, this.heroPos.z + dz * speed, false);
         if (Math.hypot(next.x - this.heroPos.x, next.z - this.heroPos.z) > 0.001) {
             this.heroFacingYaw = Math.atan2(next.x - this.heroPos.x, next.z - this.heroPos.z);
@@ -3026,28 +3973,28 @@ export class CozyForestWorld3D {
         const finalTarget = targetVec3.clone();
         this.heroWaypointQueue = [];
 
-        // Auto-route across the arched Crystalbrook Bridge whenever crossing between North Bank & South Bank!
+        // Auto-route across the arched Crystalbrook Bridge (at x = 2.0, z = 9.85..13.55) whenever crossing between North & South Banks!
         if (this.currentSceneName === "yard") {
-            const heroNorth = this.heroPos.z <= 2.82;
-            const heroSouth = this.heroPos.z >= 4.95;
-            const destNorth = finalTarget.z <= 2.82;
-            const destSouth = finalTarget.z >= 4.95;
+            const heroNorth = this.heroPos.z <= 9.95;
+            const heroSouth = this.heroPos.z >= 13.45;
+            const destNorth = finalTarget.z <= 9.95;
+            const destSouth = finalTarget.z >= 13.45;
 
             if (heroNorth && destSouth) {
                 this.heroWaypointQueue.push(
-                    new THREE.Vector3(1.35, 0, 2.76),
-                    new THREE.Vector3(1.35, 0, 5.08),
+                    new THREE.Vector3(2.0, 0, 9.75),
+                    new THREE.Vector3(2.0, 0, 13.65),
                     finalTarget
                 );
             } else if (heroSouth && destNorth) {
                 this.heroWaypointQueue.push(
-                    new THREE.Vector3(1.35, 0, 5.08),
-                    new THREE.Vector3(1.35, 0, 2.76),
+                    new THREE.Vector3(2.0, 0, 13.65),
+                    new THREE.Vector3(2.0, 0, 9.75),
                     finalTarget
                 );
             } else if (!heroNorth && !heroSouth && (destNorth || destSouth)) {
                 this.heroWaypointQueue.push(
-                    new THREE.Vector3(1.35, 0, destSouth ? 5.08 : 2.76),
+                    new THREE.Vector3(2.0, 0, destSouth ? 13.65 : 9.75),
                     finalTarget
                 );
             } else {
@@ -3123,8 +4070,7 @@ export class CozyForestWorld3D {
             }
         };
 
-        // If already standing right beside the cat/altar/chair, interact immediately so repeated cat petting has zero walk lag!
-        if (dist <= 0.46) {
+        if (dist <= 0.50) {
             finishInteract();
         } else {
             this.walkHeroToPoint(item.approachPos, finishInteract);
@@ -3136,6 +4082,7 @@ export class CozyForestWorld3D {
         if (this.isHeroLyingOnChair) {
             this.heroTarget = null;
             this.heroArriveCallback = null;
+            this.clearMoveKeys();
         } else if (this.heroCat) {
             this.heroCat.rotation.x = 0;
             this.heroCat.rotation.z = 0;
@@ -3143,7 +4090,7 @@ export class CozyForestWorld3D {
             const ud = this.heroCat.userData;
             if (ud?.headGroup) ud.headGroup.rotation.set(0, 0, 0);
             if (ud?.heroSword) ud.heroSword.visible = true;
-            this.heroPos.set(-1.38, 0, -0.35);
+            this.heroPos.set(-1.75, 0, -0.35);
             this.heroFacingYaw = 0.45;
         }
         const chairEntry = this.homeInteractables.get("chair");
@@ -3177,7 +4124,6 @@ export class CozyForestWorld3D {
             catEntry.subSpan.classList.remove("is-hidden");
         }
 
-        // Spawn cute 3D floating golden/rose heart orbs above Mimi!
         if (this.homeGroup && this.homeCatGroup) {
             const count = isRare ? 7 : 3;
             for (let i = 0; i < count; i++) {
@@ -3207,43 +4153,61 @@ export class CozyForestWorld3D {
     }
 
     _checkProximityTriggers() {
-        if (this.currentSceneName === "yard") {
-            if (this.heroPos.distanceTo(new THREE.Vector3(-2.85, 0, -0.62)) < 0.66) {
-                if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("cabin");
-                return;
-            }
-            // Entering the front porch door of Hero's South-Bank Homestead House enters Home Interior!
-            if (this.heroPos.distanceTo(new THREE.Vector3(-1.68, 0, 8.05)) < 0.72) {
-                if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("home");
-                return;
-            }
-        } else if (this.currentSceneName === "cabin") {
-            if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 3.28)) < 0.66) {
-                if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("yard");
-                return;
-            }
-        } else if (this.currentSceneName === "home") {
-            if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 3.22)) < 0.66) {
-                if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("yard_from_bridge");
-                return;
+        if (this._portalCooldown <= 0) {
+            if (this.currentSceneName === "yard") {
+                if (this.heroPos.distanceTo(new THREE.Vector3(-14.02, 0, -9.35)) < 0.85) {
+                    this._portalCooldown = 1.1;
+                    this.clearMoveKeys();
+                    if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("cabin");
+                    return;
+                }
+                if (this.heroPos.distanceTo(new THREE.Vector3(-10.30, 0, 24.25)) < 0.85) {
+                    this._portalCooldown = 1.1;
+                    this.clearMoveKeys();
+                    if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("home");
+                    return;
+                }
+            } else if (this.currentSceneName === "cabin") {
+                if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 4.10)) < 0.75) {
+                    this._portalCooldown = 1.1;
+                    this.clearMoveKeys();
+                    if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("yard");
+                    return;
+                }
+            } else if (this.currentSceneName === "home") {
+                if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 4.05)) < 0.75) {
+                    this._portalCooldown = 1.1;
+                    this.clearMoveKeys();
+                    if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("yard_from_bridge");
+                    return;
+                }
             }
         }
 
-        for (const entry of this.npcEntries.values()) {
-            if (entry.scene !== this.currentSceneName) continue;
-            const flatDist = Math.hypot(
-                this.heroPos.x - entry.approachPos.x,
-                this.heroPos.z - entry.approachPos.z
-            );
-            if (flatDist < 0.60) {
-                if (typeof this.onSelectNpc === "function") this.onSelectNpc(entry.id);
-                break;
+        if (this._npcTriggerCooldown <= 0) {
+            for (const entry of this.npcEntries.values()) {
+                if (entry.scene !== this.currentSceneName) continue;
+                const flatDist = Math.hypot(
+                    this.heroPos.x - entry.approachPos.x,
+                    this.heroPos.z - entry.approachPos.z
+                );
+                if (flatDist < 0.65) {
+                    this._npcTriggerCooldown = 1.8;
+                    this.clearMoveKeys();
+                    if (typeof this.onSelectNpc === "function") this.onSelectNpc(entry.id);
+                    break;
+                }
             }
         }
     }
 
     setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false } = {}) {
         this.standUpFromChair();
+        this.clearMoveKeys();
+        this.heroJumpY = 0;
+        this.heroJumpVel = 0;
+        this._portalCooldown = 0.85;
+
         if (this.catSpeechEl) {
             this.catSpeechEl.classList.add("is-hidden");
         }
@@ -3262,48 +4226,51 @@ export class CozyForestWorld3D {
         if (this.homeGroup) this.homeGroup.visible = isHome;
 
         if (this.scene) {
-            this.scene.background = new THREE.Color(isYard ? 0x7daee0 : (isHome ? 0x1f140d : 0x1a120b));
-            this.scene.fog.color.setHex(isYard ? 0x99bddb : (isHome ? 0x261810 : 0x22170e));
+            this.scene.background = new THREE.Color(isYard ? 0x80b2e4 : (isHome ? 0x1f140d : 0x1a120b));
+            this.scene.fog.color.setHex(isYard ? 0x9ec4e2 : (isHome ? 0x261810 : 0x22170e));
+            this.scene.fog.density = isYard ? 0.0052 : 0.011;
         }
         if (this.fireplaceLight) {
             this.fireplaceLight.intensity = isYard ? 0 : 2.6;
         }
         if (this.lanternLight) {
-            this.lanternLight.intensity = isYard ? 1.8 : 0;
+            this.lanternLight.intensity = isYard ? 2.0 : 0;
         }
         if (this.sunLight) {
-            this.sunLight.intensity = isYard ? 1.85 : (isHome ? 1.22 : 1.05);
+            this.sunLight.intensity = isYard ? 1.88 : (isHome ? 1.24 : 1.08);
         }
 
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
-        this.cameraYaw = isYard ? 0.10 : 0.0;
+        this.cameraYaw = isYard ? 0.08 : 0.0;
+        this.cameraPitch = isYard ? 0.50 : 0.54;
 
         if (isYard) {
             if (spawnFromBridge) {
-                // Stepping out of your South-Bank House spawns right on your South-Bank Open Lawn outside the front porch!
-                this.heroPos.set(-1.35, 0, 8.35);
-                this.heroFacingYaw = 0.72;
+                // Stepping out of your South-Bank House spawns on your South-Bank Open Meadow outside the front porch!
+                this.heroPos.set(-9.55, 0, 25.45);
+                this.heroFacingYaw = 0.62;
             } else if (spawnAtDoor) {
-                this.heroPos.set(-2.65, 0, -0.05);
-                this.heroFacingYaw = 0.35;
+                // Stepping out of Lion's Pride Inn spawns on the Inn's flower-lined front lane!
+                this.heroPos.set(-13.85, 0, -8.05);
+                this.heroFacingYaw = 0.52;
             } else {
-                this.heroPos.set(1.05, 0, 1.65);
+                // Default spawn at scenic Goldshire Crossroads Plaza
+                this.heroPos.set(1.2, 0, 2.2);
                 this.heroFacingYaw = -0.18;
             }
-            this.cameraDist = 12.2;
+            this.cameraDist = 13.2;
         } else if (isHome) {
-            this.heroPos.set(0.0, 0, 2.15);
+            this.heroPos.set(0.0, 0, 2.55);
             this.heroFacingYaw = Math.PI;
-            this.cameraDist = 9.6;
+            this.cameraDist = 10.2;
         } else {
-            this.heroPos.set(spawnAtDoor ? 0.0 : -1.1, 0, spawnAtDoor ? 2.35 : 1.35);
+            this.heroPos.set(spawnAtDoor ? 0.0 : -1.1, 0, spawnAtDoor ? 2.75 : 1.45);
             this.heroFacingYaw = Math.PI;
-            this.cameraDist = 9.8;
+            this.cameraDist = 10.2;
         }
 
-        // Dismount automatically when entering indoor scenes; update parked South-Bank Tiger visibility
         this.setTigerMountState({
             owned: this.ownsTigerMount,
             mounted: isYard ? this.isHeroMountedOnTiger : false
@@ -3354,6 +4321,9 @@ export class CozyForestWorld3D {
         const dt = Math.min(0.12, this.clock.getDelta());
         const elapsed = this.clock.elapsedTime;
 
+        if (this._portalCooldown > 0) this._portalCooldown = Math.max(0, this._portalCooldown - dt);
+        if (this._npcTriggerCooldown > 0) this._npcTriggerCooldown = Math.max(0, this._npcTriggerCooldown - dt);
+
         this._updateMaleElfAnimation(dt, elapsed);
         this._updateNpcsAnimation(elapsed);
         this._updateEnvironmentAnimation(dt, elapsed);
@@ -3367,10 +4337,16 @@ export class CozyForestWorld3D {
         if (!this.heroCat) return;
         const ud = this.heroCat.userData;
 
+        // Smooth Q/E 360° Keyboard Camera Orbit Rotation
+        const rotInput = (this.pressedMoveKeys.has("q") ? 1 : 0) - (this.pressedMoveKeys.has("e") ? 1 : 0);
+        if (rotInput !== 0) {
+            this.cameraYaw += rotInput * 2.15 * dt;
+        }
+
         // Special Pose: Lying down relaxing on the 3D Lounge Chair inside Home!
         if (this.isHeroLyingOnChair && this.currentSceneName === "home") {
             const breath = Math.sin(elapsed * 1.85) * 0.016;
-            this.heroCat.position.set(-2.62, 0.74 + breath, -0.42);
+            this.heroCat.position.set(-2.92, 0.74 + breath, -0.42);
             this.heroCat.rotation.set(-1.32, 0.28, 0);
             if (ud.heroSword) ud.heroSword.visible = false;
             ud.bodyPivot.position.y = 0;
@@ -3390,52 +4366,110 @@ export class CozyForestWorld3D {
         this.heroCat.rotation.z = 0;
         ud.headGroup.rotation.x = 0;
 
-        let isRunning = false;
+        // 1. Buttery-Smooth 60fps Camera-Relative WASD Continuous Velocity Integration (Zero Key-Repeat Stutter!)
+        const fwdInput = (this.pressedMoveKeys.has("w") ? 1 : 0) - (this.pressedMoveKeys.has("s") ? 1 : 0);
+        const rightInput = (this.pressedMoveKeys.has("d") ? 1 : 0) - (this.pressedMoveKeys.has("a") ? 1 : 0);
 
-        if (this.heroTarget) {
-            const diff = new THREE.Vector3().subVectors(this.heroTarget, this.heroPos);
-            diff.y = 0;
-            const dist = diff.length();
-            if (dist < 0.09) {
-                this.heroPos.copy(this.heroTarget);
-                if (this.heroWaypointQueue && this.heroWaypointQueue.length > 0) {
-                    this.heroTarget = this.heroWaypointQueue.shift();
-                } else {
-                    this.heroTarget = null;
-                    const cb = this.heroArriveCallback;
-                    this.heroArriveCallback = null;
-                    if (typeof cb === "function") cb();
-                }
-            } else {
-                isRunning = true;
-                const moveSpeed = this.isHeroMountedOnTiger ? 8.8 : 5.8;
-                const step = Math.min(dist, moveSpeed * dt);
-                diff.normalize();
-                this.heroPos.addScaledVector(diff, step);
-                this.heroFacingYaw = Math.atan2(diff.x, diff.z);
-            }
-        } else if (this._manualWalkPulse > 0) {
-            isRunning = true;
-            this._manualWalkPulse -= dt;
+        let targetVx = 0;
+        let targetVz = 0;
+        if (fwdInput !== 0 || rightInput !== 0) {
+            const sinY = Math.sin(this.cameraYaw);
+            const cosY = Math.cos(this.cameraYaw);
+            // Camera sits at (+sinY, +cosY) looking toward focus -> forward into screen is (-sinY, -cosY), right is (+cosY, -sinY)
+            let dirX = -sinY * fwdInput + cosY * rightInput;
+            let dirZ = -cosY * fwdInput - sinY * rightInput;
+            const len = Math.hypot(dirX, dirZ) || 1;
+            dirX /= len;
+            dirZ /= len;
+            const maxSpeed = this.isHeroMountedOnTiger ? 14.2 : 8.4;
+            targetVx = dirX * maxSpeed;
+            targetVz = dirZ * maxSpeed;
         }
 
-        // Smooth bridge arch elevation when walking across Crystalbrook Bridge in Goldshire!
+        const velBlend = 1 - Math.exp(-22 * dt);
+        this.keyVelX += (targetVx - this.keyVelX) * velBlend;
+        this.keyVelZ += (targetVz - this.keyVelZ) * velBlend;
+        const keySpeed = Math.hypot(this.keyVelX, this.keyVelZ);
+
+        let isRunning = false;
+
+        if (keySpeed > 0.12) {
+            isRunning = true;
+            const next = this._clampHeroPosition(
+                this.heroPos.x + this.keyVelX * dt,
+                this.heroPos.z + this.keyVelZ * dt,
+                false
+            );
+            const movedX = next.x - this.heroPos.x;
+            const movedZ = next.z - this.heroPos.z;
+            this.heroPos.copy(next);
+            if (fwdInput !== 0 || rightInput !== 0) {
+                this.heroFacingYaw = Math.atan2(this.keyVelX, this.keyVelZ);
+            } else if (Math.hypot(movedX, movedZ) > 0.001) {
+                this.heroFacingYaw = Math.atan2(movedX, movedZ);
+            }
+            if (fwdInput !== 0 || rightInput !== 0) {
+                this._checkProximityTriggers();
+            }
+        } else {
+            this.keyVelX = 0;
+            this.keyVelZ = 0;
+
+            if (this.heroTarget) {
+                const diff = new THREE.Vector3().subVectors(this.heroTarget, this.heroPos);
+                diff.y = 0;
+                const dist = diff.length();
+                if (dist < 0.11) {
+                    this.heroPos.copy(this.heroTarget);
+                    if (this.heroWaypointQueue && this.heroWaypointQueue.length > 0) {
+                        this.heroTarget = this.heroWaypointQueue.shift();
+                    } else {
+                        this.heroTarget = null;
+                        const cb = this.heroArriveCallback;
+                        this.heroArriveCallback = null;
+                        if (typeof cb === "function") cb();
+                    }
+                } else {
+                    isRunning = true;
+                    const moveSpeed = this.isHeroMountedOnTiger ? 13.5 : 8.0;
+                    const step = Math.min(dist, moveSpeed * dt);
+                    diff.normalize();
+                    this.heroPos.addScaledVector(diff, step);
+                    this.heroFacingYaw = Math.atan2(diff.x, diff.z);
+                }
+            } else if (this._manualWalkPulse > 0) {
+                isRunning = true;
+                this._manualWalkPulse -= dt;
+            }
+        }
+
+        // 2. Spacebar Jump Vertical Physics Integration!
+        if (this.heroJumpY > 0 || this.heroJumpVel !== 0) {
+            this.heroJumpY += this.heroJumpVel * dt;
+            this.heroJumpVel -= 21.0 * dt;
+            if (this.heroJumpY <= 0) {
+                this.heroJumpY = 0;
+                this.heroJumpVel = 0;
+            }
+        }
+        const isAirborne = this.heroJumpY > 0.05;
+
+        // 3. Smooth Bridge Arch Elevation Across Crystalbrook Bridge (x = 2.0, z = 9.75 .. 13.65)
         let bridgeY = 0;
-        if (this.currentSceneName === "yard" && this.heroPos.z > 2.75 && this.heroPos.z < 5.05 && Math.abs(this.heroPos.x - 1.35) <= 1.2) {
-            const norm = Math.max(-1, Math.min(1, (this.heroPos.z - 3.9) / 1.18));
-            bridgeY = Math.max(0, Math.cos(norm * (Math.PI / 2)) * 0.28);
+        if (this.currentSceneName === "yard" && this.heroPos.z > 9.75 && this.heroPos.z < 13.65 && Math.abs(this.heroPos.x - 2.0) <= 1.55) {
+            const norm = Math.max(-1, Math.min(1, (this.heroPos.z - 11.7) / 1.95));
+            bridgeY = Math.max(0, Math.cos(norm * (Math.PI / 2)) * 0.36);
         }
 
         this.heroCat.position.x = this.heroPos.x;
-        this.heroCat.position.y = bridgeY;
+        this.heroCat.position.y = bridgeY + this.heroJumpY;
         this.heroCat.position.z = this.heroPos.z;
 
         let angleDiff = this.heroFacingYaw - this.heroCat.rotation.y;
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-        this.heroCat.rotation.y += angleDiff * Math.min(1, dt * 14);
+        this.heroCat.rotation.y += angleDiff * Math.min(1, dt * 16);
 
-        // Animate levitating Arcane Crystal & Golden Rune Halo on the Archmage's Staff!
         if (ud.staffCrystal) {
             ud.staffCrystal.rotation.y = elapsed * 2.4;
             ud.staffCrystal.position.y = 1.27 + Math.sin(elapsed * 3.6) * 0.025;
@@ -3445,29 +4479,40 @@ export class CozyForestWorld3D {
             ud.staffHalo.rotation.y = elapsed * 1.8;
         }
 
-        // Mounted on 1000-Gold Armored Saber-Tooth Tiger Pose & Gallop Animation!
+        // Mounted on 1000-Gold Armored Saber-Tooth Tiger Pose, Gallop & Mid-Air Leap!
         if (this.isHeroMountedOnTiger && this.riderTigerMount && this.currentSceneName === "yard") {
             const tud = this.riderTigerMount.userData;
-            if (isRunning) {
-                tud.walkCycle += dt * 16.5;
-                const gallop = Math.sin(tud.walkCycle) * 0.62;
-                tud.legs[0].rotation.x = gallop;
-                tud.legs[1].rotation.x = gallop * 0.78;
-                tud.legs[2].rotation.x = -gallop;
-                tud.legs[3].rotation.x = -gallop * 0.82;
-                const bounce = Math.abs(Math.sin(tud.walkCycle)) * 0.09;
-                tud.bodyPivot.position.y = bounce;
-                tud.tailPivot.rotation.z = Math.sin(tud.walkCycle * 1.4) * 0.35;
-                ud.bodyPivot.position.y = 0.40 + bounce;
+            if (isAirborne) {
+                const pitchLeap = Math.max(-0.28, Math.min(0.32, -this.heroJumpVel * 0.032));
+                this.riderTigerMount.rotation.x = pitchLeap;
+                tud.legs[0].rotation.x = -0.65;
+                tud.legs[1].rotation.x = -0.58;
+                tud.legs[2].rotation.x = 0.62;
+                tud.legs[3].rotation.x = 0.56;
+                tud.bodyPivot.position.y = 0.06;
+                ud.bodyPivot.position.y = 0.44;
             } else {
-                for (const tl of tud.legs) tl.rotation.x *= 0.82;
-                const idleBreath = Math.sin(elapsed * 2.3) * 0.018;
-                tud.bodyPivot.position.y = idleBreath;
-                tud.headPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.08;
-                tud.tailPivot.rotation.z = Math.sin(elapsed * 2.6) * 0.22;
-                ud.bodyPivot.position.y = 0.40 + idleBreath;
+                this.riderTigerMount.rotation.x = 0;
+                if (isRunning) {
+                    tud.walkCycle += dt * 17.5;
+                    const gallop = Math.sin(tud.walkCycle) * 0.64;
+                    tud.legs[0].rotation.x = gallop;
+                    tud.legs[1].rotation.x = gallop * 0.78;
+                    tud.legs[2].rotation.x = -gallop;
+                    tud.legs[3].rotation.x = -gallop * 0.82;
+                    const bounce = Math.abs(Math.sin(tud.walkCycle)) * 0.09;
+                    tud.bodyPivot.position.y = bounce;
+                    tud.tailPivot.rotation.z = Math.sin(tud.walkCycle * 1.4) * 0.35;
+                    ud.bodyPivot.position.y = 0.40 + bounce;
+                } else {
+                    for (const tl of tud.legs) tl.rotation.x *= 0.82;
+                    const idleBreath = Math.sin(elapsed * 2.3) * 0.018;
+                    tud.bodyPivot.position.y = idleBreath;
+                    tud.headPivot.rotation.y = Math.sin(elapsed * 0.9) * 0.08;
+                    tud.tailPivot.rotation.z = Math.sin(elapsed * 2.6) * 0.22;
+                    ud.bodyPivot.position.y = 0.40 + idleBreath;
+                }
             }
-            // Astride Rider Pose on the Emerald-Green Saddle
             ud.legs[0].position.y = 1.00;
             ud.legs[1].position.y = 1.00;
             ud.legs[0].rotation.z = -0.36;
@@ -3475,8 +4520,8 @@ export class CozyForestWorld3D {
             ud.legs[0].rotation.x = -0.44;
             ud.legs[1].rotation.x = -0.44;
             ud.arms[0].rotation.x = -0.52;
-            ud.arms[1].rotation.x = -0.26;
-            ud.cloakPivot.rotation.x = isRunning ? 0.52 : 0.16;
+            ud.arms[1].rotation.x = isAirborne ? -0.62 : -0.26;
+            ud.cloakPivot.rotation.x = (isRunning || isAirborne) ? 0.54 : 0.16;
             return;
         }
 
@@ -3485,21 +4530,28 @@ export class CozyForestWorld3D {
         ud.legs[0].rotation.z = 0;
         ud.legs[1].rotation.z = 0;
 
-        if (isRunning) {
-            ud.walkCycle += dt * 12.5;
-            const stride = Math.sin(ud.walkCycle) * 0.56;
+        if (isAirborne) {
+            // Expressive Night Elf Mage Mid-Air Jump Posture!
+            ud.legs[0].rotation.x = 0.46;
+            ud.legs[1].rotation.x = -0.34;
+            ud.arms[0].rotation.x = -0.88;
+            ud.arms[1].rotation.x = -0.68;
+            ud.bodyPivot.position.y = 0.04;
+            ud.cloakPivot.rotation.x = 0.62;
+        } else if (isRunning) {
+            ud.walkCycle += dt * 13.8;
+            const stride = Math.sin(ud.walkCycle) * 0.58;
             ud.legs[0].rotation.x = stride;
             ud.legs[1].rotation.x = -stride;
-            ud.arms[0].rotation.x = -stride * 0.62;
-            ud.arms[1].rotation.x = -0.18 + stride * 0.26;
-            ud.bodyPivot.position.y = Math.abs(Math.sin(ud.walkCycle)) * 0.07;
+            ud.arms[0].rotation.x = -stride * 0.64;
+            ud.arms[1].rotation.x = -0.18 + stride * 0.28;
+            ud.bodyPivot.position.y = Math.abs(Math.sin(ud.walkCycle)) * 0.075;
             ud.cloakPivot.rotation.x = 0.42 + Math.abs(Math.sin(ud.walkCycle)) * 0.22;
         } else {
             ud.legs[0].rotation.x *= 0.82;
             ud.legs[1].rotation.x *= 0.82;
             if (this._heroPetArmTimer > 0) {
                 this._heroPetArmTimer -= dt;
-                // Gentle petting hand gesture with left arm!
                 ud.arms[0].rotation.x = -0.85 + Math.sin(elapsed * 16) * 0.22;
             } else {
                 ud.arms[0].rotation.x = Math.sin(elapsed * 1.9) * 0.05;
@@ -3525,7 +4577,7 @@ export class CozyForestWorld3D {
             if (ud.headGroup) {
                 const dx = this.heroPos.x - entry.group.position.x;
                 const dz = this.heroPos.z - entry.group.position.z;
-                if (Math.hypot(dx, dz) < 4.8) {
+                if (Math.hypot(dx, dz) < 5.5) {
                     const worldAngle = Math.atan2(dx, dz) - entry.group.rotation.y;
                     const clamped = Math.max(-0.55, Math.min(0.55, Math.sin(worldAngle) * 0.55));
                     ud.headGroup.rotation.y += (clamped - ud.headGroup.rotation.y) * 0.08;
@@ -3542,19 +4594,19 @@ export class CozyForestWorld3D {
     _updateEnvironmentAnimation(dt, elapsed) {
         if (this.currentSceneName === "yard") {
             if (this.waterMesh) {
-                this.waterMesh.position.y = -0.14 + Math.sin(elapsed * 2.1) * 0.016;
+                this.waterMesh.position.y = -0.14 + Math.sin(elapsed * 2.1) * 0.018;
             }
             if (this.innSignBoard) {
                 this.innSignBoard.rotation.z = Math.sin(elapsed * 1.8) * 0.09;
             }
             for (const m of this.arcaneMotes) {
-                m.mesh.position.y = m.baseY + Math.sin(elapsed * 1.7 + m.phase) * 0.22;
+                m.mesh.position.y = m.baseY + Math.sin(elapsed * 1.7 + m.phase) * 0.24;
             }
             for (const sp of this.smokePuffs) {
-                const cycle = (elapsed * 0.32 + sp.offset) % 1;
-                sp.mesh.position.y = 5.05 + cycle * 1.85;
-                sp.mesh.position.x = -5.2 + Math.sin(cycle * 5) * 0.18;
-                const s = 0.65 + cycle * 1.05;
+                const cycle = (elapsed * 0.30 + sp.offset) % 1;
+                sp.mesh.position.y = 5.55 + cycle * 2.15;
+                sp.mesh.position.x = -15.55 + Math.sin(cycle * 5) * 0.22;
+                const s = 0.65 + cycle * 1.15;
                 sp.mesh.scale.set(s, s, s);
                 sp.mesh.material.opacity = (1 - cycle) * 0.52;
             }
@@ -3580,25 +4632,22 @@ export class CozyForestWorld3D {
             if (this.fireplaceLight) {
                 this.fireplaceLight.intensity = 2.3 + Math.sin(elapsed * 10) * 0.35;
             }
-            // Animate 3D Arcane Attribute Mirror Stand
             if (this.homeAltarGroup?.userData) {
                 const aud = this.homeAltarGroup.userData;
                 if (aud.mirrorPivot) aud.mirrorPivot.position.y = 1.72 + Math.sin(elapsed * 2.2) * 0.06;
                 if (aud.innerRuneRing) aud.innerRuneRing.rotation.z = elapsed * 0.9;
                 if (aud.coreGem) aud.coreGem.rotation.y = elapsed * 1.8;
             }
-            // Animate 3D Covered Wagon Daily Chronicle Merchant NPC inside Home!
             if (this.homeChronicleStallGroup?.userData) {
                 const mud = this.homeChronicleStallGroup.userData;
                 if (mud.npcBody) mud.npcBody.position.y = Math.sin(elapsed * 2.0) * 0.02;
                 if (mud.npcHead) {
-                    const dx = this.heroPos.x - 3.85;
-                    const dz = this.heroPos.z - (-1.35);
+                    const dx = this.heroPos.x - 4.35;
+                    const dz = this.heroPos.z - (-1.65);
                     const angle = Math.atan2(dx, dz) - (-0.38);
                     mud.npcHead.rotation.y = Math.max(-0.52, Math.min(0.52, Math.sin(angle) * 0.52));
                 }
             }
-            // Animate 3D Pet Cat Mimi (idle tail sway, head look, and happy bounce when petted!)
             if (this.homeCatGroup?.userData) {
                 const cud = this.homeCatGroup.userData;
                 if (this._catPetAnimTimer > 0) {
@@ -3618,7 +4667,6 @@ export class CozyForestWorld3D {
                     cud.tailPivot.rotation.z = Math.sin(elapsed * 3.2) * 0.26;
                 }
             }
-            // Update floating 3D heart/star particles above Mimi
             for (let i = this.catHeartPuffs.length - 1; i >= 0; i--) {
                 const p = this.catHeartPuffs[i];
                 p.age += dt;
@@ -3649,34 +4697,50 @@ export class CozyForestWorld3D {
     }
 
     _updateCamera(dt) {
-        const effectiveHeroX = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -2.2 : this.heroPos.x;
+        const effectiveHeroX = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -2.6 : this.heroPos.x;
         const effectiveHeroZ = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -0.4 : this.heroPos.z;
-        const focusX = this.currentSceneName === "yard" ? (effectiveHeroX * 0.72) : (effectiveHeroX * 0.56);
-        const focusY = this.currentSceneName === "yard" ? 1.15 : 1.08;
-        let focusZ;
-        if (this.currentSceneName === "yard") {
-            if (effectiveHeroZ < -2.0) {
-                focusZ = -0.55 + (effectiveHeroZ + 2.0) * 0.72;
-            } else if (effectiveHeroZ <= 2.2) {
-                focusZ = effectiveHeroZ * 0.35 + 0.15;
-            } else {
-                focusZ = 0.92 + (effectiveHeroZ - 2.2) * 0.86;
-            }
-        } else {
-            focusZ = effectiveHeroZ * 0.38 + 0.12;
-        }
+
+        // True Hero-Centered 360° Orbit Focus across the Entire 3x Map & Indoor Halls!
+        const focusX = this.currentSceneName === "yard" ? effectiveHeroX : (effectiveHeroX * 0.65);
+        const focusY = (this.currentSceneName === "yard" ? 1.22 : 1.12) + this.heroJumpY * 0.35;
+        const focusZ = this.currentSceneName === "yard" ? effectiveHeroZ : (effectiveHeroZ * 0.55);
 
         const aspect = this.camera.aspect || 1.5;
-        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.0 : 0;
+        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.5 : 0;
         const effDist = this.cameraDist + portraitBoost;
 
+        const sinY = Math.sin(this.cameraYaw);
+        const cosY = Math.cos(this.cameraYaw);
         const horizDist = Math.cos(this.cameraPitch) * effDist;
-        const camX = focusX + Math.sin(this.cameraYaw) * horizDist;
+        const camX = focusX + sinY * horizDist;
         const camY = focusY + Math.sin(this.cameraPitch) * effDist;
-        const camZ = focusZ + Math.cos(this.cameraYaw) * horizDist;
+        const camZ = focusZ + cosY * horizDist;
 
-        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 7.5));
-        this.camera.lookAt(focusX, focusY, focusZ - 0.35);
+        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 12.0));
+        this.camera.lookAt(focusX, focusY, focusZ);
+
+        // Keep directional sun shadow frustum centered on hero so shadows remain razor-sharp everywhere across the 3x map!
+        if (this.currentSceneName === "yard" && this.sunLight) {
+            if (!this.sunLight.target.parent) {
+                this.scene.add(this.sunLight.target);
+            }
+            this.sunLight.position.set(focusX - 18, 30, focusZ + 18);
+            this.sunLight.target.position.set(focusX, 0, focusZ);
+            this.sunLight.target.updateMatrixWorld();
+        }
+
+        // Auto-fade any indoor wall blocking the camera during 360° orbit rotation!
+        const activeFaders = this.currentSceneName === "cabin"
+            ? this.cabinWallFaders
+            : (this.currentSceneName === "home" ? this.homeWallFaders : null);
+        if (activeFaders) {
+            for (const w of activeFaders) {
+                const dot = w.nx * sinY + w.nz * cosY;
+                const targetOpacity = dot > 0.28 ? 0.14 : 1.0;
+                w.mat.opacity += (targetOpacity - w.mat.opacity) * Math.min(1, dt * 10.0);
+                w.mat.depthWrite = w.mat.opacity > 0.85;
+            }
+        }
     }
 
     _projectFloatingLabels() {
@@ -3685,9 +4749,17 @@ export class CozyForestWorld3D {
         const H = this.container.clientHeight;
         if (W <= 0 || H <= 0) return;
 
+        const camForward = new THREE.Vector3();
+        this.camera.getWorldDirection(camForward);
+
         const project = (worldVec, el) => {
+            const toPt = worldVec.clone().sub(this.camera.position);
+            if (toPt.dot(camForward) <= 0.35) {
+                el.style.display = "none";
+                return;
+            }
             const v = worldVec.clone().project(this.camera);
-            if (v.z > 1) {
+            if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.25 || Math.abs(v.y) > 1.25) {
                 el.style.display = "none";
                 return;
             }
@@ -3699,16 +4771,16 @@ export class CozyForestWorld3D {
         };
 
         if (this.heroCat && this.heroLabelEl) {
-            const hx = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -2.32 : this.heroPos.x;
-            const hy = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? 1.52 : -0.12;
-            const hz = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -0.95 : (this.heroPos.z + 0.42);
+            const hx = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -2.65 : this.heroPos.x;
+            const hy = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? 1.52 : (-0.12 + this.heroJumpY);
+            const hz = (this.isHeroLyingOnChair && this.currentSceneName === "home") ? -0.95 : this.heroPos.z;
             project(new THREE.Vector3(hx, hy, hz), this.heroLabelEl);
         }
 
         if (this.portalBtnEl) {
             const portalWorld = this.currentSceneName === "yard"
-                ? new THREE.Vector3(-2.9, 1.85, -0.85)
-                : new THREE.Vector3(0, 0.55, 2.75);
+                ? new THREE.Vector3(-14.02, 1.95, -9.55)
+                : new THREE.Vector3(0, 0.55, 3.85);
             project(portalWorld, this.portalBtnEl);
         }
 
@@ -3716,9 +4788,9 @@ export class CozyForestWorld3D {
             if (this.currentSceneName === "yard") {
                 const span = this.bridgePortalBtnEl.querySelector("span");
                 if (span) {
-                    span.textContent = this.heroPos.z >= 3.9 ? "过桥回闪金镇" : "过桥到对岸空地";
+                    span.textContent = this.heroPos.z >= 11.7 ? "过桥回闪金镇" : "过桥到对岸空地";
                 }
-                project(new THREE.Vector3(1.35, 0.78, 3.85), this.bridgePortalBtnEl);
+                project(new THREE.Vector3(2.0, 0.95, 11.7), this.bridgePortalBtnEl);
             } else {
                 this.bridgePortalBtnEl.style.display = "none";
             }
@@ -3726,7 +4798,7 @@ export class CozyForestWorld3D {
 
         if (this.homeDoorPortalBtnEl) {
             if (this.currentSceneName === "yard") {
-                project(new THREE.Vector3(-1.84, 1.65, 7.87), this.homeDoorPortalBtnEl);
+                project(new THREE.Vector3(-10.45, 1.75, 24.05), this.homeDoorPortalBtnEl);
             } else {
                 this.homeDoorPortalBtnEl.style.display = "none";
             }
@@ -3734,7 +4806,7 @@ export class CozyForestWorld3D {
 
         if (this.yardTigerLabelEl && this.yardTigerProp) {
             if (this.currentSceneName === "yard" && this.yardTigerProp.visible) {
-                project(new THREE.Vector3(2.15, -0.10, 7.45), this.yardTigerLabelEl);
+                project(new THREE.Vector3(8.2, -0.10, 21.05), this.yardTigerLabelEl);
             } else {
                 this.yardTigerLabelEl.style.display = "none";
             }
@@ -3746,7 +4818,7 @@ export class CozyForestWorld3D {
                 continue;
             }
             const p = entry.group.position;
-            project(new THREE.Vector3(p.x, p.y - 0.14, p.z + 0.38), entry.labelWrap);
+            project(new THREE.Vector3(p.x, p.y - 0.14, p.z), entry.labelWrap);
         }
 
         for (const item of this.homeInteractables.values()) {
@@ -3759,7 +4831,7 @@ export class CozyForestWorld3D {
 
         if (this.catSpeechEl) {
             if (this.currentSceneName === "home" && !this.catSpeechEl.classList.contains("is-hidden")) {
-                project(new THREE.Vector3(1.15, 1.32, 0.18), this.catSpeechEl);
+                project(new THREE.Vector3(1.15, 1.32, 0.22), this.catSpeechEl);
             } else {
                 this.catSpeechEl.style.display = "none";
             }

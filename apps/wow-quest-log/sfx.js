@@ -364,6 +364,24 @@ export class CozyForestAudioEngine {
         }
     }
 
+    playHeroJump() {
+        const ctx = this._ensureCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(190, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.16);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.065, now + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
+        osc.connect(g);
+        g.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+    }
+
     /* ================= 3 Distinct Cat Vocalizations (2 Common + 1 Rare 5% Secret Sound!) ================= */
 
     _playCatVocalSyllable({

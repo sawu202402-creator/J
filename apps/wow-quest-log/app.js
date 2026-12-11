@@ -349,18 +349,11 @@ class CozyForestQuestApp {
             this.toggleTopFrameBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 const nextCollapsed = !this.topCollapsed;
-                this.setTopFrameCollapsed(nextCollapsed);
-                this.setBottomFrameCollapsed(nextCollapsed);
-            });
-        }
-        if (this.hudCollapseTopBtn) {
-            this.hudCollapseTopBtn.addEventListener("click", (ev) => {
-                ev.stopPropagation();
-                if (this.activeTab !== "camp") {
+                if (nextCollapsed && this.activeTab !== "camp") {
                     this.switchTab("camp");
                 }
-                this.setTopFrameCollapsed(true);
-                this.setBottomFrameCollapsed(true);
+                this.setTopFrameCollapsed(nextCollapsed);
+                this.setBottomFrameCollapsed(nextCollapsed);
             });
         }
         if (this.toggleBottomFrameBtn) {
@@ -372,6 +365,7 @@ class CozyForestQuestApp {
 
         const openManual = (ev) => {
             if (ev) ev.stopPropagation();
+            this.world3d?.clearMoveKeys();
             this.sfx.playQuestOpen();
             if (this.manualBookModal) {
                 this.manualBookModal.classList.remove("is-hidden");
@@ -611,9 +605,18 @@ class CozyForestQuestApp {
             this.renderVault();
         });
 
+        const isMoveOrRotateKey = (code, key) => {
+            if (["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) {
+                return true;
+            }
+            const k = (key || "").toLowerCase();
+            return ["w", "a", "s", "d", "q", "e", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k);
+        };
+
         window.addEventListener("keydown", (ev) => {
             if (ev.key === "Escape") {
                 this.closeAllModals();
+                this.world3d?.clearMoveKeys();
                 return;
             }
             const tag = (document.activeElement?.tagName || "").toLowerCase();
@@ -622,23 +625,39 @@ class CozyForestQuestApp {
             // Classic World of Warcraft "L" Hotkey to Toggle Quest Log!
             if ((ev.key === "l" || ev.key === "L") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
                 ev.preventDefault();
-                this.toggleClassicQuestLog();
+                if (!ev.repeat) {
+                    this.world3d?.clearMoveKeys();
+                    this.toggleClassicQuestLog();
+                }
                 return;
             }
 
-            if (this.activeTab !== "camp" || !this._isNoModalOpen()) return;
+            if (this.activeTab !== "camp" || !this._isNoModalOpen() || !this.world3d) return;
 
-            let dx = 0;
-            let dz = 0;
-            if (ev.key === "w" || ev.key === "W" || ev.key === "ArrowUp") dz = -1;
-            if (ev.key === "s" || ev.key === "S" || ev.key === "ArrowDown") dz = 1;
-            if (ev.key === "a" || ev.key === "A" || ev.key === "ArrowLeft") dx = -1;
-            if (ev.key === "d" || ev.key === "D" || ev.key === "ArrowRight") dx = 1;
-
-            if ((dx !== 0 || dz !== 0) && this.world3d) {
+            // Spacebar Jump!
+            if (ev.code === "Space" || ev.key === " ") {
                 ev.preventDefault();
-                this.world3d.handleKeyStep(dx, dz);
+                if (!ev.repeat && this.world3d.triggerHeroJump()) {
+                    this.sfx.playHeroJump();
+                }
+                return;
             }
+
+            // Continuous 60fps WASD / Arrow Movement + Q/E 360° Smooth Camera Rotation (Zero Auto-Repeat Stutter!)
+            if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && isMoveOrRotateKey(ev.code, ev.key)) {
+                ev.preventDefault();
+                this.world3d.setMoveKeyState(ev.code || ev.key, true);
+            }
+        });
+
+        window.addEventListener("keyup", (ev) => {
+            if (this.world3d && isMoveOrRotateKey(ev.code, ev.key)) {
+                this.world3d.setMoveKeyState(ev.code || ev.key, false);
+            }
+        });
+
+        window.addEventListener("blur", () => {
+            this.world3d?.clearMoveKeys();
         });
 
         window.addEventListener("paste", (ev) => {
@@ -707,7 +726,10 @@ class CozyForestQuestApp {
         this.dimensionForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveDimensionForm(); });
         this.rewardForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveRewardForm(); });
 
-        this.backupMenuBtn.addEventListener("click", () => this.backupModal.classList.remove("is-hidden"));
+        this.backupMenuBtn.addEventListener("click", () => {
+            this.world3d?.clearMoveKeys();
+            this.backupModal.classList.remove("is-hidden");
+        });
         this.closeBackupModalBtn.addEventListener("click", () => this.backupModal.classList.add("is-hidden"));
         this.exportBackupBtn.addEventListener("click", () => this._handleExportBackup());
         this.importBackupInput.addEventListener("change", () => this._handleImportBackup());
@@ -847,6 +869,7 @@ class CozyForestQuestApp {
 
     async switchTab(tabName) {
         if (!this.tabViews[tabName]) return;
+        this.world3d?.clearMoveKeys();
         this.activeTab = tabName;
         document.querySelectorAll(".wow-tab").forEach((b) => {
             b.classList.toggle("is-active", b.dataset.tab === tabName);
@@ -1238,6 +1261,7 @@ class CozyForestQuestApp {
     }
 
     openHomeAttributesMirror() {
+        this.world3d?.clearMoveKeys();
         if (!this.homeAttrMirrorModal) {
             this.switchTab("skills");
             return;
@@ -1327,6 +1351,7 @@ class CozyForestQuestApp {
         const npc = NPCS.find((n) => n.id === npcId);
         if (!npc) return;
 
+        this.world3d?.clearMoveKeys();
         this.sfx.playQuestOpen();
         this.activeNpcModalId = npc.id;
         this._openedNpcFromQuestLog = Boolean(openedFromQuestLog);
@@ -1680,6 +1705,7 @@ class CozyForestQuestApp {
         const isHidden = this.wowQuestLogModal.classList.contains("is-hidden");
         const nextOpen = forceOpen !== null ? Boolean(forceOpen) : isHidden;
         if (nextOpen) {
+            this.world3d?.clearMoveKeys();
             this.sfx.playQuestOpen();
             this.renderClassicLQuestLog();
             this.wowQuestLogModal.classList.remove("is-hidden");
@@ -1817,6 +1843,7 @@ class CozyForestQuestApp {
 
     openWowCalendarModal() {
         if (!this.wowCalendarModal) return;
+        this.world3d?.clearMoveKeys();
         this.renderWowCalendar();
         this.wowCalendarModal.classList.remove("is-hidden");
     }
@@ -2488,6 +2515,7 @@ class CozyForestQuestApp {
     }
 
     openDimensionForm(dim = null) {
+        this.world3d?.clearMoveKeys();
         const idEl = document.getElementById("dimFormId");
         const nameEl = document.getElementById("dimFormName");
         const colorEl = document.getElementById("dimFormColor");
@@ -2888,6 +2916,7 @@ class CozyForestQuestApp {
     }
 
     openQuestForm({ quest = null, defaultNpcId = "commander" } = {}) {
+        this.world3d?.clearMoveKeys();
         const idField = document.getElementById("qFormId");
         const titleField = document.getElementById("qFormTitle");
         const npcField = document.getElementById("qFormNpc");
@@ -3377,6 +3406,7 @@ class CozyForestQuestApp {
     }
 
     openRewardForm(reward = null) {
+        this.world3d?.clearMoveKeys();
         const idEl = document.getElementById("rFormId");
         const titleEl = document.getElementById("rFormTitle");
         const costEl = document.getElementById("rFormCost");
