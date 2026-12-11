@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.4.1";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.4.1";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.5.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.5.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.4.1";
+} from "/apps/wow-quest-log/db.js?v=6.5.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -925,72 +925,137 @@ class CozyForestQuestApp {
     }
 
     _initVirtualControls() {
-        // 1. Bottom-Left 360° Analog Virtual Movement Joystick (Touch + Mouse Drag)
+        // 1. Bottom-Left 360° Analog Virtual Movement Joystick with True Multi-Touch Identifier Isolation (pep6u)
         if (this.virtualJoyZone && this.virtualJoyKnob) {
-            let activePointerId = null;
+            let joyTouchId = null;
+            let joyMouseActive = false;
             const maxRadius = 36;
 
-            const updateFromPointer = (clientX, clientY) => {
+            const updateFromPoint = (clientX, clientY) => {
                 const rect = this.virtualJoyZone.getBoundingClientRect();
                 const cx = rect.left + rect.width * 0.5;
                 const cy = rect.top + rect.height * 0.5;
-                let dx = clientX - cx;
-                let dy = clientY - cy;
+                const dx = clientX - cx;
+                const dy = clientY - cy;
                 const dist = Math.hypot(dx, dy);
                 const r = Math.min(maxRadius, dist);
                 const ang = Math.atan2(dy, dx);
                 const kx = Math.cos(ang) * r;
                 const ky = Math.sin(ang) * r;
                 this.virtualJoyKnob.style.transform = `translate(${kx.toFixed(1)}px, ${ky.toFixed(1)}px)`;
-                const nx = kx / maxRadius;
-                const ny = ky / maxRadius;
-                this.world3d?.setVirtualJoystickVector(nx, ny);
+                this.world3d?.setVirtualJoystickVector(kx / maxRadius, ky / maxRadius);
             };
 
             const resetKnob = () => {
-                activePointerId = null;
+                joyTouchId = null;
+                joyMouseActive = false;
                 this.virtualJoyKnob.style.transform = "translate(0px, 0px)";
                 this.world3d?.setVirtualJoystickVector(0, 0);
             };
 
-            this.virtualJoyZone.addEventListener("pointerdown", (ev) => {
+            // Dedicated TouchEvent path: locks strictly onto the finger touch.identifier that pressed the joystick,
+            // so a second finger tapping Jump/Mount or orbiting the 3D camera works 100% simultaneously!
+            this.virtualJoyZone.addEventListener(
+                "touchstart",
+                (ev) => {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    if (joyTouchId !== null) return;
+                    const t = ev.changedTouches[0];
+                    if (!t) return;
+                    joyTouchId = t.identifier;
+                    updateFromPoint(t.clientX, t.clientY);
+                },
+                { passive: false }
+            );
+            window.addEventListener(
+                "touchmove",
+                (ev) => {
+                    if (joyTouchId === null) return;
+                    for (let i = 0; i < ev.changedTouches.length; i++) {
+                        const t = ev.changedTouches[i];
+                        if (t.identifier === joyTouchId) {
+                            ev.preventDefault();
+                            updateFromPoint(t.clientX, t.clientY);
+                            break;
+                        }
+                    }
+                },
+                { passive: false }
+            );
+            const onTouchFinish = (ev) => {
+                if (joyTouchId === null) return;
+                for (let i = 0; i < ev.changedTouches.length; i++) {
+                    if (ev.changedTouches[i].identifier === joyTouchId) {
+                        resetKnob();
+                        break;
+                    }
+                }
+            };
+            window.addEventListener("touchend", onTouchFinish);
+            window.addEventListener("touchcancel", onTouchFinish);
+
+            // Desktop Mouse Drag path
+            this.virtualJoyZone.addEventListener("mousedown", (ev) => {
+                if (ev.button !== 0) return;
                 ev.preventDefault();
                 ev.stopPropagation();
-                activePointerId = ev.pointerId;
-                try {
-                    this.virtualJoyZone.setPointerCapture(ev.pointerId);
-                } catch (_) {}
-                updateFromPointer(ev.clientX, ev.clientY);
+                joyMouseActive = true;
+                updateFromPoint(ev.clientX, ev.clientY);
             });
-            this.virtualJoyZone.addEventListener("pointermove", (ev) => {
-                if (activePointerId !== ev.pointerId) return;
-                ev.preventDefault();
-                updateFromPointer(ev.clientX, ev.clientY);
+            window.addEventListener("mousemove", (ev) => {
+                if (!joyMouseActive) return;
+                updateFromPoint(ev.clientX, ev.clientY);
             });
-            this.virtualJoyZone.addEventListener("pointerup", (ev) => {
-                if (activePointerId !== ev.pointerId) return;
-                resetKnob();
+            window.addEventListener("mouseup", () => {
+                if (joyMouseActive) resetKnob();
             });
-            this.virtualJoyZone.addEventListener("pointercancel", resetKnob);
         }
 
-        // 2. Bottom-Right Virtual Jump & Mount Buttons
-        if (this.virtualJumpBtn) {
-            this.virtualJumpBtn.addEventListener("click", (ev) => {
+        // 2. Bottom-Right Virtual Jump & Mount Buttons — Fire Immediately on touchstart / pointerdown
+        // so tapping Jump with right thumb while holding Joystick with left thumb works 100% simultaneously (pep6u)!
+        const bindInstantMultiTouchButton = (btn, handler) => {
+            if (!btn) return;
+            let lastFireMs = 0;
+            const fireNow = (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                if (this.world3d?.triggerHeroJump()) {
-                    this.sfx.playHeroJump(this.isMentorMode() ? "mentor" : "hero");
+                const now = performance.now();
+                if (now - lastFireMs < 85) return;
+                lastFireMs = now;
+                btn.classList.add("is-pressed");
+                handler();
+            };
+            const clearPressed = () => btn.classList.remove("is-pressed");
+            btn.addEventListener("touchstart", fireNow, { passive: false });
+            btn.addEventListener("touchend", clearPressed);
+            btn.addEventListener("touchcancel", clearPressed);
+            btn.addEventListener("pointerdown", (ev) => {
+                if (ev.pointerType === "touch") return; // already handled immediately on touchstart
+                fireNow(ev);
+            });
+            btn.addEventListener("pointerup", clearPressed);
+            btn.addEventListener("pointercancel", clearPressed);
+            btn.addEventListener("click", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                // Fallback for keyboard accessibility / programmatic click()
+                const now = performance.now();
+                if (now - lastFireMs >= 160) {
+                    lastFireMs = now;
+                    handler();
                 }
             });
-        }
-        if (this.virtualMountBtn) {
-            this.virtualMountBtn.addEventListener("click", (ev) => {
-                ev.preventDefault();
-                ev.stopPropagation();
-                this.toggleHeroTigerMount();
-            });
-        }
+        };
+
+        bindInstantMultiTouchButton(this.virtualJumpBtn, () => {
+            if (this.world3d?.triggerHeroJump()) {
+                this.sfx.playHeroJump(this.isMentorMode() ? "mentor" : "hero");
+            }
+        });
+        bindInstantMultiTouchButton(this.virtualMountBtn, () => {
+            this.toggleHeroTigerMount();
+        });
     }
 
     _initWowMinimap() {
@@ -1235,13 +1300,13 @@ class CozyForestQuestApp {
         drawBuildingRect(2.5, -75.5, 39.2, -11.5, "#3b587c", "#e2c779");
         // Northwest of Crossroads: Goldshire Blacksmith Forge (41.6, 65.6)
         drawBuildingRect(-32.2, -29.2, -19.8, -18.2, "#4b5563", "#cbd5e1");
-        // West/Southwest of Crossroads: Goldshire Two-Story Tradesman Cottage
-        drawBuildingRect(-51.0, -10.8, -32.0, 7.4, "#74492d", "#d6b878");
+        // West Goldshire Town Green (cleanly separated from NW Blacksmith & 20m+ north of river!): Goldshire Two-Story Tradesman Cottage
+        drawBuildingRect(-75.0, -47.8, -48.5, -17.2, "#74492d", "#d6b878");
         // South across Bridge: 2x South-Bank Manor Home ("我的家")
-        drawBuildingRect(-44.5, 47.5, -11.5, 79.5, "#74492d", "#e2c779");
+        drawBuildingRect(-44.5, 48.5, -11.8, 80.2, "#74492d", "#e2c779");
         // Northwest Stormwind Highway Entrance: Stone Guard Tower
         ctx.beginPath();
-        ctx.arc(toX(-52.0), toY(-48.0), Math.max(3.2, 5.6 * scale), 0, Math.PI * 2);
+        ctx.arc(toX(-74.0), toY(-66.0), Math.max(3.2, 5.6 * scale), 0, Math.PI * 2);
         ctx.fillStyle = "#526071";
         ctx.fill();
         ctx.strokeStyle = "#e2c779";

@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "6.4.0";
+const ASSET_CACHE_VER = "6.5.0";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -66,39 +66,44 @@ export function getElwynnTerrainHeight(x, z) {
         2.8 * Math.sin((x * 0.7 - z * 0.9) * 0.011 + 0.8)
     );
 
-    // Scenic hill landmarks for Authentic World of Warcraft Goldshire Village Layout (r2arr)
-    const watchtowerHill = 2.25 * Math.exp(-((x + 52.0) ** 2 + (z + 48.0) ** 2) / 280.0);
-    const smithyKnoll = 0.25 * Math.exp(-((x + 24.0) ** 2 + (z + 22.0) ** 2) / 220.0);
+    // Scenic hill landmarks for Authentic World of Warcraft Goldshire Village Layout (r2arr + 5wr5f + bv286)
+    const watchtowerHill = 2.25 * Math.exp(-((x + 64.0) ** 2 + (z + 62.0) ** 2) / 280.0);
+    const smithyKnoll = 0.18 * Math.exp(-((x + 24.0) ** 2 + (z + 22.0) ** 2) / 220.0);
     const frostsaberKnoll = 1.15 * Math.exp(-((x - 18.0) ** 2 + (z - 40.0) ** 2) / 180.0);
 
     let h = 0.48 + wave1 * 0.62 + wave2 * 0.52 + wave3 * 0.40 + macroContinentHills + watchtowerHill + smithyKnoll + frostsaberKnoll;
 
-    // 2. Smooth architectural terraces for Canonical Goldshire Crossroads, East Lion's Pride Inn, NW Blacksmith, West Cottage & NW Stormwind Tower
+    // 2. Smooth architectural terraces & exact L-shaped sub-floor depressions so native WMO floors/foundations sit 100% coplanar with terrain!
     const wPlaza = circleFlatWeight(x, z, 0.5, -9.8, 9.5, 18.0);
     h = h * (1 - wPlaza) + 0.36 * wPlaza;
 
-    // East of Goldshire Crossroads: 2x-Area Lion's Pride Inn (43.8, 65.8 -> X = +2..+40, Z = -76..-11)
-    const wInn = rectFlatWeight(x, z, -1.0, 42.0, -79.0, -10.0, 7.0);
-    h = h * (1 - wInn) + 0.00 * wInn;
-    const wInnSub = rectFlatWeight(x, z, 1.5, 39.5, -76.0, -14.2, 1.5);
-    h = h * (1 - wInnSub) + (-0.45) * wInnSub;
+    // East of Goldshire Crossroads: 2x-Area Lion's Pride Inn (exact L-shaped interior footprint so no grass pokes inside & no exterior trench!)
+    const wInn = rectFlatWeight(x, z, -1.0, 40.5, -97.0, -10.0, 6.0);
+    h = h * (1 - wInn) + 0.12 * wInn;
+    const wInnFoyerSub = rectFlatWeight(x, z, 18.8, 28.8, -28.8, -14.2, 0.8);
+    const wInnHallSub = rectFlatWeight(x, z, 2.1, 36.6, -94.6, -23.0, 0.9);
+    const wInnSub = Math.max(wInnFoyerSub, wInnHallSub);
+    h = h * (1 - wInnSub) + (-1.05) * wInnSub;
 
-    // Northwest Stormwind Highway Entrance: Stone Guard Tower (-52, -48)
-    const wTower = circleFlatWeight(x, z, -52.0, -48.0, 7.5, 15.0);
+    // Northwest Stormwind Highway Entrance: Stone Guard Tower (-74, -66)
+    const wTower = circleFlatWeight(x, z, -74.0, -66.0, 7.5, 15.0);
     h = h * (1 - wTower) + 2.60 * wTower;
 
-    // Northwest of Goldshire Crossroads: Goldshire Blacksmith Forge (41.6, 65.6 -> -24, -22)
-    const wSmith = circleFlatWeight(x, z, -24.0, -22.0, 8.5, 15.0);
-    h = h * (1 - wSmith) + 0.40 * wSmith;
+    // Northwest of Goldshire Crossroads: Goldshire Blacksmith Forge (-24, -22)
+    const wSmith = circleFlatWeight(x, z, -24.0, -22.0, 9.0, 15.0);
+    h = h * (1 - wSmith) + 0.38 * wSmith;
 
-    // West / Southwest of Goldshire Crossroads: Goldshire Tradesman Cottage (-51..-32, -11..+7.5)
-    const wWestHouse = rectFlatWeight(x, z, -53.0, -30.0, -13.0, 9.0, 5.0);
-    h = h * (1 - wWestHouse) + 0.38 * wWestHouse;
+    // West Goldshire Town Green (cleanly separated from NW Blacksmith & 20m+ north of river!): Goldshire Tradesman Cottage (-75..-48.5, -48..-17)
+    const wWestHouse = rectFlatWeight(x, z, -76.0, -47.5, -49.0, -16.5, 4.5);
+    h = h * (1 - wWestHouse) + 0.40 * wWestHouse;
 
-    const wHome = rectFlatWeight(x, z, -49.0, -7.0, 34.0, 83.0, 6.0);
+    // South-Bank Manor Home ("我的家"): exact L-shaped interior sub-floor depression so native WMO floor is 100% coplanar & clean!
+    const wHome = rectFlatWeight(x, z, -49.0, -7.0, 36.0, 84.0, 5.5);
     h = h * (1 - wHome) + 0.36 * wHome;
-    const wHomeSub = rectFlatWeight(x, z, -44.5, -11.5, 48.3, 79.5, 1.2);
-    h = h * (1 - wHomeSub) + 0.08 * wHomeSub;
+    const wHomeNorthSub = rectFlatWeight(x, z, -43.7, -12.5, 49.1, 65.0, 0.7);
+    const wHomeSouthSub = rectFlatWeight(x, z, -31.9, -12.5, 64.4, 79.9, 0.7);
+    const wHomeSub = Math.max(wHomeNorthSub, wHomeSouthSub);
+    h = h * (1 - wHomeSub) + (-0.65) * wHomeSub;
 
     const wBridgeN = circleFlatWeight(x, z, 2.0, -0.4, 4.8, 10.5);
     h = h * (1 - wBridgeN) + 0.36 * wBridgeN;

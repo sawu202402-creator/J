@@ -27,10 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.4.0";
+} from "/apps/wow-quest-log/wow_models.js?v=6.5.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.4.0";
+const WOW_ASSET_VER = "6.5.0";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
@@ -1345,24 +1345,8 @@ export class CozyForestWorld3D {
 
         this.homePropsGroup = new THREE.Group();
         this.yardGroup.add(this.homePropsGroup);
-
-        const oakFloorTex = loadWowTex("human-wood-floor.webp", 12, 12);
-        const oakFloorMat = new THREE.MeshStandardMaterial({ map: oakFloorTex, roughness: 0.68 });
-
-        // Solid 2x-area oak subfloor deck under East Lion's Pride Inn common room & foyer
-        const innSubFloor = new THREE.Mesh(new THREE.BoxGeometry(36.0, 0.20, 43.0), oakFloorMat);
-        innSubFloor.position.set(20.0, INN_FLOOR_Y - 0.12, -43.0);
-        innSubFloor.receiveShadow = true;
-        this.yardGroup.add(innSubFloor);
-
-        // Solid 2x-area oak plank floor across Manor Home ground-floor Entrance, Back Parlor & West Living Room!
-        const homeMainFloor = new THREE.Mesh(new THREE.BoxGeometry(17.6, 0.18, 30.6), oakFloorMat);
-        homeMainFloor.position.set(-21.0, HOME_FLOOR_Y - 0.10, 63.5);
-        homeMainFloor.receiveShadow = true;
-        const homeWestFloor = new THREE.Mesh(new THREE.BoxGeometry(16.0, 0.18, 16.2), oakFloorMat);
-        homeWestFloor.position.set(-35.4, HOME_FLOOR_Y - 0.10, 57.1);
-        homeWestFloor.receiveShadow = true;
-        this.homePropsGroup.add(homeMainFloor, homeWestFloor);
+        // NOTE (bv286): Removed legacy BoxGeometry floor slabs (innSubFloor / homeMainFloor / homeWestFloor) so ONLY Blizzard's
+        // 100% vertex-coplanar native WMO interior_floor meshes render inside Lion's Pride Inn & Manor Home with zero z-fighting!
 
         // Glowing Golden Sunwell Floor Rune Ring under Attribute Altar (-35.6, 0.40, 57.2) - 1:1 Furniture Proportion!
         const runeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.68 });
@@ -1650,8 +1634,8 @@ export class CozyForestWorld3D {
         this._townInnkeeper = this._registerTownFolk3D(
             "旅店老板·法雷",
             "<狮王之傲旅店老板>",
-            new THREE.Vector3(28.6, INN_FLOOR_Y, -35.6),
-            -1.35,
+            new THREE.Vector3(30.2, INN_FLOOR_Y, -35.6),
+            -1.45,
             "commander"
         );
         this._townInnkeeper.indoorZone = "inn";
@@ -1754,26 +1738,26 @@ export class CozyForestWorld3D {
                 this.yardGroup.add(bridge);
             }),
 
-            // 4. Canonical Northwest Goldshire Blacksmith Forge WMO (41.6, 65.6 -> -25.5, y, -23.5, facing SE toward Crossroads!)
+            // 4. Canonical Northwest Goldshire Blacksmith Forge WMO (coplanar stone forge porch & anvil floor!)
             safeLoad("goldshire-blacksmith", { castShadow: true, receiveShadow: true }, (smithy) => {
                 smithy.scale.set(0.77, 0.54, 0.77);
-                smithy.position.set(-25.5, getElwynnTerrainHeight(-24.0, -22.0), -23.5);
+                smithy.position.set(-25.5, getElwynnTerrainHeight(-24.0, -22.0) - 0.52, -23.5);
                 smithy.rotation.y = Math.PI * 0.28;
                 this.yardGroup.add(smithy);
             }),
 
-            // 4b. Canonical West/Southwest Goldshire Two-Story Tradesman Cottage WMO (X = -51..-32, Z = -11..+7.4, opening onto West Goldshire Street!)
+            // 4b. Canonical West Goldshire Two-Story Tradesman Cottage WMO (X = -75..-48.5, Z = -48..-17, cleanly separated from Blacksmith & 20m+ north of river!)
             safeLoad("human-twostory", { castShadow: true, receiveShadow: true }, (westHouse) => {
                 westHouse.scale.set(0.82, 0.74, 0.82);
-                westHouse.position.set(-46.5, getElwynnTerrainHeight(-41.0, -2.0) + 0.42, -4.5);
+                westHouse.position.set(-68.0, getElwynnTerrainHeight(-60.0, -32.0) + 0.37, -36.0);
                 westHouse.rotation.y = Math.PI / 2;
                 this.yardGroup.add(westHouse);
             }),
 
-            // 5. Canonical Northwest Stormwind Highway Stone Guard Tower WMO (-52.0, y, -48.0, guarding road to Stormwind City!)
+            // 5. Canonical Northwest Stormwind Highway Stone Guard Tower WMO (-74.0, y, -66.0, guarding road to Stormwind City!)
             safeLoad("elwynn-guardtower", { castShadow: true, receiveShadow: true }, (tower) => {
                 tower.scale.set(0.455, 0.32, 0.455);
-                tower.position.set(-52.0, getElwynnTerrainHeight(-52.0, -48.0), -48.0);
+                tower.position.set(-74.0, getElwynnTerrainHeight(-74.0, -66.0), -66.0);
                 tower.rotation.y = 0.65;
                 this.yardGroup.add(tower);
             }),
@@ -2120,15 +2104,23 @@ export class CozyForestWorld3D {
             }
         } catch (_) {}
 
-        // Broadleaf Canopy Trees placed cleanly outside Goldshire Crossroads, East Lion's Pride Inn, NW Smithy, West Cottage, Crystal Lake & 5x River!
+        const isStrictlyOnDryLand = (px, pz, margin = 4.8) => {
+            if (Math.abs(pz - getCrystalbrookCenterZ(px)) < getRiverHalfWidth(px) + margin) return false;
+            if (Math.hypot((px - 106.0) / (30.0 + margin), (pz + 38.0) / (21.0 + margin)) < 1.05) return false;
+            if (getElwynnTerrainHeight(px, pz) < WATER_SURFACE_Y + 0.65) return false;
+            return true;
+        };
+
+        // Broadleaf Canopy Trees placed strictly on dry land outside Goldshire buildings, Crystal Lake & 5x River (5wr5f)!
         const oakSpots = [
-            [-76.0, -24.0, 0.36, 0], [-74.0, 2.0, 0.38, 1], [-58.0, -18.0, 0.32, 0],
-            [-14.0, -42.0, 0.34, 1], [-26.0, -48.0, 0.36, 0], [54.0, -44.0, 0.36, 1],
-            [66.0, -22.0, 0.34, 0], [74.0, 38.0, 0.34, 1], [52.0, 52.0, 0.34, 0],
-            [32.0, 66.0, 0.36, 1], [8.0, 74.0, 0.36, 0], [-74.0, 52.0, 0.38, 1],
-            [-72.0, 82.0, 0.38, 0], [-26.0, 104.0, 0.38, 1], [22.0, 96.0, 0.38, 0]
+            [-78.0, -28.0, 0.36, 0], [-74.0, -48.0, 0.38, 1], [-22.0, -56.0, 0.34, 1],
+            [54.0, -54.0, 0.36, 1], [66.0, -20.0, 0.34, 0], [74.0, 56.0, 0.34, 1],
+            [52.0, 56.0, 0.34, 0], [32.0, 68.0, 0.36, 1], [8.0, 74.0, 0.36, 0],
+            [-74.0, 52.0, 0.38, 1], [-72.0, 82.0, 0.38, 0], [-26.0, 104.0, 0.38, 1],
+            [22.0, 96.0, 0.38, 0]
         ];
         for (const [tx, tz, sc, variant] of oakSpots) {
+            if (!isStrictlyOnDryLand(tx, tz, 5.2)) continue;
             try {
                 const tree = await reg.instantiate(variant === 0 ? "elwynn-tree-01" : "elwynn-tree-02");
                 tree.scale.setScalar(sc);
@@ -2138,15 +2130,15 @@ export class CozyForestWorld3D {
             } catch (_) {}
         }
 
-        // Fir Perimeter on West/North/South Ridges (leaving East x > 78m completely open to view the Great Sea & Snow Mountains!)
+        // Fir Perimeter on West/North/South Ridges (100% dry land & leaving East ocean/mountain vista open!)
         for (let i = 0; i < 26; i++) {
             const ang = (i / 26) * Math.PI * 2;
             const r = 118 + (i % 3) * 10;
             const fx = Math.cos(ang) * r;
             const fz = Math.sin(ang) * r;
             if (fx > 76.0) continue; // Keep East Crystal Lake, Wetlands Ocean & Snow Mountain Vista 100% unobstructed!
-            if (Math.abs(fz - getCrystalbrookCenterZ(fx)) < getRiverHalfWidth(fx) + 5.0) continue;
-            if (fx > -66 && fx < 52 && fz > -136 && fz < 6) continue;
+            if (!isStrictlyOnDryLand(fx, fz, 6.0)) continue;
+            if (fx > -72 && fx < 52 && fz > -136 && fz < 6) continue;
             try {
                 const fir = await reg.instantiate("elwynn-fir-01");
                 const sc = 0.44 + (i % 3) * 0.08;
@@ -2200,7 +2192,7 @@ export class CozyForestWorld3D {
                     const wx = Math.cos(ang) * rad;
                     const wz = Math.sin(ang) * rad;
                     if (wx > getWetlandsCoastlineX(wz) - 32.0) continue; // Keep beach & ocean vista open!
-                    if (Math.abs(wz - getCrystalbrookCenterZ(wx)) < getRiverHalfWidth(wx) + 14.0) continue;
+                    if (!isStrictlyOnDryLand(wx, wz, 14.0)) continue;
                     if (Math.abs(wx) < 18.0 || Math.abs(wz + 12.0) < 18.0) continue; // Keep grand highways clear!
                     const proto = k % 3 === 0 ? firProto : (k % 2 === 0 ? oakProtoA : oakProtoB);
                     const t = proto.clone();
@@ -2310,32 +2302,25 @@ export class CozyForestWorld3D {
     /* ================= 2x Building Spatial Zones, Coplanar Bridge & 5x River/Sea Swimming ================= */
 
     _isInsideInnWalkable(x, z) {
-        // Convert world (x, z) -> local 1x WMO coordinates!
-        const lx = (x - INN_ROOT_X) / INN_SCALE;
-        const lz = (z - INN_ROOT_Z) / INN_SCALE;
-        if (lx >= 0.5 && lx <= 4.8 && lz >= 20.2 && lz <= 22.4) return true;   // Grand Front Porch
-        if (lx >= -3.1 && lx <= 4.6 && lz >= 9.9 && lz <= 20.6) return true;   // Entrance Hall & Foyer
-        if (lx >= -13.6 && lx <= 10.5 && lz >= -14.9 && lz <= 14.2) return true; // Grand Tavern Common Room
+        if (x >= 23.50 && x <= 28.50 && z >= -28.0 && z <= -9.5) return true;   // Front Porch & North-South Entrance Vestibule
+        if (x >= 18.75 && x <= 28.50 && z >= -28.05 && z <= -23.35) return true; // Inner Foyer West-Turn Archway
+        if (x >= 3.05 && x <= 33.95 && z >= -65.9 && z <= -23.35) return true;   // Grand Tavern Common Room
         return false;
     }
 
     _isInsideHomeWalkable(x, z) {
-        const dx = (x - HOME_ROOT_X) / HOME_SCALE;
-        const dz = (z - HOME_ROOT_Z) / HOME_SCALE;
-        // Old 1x offsets from homeRoot (-25.71, 31.11):
-        const ox = dx - 25.71;
-        const oz = dz + 31.11;
-        if (ox >= -15.4 && ox <= -12.6 && oz >= 22.5 && oz <= 24.4) return true; // North Front Door Apron
-        if (ox >= -20.7 && ox <= -8.8 && oz >= 23.8 && oz <= 44.7) return true;  // Entrance & Back Parlor
-        if (ox >= -30.2 && ox <= -19.4 && oz >= 24.4 && oz <= 35.2) return true; // West Living Room
+        if (x >= -21.70 && x <= -18.30 && z >= 44.8 && z <= 52.0) return true;  // North Open Front Doorway Corridor
+        if (x >= -27.20 && x <= -12.80 && z >= 49.35 && z <= 79.45) return true; // East Entry Hall & South Back Parlor
+        if (x >= -43.30 && x <= -28.40 && z >= 49.35 && z <= 64.65) return true; // West Living Room (respecting X=-27.85 partition wall!)
+        if (x >= -29.25 && x <= -26.45 && z >= 59.15 && z <= 63.45) return true; // Open Interior Archway at Z=59.2..63.5!
         return false;
     }
 
     _detectBuildingZone(x, z) {
-        if (z <= -13.8 && this._isInsideInnWalkable(x, z)) {
+        if (z <= -13.1 && this._isInsideInnWalkable(x, z)) {
             return "inn";
         }
-        if (z >= 47.6 && this._isInsideHomeWalkable(x, z)) {
+        if (z >= 48.2 && this._isInsideHomeWalkable(x, z)) {
             return "home";
         }
         return "yard";
@@ -2375,55 +2360,24 @@ export class CozyForestWorld3D {
         return getElwynnTerrainHeight(x, z);
     }
 
-    _applyZoneCutaway(zone) {
+    _applyZoneCutaway(_zone) {
+        // NOTE (8rgu1): Keep 100% of ALL building walls, windows, ceilings, rafters & floors intact (visible = true)
+        // just like the real World of Warcraft client — never rip off upper walls/roofs into jagged half-walls!
+        // Our 3D Spring-Arm Camera Raycaster automatically pulls the camera inside the building rooms with zero wall clipping!
         if (this.innModelGroup) {
-            const insideInn = zone === "inn";
             for (const m of this.innModelGroup.userData.allMeshes || []) {
-                const tag = m.userData.wmoTag || "";
-                m.visible = tag === "cutaway_top" ? !insideInn : true;
+                m.visible = true;
             }
         }
         if (this.homeModelGroup) {
-            const insideHome = zone === "home";
             for (const m of this.homeModelGroup.userData.allMeshes || []) {
-                const tag = m.userData.wmoTag || "";
-                m.visible = tag === "cutaway_top" ? !insideHome : true;
+                m.visible = true;
             }
         }
     }
 
-    _updateDynamicWallCutaway(zone, focusX, focusY, focusZ) {
-        if (zone === "inn" && this.innModelGroup) {
-            const lx = (focusX - INN_ROOT_X) / INN_SCALE;
-            const lz = (focusZ - INN_ROOT_Z) / INN_SCALE;
-            let activeRoomTag = "roomwall_5";
-            if (lx > -1.2 && lz > 11.5) {
-                activeRoomTag = lz > 14.14 ? "roomwall_0" : "roomwall_1";
-            } else if (lz < -16.0) {
-                activeRoomTag = "roomwall_3";
-            }
-            for (const m of this.innModelGroup.userData.allMeshes || []) {
-                const tag = m.userData.wmoTag || "";
-                if (tag.startsWith("roomwall_")) {
-                    m.visible = tag === activeRoomTag;
-                }
-            }
-        } else if (zone === "home" && this.homeModelGroup) {
-            const ox = (focusX - HOME_ROOT_X) / HOME_SCALE - 25.71;
-            const oz = (focusZ - HOME_ROOT_Z) / HOME_SCALE + 31.11;
-            let activeRoomTag = "roomwall_1";
-            if (ox < -19.55) {
-                activeRoomTag = "roomwall_0";
-            } else if (oz > 35.0) {
-                activeRoomTag = "roomwall_4";
-            }
-            for (const m of this.homeModelGroup.userData.allMeshes || []) {
-                const tag = m.userData.wmoTag || "";
-                if (tag.startsWith("roomwall_")) {
-                    m.visible = tag === activeRoomTag;
-                }
-            }
-        }
+    _updateDynamicWallCutaway(_zone, _focusX, _focusY, _focusZ) {
+        // Intentionally keep all interior roomwall_* groups visible so rooms never vanish when stepping across doorways (8rgu1)!
     }
 
     _clampPointToRectList(x, z, rects) {
@@ -2448,23 +2402,24 @@ export class CozyForestWorld3D {
         let nx = Math.max(-1450.0, Math.min(1550.0, x));
         let nz = Math.max(-1450.0, Math.min(1450.0, z));
 
-        // Canonical East Goldshire 2x-Area Lion's Pride Inn Hollow Walk-In Rectangles (+48.0m X from west -> east!)
+        // Canonical East Goldshire 2x-Area Lion's Pride Inn Hollow Walk-In Rectangles (true L-turn from Foyer -> Main Tavern Hall!)
         const innRects = [
-            [23.0, 29.1, -14.4, -10.8], // 2x-Area Front Porch Open Doorway (center X = 26.0, Z = -12.6)
-            [17.9, 28.8, -29.0, -13.8], // 2x-Area Entrance Foyer
-            [3.0, 37.2, -64.2, -22.9]   // 2x-Area Main Tavern Common Room
+            [23.55, 28.45, -27.9, -9.6],  // 2x-Area Front Porch & North-South Entrance Vestibule (stops cleanly before north foyer wall Z=-28.8!)
+            [18.80, 28.45, -28.0, -23.4], // 2x-Area Inner Foyer West-Turn Archway into Main Tavern Hall
+            [3.10, 33.90, -65.8, -23.4]   // 2x-Area Main Tavern Common Room (matches exact WMO interior walls!)
         ];
         const homeRects = [
-            [-22.0, -18.0, 46.2, 49.4],   // 2x-Area North Front Open Doorway
-            [-29.5, -12.6, 48.5, 78.2],   // 2x-Area Entrance & Back Parlor
-            [-43.0, -27.7, 49.4, 64.8]    // 2x-Area West Living Room
+            [-21.65, -18.35, 44.8, 52.0],   // 2x-Area North Open Front Doorway Corridor (center X = -20.0)
+            [-27.15, -12.85, 49.4, 79.4],   // 2x-Area East Entry Hall & South Back Parlor
+            [-43.25, -28.45, 49.4, 64.6],   // 2x-Area West Living Room
+            [-29.20, -26.50, 59.2, 63.4]    // 2x-Area Open Interior Doorway Arch between Entry Hall & West Living Room!
         ];
 
         // 1. Hollow Walk-In Collision for East Goldshire 2x-Area Lion's Pride Inn
-        const inInnOuterBox = nx > 1.2 && nx < 39.5 && nz > -76.5 && nz < -11.0;
-        const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -11.2;
+        const inInnOuterBox = nx > 1.2 && nx < 38.2 && nz > -95.0 && nz < -11.6;
+        const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -12.2;
         if (wasInsideInn && !this._isInsideInnWalkable(nx, nz)) {
-            if (!(nx >= 22.9 && nx <= 29.2 && nz >= -11.2)) {
+            if (!(nx >= 23.4 && nx <= 28.6 && nz >= -12.2)) {
                 [nx, nz] = this._clampPointToRectList(nx, nz, innRects);
             }
         } else if (!wasInsideInn && inInnOuterBox && !this._isInsideInnWalkable(nx, nz)) {
@@ -2472,30 +2427,30 @@ export class CozyForestWorld3D {
                 nx = 18.2;
                 nz = -32.8;
             } else {
-                if (this.heroPos.z >= -11.1) nz = -10.95;
-                else if (this.heroPos.x <= 1.3) nx = 1.15;
-                else nx = 39.55;
+                if (this.heroPos.z >= -11.8) nz = -11.55;
+                else if (this.heroPos.x <= 1.4) nx = 1.15;
+                else nx = 38.25;
             }
         }
 
-        // 1b. Exterior Wall Collision for Northwest Blacksmith Furnace & West Goldshire Tradesman Cottage
+        // 1b. Exterior Wall Collision for Northwest Blacksmith Furnace & West Goldshire Tradesman Cottage (X = -75..-48.5, Z = -48..-17!)
         if (nx > -32.5 && nx < -20.8 && nz > -29.5 && nz < -19.2) {
             if (this.heroPos.x >= -21.0) nx = -20.75;
             else if (this.heroPos.z >= -19.4) nz = -19.15;
             else nx = -32.55;
         }
-        if (nx > -51.2 && nx < -31.8 && nz > -10.6 && nz < 7.5) {
-            if (this.heroPos.x >= -32.0) nx = -31.75;
-            else if (this.heroPos.z <= -10.4) nz = -10.65;
-            else if (this.heroPos.z >= 7.3) nz = 7.55;
-            else nx = -51.25;
+        if (nx > -75.2 && nx < -48.4 && nz > -47.8 && nz < -17.2) {
+            if (this.heroPos.x >= -48.6) nx = -48.35;
+            else if (this.heroPos.z >= -17.4) nz = -17.15;
+            else if (this.heroPos.z <= -47.6) nz = -47.85;
+            else nx = -75.25;
         }
 
         // 2. Hollow Walk-In Collision for 2x-Area South-Bank Manor Home
-        const inHomeOuterBox = nx > -44.8 && nx < -11.2 && nz > 46.5 && nz < 79.8;
-        const wasInsideHome = this._isInsideHomeWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z > 46.8;
+        const inHomeOuterBox = nx > -44.8 && nx < -11.5 && nz > 47.6 && nz < 80.5;
+        const wasInsideHome = this._isInsideHomeWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z > 48.2;
         if (wasInsideHome && !this._isInsideHomeWalkable(nx, nz)) {
-            if (!(nx >= -22.1 && nx <= -17.9 && nz <= 46.8)) {
+            if (!(nx >= -21.75 && nx <= -18.25 && nz <= 48.2)) {
                 [nx, nz] = this._clampPointToRectList(nx, nz, homeRects);
             }
         } else if (!wasInsideHome && inHomeOuterBox && !this._isInsideHomeWalkable(nx, nz)) {
@@ -2503,9 +2458,9 @@ export class CozyForestWorld3D {
                 nx = -20.0;
                 nz = 54.0;
             } else {
-                if (this.heroPos.z <= 46.6) nz = 46.45;
-                else if (this.heroPos.x >= -11.3) nx = -11.15;
-                else nx = -44.9;
+                if (this.heroPos.z <= 47.8) nz = 47.55;
+                else if (this.heroPos.x >= -11.7) nx = -11.45;
+                else nx = -44.85;
             }
         }
 
@@ -2620,7 +2575,7 @@ export class CozyForestWorld3D {
         this.pointerNdc = new THREE.Vector2();
 
         const dom = this.renderer.domElement;
-        let isDragging = false;
+        let dragPointerId = null;
         let hasMoved = false;
         let startX = 0;
         let startY = 0;
@@ -2629,14 +2584,15 @@ export class CozyForestWorld3D {
 
         dom.addEventListener("pointerdown", (ev) => {
             if (ev.button !== 0 && ev.button !== 2) return;
-            isDragging = true;
+            if (dragPointerId !== null) return; // Isolate camera drag to its own finger pointerId for true multi-touch!
+            dragPointerId = ev.pointerId;
             hasMoved = false;
             startX = lastX = ev.clientX;
             startY = lastY = ev.clientY;
         });
 
         window.addEventListener("pointermove", (ev) => {
-            if (!isDragging) return;
+            if (dragPointerId === null || ev.pointerId !== dragPointerId) return;
             const dx = ev.clientX - lastX;
             const dy = ev.clientY - lastY;
             if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) {
@@ -2648,13 +2604,15 @@ export class CozyForestWorld3D {
             this.cameraPitch = Math.max(0.06, Math.min(1.08, this.cameraPitch + dy * 0.0052));
         });
 
-        window.addEventListener("pointerup", (ev) => {
-            if (!isDragging) return;
-            isDragging = false;
-            if (!hasMoved && ev.target === dom && ev.button === 0) {
+        const endCameraDrag = (ev) => {
+            if (dragPointerId === null || ev.pointerId !== dragPointerId) return;
+            dragPointerId = null;
+            if (ev.type === "pointerup" && !hasMoved && ev.target === dom && ev.button === 0) {
                 this._handleCanvasClick(ev);
             }
-        });
+        };
+        window.addEventListener("pointerup", endCameraDrag);
+        window.addEventListener("pointercancel", endCameraDrag);
 
         dom.addEventListener("contextmenu", (ev) => ev.preventDefault());
         dom.addEventListener(
@@ -2768,10 +2726,12 @@ export class CozyForestWorld3D {
 
         // 1. Route cleanly out of East Goldshire 2x-Area Lion's Pride Inn or South-Bank 2x-Area Manor Home
         if (startZone === "inn" && endZone !== "inn") {
-            if (this.heroPos.x < 19.0) queue.push(this._makeGroundedVec(19.0, -25.5));
-            queue.push(this._makeGroundedVec(26.0, -25.5), this._makeGroundedVec(26.0, -10.4));
+            if (this.heroPos.x < 23.2) queue.push(this._makeGroundedVec(19.6, -25.6));
+            queue.push(this._makeGroundedVec(26.0, -25.6), this._makeGroundedVec(26.0, -10.4));
         } else if (startZone === "home" && endZone !== "home") {
-            if (this.heroPos.x < -28.0) queue.push(this._makeGroundedVec(-27.5, 57.2));
+            if (this.heroPos.x < -27.8) {
+                queue.push(this._makeGroundedVec(-29.0, 61.2), this._makeGroundedVec(-25.5, 61.2));
+            }
             queue.push(this._makeGroundedVec(-20.0, 51.5), this._makeGroundedVec(-20.0, 44.5));
         }
 
@@ -2794,20 +2754,22 @@ export class CozyForestWorld3D {
 
         // 3. Route cleanly through open front doorway into East Goldshire 2x-Area Lion's Pride Inn or South-Bank 2x-Area Manor Home
         if (endZone === "inn" && startZone !== "inn") {
-            queue.push(this._makeGroundedVec(26.0, -10.4), this._makeGroundedVec(26.0, -25.5));
-            if (finalTarget.x < 19.0) queue.push(this._makeGroundedVec(18.5, -25.5));
+            queue.push(this._makeGroundedVec(26.0, -10.4), this._makeGroundedVec(26.0, -25.6));
+            if (finalTarget.x < 23.2 || finalTarget.z < -27.8) queue.push(this._makeGroundedVec(19.6, -25.6));
         } else if (endZone === "inn" && startZone === "inn") {
-            if (this.heroPos.x > 19.5 && finalTarget.x < 18.5) {
-                queue.push(this._makeGroundedVec(26.0, -25.5), this._makeGroundedVec(18.5, -25.5));
-            } else if (this.heroPos.x < 18.5 && finalTarget.x > 19.5) {
-                queue.push(this._makeGroundedVec(18.5, -25.5), this._makeGroundedVec(26.0, -25.5));
+            if (this.heroPos.x > 23.2 && this.heroPos.z > -28.0 && (finalTarget.x < 23.0 || finalTarget.z < -28.0)) {
+                queue.push(this._makeGroundedVec(26.0, -25.6), this._makeGroundedVec(19.6, -25.6));
+            } else if ((this.heroPos.x < 23.0 || this.heroPos.z < -28.0) && finalTarget.x > 23.2 && finalTarget.z > -28.0) {
+                queue.push(this._makeGroundedVec(19.6, -25.6), this._makeGroundedVec(26.0, -25.6));
             }
         } else if (endZone === "home" && startZone !== "home") {
             queue.push(this._makeGroundedVec(-20.0, 44.5), this._makeGroundedVec(-20.0, 51.5));
-            if (finalTarget.x < -28.0) queue.push(this._makeGroundedVec(-27.5, 57.2));
+            if (finalTarget.x < -27.8) {
+                queue.push(this._makeGroundedVec(-25.5, 61.2), this._makeGroundedVec(-29.0, 61.2));
+            }
         } else if (endZone === "home" && startZone === "home") {
-            if ((this.heroPos.x > -27.5 && finalTarget.x < -28.5) || (this.heroPos.x < -28.5 && finalTarget.x > -27.5)) {
-                queue.push(this._makeGroundedVec(-28.0, 57.2));
+            if ((this.heroPos.x > -27.5 && finalTarget.x < -28.2) || (this.heroPos.x < -28.2 && finalTarget.x > -27.5)) {
+                queue.push(this._makeGroundedVec(-26.5, 61.2), this._makeGroundedVec(-29.0, 61.2));
             }
         }
 
@@ -3706,18 +3668,52 @@ export class CozyForestWorld3D {
 
         const aspect = this.camera.aspect || 1.5;
         const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.5 : 0;
-        const effDist = this.cameraDist + portraitBoost;
+        const isIndoors = zone === "inn" || zone === "home";
+        const effPitch = isIndoors ? Math.min(0.24, Math.max(0.10, this.cameraPitch * 0.85)) : this.cameraPitch;
+        let effDist = isIndoors ? Math.min(5.2, this.cameraDist * 0.50 + portraitBoost * 0.25) : (this.cameraDist + portraitBoost);
 
         const sinY = Math.sin(this.cameraYaw);
         const cosY = Math.cos(this.cameraYaw);
-        const horizDist = Math.cos(this.cameraPitch) * effDist;
-        const camX = focusX + sinY * horizDist;
-        const camZ = focusZ + cosY * horizDist;
+        let horizDist = Math.cos(effPitch) * effDist;
+        let camX = focusX + sinY * horizDist;
+        let camZ = focusZ + cosY * horizDist;
         const minSurfaceY = Math.max(WATER_SURFACE_Y + 0.55, getElwynnTerrainHeight(camX, camZ) + 0.65);
-        const groundAtCam = zone === "yard" ? minSurfaceY : (baseY + 0.65);
-        const camY = Math.max(groundAtCam, focusY + Math.sin(this.cameraPitch) * effDist);
+        const groundAtCam = zone === "yard" ? minSurfaceY : (baseY + 0.55);
+        let camY = Math.max(groundAtCam, focusY + Math.sin(effPitch) * effDist);
 
-        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 12.0));
+        // Authentic World of Warcraft 3D Spring-Arm Camera Collision (8rgu1):
+        // Raycasts from hero head/shoulders OUTWARD against ALL intact building walls & ceilings (tested double-sided)
+        // so the camera NEVER clips outside any wall or roof while preserving 100% intact ceilings, rafters, windows & interiors!
+        if (isIndoors) {
+            const activeModel = zone === "inn" ? this.innModelGroup : this.homeModelGroup;
+            if (activeModel) {
+                if (!this._indoorCamRay) this._indoorCamRay = new THREE.Raycaster();
+                const focusVec = new THREE.Vector3(focusX, focusY + 0.14, focusZ);
+                const camVec = new THREE.Vector3(camX, camY, camZ);
+                const toCam = camVec.clone().sub(focusVec);
+                const fullDist = toCam.length();
+                if (fullDist > 0.35) {
+                    const dirToCam = toCam.clone().divideScalar(fullDist);
+                    this._indoorCamRay.set(focusVec, dirToCam);
+                    this._indoorCamRay.near = 0.20;
+                    this._indoorCamRay.far = fullDist + 0.25;
+                    const allMeshes = activeModel.userData.allMeshes || [];
+                    const prevSides = allMeshes.map((m) => m.material.side);
+                    for (const m of allMeshes) m.material.side = THREE.DoubleSide;
+                    const hits = allMeshes.length ? this._indoorCamRay.intersectObjects(allMeshes, false) : [];
+                    for (let i = 0; i < allMeshes.length; i++) allMeshes[i].material.side = prevSides[i];
+
+                    if (hits.length > 0 && hits[0].distance < fullDist) {
+                        const safeDist = Math.max(1.45, hits[0].distance - 0.36);
+                        camX = focusX + dirToCam.x * safeDist;
+                        camY = Math.max(groundAtCam, focusY + 0.14 + dirToCam.y * safeDist);
+                        camZ = focusZ + dirToCam.z * safeDist;
+                    }
+                }
+            }
+        }
+
+        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * (isIndoors ? 22.0 : 12.0)));
         this.camera.lookAt(focusX, focusY, focusZ);
         if (this.skyDome) {
             this.skyDome.position.set(focusX, 0, focusZ);

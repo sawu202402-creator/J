@@ -3762,11 +3762,12 @@ body {
     font-size: 16px;
     font-weight: 900;
     cursor: pointer;
-    touch-action: manipulation;
-    transition: transform 0.1s ease, border-color 0.12s ease;
+    touch-action: none;
+    transition: transform 0.08s ease, border-color 0.12s ease;
 }
-.virtual-act-btn:active {
-    transform: scale(0.92);
+.virtual-act-btn:active,
+.virtual-act-btn.is-pressed {
+    transform: scale(0.91);
     border-color: #fde047;
 }
 .virtual-act-btn.is-mount {
