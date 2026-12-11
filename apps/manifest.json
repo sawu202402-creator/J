@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "planet-lumina-doc",
+      "title": "地球秘境：微光与生灵",
+      "description": "由 Google AI Studio Gemini Omni 1.2 Flash 原生生成的四章 720p 24fps 有声自然纪录片放映厅（荧光夜海、翡翠雨林、极地冰川、星空绿洲），含中文纪录片旁白配音、双语字幕与 Ambilight 环境光影院。",
+      "category": "ai-video",
+      "categoryLabel": "AI 纪录片",
+      "icon": "影",
+      "cover": "/apps/planet-lumina-doc/assets/cover.webp",
+      "entry": "/apps/planet-lumina-doc/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-11T09:52:40+05:30",
+      "versions": []
+    },
+    {
       "id": "wow-quest-log",
       "title": "艾泽拉斯 · 闪金镇委托录",
       "description": "魔兽世界风格实时 Three.js 全屏可自由行走真 3D 现实任务成长 RPG：1:1 还原闪金镇狮王之傲旅店与铁匠铺、持法杖暗夜精灵主角、治安官杜汉与暴风城卫兵；仿魔兽原版 NPC 羊皮纸对话页、具体任务详情页与按 L 打开的暗金任务日志；货币统一为「金」并含 1000 金 3D 装甲战虎虚拟坐骑；过桥对岸拥有开阔空地与自家房子，室内含红篷木轮每日记事小摊与魔兽原版月历页面、属性魔镜、躺椅及3种叫声（含5%稀有）猫咪。",

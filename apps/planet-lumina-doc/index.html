@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#060911" />
+    <title>地球秘境：微光与生灵 · AI 原生纪录片</title>
+    <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
+</head>
+<body>
+    <main class="doc-shell">
+        <header class="doc-header">
+            <div>
+                <div class="doc-eyebrow">GOOGLE AI STUDIO · GEMINI OMNI 1.2 FLASH &amp; GENIE 4 NATIVE CINEMA</div>
+                <h1 class="doc-title">《地球秘境：微光与生灵》</h1>
+                <p class="doc-subtitle">
+                    全片四章真实音画同步视频均由 Google AI Studio 的 <strong>Gemini Omni 1.2 Flash</strong>（Interactions API）原生生成，包含 24fps 720p 宽银幕电影镜头、中文纪录片旁白配音与环境交响声场。
+                </p>
+            </div>
+            <div class="header-actions">
+                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播全片（四章无缝放映）</button>
+                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/ch1_ocean.mp4" download="地球秘境_第1章_荧光夜海.mp4">下载当前章节 (.mp4)</a>
+            </div>
+        </header>
+
+        <!-- Main Cinema Theater -->
+        <section class="theater-wrap" aria-label="纪录片主放映厅">
+            <canvas id="ambilightCanvas" class="ambilight-canvas" width="64" height="36"></canvas>
+
+            <div id="videoViewport" class="video-viewport">
+                <video
+                    id="docVideo"
+                    class="doc-video"
+                    src="/apps/planet-lumina-doc/assets/ch1_ocean.mp4"
+                    poster="/apps/planet-lumina-doc/assets/ch1_ocean.webp"
+                    playsinline
+                    preload="metadata"
+                ></video>
+
+                <div class="video-top-badges">
+                    <span id="activeChapterPill" class="chapter-pill">第一章 · 荧光夜海的呼吸</span>
+                    <span class="model-pill">Gemini Omni 1.2 Flash · 720p 24fps 原生音画</span>
+                </div>
+
+                <div id="subtitleOverlay" class="subtitle-overlay">
+                    <div id="subZhText" class="sub-zh">在地球最深邃的海岸线上，亿万微光正悄然苏醒，点亮夜海的呼吸。</div>
+                    <div id="subEnText" class="sub-en">Along Earth's deepest coastlines, billions of bioluminescent sparks awaken beneath the Milky Way.</div>
+                </div>
+
+                <div id="bigPlayOverlay" class="big-play-overlay">
+                    <div class="play-orb">▶</div>
+                    <div style="font-weight:700;font-size:13.5px;color:#fde68a;text-shadow:0 2px 8px #000;">点击开启有声全章连播</div>
+                </div>
+            </div>
+
+            <div class="cinema-controls">
+                <div id="timelineSegments" class="timeline-segments" aria-label="四章进度条">
+                    <div class="seg-track" data-seg="0"><div class="seg-fill"></div></div>
+                    <div class="seg-track" data-seg="1"><div class="seg-fill"></div></div>
+                    <div class="seg-track" data-seg="2"><div class="seg-fill"></div></div>
+                    <div class="seg-track" data-seg="3"><div class="seg-fill"></div></div>
+                </div>
+
+                <div class="controls-row">
+                    <div class="ctrl-left">
+                        <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
+                        <button id="prevChapBtn" class="btn-ghost" type="button">上一章</button>
+                        <button id="nextChapBtn" class="btn-ghost" type="button">下一章</button>
+                        <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
+                        <span id="timeReadout" class="time-readout">第 1 / 4 章 · 00:00 / 00:08</span>
+                    </div>
+                    <div class="ctrl-right">
+                        <button id="autoAdvanceBtn" class="btn-ghost is-active" type="button">四章自动连播: 开</button>
+                        <button id="subtitleToggleBtn" class="btn-ghost is-active" type="button">双语字幕: 开</button>
+                        <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4 Chapters Selection Storyboard -->
+        <section aria-label="四章分镜目录">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>全片四章分镜选集</h2>
+                <span style="color: var(--text-muted); font-size: 13px;">点击任意章节立即切换放映，全片播完自动无缝衔接下一章</span>
+            </div>
+            <div id="chaptersGrid" class="chapters-grid"></div>
+        </section>
+
+        <!-- Omni 1.2 & Genie 4 Production Notes -->
+        <section class="director-card" aria-label="AI 制片与模型规格">
+            <div>
+                <h3 style="margin: 0 0 10px; color: var(--gold-soft); font-size: 16.5px;">当前章节 · Gemini Omni 1.2 Interactions API 导演分镜指令</h3>
+                <div id="promptCodeBox" class="prompt-code-box"></div>
+            </div>
+            <div>
+                <h3 style="margin: 0 0 10px; color: #7dd3fc; font-size: 16.5px;">制片技术规格（Omni 1.2 &amp; Genie 4）</h3>
+                <ul class="meta-list">
+                    <li><strong>视频生成引擎</strong>：Google AI Studio <code>models/gemini-omni-1.2-flash</code>（Interactions API <code>v1beta/interactions</code>），单次原生同步输出 1280×720 24fps 视频画面、中文纪录片旁白人声与环境配乐。</li>
+                    <li><strong>实时世界引擎兼容</strong>：同源支持 <code>models/genie-4</code> 24fps 720p 交互式世界流生成规范，可随时在协作舱指定新的纪录片主题（如深海、宇宙、古文明、动物迁徙）扩拍新章节。</li>
+                    <li><strong>沉浸式环境光影院</strong>：内置实时 Canvas Ambilight 边缘光采样与双语人文纪录片字幕，桌面宽屏与手机全屏自适应。</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/apps/planet-lumina-doc/app.js"></script>
+</body>
+</html>

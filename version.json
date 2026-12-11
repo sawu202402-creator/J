@@ -1,12 +1,19 @@
 {
-  "version": "1.7.0",
-  "build": 12,
-  "activeAppId": "wow-quest-log",
+  "version": "1.8.0",
+  "build": 13,
+  "activeAppId": "planet-lumina-doc",
   "silent": false,
-  "announcement": "「闪金镇委托录」v4.5.0 已上线：支持全屏自由行走、魔兽原版 NPC 羊皮纸对话与任务详情页、按 L 查看任务日志，并在家中新增红篷记事小摊与原版月历页面！",
-  "summary": "全屏可行走面积、仿魔兽原版 NPC 羊皮纸对话页与具体任务详情页、按 L 查看原版任务日志、家里新增红篷木轮记事小摊与商人博丁及魔兽原版月历每日记事页 v4.5.0",
-  "updatedAt": "2026-12-11T09:18:00+05:30",
+  "announcement": "全新 AI 原生有声纪录片《地球秘境：微光与生灵》v1.0.0 已上线，支持四章 720p 中文旁白音画无缝连播，点击即可观影！",
+  "summary": "上线四章 Gemini Omni 1.2 Flash 原生有声自然纪录片《地球秘境：微光与生灵》",
+  "updatedAt": "2026-12-11T09:52:40+05:30",
   "history": [
+    {
+      "version": "1.8.0",
+      "build": 13,
+      "appId": "planet-lumina-doc",
+      "summary": "上线四章 Gemini Omni 1.2 Flash 原生有声自然纪录片《地球秘境：微光与生灵》",
+      "updatedAt": "2026-12-11T09:52:40+05:30"
+    },
     {
       "version": "1.7.0",
       "build": 12,
