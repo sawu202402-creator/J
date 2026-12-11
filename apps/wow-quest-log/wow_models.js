@@ -65,8 +65,8 @@ export function getElwynnTerrainHeight(x, z) {
     const wSmith = circleFlatWeight(x, z, 23.0, 3.2, 4.8, 9.2);
     h = h * (1 - wSmith) + 0.95 * wSmith;
 
-    // South-Bank Two-Story Manor Home pad: Manor root at (-25.71, 1.24, 31.11) -> y = 0.72m outside, +0.25m recessed subfloor inside!
-    const wHome = rectFlatWeight(x, z, -39.0, -2.5, 21.5, 56.0, 6.0);
+    // South-Bank Two-Story Manor Home & Front-Door Farmland pad: Manor root at (-25.71, 1.24, 31.11) -> y = 0.72m outside!
+    const wHome = rectFlatWeight(x, z, -39.0, -2.5, 16.4, 56.0, 4.5);
     h = h * (1 - wHome) + 0.72 * wHome;
     const wHomeSub = rectFlatWeight(x, z, -37.0, -8.5, 24.4, 48.0, 1.0);
     h = h * (1 - wHomeSub) + 0.25 * wHomeSub;

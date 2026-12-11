@@ -480,8 +480,9 @@ export class CozyForestWorld3D {
         outerRing.position.y = 1.8;
         this.yardGroup.add(outerRing);
 
-        // Distant Stormwind & Redridge Alpine Mountain Range
-        const mtnMat = new THREE.MeshStandardMaterial({ map: makeAlpineMountainTexture(), roughness: 0.86 });
+        // Distant Stormwind & Redridge Alpine Mountain Range (Authentic WoW Elwynn Cliff Rock BLP Texture!)
+        const rockMtnTex = loadWowTex("elwynn-rock.webp", 6, 6);
+        const mtnMat = new THREE.MeshStandardMaterial({ map: rockMtnTex, color: 0x9fb2a8, roughness: 0.88 });
         const peaks = [
             [-85, -125, 42, 52], [-30, -135, 48, 62], [28, -130, 44, 56], [85, -120, 40, 48],
             [-132, -45, 40, 46], [132, -38, 42, 50], [-75, 132, 42, 50], [15, 138, 48, 58], [82, 128, 40, 48]
@@ -507,8 +508,8 @@ export class CozyForestWorld3D {
             this.yardGroup.add(peak);
         });
 
-        // 3. Winding Crystalbrook River Water Ribbon following getCrystalbrookCenterZ(x)
-        this.waterTex = makeWaterShimmerTexture();
+        // 3. Winding Crystalbrook River Water Ribbon (Authentic WoW River Water BLP Texture!)
+        this.waterTex = loadWowTex("wow-river-water.webp", 26, 3);
         const waterSegsX = 120;
         const waterGeo = new THREE.PlaneGeometry(184, 5.2, waterSegsX, 4);
         waterGeo.rotateX(-Math.PI / 2);
@@ -586,8 +587,8 @@ export class CozyForestWorld3D {
             { halfW: 1.45, pts: [[1.5, -2.6], [6.4, -5.5], [11.8, -8.8], [16.8, -12.2]] },
             // 4. Crossroads -> East Blacksmith Knoll (21.0, 3.2) & Eastward Forest
             { halfW: 1.50, pts: [[1.6, -1.5], [8.5, 0.5], [16.0, 2.4], [21.5, 3.2], [36.0, 4.2]] },
-            // 5. South-Bank Bridge Exit (2.0, 18.2) -> Two-Story Manor Home Open North Door (-14.0, 23.6)
-            { halfW: 1.65, pts: [[2.0, 18.0], [-1.5, 20.0], [-6.8, 21.6], [-11.8, 22.6], [-14.0, 23.8]] },
+            // 5. South-Bank Bridge Exit (2.0, 18.2) -> East of Front-Door Farm -> Two-Story Manor Home Open North Door (-14.0, 23.8)
+            { halfW: 1.55, pts: [[2.0, 18.0], [-2.5, 19.8], [-8.8, 21.4], [-12.2, 22.8], [-14.0, 23.8]] },
             // 6. South-Bank Fork -> Frostsaber Tiger Knoll (11.5, 22.5) & Scenic Meadow
             { halfW: 1.40, pts: [[2.2, 18.4], [6.2, 20.4], [10.6, 22.2], [19.5, 25.0], [30.0, 27.5]] }
         ];
@@ -655,38 +656,10 @@ export class CozyForestWorld3D {
         rim.position.set(1.2, py + 0.055, -3.4);
         this.yardGroup.add(plaza, rim);
 
-        // Sculpted Goldshire Stone Wishing Well
-        const well = new THREE.Group();
-        well.position.set(1.2, py, -3.4);
-        const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x4b2e16, roughness: 0.78 });
-        const roofTex = loadWowTex("wow-blue-shingles.webp", 2, 2);
-        const blueRoofMat = new THREE.MeshStandardMaterial({ map: roofTex, roughness: 0.56 });
-
-        const baseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.96, 1.10, 0.72, 18), cobbleMat);
-        baseRing.position.y = 0.36;
-        baseRing.castShadow = true;
-        const water = new THREE.Mesh(
-            new THREE.CircleGeometry(0.78, 16),
-            new THREE.MeshStandardMaterial({ color: 0x1d77a8, roughness: 0.12, metalness: 0.3 })
-        );
-        water.rotation.x = -Math.PI / 2;
-        water.position.y = 0.58;
-        well.add(baseRing, water);
-
-        for (const sx of [-0.78, 0.78]) {
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 1.65, 10), darkWoodMat);
-            post.position.set(sx, 1.48, 0);
-            post.castShadow = true;
-            well.add(post);
-        }
-        const canopyL = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.10, 1.38), blueRoofMat);
-        canopyL.position.set(-0.46, 2.50, 0);
-        canopyL.rotation.z = 0.52;
-        const canopyR = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.10, 1.38), blueRoofMat);
-        canopyR.position.set(0.46, 2.50, 0);
-        canopyR.rotation.z = -0.52;
-        well.add(canopyL, canopyR);
-        this.yardGroup.add(well);
+        // Authentic WoW Stone Wishing Well Slot (hydrated from wow-well.wmesh!)
+        this.crossroadsWellGroup = new THREE.Group();
+        this.crossroadsWellGroup.position.set(1.2, py + 0.04, -3.4);
+        this.yardGroup.add(this.crossroadsWellGroup);
     }
 
     _buildWalkInBuildingContainersAndProps() {
@@ -757,21 +730,21 @@ export class CozyForestWorld3D {
         this.homeFloorRuneRing.add(outerR, innerR);
         this.homePropsGroup.add(this.homeFloorRuneRing);
 
-        // Home Prop 1: Arcane Attribute Mirror Altar (-23.5, 0.74, 29.8)
-        this.homeAltarGroup = buildHomeAttributeAltar3D();
+        // Home Prop 1: Authentic WoW Mage Focusing Crystal & Embroidered Stormwind Rug (-23.5, 0.74, 29.8)
+        this.homeAltarGroup = new THREE.Group();
         this.homeAltarGroup.position.set(-23.5, homeFloorY, 29.8);
         this.homePropsGroup.add(this.homeAltarGroup);
         this._registerHomeProp(
             "attributes",
             this.homeAltarGroup,
             new THREE.Vector3(-21.7, homeFloorY, 29.8),
-            new THREE.Vector3(-23.5, homeFloorY + 2.25, 29.8),
+            new THREE.Vector3(-23.5, homeFloorY + 2.35, 29.8),
             "奥术属性星盘台",
             "查看多维属性"
         );
 
-        // Home Prop 2: Velvet Reclining Lounge Chair (-10.8, 0.74, 30.2)
-        this.homeChairGroup = buildHomeLoungeChair3D();
+        // Home Prop 2: Authentic WoW Goldshire Carved Oak Bed & Noble Chair (-10.8, 0.74, 30.2)
+        this.homeChairGroup = new THREE.Group();
         this.homeChairGroup.position.set(-10.8, homeFloorY, 30.2);
         this.homeChairGroup.rotation.y = -0.45;
         this.homePropsGroup.add(this.homeChairGroup);
@@ -784,18 +757,10 @@ export class CozyForestWorld3D {
             ""
         );
 
-        // Home Prop 3: Pettable Silver-Shaded Housecat Mimi (-15.6, 0.74, 28.4) + Royal Cushion
+        // Home Prop 3: Pettable Silver-Shaded Housecat Mimi (-15.6, 0.74, 28.4) + Authentic WoW Embroidered Rug
         this.homeCatGroup = new THREE.Group();
         this.homeCatGroup.position.set(-15.6, homeFloorY, 28.4);
         this.homeCatGroup.rotation.y = 0.35;
-        const cushion = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.54, 0.58, 0.10, 20),
-            new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.82 })
-        );
-        cushion.position.y = 0.05;
-        cushion.receiveShadow = true;
-        cushion.userData.homeAction = "cat";
-        this.homeCatGroup.add(cushion);
         this.homePropsGroup.add(this.homeCatGroup);
         this._registerHomeProp(
             "cat",
@@ -806,22 +771,10 @@ export class CozyForestWorld3D {
             "摸摸猫咪"
         );
 
-        // Home Prop 4: Daily Chronicle Merchant Bodin (-14.2, 0.74, 35.8) + Oak Desk & Ledger Scroll
+        // Home Prop 4: Daily Chronicle Merchant Bodin (-14.2, 0.74, 35.8) + Authentic WoW Oak Table & Bookshelf
         this.homeChronicleStallGroup = new THREE.Group();
         this.homeChronicleStallGroup.position.set(-14.2, homeFloorY, 35.8);
         this.homeChronicleStallGroup.rotation.y = Math.PI; // Faces north toward the entrance!
-        const deskMat = new THREE.MeshStandardMaterial({ color: 0x5c361a, roughness: 0.68 });
-        const desk = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.88, 0.76), deskMat);
-        desk.position.set(0, 0.44, 0.82);
-        desk.castShadow = true;
-        desk.userData.homeAction = "calendar";
-        const ledger = new THREE.Mesh(
-            new THREE.BoxGeometry(0.56, 0.05, 0.42),
-            new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 })
-        );
-        ledger.position.set(0, 0.91, 0.82);
-        ledger.userData.homeAction = "calendar";
-        this.homeChronicleStallGroup.add(desk, ledger);
         this.homePropsGroup.add(this.homeChronicleStallGroup);
         this._registerHomeProp(
             "calendar",
@@ -831,6 +784,48 @@ export class CozyForestWorld3D {
             "博丁 <每日记事>",
             "点击打开日历"
         );
+
+        // Front-Door Homestead Farmland & Child-Sized Scarecrow right outside My Home's Open North Doorway!
+        // Located at (-15.4, 0.72, 18.8), directly visible through the open front door (-14.0, 24.0)!
+        this.frontFarmGroup = new THREE.Group();
+        this.frontFarmGroup.position.set(-15.4, 0.72, 18.8);
+        const farmSoilTex = loadWowTex("wow-farm-soil.webp", 4, 3);
+        const farmSoilMat = new THREE.MeshStandardMaterial({ map: farmSoilTex, roughness: 0.94 });
+        const farmPlot = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.14, 5.4), farmSoilMat);
+        farmPlot.position.y = 0.05;
+        farmPlot.receiveShadow = true;
+        const timberTex = loadWowTex("elwynn-oak-bark-hd.webp", 3, 1);
+        const timberMat = new THREE.MeshStandardMaterial({ map: timberTex, roughness: 0.85 });
+        for (const [bx, bz, bw, bd] of [
+            [0, -2.72, 7.8, 0.18], [0, 2.72, 7.8, 0.18],
+            [-3.82, 0, 0.18, 5.4], [3.82, 0, 0.18, 5.4]
+        ]) {
+            const curb = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.22, bd), timberMat);
+            curb.position.set(bx, 0.11, bz);
+            curb.castShadow = true;
+            this.frontFarmGroup.add(curb);
+        }
+        this.frontFarmGroup.add(farmPlot);
+        this.yardGroup.add(this.frontFarmGroup);
+
+        this.kidScarecrowPivot = new THREE.Group();
+        this.kidScarecrowPivot.position.set(0.1, 0.12, 0.0);
+        this.kidScarecrowPivot.rotation.y = 0.52; // Faces toward the front door & garden path!
+        this.frontFarmGroup.add(this.kidScarecrowPivot);
+        this._scarecrowWaveTimer = 0;
+
+        this.scarecrowLabelEl = document.createElement("button");
+        this.scarecrowLabelEl.type = "button";
+        this.scarecrowLabelEl.className = "char3d-floating-label is-npc";
+        this.scarecrowLabelEl.style.display = "none";
+        this.scarecrowLabelEl.innerHTML = `<span class="char3d-name">麦田小稻草人</span><span class="char3d-sub">守护家门农田</span>`;
+        this.scarecrowLabelEl.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.walkHeroToPoint(this._makeGroundedVec(-13.8, 22.2), () => {
+                this._scarecrowWaveTimer = 1.6;
+            });
+        });
+        this.labelsLayer.appendChild(this.scarecrowLabelEl);
 
         this.catSpeechEl = document.createElement("div");
         this.catSpeechEl.className = "cat3d-speech-bubble is-hidden";
@@ -947,14 +942,6 @@ export class CozyForestWorld3D {
         dwarfMarker.userData.setMode("gift");
         dwarfGroup.add(dwarfMarker);
 
-        // Golden Royal Supply Chest beside Quartermaster Bronzebeard
-        const chest = new THREE.Mesh(
-            new THREE.BoxGeometry(0.72, 0.52, 0.48),
-            new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.32, metalness: 0.75 })
-        );
-        chest.position.set(0.75, 0.26, 0.18);
-        chest.castShadow = true;
-        dwarfGroup.add(chest);
         this.yardGroup.add(dwarfGroup);
         this._registerNpc3D(
             "quartermaster",
@@ -1092,20 +1079,143 @@ export class CozyForestWorld3D {
                     entry.group.add(m);
                 }
             }),
+            safeLoad("wow-treasure-chest", { deformable: false }, (chest) => {
+                const entry = this.npcEntries.get("quartermaster");
+                if (entry) {
+                    chest.scale.setScalar(0.68);
+                    chest.position.set(1.05, 0.0, 0.25);
+                    chest.rotation.y = -0.35;
+                    chest.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
+                    entry.group.add(chest);
+                }
+            }),
+            safeLoad("wow-well", { deformable: false }, (well) => {
+                if (this.crossroadsWellGroup) {
+                    well.scale.setScalar(0.95);
+                    this.crossroadsWellGroup.add(well);
+                }
+            }),
             safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
                 m.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(m);
             }),
+            safeLoad("wow-inn-table", { deformable: false }, (tbl) => {
+                tbl.scale.setScalar(0.56);
+                tbl.position.set(0, 0, 0.92);
+                tbl.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
+                this.homeChronicleStallGroup.add(tbl);
+            }),
+            safeLoad("wow-bookshelf", { deformable: false }, (shelf) => {
+                shelf.scale.setScalar(0.92);
+                shelf.position.set(-1.55, 0, -0.35);
+                shelf.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
+                this.homeChronicleStallGroup.add(shelf);
+            }),
+            safeLoad("wow-inn-bed", { deformable: false }, (bed) => {
+                bed.scale.setScalar(0.62);
+                bed.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
+                this.homeChairGroup.add(bed);
+            }),
+            safeLoad("wow-noble-chair", { deformable: false }, (chair) => {
+                chair.scale.setScalar(0.66);
+                chair.position.set(-1.35, 0, -0.45);
+                chair.rotation.y = 0.42;
+                chair.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
+                this.homeChairGroup.add(chair);
+            }),
+            safeLoad("wow-rug-01", { deformable: false }, (rug) => {
+                rug.scale.setScalar(0.62);
+                rug.position.y = 0.015;
+                rug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "cat"; });
+                this.homeCatGroup.add(rug);
+            }),
             safeLoad("pet-silver-cat", { deformable: true }, (m) => {
-                m.position.y = 0.08;
+                m.position.y = 0.03;
                 m.traverse((c) => { if (c.isMesh) c.userData.homeAction = "cat"; });
                 this.homeCatMesh = m;
                 this.homeCatGroup.add(m);
             }),
+            safeLoad("wow-mage-crystal", { deformable: false }, (crystal) => {
+                crystal.scale.setScalar(0.92);
+                crystal.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
+                this.homeCrystalMesh = crystal;
+                this.homeAltarGroup.add(crystal);
+            }),
+            safeLoad("wow-rug-01", { deformable: false }, (altarRug) => {
+                altarRug.scale.setScalar(0.95);
+                altarRug.position.y = 0.015;
+                altarRug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
+                this.homeAltarGroup.add(altarRug);
+            }),
 
-            // 10. Authentic WoW Elwynn Forest Canopy Oaks, Firs, Bushes, Rocks, Directional Sign, Lampposts & Fences
+            // 10. Front-Door Homestead Farmland: Golden Elwynn Wheat, Corn Stalks, Harvest Pumpkins & Child-Sized Scarecrow!
+            this._populateFrontDoorFarmAndKidScarecrow(),
+
+            // 11. Authentic WoW Elwynn Forest Canopy Oaks, Firs, Bushes, Rocks, Directional Sign, Lampposts & Fences
             this._populateAuthenticElwynnEnvironment()
         ]);
+    }
+
+    async _populateFrontDoorFarmAndKidScarecrow() {
+        if (!this.frontFarmGroup || !this.modelRegistry) return;
+        const reg = this.modelRegistry;
+
+        // 1. Child-Sized Little Scarecrow ("小朋友一样的稻草人", ~1.45m on low wooden stake!) right in the center of the field!
+        try {
+            const kidCrow = await reg.instantiate("wow-kid-scarecrow");
+            kidCrow.scale.setScalar(0.35);
+            kidCrow.traverse((c) => {
+                if (c.isMesh) c.userData.isKidScarecrow = true;
+            });
+            this.kidScarecrowPivot.add(kidCrow);
+        } catch (_) {}
+
+        // 2. Lush Golden Elwynn Wheat Patches across the tilled furrows
+        try {
+            for (const [wx, wz, rot] of [[-1.6, -0.8, 0.1], [1.6, -0.7, -0.2], [-1.5, 1.0, 0.4], [1.5, 0.9, -0.3]]) {
+                const wheat = await reg.instantiate("wow-wheat");
+                wheat.scale.set(0.085, 0.28, 0.075);
+                wheat.position.set(wx, 0.12, wz);
+                wheat.rotation.y = rot;
+                this.frontFarmGroup.add(wheat);
+            }
+        } catch (_) {}
+
+        // 3. Tall Green Corn Stalks along the back & west furrows
+        try {
+            for (const [cx, cz, sc] of [
+                [-3.1, -2.0, 0.48], [-2.1, -2.1, 0.52], [-1.0, -2.0, 0.46],
+                [1.1, -2.1, 0.50], [2.3, -2.0, 0.48], [-3.2, -0.5, 0.46], [-3.1, 1.1, 0.50]
+            ]) {
+                const corn = await reg.instantiate("wow-corn");
+                corn.scale.setScalar(sc);
+                corn.position.set(cx, 0.12, cz);
+                corn.rotation.y = cx * 0.8;
+                this.frontFarmGroup.add(corn);
+            }
+        } catch (_) {}
+
+        // 4. Ripe Orange Harvest Pumpkins around the Little Scarecrow's feet
+        try {
+            for (const [px, pz, sc] of [[-0.95, 0.95, 0.30], [1.05, 1.15, 0.34], [-2.35, 1.75, 0.28], [2.45, 1.65, 0.32]]) {
+                const pmp = await reg.instantiate("wow-pumpkin");
+                pmp.scale.setScalar(sc);
+                pmp.position.set(px, 0.22, pz);
+                pmp.rotation.y = px * 1.4;
+                this.frontFarmGroup.add(pmp);
+            }
+        } catch (_) {}
+
+        // 5. Rustic Elwynn Wooden Farm Fences enclosing the back & west sides of the front-yard field
+        try {
+            for (const [fx, fz, ry] of [[1.6, -2.95, 0.0], [-1.4, -2.95, 0.0], [-4.05, -1.2, Math.PI / 2]]) {
+                const fence = await reg.instantiate("elwynn-fence");
+                fence.scale.setScalar(0.92);
+                fence.position.set(fx, 0.0, fz);
+                fence.rotation.y = ry;
+                this.frontFarmGroup.add(fence);
+            }
+        } catch (_) {}
     }
 
     async _populateAuthenticElwynnEnvironment() {
@@ -1560,6 +1670,12 @@ export class CozyForestWorld3D {
                 if (!obj.visible) break;
                 if (obj.userData?.isTigerMount) {
                     this.walkToAndMountTiger();
+                    return;
+                }
+                if (obj.userData?.isKidScarecrow) {
+                    this.walkHeroToPoint(this._makeGroundedVec(-13.8, 22.2), () => {
+                        this._scarecrowWaveTimer = 1.6;
+                    });
                     return;
                 }
                 if (obj.userData?.npcId) {
@@ -2226,11 +2342,19 @@ export class CozyForestWorld3D {
         if (this.homeFloorRuneRing) {
             this.homeFloorRuneRing.rotation.y = elapsed * 0.28;
         }
-        if (this.homeAltarGroup?.userData) {
-            const aud = this.homeAltarGroup.userData;
-            if (aud.mirrorPivot) aud.mirrorPivot.position.y = 1.72 + Math.sin(elapsed * 2.2) * 0.06;
-            if (aud.innerRuneRing) aud.innerRuneRing.rotation.z = elapsed * 0.9;
-            if (aud.coreGem) aud.coreGem.rotation.y = elapsed * 1.8;
+        if (this.homeCrystalMesh) {
+            this.homeCrystalMesh.rotation.y = elapsed * 0.85;
+            this.homeCrystalMesh.position.y = Math.sin(elapsed * 2.1) * 0.07;
+        }
+        if (this.kidScarecrowPivot) {
+            if (this._scarecrowWaveTimer > 0) {
+                this._scarecrowWaveTimer -= dt;
+                this.kidScarecrowPivot.position.y = 0.24 + Math.abs(Math.sin(elapsed * 14)) * 0.16;
+                this.kidScarecrowPivot.rotation.z = Math.sin(elapsed * 16) * 0.16;
+            } else {
+                this.kidScarecrowPivot.position.y = 0.24;
+                this.kidScarecrowPivot.rotation.z = Math.sin(elapsed * 2.0) * 0.055;
+            }
         }
         if (this.homeCatMesh) {
             if (this._catPetAnimTimer > 0) {
@@ -2363,6 +2487,14 @@ export class CozyForestWorld3D {
                 project(new THREE.Vector3(11.5, this.yardTigerProp.position.y - 0.12, 23.1), this.yardTigerLabelEl);
             } else {
                 this.yardTigerLabelEl.style.display = "none";
+            }
+        }
+
+        if (this.scarecrowLabelEl && this.frontFarmGroup) {
+            if (Math.hypot(this.heroPos.x + 15.3, this.heroPos.z - 18.8) < 28) {
+                project(new THREE.Vector3(-15.3, 2.72, 18.8), this.scarecrowLabelEl);
+            } else {
+                this.scarecrowLabelEl.style.display = "none";
             }
         }
 
