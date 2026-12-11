@@ -529,6 +529,17 @@ class CozyForestQuestApp {
                 this.toggleHeroTigerMount();
             });
         }
+        const zoomBtn = document.getElementById("cameraZoomPresetBtn");
+        if (zoomBtn) {
+            zoomBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.world3d && typeof this.world3d.cycleCameraZoomPreset === "function") {
+                    const p = this.world3d.cycleCameraZoomPreset();
+                    zoomBtn.textContent = p.shortLabel;
+                    this.showLootToast(p.desc);
+                }
+            });
+        }
         this.switchYardBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
             const fromHome = this.currentScene === "home";

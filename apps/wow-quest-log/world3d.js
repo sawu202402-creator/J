@@ -19,30 +19,55 @@ function makeHalfTimberPlasterTexture() {
     c.height = 512;
     const ctx = c.getContext("2d");
 
-    // Warm medieval Goldshire aged cream plaster
-    ctx.fillStyle = "#e8dcc4";
+    // Crisp 512px aged warm lime-plaster stucco with subtle trowel grain
+    ctx.fillStyle = "#eadfcd";
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 2200; i++) {
-        ctx.fillStyle = Math.random() > 0.5 ? "rgba(186,166,135,0.18)" : "rgba(255,250,238,0.2)";
-        ctx.fillRect(Math.random() * 512, Math.random() * 512, 4, 4);
+    for (let i = 0; i < 3600; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "rgba(176,154,122,0.16)" : "rgba(255,252,244,0.22)";
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 3, 3);
     }
 
-    // Dark oak medieval half-timber framing beams (vertical, horizontal & diagonal braces)
-    ctx.fillStyle = "#4a2e18";
-    ctx.strokeStyle = "#4a2e18";
-    const beams = [0, 162, 334, 492];
-    for (const x of beams) ctx.fillRect(x, 0, 20, 512);
-    ctx.fillRect(0, 0, 512, 22);
-    ctx.fillRect(0, 246, 512, 22);
-    ctx.fillRect(0, 490, 512, 22);
+    // Carved dark-oak structural half-timber beams with wood-grain highlights & iron pegs
+    const drawTimberBeam = (x, y, w, h) => {
+        ctx.fillStyle = "#3f2613";
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = "#694122";
+        ctx.lineWidth = 1.4;
+        for (let g = 3; g < (w > h ? h : w) - 2; g += 4) {
+            ctx.beginPath();
+            if (w > h) {
+                ctx.moveTo(x, y + g); ctx.lineTo(x + w, y + g);
+            } else {
+                ctx.moveTo(x + g, y); ctx.lineTo(x + g, y + h);
+            }
+            ctx.stroke();
+        }
+        ctx.strokeStyle = "#241408";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, w, h);
+    };
 
-    ctx.lineWidth = 15;
+    for (const x of [0, 162, 332, 490]) drawTimberBeam(x, 0, 22, 512);
+    for (const y of [0, 245, 490]) drawTimberBeam(0, y, 512, 22);
+
+    ctx.strokeStyle = "#3f2613";
+    ctx.lineWidth = 16;
     ctx.beginPath();
-    ctx.moveTo(16, 256); ctx.lineTo(168, 16);
-    ctx.moveTo(496, 256); ctx.lineTo(344, 16);
-    ctx.moveTo(16, 266); ctx.lineTo(168, 496);
-    ctx.moveTo(496, 266); ctx.lineTo(344, 496);
+    ctx.moveTo(18, 250); ctx.lineTo(166, 18);
+    ctx.moveTo(494, 250); ctx.lineTo(346, 18);
+    ctx.moveTo(18, 266); ctx.lineTo(166, 494);
+    ctx.moveTo(494, 266); ctx.lineTo(346, 494);
     ctx.stroke();
+
+    // Forged iron joinery pegs at beam intersections
+    ctx.fillStyle = "#1e1610";
+    for (const bx of [11, 173, 343, 501]) {
+        for (const by of [11, 256, 501]) {
+            ctx.beginPath();
+            ctx.arc(bx, by, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
 
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -51,23 +76,31 @@ function makeHalfTimberPlasterTexture() {
 }
 
 function makeBlueSlateRoofTexture() {
-    // Authentic WoW Classic Lion's Pride Inn weathered turquoise-blue shingles!
+    // Crisp 512px WoW Lion's Pride Inn bevelled royal-cerulean slate roof shingles
     const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
+    c.width = 512;
+    c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#3a6e94";
-    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = "#264e70";
+    ctx.fillRect(0, 0, 512, 512);
 
-    for (let y = 0; y < 256; y += 22) {
-        const offset = (y / 22) % 2 === 0 ? 0 : 15;
-        for (let x = -16; x < 256; x += 30) {
-            const shade = (x + y) % 3 === 0 ? "#4e86ad" : ((x + y) % 2 === 0 ? "#356487" : "#43789e");
-            ctx.fillStyle = shade;
-            ctx.fillRect(x + offset + 1, y + 1, 28, 20);
-            ctx.strokeStyle = "#1d3d56";
+    for (let y = 0; y < 512; y += 32) {
+        const offset = (y / 32) % 2 === 0 ? 0 : 22;
+        for (let x = -24; x < 512; x += 44) {
+            const base = (x + y) % 3 === 0 ? "#477ea6" : ((x + y) % 2 === 0 ? "#315f83" : "#3c7098");
+            const sx = x + offset + 1;
+            const sy = y + 1;
+            const grad = ctx.createLinearGradient(sx, sy, sx, sy + 29);
+            grad.addColorStop(0, "#639bc2");
+            grad.addColorStop(0.22, base);
+            grad.addColorStop(1, "#1e3f5a");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.roundRect(sx, sy, 41, 29, 4);
+            ctx.fill();
+            ctx.strokeStyle = "#13293c";
             ctx.lineWidth = 2;
-            ctx.strokeRect(x + offset + 1, y + 1, 28, 20);
+            ctx.stroke();
         }
     }
     const tex = new THREE.CanvasTexture(c);
@@ -78,18 +111,21 @@ function makeBlueSlateRoofTexture() {
 }
 
 function makeRedBrickTexture() {
-    // Tall red-terracotta brick chimney on left roof of Lion's Pride Inn
     const c = document.createElement("canvas");
-    c.width = 128;
-    c.height = 128;
+    c.width = 256;
+    c.height = 256;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#7c2d1b";
-    ctx.fillRect(0, 0, 128, 128);
-    for (let y = 0; y < 128; y += 16) {
-        const shift = (y / 16) % 2 === 0 ? 0 : 16;
-        for (let x = -16; x < 128; x += 32) {
-            ctx.fillStyle = (x + y) % 3 === 0 ? "#b2472d" : "#993822";
-            ctx.fillRect(x + shift + 1, y + 1, 30, 14);
+    ctx.fillStyle = "#5c2416";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 24) {
+        const shift = (y / 24) % 2 === 0 ? 0 : 24;
+        for (let x = -24; x < 256; x += 48) {
+            ctx.fillStyle = (x + y) % 3 === 0 ? "#b84a2e" : ((x + y) % 2 === 0 ? "#96361f" : "#a84128");
+            ctx.beginPath();
+            ctx.roundRect(x + shift + 2, y + 2, 44, 20, 3);
+            ctx.fill();
+            ctx.fillStyle = "rgba(255,210,185,0.18)";
+            ctx.fillRect(x + shift + 4, y + 3, 40, 3);
         }
     }
     const tex = new THREE.CanvasTexture(c);
@@ -227,24 +263,364 @@ function makeWaterShimmerTexture() {
 }
 
 function makeNightElfVestTexture() {
+    // 512x512 HD Elven Archmage Tunic: Deep Emerald-Teal Velvet Embroidered with Crisp Golden Sunwell Arabesques & Crimson Border!
     const c = document.createElement("canvas");
-    c.width = 128;
-    c.height = 128;
+    c.width = 512;
+    c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#224a42";
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = "#caa256";
-    ctx.lineWidth = 2;
-    for (let i = -128; i < 256; i += 18) {
+
+    const bg = ctx.createLinearGradient(0, 0, 0, 512);
+    bg.addColorStop(0, "#19443c");
+    bg.addColorStop(0.65, "#102e28");
+    bg.addColorStop(0.72, "#7f1622");
+    bg.addColorStop(1, "#540c14");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle woven silk fabric micro-grain
+    ctx.strokeStyle = "rgba(255,255,255,0.04)";
+    ctx.lineWidth = 1;
+    for (let y = 0; y < 512; y += 4) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+    }
+
+    // Crisp golden Sunwell diamond lattice & arcane rune medallions
+    ctx.strokeStyle = "#eab308";
+    ctx.lineWidth = 3.2;
+    for (let i = -512; i < 1024; i += 56) {
         ctx.beginPath();
-        ctx.moveTo(i, 0); ctx.lineTo(i + 128, 128);
-        ctx.moveTo(i + 128, 0); ctx.lineTo(i, 128);
+        ctx.moveTo(i, 0); ctx.lineTo(i + 360, 360);
+        ctx.moveTo(i + 360, 0); ctx.lineTo(i, 360);
         ctx.stroke();
     }
-    ctx.fillStyle = "#8a1c1c";
-    ctx.fillRect(0, 88, 128, 40);
-    ctx.fillStyle = "#c89b4b";
-    ctx.fillRect(0, 84, 128, 6);
+    ctx.fillStyle = "#fde047";
+    for (let y = 28; y < 340; y += 56) {
+        for (let x = 28; x < 512; x += 56) {
+            ctx.beginPath();
+            ctx.arc(x, y, 4.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+    }
+
+    // Ornate golden trim band between emerald bodice and crimson skirt
+    const goldBand = ctx.createLinearGradient(0, 352, 0, 376);
+    goldBand.addColorStop(0, "#fef08a");
+    goldBand.addColorStop(0.5, "#d97706");
+    goldBand.addColorStop(1, "#78350f");
+    ctx.fillStyle = goldBand;
+    ctx.fillRect(0, 352, 512, 24);
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeHDCelestialRobeTexture() {
+    // 512x512 HD Cloud Mentor Celestial Vestments: Ivory-Pearl Silk with Golden Star-Charts, Sunwell Filigree & Royal Azure Trim!
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+
+    const bg = ctx.createLinearGradient(0, 0, 0, 512);
+    bg.addColorStop(0, "#f8fafc");
+    bg.addColorStop(0.75, "#e2e8f0");
+    bg.addColorStop(0.84, "#1e3a8a");
+    bg.addColorStop(1, "#172554");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Golden celestial astrolabe rings & star-chart embroidery
+    ctx.strokeStyle = "rgba(217, 158, 26, 0.72)";
+    ctx.lineWidth = 2.6;
+    for (const cx of [128, 256, 384]) {
+        for (const r of [42, 68]) {
+            ctx.beginPath();
+            ctx.arc(cx, 190, r, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+    }
+    // Vertical golden rune borders
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(0, 418, 512, 16);
+    ctx.fillRect(0, 494, 512, 18);
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 2.4;
+    for (let x = 16; x < 512; x += 32) {
+        ctx.strokeRect(x, 444, 18, 36);
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeSilkyHairTexture(baseHex = "#e2e8f0", darkHex = "#94a3b8", lightHex = "#ffffff") {
+    // 512x512 Fine Silky Hair & Beard Strand Texture + Bump Relief!
+    const c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 512);
+    for (let i = 0; i < 620; i++) {
+        const x = Math.random() * 256;
+        ctx.strokeStyle = i % 3 === 0 ? lightHex : darkHex;
+        ctx.globalAlpha = i % 3 === 0 ? 0.45 : 0.38;
+        ctx.lineWidth = 1.1 + Math.random() * 1.8;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.bezierCurveTo(x + (Math.random() - 0.5) * 10, 170, x + (Math.random() - 0.5) * 10, 340, x, 512);
+        ctx.stroke();
+    }
+    ctx.globalAlpha = 1.0;
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeLeafCanopyTexture(baseHex = "#2e6f30", lightHex = "#62a83c", darkHex = "#173f1a") {
+    // 512x512 Crisp Hand-Painted Overlapping Broadleaf Foliage Texture (eliminates smooth plastic blob trees & bushes!)
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = darkHex;
+    ctx.fillRect(0, 0, 512, 512);
+
+    for (let i = 0; i < 950; i++) {
+        const lx = Math.random() * 512;
+        const ly = Math.random() * 512;
+        const ang = Math.random() * Math.PI * 2;
+        const rw = 10 + Math.random() * 13;
+        const rh = 5 + Math.random() * 7;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(ang);
+        ctx.fillStyle = i % 4 === 0 ? lightHex : (i % 2 === 0 ? baseHex : darkHex);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rw, rh, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "rgba(215, 248, 155, 0.25)";
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(-rw * 0.7, 0);
+        ctx.lineTo(rw * 0.7, 0);
+        ctx.stroke();
+        ctx.restore();
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeHDCharacterFaceTexture(archetype = "elf_hero") {
+    // 512x512 HD Hand-Painted Stylized Warcraft Character Face Texture (centered at u=0.5 / x=256 for SphereGeometry with rotation.y = -Math.PI/2!)
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+
+    const palettes = {
+        elf_hero: {
+            skinTop: "#cf93c0", skinMid: "#c280b2", skinBot: "#a36194",
+            cheek: "rgba(236, 72, 153, 0.24)",
+            lidFold: "rgba(112, 42, 92, 0.42)",
+            brow: "#f8fafc", lash: "#160726",
+            sclera: "#ffffff", irisOuter: "#0284c7", irisInner: "#7dd3fc", pupil: "#041c2c",
+            lipTop: "#832052", lipBot: "#a8326d",
+            foreheadSigil: "#fde047"
+        },
+        cloud_mentor: {
+            skinTop: "#e8bc9a", skinMid: "#daa680", skinBot: "#be8862",
+            cheek: "rgba(234, 138, 65, 0.18)",
+            lidFold: "rgba(124, 72, 42, 0.40)",
+            brow: "#f8fafc", lash: "#2b1204",
+            sclera: "#fffdf5", irisOuter: "#b45309", irisInner: "#fde047", pupil: "#3b1502",
+            lipTop: "#9c5f46", lipBot: "#b37258",
+            foreheadSigil: "#38bdf8"
+        },
+        human_marshal: {
+            skinTop: "#e2b28c", skinMid: "#d29c74", skinBot: "#b57e58",
+            cheek: "rgba(180, 74, 48, 0.18)",
+            lidFold: "rgba(110, 62, 38, 0.44)",
+            brow: "#3b2210", lash: "#160d08",
+            sclera: "#ffffff", irisOuter: "#1d4ed8", irisInner: "#60a5fa", pupil: "#090f1d",
+            lipTop: "#8f5540", lipBot: "#a4664f",
+            foreheadSigil: ""
+        },
+        human_merchant: {
+            skinTop: "#e5b792", skinMid: "#d5a17a", skinBot: "#b9845e",
+            cheek: "rgba(190, 82, 54, 0.18)",
+            lidFold: "rgba(114, 66, 40, 0.40)",
+            brow: "#422612", lash: "#180e08",
+            sclera: "#ffffff", irisOuter: "#15803d", irisInner: "#4ade80", pupil: "#062110",
+            lipTop: "#945a44", lipBot: "#aa6c54",
+            foreheadSigil: ""
+        },
+        dwarf_quartermaster: {
+            skinTop: "#e7b694", skinMid: "#d89f7a", skinBot: "#bc815d",
+            cheek: "rgba(220, 48, 42, 0.24)",
+            lidFold: "rgba(122, 62, 38, 0.42)",
+            brow: "#9a2c08", lash: "#1f0e05",
+            sclera: "#ffffff", irisOuter: "#047857", irisInner: "#34d399", pupil: "#032016",
+            lipTop: "#965844", lipBot: "#ab6852",
+            foreheadSigil: ""
+        }
+    };
+    const pal = palettes[archetype] || palettes.elf_hero;
+
+    // 1. Rich Warm Subsurface Skin Gradient + Soft Forehead/T-Zone Sunlit Highlight
+    const skinGrad = ctx.createLinearGradient(0, 0, 0, 512);
+    skinGrad.addColorStop(0, pal.skinTop);
+    skinGrad.addColorStop(0.50, pal.skinMid);
+    skinGrad.addColorStop(1, pal.skinBot);
+    ctx.fillStyle = skinGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    const tZone = ctx.createRadialGradient(256, 232, 6, 256, 244, 72);
+    tZone.addColorStop(0, "rgba(255, 250, 244, 0.22)");
+    tZone.addColorStop(1, "rgba(255, 250, 244, 0)");
+    ctx.fillStyle = tZone;
+    ctx.fillRect(170, 160, 172, 160);
+
+    // 2. Soft Cheekbone Blush & Delicate Soft Nose-Tip Contour (Zero harsh dark vertical lines!)
+    for (const side of [-1, 1]) {
+        const cGrad = ctx.createRadialGradient(256 + side * 44, 278, 3, 256 + side * 44, 278, 30);
+        cGrad.addColorStop(0, pal.cheek);
+        cGrad.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = cGrad;
+        ctx.fillRect(175, 235, 162, 92);
+    }
+    const noseSoft = ctx.createRadialGradient(256, 286, 2, 256, 288, 16);
+    noseSoft.addColorStop(0, "rgba(68, 28, 38, 0.22)");
+    noseSoft.addColorStop(1, "rgba(68, 28, 38, 0)");
+    ctx.fillStyle = noseSoft;
+    ctx.beginPath();
+    ctx.ellipse(256, 288, 16, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "rgba(52, 20, 28, 0.36)";
+    ctx.beginPath();
+    ctx.ellipse(250, 290, 2.8, 1.8, 0.2, 0, Math.PI * 2);
+    ctx.ellipse(262, 290, 2.8, 1.8, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Optional Celestial / Sunwell Forehead Rune Sigil
+    if (pal.foreheadSigil) {
+        ctx.save();
+        ctx.strokeStyle = pal.foreheadSigil;
+        ctx.shadowColor = pal.foreheadSigil;
+        ctx.shadowBlur = 7;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(256, 194);
+        ctx.lineTo(265, 206);
+        ctx.lineTo(256, 218);
+        ctx.lineTo(247, 206);
+        ctx.closePath();
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 3. Natural Front-Plane Stylized Warcraft Eyes (ex = 256 ± 29.5 sits cleanly on the front facial plane with zero side-wrap distortion!)
+    for (const side of [-1, 1]) {
+        const ex = 256 + side * 29.5;
+        const ey = 253;
+
+        const sock = ctx.createRadialGradient(ex, ey - 1, 3, ex, ey - 1, 22);
+        sock.addColorStop(0, "rgba(38, 14, 32, 0.22)");
+        sock.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = sock;
+        ctx.beginPath(); ctx.ellipse(ex, ey - 1, 22, 15, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Crisp almond sclera
+        ctx.fillStyle = pal.sclera;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 16.8, 10.4, -side * 0.05, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Vivid dual-tone glowing iris (calibrated 1.45:1 aspect wraps into a crisp circular iris on the front sphere plane)
+        const irisG = ctx.createRadialGradient(ex, ey + 1, 1.5, ex, ey, 10.8);
+        irisG.addColorStop(0, pal.irisInner);
+        irisG.addColorStop(0.60, pal.irisOuter);
+        irisG.addColorStop(1, pal.pupil);
+        ctx.fillStyle = irisG;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 10.8, 9.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Deep pupil
+        ctx.fillStyle = pal.pupil;
+        ctx.beginPath();
+        ctx.ellipse(ex, ey, 4.8, 4.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp dual specular eye catchlights
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(ex - 3.6, ey - 2.8, 2.8, 2.2, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex + 3.4, ey + 2.4, 1.5, 1.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Soft upper eyelid crease
+        ctx.strokeStyle = pal.lidFold;
+        ctx.lineWidth = 1.8;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(ex - side * 15, ey - 5);
+        ctx.quadraticCurveTo(ex, ey - 15, ex + side * 17, ey - 6);
+        ctx.stroke();
+
+        // Clean tapered upper eyelash & subtle lower lash line
+        ctx.strokeStyle = pal.lash;
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.moveTo(ex - side * 16.5, ey + 1.5);
+        ctx.quadraticCurveTo(ex, ey - 12.5, ex + side * 18.5, ey - 0.5);
+        ctx.stroke();
+
+        ctx.strokeStyle = "rgba(30, 12, 24, 0.55)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(ex - side * 12, ey + 8.5);
+        ctx.quadraticCurveTo(ex, ey + 11.2, ex + side * 14, ey + 7.2);
+        ctx.stroke();
+
+        // Natural sculpted heroic eyebrow
+        ctx.strokeStyle = pal.brow;
+        ctx.lineWidth = archetype === "elf_hero" ? 4.2 : 5.4;
+        ctx.beginPath();
+        ctx.moveTo(ex - side * 15, ey - 16.5);
+        ctx.quadraticCurveTo(ex + side * 2, ey - 24.5, ex + side * 20, ey - 18.5);
+        ctx.stroke();
+    }
+
+    // 4. Sculpted Natural Lips
+    ctx.fillStyle = pal.lipTop;
+    ctx.beginPath();
+    ctx.moveTo(237, 311);
+    ctx.quadraticCurveTo(248, 304, 256, 308);
+    ctx.quadraticCurveTo(264, 304, 275, 311);
+    ctx.quadraticCurveTo(256, 314, 237, 311);
+    ctx.fill();
+
+    ctx.fillStyle = pal.lipBot;
+    ctx.beginPath();
+    ctx.moveTo(239, 311);
+    ctx.quadraticCurveTo(256, 322, 273, 311);
+    ctx.quadraticCurveTo(256, 314, 239, 311);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(255,255,255,0.38)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(251, 314);
+    ctx.quadraticCurveTo(256, 316, 261, 314);
+    ctx.stroke();
+
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
@@ -252,71 +628,157 @@ function makeNightElfVestTexture() {
 
 function makeDragonscalePantsTexture() {
     const c = document.createElement("canvas");
-    c.width = 128;
-    c.height = 128;
+    c.width = 256;
+    c.height = 256;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#6e3619";
-    ctx.fillRect(0, 0, 128, 128);
-    for (let y = 0; y < 128; y += 14) {
-        const shift = (y / 14) % 2 === 0 ? 0 : 9;
-        for (let x = -9; x < 128; x += 18) {
-            ctx.fillStyle = (x + y) % 2 === 0 ? "#a45c33" : "#894622";
+    ctx.fillStyle = "#5c2b12";
+    ctx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 22) {
+        const shift = (y / 22) % 2 === 0 ? 0 : 14;
+        for (let x = -14; x < 256; x += 28) {
+            const g = ctx.createRadialGradient(x + shift + 14, y + 9, 2, x + shift + 14, y + 12, 14);
+            g.addColorStop(0, "#c87a46");
+            g.addColorStop(0.7, "#8c4620");
+            g.addColorStop(1, "#3d1a08");
+            ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.arc(x + shift + 9, y + 7, 8, 0, Math.PI * 2);
+            ctx.arc(x + shift + 14, y + 11, 13, 0, Math.PI * 2);
             ctx.fill();
         }
     }
-    // Iconic green knee & ankle bands from the Night Elf screenshot!
-    ctx.fillStyle = "#3f7d26";
-    ctx.fillRect(0, 52, 128, 14);
-    ctx.fillRect(0, 108, 128, 14);
+    ctx.fillStyle = "#2f7a24";
+    ctx.fillRect(0, 102, 256, 26);
+    ctx.fillRect(0, 214, 256, 26);
+    ctx.fillStyle = "#eab308";
+    ctx.fillRect(0, 98, 256, 4);
+    ctx.fillRect(0, 210, 256, 4);
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
 function makeStormwindShieldTexture() {
+    // 512x512 Razor-Sharp Heraldic Golden Lion of Stormwind Shield & Royal Banner Crest!
     const c = document.createElement("canvas");
-    c.width = 128;
-    c.height = 128;
+    c.width = 512;
+    c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#94a3b8";
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.fillStyle = "#1e3a8a";
-    ctx.fillRect(8, 8, 112, 112);
-    ctx.fillStyle = "#eab308";
-    ctx.fillRect(16, 16, 96, 96);
-    // Bold dark heraldic Stormwind Lion silhouette in center
-    ctx.fillStyle = "#292524";
+
+    // Hammered steel outer rim & royal cobalt field
+    ctx.fillStyle = "#cbd5e1";
+    ctx.fillRect(0, 0, 512, 512);
+    const blueGrad = ctx.createRadialGradient(256, 236, 24, 256, 256, 240);
+    blueGrad.addColorStop(0, "#2563eb");
+    blueGrad.addColorStop(0.65, "#1e3a8a");
+    blueGrad.addColorStop(1, "#0f1f52");
+    ctx.fillStyle = blueGrad;
+    ctx.fillRect(22, 22, 468, 468);
+
+    // Engraved double golden heraldic border & 12 rivets
+    ctx.strokeStyle = "#facc15";
+    ctx.lineWidth = 12;
+    ctx.strokeRect(36, 36, 440, 440);
+    ctx.strokeStyle = "#fde047";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(52, 52, 408, 408);
+
+    // Regal Golden Lion of Stormwind Mane, Crown, Face & Fierce Eyes!
+    const lionGold = ctx.createRadialGradient(256, 240, 12, 256, 256, 150);
+    lionGold.addColorStop(0, "#fef08a");
+    lionGold.addColorStop(0.6, "#eab308");
+    lionGold.addColorStop(1, "#a16207");
+    ctx.fillStyle = lionGold;
+
+    // Flaming 12-point radial lion mane
     ctx.beginPath();
-    ctx.arc(64, 58, 22, 0, Math.PI * 2);
+    for (let i = 0; i < 24; i++) {
+        const ang = (i / 24) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? 146 : 104;
+        const px = 256 + Math.cos(ang) * r;
+        const py = 262 + Math.sin(ang) * r * 1.06;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "#eab308";
+    ctx.strokeStyle = "#451a03";
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    // Royal 3-peak crown atop the Lion
+    ctx.fillStyle = "#fef08a";
     ctx.beginPath();
-    ctx.arc(57, 54, 4, 0, Math.PI * 2);
-    ctx.arc(71, 54, 4, 0, Math.PI * 2);
+    ctx.moveTo(204, 152);
+    ctx.lineTo(214, 106);
+    ctx.lineTo(236, 134);
+    ctx.lineTo(256, 94);
+    ctx.lineTo(276, 134);
+    ctx.lineTo(298, 106);
+    ctx.lineTo(308, 152);
+    ctx.closePath();
     ctx.fill();
-    ctx.fillStyle = "#292524";
-    ctx.fillRect(54, 72, 20, 18);
+    ctx.stroke();
+
+    // Sculpted inner lion face, brow, snout & roaring fangs
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.ellipse(256, 260, 74, 82, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Fierce glowing sapphire-white lion eyes & dark brows
+    for (const side of [-1, 1]) {
+        ctx.fillStyle = "#1e1b4b";
+        ctx.beginPath();
+        ctx.ellipse(256 + side * 30, 242, 16, 9, -side * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(256 + side * 30, 242, 6.5, 0, Math.PI * 2);
+        ctx.fill();
+    }
+    // Lion nose & muzzle
+    ctx.fillStyle = "#78350f";
+    ctx.beginPath();
+    ctx.moveTo(240, 272); ctx.lineTo(272, 272); ctx.lineTo(256, 290); ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#451a03";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(256, 290); ctx.lineTo(256, 308);
+    ctx.moveTo(232, 310); ctx.quadraticCurveTo(256, 298, 280, 310);
+    ctx.stroke();
+
     const tex = new THREE.CanvasTexture(c);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
 function makeCobblestoneTexture() {
+    // 512x512 HD Cut Granite & Mossy Mortar Stonework Texture
     const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
+    c.width = 512;
+    c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#5c564e";
-    ctx.fillRect(0, 0, 256, 256);
-    for (let y = 8; y < 256; y += 28) {
-        const shift = (y / 28) % 2 === 0 ? 0 : 16;
-        for (let x = 6; x < 256; x += 34) {
-            ctx.fillStyle = (x * y) % 2 === 0 ? "#8a8277" : "#756e64";
+    ctx.fillStyle = "#3f3b36";
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 6; y < 512; y += 52) {
+        const shift = (y / 52) % 2 === 0 ? 0 : 32;
+        for (let x = -32; x < 512; x += 64) {
+            const sx = x + shift + 3;
+            const sy = y + 3;
+            const g = ctx.createLinearGradient(sx, sy, sx, sy + 44);
+            const warm = (x + y) % 3 === 0;
+            g.addColorStop(0, warm ? "#a69d90" : "#948d83");
+            g.addColorStop(0.55, warm ? "#847c70" : "#736d64");
+            g.addColorStop(1, "#534e47");
+            ctx.fillStyle = g;
             ctx.beginPath();
-            ctx.roundRect((x + shift) % 246, y, 28, 22, 7);
+            ctx.roundRect(sx, sy, 57, 45, 11);
             ctx.fill();
+            ctx.strokeStyle = "#292521";
+            ctx.lineWidth = 2;
+            ctx.stroke();
         }
     }
     const tex = new THREE.CanvasTexture(c);
@@ -360,28 +822,151 @@ function makeElwynnGrassTexture() {
     return tex;
 }
 
-function makeDarkOakPlankTexture(base = "#5c3b20", line = "#382210") {
+function makeAshlarMasonryTexture() {
+    // 512x512 HD Dressed Medieval Ashlar Stone Blocks (for Tavern & Manor Fireplaces, Chimneys & Stone Arches)
     const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
+    c.width = 512;
+    c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 900; i++) {
-        ctx.fillStyle = i % 2 === 0 ? "rgba(255,235,205,0.06)" : "rgba(20,10,4,0.08)";
-        ctx.fillRect(Math.random() * 256, Math.random() * 256, 18 + Math.random() * 26, 2);
-    }
-    ctx.strokeStyle = line;
-    ctx.lineWidth = 3;
-    for (let y = 0; y < 256; y += 32) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(256, y);
-        ctx.stroke();
+    ctx.fillStyle = "#2b2622";
+    ctx.fillRect(0, 0, 512, 512);
+
+    const rowH = 85;
+    for (let row = 0; row < 6; row++) {
+        const y = row * rowH;
+        const shift = row % 2 === 0 ? 0 : 86;
+        for (let x = -86; x < 512; x += 170) {
+            const bx = x + shift + 4;
+            const by = y + 4;
+            const bw = 162;
+            const bh = rowH - 8;
+            const warm = (row + x) % 3 === 0;
+            const g = ctx.createLinearGradient(bx, by, bx, by + bh);
+            g.addColorStop(0, warm ? "#a29688" : "#8f8981");
+            g.addColorStop(0.20, warm ? "#8a7f72" : "#78736c");
+            g.addColorStop(0.85, warm ? "#685f55" : "#5c5751");
+            g.addColorStop(1, "#45413c");
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bw, bh, 6);
+            ctx.fill();
+
+            // Chiseled top highlight bevel & fine stone pitting
+            ctx.strokeStyle = "rgba(255,248,236,0.28)";
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(bx + 6, by + 3);
+            ctx.lineTo(bx + bw - 6, by + 3);
+            ctx.stroke();
+
+            for (let p = 0; p < 24; p++) {
+                ctx.fillStyle = p % 2 === 0 ? "rgba(32,28,24,0.22)" : "rgba(235,228,216,0.16)";
+                ctx.fillRect(bx + 8 + ((p * 37) % (bw - 16)), by + 8 + ((p * 23) % (bh - 16)), 4, 3);
+            }
+        }
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(4, 4);
+    tex.repeat.set(1, 2);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeAlpineMountainTexture() {
+    // 512x512 Hand-Painted Warcraft Alpine Granite Cliff Ridges & Jagged Snow-Line Strata!
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+
+    const baseGrad = ctx.createLinearGradient(0, 0, 0, 512);
+    baseGrad.addColorStop(0.00, "#f8fbff");
+    baseGrad.addColorStop(0.28, "#dce8f5");
+    baseGrad.addColorStop(0.42, "#768ba3");
+    baseGrad.addColorStop(0.68, "#4c5f75");
+    baseGrad.addColorStop(1.00, "#384b3b");
+    ctx.fillStyle = baseGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Jagged snow gullies & dark craggy granite cliff crevices radiating down the mountain slopes
+    for (let r = 0; r < 44; r++) {
+        const sx = (r * 29) % 512;
+        ctx.strokeStyle = r % 2 === 0 ? "rgba(241, 248, 255, 0.58)" : "rgba(34, 46, 62, 0.52)";
+        ctx.lineWidth = 3 + (r % 5) * 2.2;
+        ctx.beginPath();
+        ctx.moveTo(sx, 70 + (r % 4) * 25);
+        ctx.lineTo(sx + ((r % 3) - 1) * 28, 230 + (r % 5) * 38);
+        ctx.lineTo(sx + ((r % 5) - 2) * 22, 430);
+        ctx.stroke();
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+}
+
+function makeDarkOakPlankTexture(base = "#5c3b20", line = "#2a1709") {
+    // 512x512 HD Medieval Tavern & Manor Oak Floorboards with Staggered Joints, Wood Grain & Forged Nails
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 512;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = base;
+    ctx.fillRect(0, 0, 512, 512);
+
+    const plankH = 64;
+    for (let row = 0; row < 8; row++) {
+        const y = row * plankH;
+        const toneShift = row % 3 === 0 ? "rgba(255,220,175,0.07)" : (row % 2 === 0 ? "rgba(20,10,4,0.08)" : "rgba(180,115,62,0.07)");
+        ctx.fillStyle = toneShift;
+        ctx.fillRect(0, y, 512, plankH);
+
+        // Rich horizontal oak wood grain fibers
+        for (let g = 0; g < 38; g++) {
+            const gy = y + 3 + ((g * 17) % (plankH - 6));
+            ctx.strokeStyle = g % 2 === 0 ? "rgba(255,232,198,0.08)" : "rgba(26,12,4,0.14)";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(0, gy);
+            ctx.bezierCurveTo(170, gy + ((g % 3) - 1) * 3, 340, gy - ((g % 3) - 1) * 3, 512, gy);
+            ctx.stroke();
+        }
+
+        // Plank bevel seam
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(512, y);
+        ctx.stroke();
+        ctx.strokeStyle = "rgba(255,230,190,0.12)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, y + 3);
+        ctx.lineTo(512, y + 3);
+        ctx.stroke();
+
+        // Staggered vertical plank end-seam + forged iron nail heads
+        const jointX = ((row * 192) + 84) % 460 + 26;
+        ctx.strokeStyle = line;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(jointX, y);
+        ctx.lineTo(jointX, y + plankH);
+        ctx.stroke();
+        ctx.fillStyle = "#1c1108";
+        for (const nx of [jointX - 9, jointX + 9]) {
+            for (const ny of [y + 14, y + plankH - 14]) {
+                ctx.beginPath();
+                ctx.arc(nx, ny, 2.6, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(5, 5);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
@@ -398,28 +983,35 @@ function buildMaleElfHero3D() {
     const root = new THREE.Group();
     root.name = "HeroWoWNightElfMage";
 
-    const neSkinMat = new THREE.MeshStandardMaterial({ color: 0xc886b7, roughness: 0.54 });
-    const lipMat = new THREE.MeshStandardMaterial({ color: 0x93467d, roughness: 0.45 });
-    const silverHairMat = new THREE.MeshStandardMaterial({ color: 0xe2eaf4, roughness: 0.34, metalness: 0.14 });
+    const neSkinMat = new THREE.MeshStandardMaterial({ color: 0xcf91bf, roughness: 0.50 });
+    const heroFaceTex = makeHDCharacterFaceTexture("elf_hero");
+    const heroFaceMat = new THREE.MeshStandardMaterial({ map: heroFaceTex, roughness: 0.48 });
+    const hairTex = makeSilkyHairTexture("#eef2ff", "#94a3b8", "#ffffff");
+    const silverHairMat = new THREE.MeshStandardMaterial({
+        map: hairTex,
+        bumpMap: hairTex,
+        bumpScale: 0.018,
+        roughness: 0.34,
+        metalness: 0.14
+    });
     const vestTex = makeNightElfVestTexture();
-    const vestMat = new THREE.MeshStandardMaterial({ map: vestTex, bumpMap: vestTex, bumpScale: 0.015, roughness: 0.58 });
-    const crimsonSilkMat = new THREE.MeshStandardMaterial({ color: 0x881824, roughness: 0.55 });
+    const vestMat = new THREE.MeshStandardMaterial({ map: vestTex, bumpMap: vestTex, bumpScale: 0.02, roughness: 0.52 });
+    const crimsonSilkMat = new THREE.MeshStandardMaterial({ color: 0x881824, roughness: 0.50 });
     const scaleTex = makeDragonscalePantsTexture();
-    const scalePantsMat = new THREE.MeshStandardMaterial({ map: scaleTex, bumpMap: scaleTex, bumpScale: 0.018, roughness: 0.56 });
-    const goldBracerMat = new THREE.MeshStandardMaterial({ color: 0xdba94e, roughness: 0.28, metalness: 0.72 });
-    const leatherGloveMat = new THREE.MeshStandardMaterial({ color: 0x743d16, roughness: 0.68 });
-    const beltMat = new THREE.MeshStandardMaterial({ color: 0x5c3415, roughness: 0.62 });
-    const turtleShellMat = new THREE.MeshStandardMaterial({ color: 0x677c64, roughness: 0.50, metalness: 0.22 });
-    const shellRimMat = new THREE.MeshStandardMaterial({ color: 0xbac6b3, roughness: 0.46, metalness: 0.18 });
-    const eluneEyeMat = new THREE.MeshBasicMaterial({ color: 0xf0fbff });
-    const markingMat = new THREE.MeshBasicMaterial({ color: 0x43186c });
-    const staffWoodMat = new THREE.MeshStandardMaterial({ color: 0x4c2b14, roughness: 0.60 });
+    const scalePantsMat = new THREE.MeshStandardMaterial({ map: scaleTex, bumpMap: scaleTex, bumpScale: 0.022, roughness: 0.50 });
+    const goldBracerMat = new THREE.MeshStandardMaterial({ color: 0xf0be4d, roughness: 0.24, metalness: 0.84 });
+    const leatherGloveMat = new THREE.MeshStandardMaterial({ color: 0x6e3814, roughness: 0.60 });
+    const beltMat = new THREE.MeshStandardMaterial({ color: 0x522d12, roughness: 0.56 });
+    const turtleShellMat = new THREE.MeshStandardMaterial({ color: 0x28544b, roughness: 0.38, metalness: 0.38 });
+    const shellRimMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.26, metalness: 0.80 });
+    const rubyGemMat = new THREE.MeshStandardMaterial({ color: 0xf43f5e, emissive: 0xe11d48, emissiveIntensity: 0.85, roughness: 0.12 });
+    const staffWoodMat = new THREE.MeshStandardMaterial({ color: 0x4c2b14, roughness: 0.52 });
     const staffCrystalMat = new THREE.MeshStandardMaterial({
         color: 0xa5f3fc,
-        emissive: 0x6366f1,
-        emissiveIntensity: 1.25,
+        emissive: 0x38bdf8,
+        emissiveIntensity: 1.15,
         roughness: 0.08,
-        metalness: 0.38
+        metalness: 0.42
     });
 
     const bodyPivot = new THREE.Group();
@@ -448,26 +1040,62 @@ function buildMaleElfHero3D() {
     collarRing.position.set(0, 1.28, 0.01);
     bodyPivot.add(collarRing);
 
+    // Ruby-Set Sunwell Chest Brooch + Layered Winged Golden Epaulettes + Belt Spellbook Tome & Mana Potion Flask!
+    const chestBroochRim = new THREE.Mesh(new THREE.TorusGeometry(0.048, 0.012, 8, 18), goldBracerMat);
+    chestBroochRim.position.set(0, 1.13, 0.182);
+    const chestRuby = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), rubyGemMat);
+    chestRuby.scale.set(1.0, 1.25, 0.6);
+    chestRuby.position.set(0, 1.13, 0.192);
+    bodyPivot.add(chestBroochRim, chestRuby);
+
     for (const side of [-1, 1]) {
         const epaulette = new THREE.Mesh(
-            new THREE.SphereGeometry(0.115, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.52),
+            new THREE.SphereGeometry(0.125, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.52),
             goldBracerMat
         );
-        epaulette.scale.set(1.18, 0.75, 0.92);
-        epaulette.position.set(side * 0.27, 1.23, 0);
-        epaulette.rotation.z = -side * 0.34;
+        epaulette.scale.set(1.25, 0.78, 0.96);
+        epaulette.position.set(side * 0.275, 1.23, 0);
+        epaulette.rotation.z = -side * 0.36;
         epaulette.castShadow = true;
-        const epGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.032, 0), staffCrystalMat);
-        epGem.position.set(side * 0.31, 1.24, 0.04);
-        bodyPivot.add(epaulette, epGem);
+        const wingFin = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.16, 8), goldBracerMat);
+        wingFin.position.set(side * 0.35, 1.30, -0.02);
+        wingFin.rotation.z = -side * 0.65;
+        const epGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), staffCrystalMat);
+        epGem.position.set(side * 0.31, 1.25, 0.045);
+        bodyPivot.add(epaulette, wingFin, epGem);
 
-        // Hip tasset side drapes
+        // Hip tasset side drapes with golden border
         const tasset = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 12), crimsonSilkMat);
         tasset.scale.set(0.32, 1.25, 0.85);
         tasset.position.set(side * 0.20, 0.53, 0);
         tasset.rotation.z = -side * 0.16;
-        bodyPivot.add(tasset);
+        const tassetTrim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.011, 8, 16), goldBracerMat);
+        tassetTrim.rotation.y = Math.PI / 2;
+        tassetTrim.position.set(side * 0.23, 0.53, 0);
+        bodyPivot.add(tasset, tassetTrim);
     }
+
+    // Left-Hip Leather-Bound Golden-Rune Spellbook Tome & Right-Hip Glowing Mana Potion Flask!
+    const spellTome = new THREE.Group();
+    spellTome.position.set(-0.23, 0.56, 0.04);
+    spellTome.rotation.z = 0.22;
+    spellTome.rotation.y = 0.18;
+    const tomeCover = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.20, 0.15), crimsonSilkMat);
+    const tomePages = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.18, 0.135), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.7 }));
+    const tomeRune = new THREE.Mesh(new THREE.TorusGeometry(0.038, 0.008, 6, 14), goldBracerMat);
+    tomeRune.rotation.y = Math.PI / 2;
+    tomeRune.position.x = -0.030;
+    spellTome.add(tomeCover, tomePages, tomeRune);
+    bodyPivot.add(spellTome);
+
+    const manaFlask = new THREE.Group();
+    manaFlask.position.set(0.22, 0.57, 0.06);
+    manaFlask.rotation.z = -0.20;
+    const flaskOrb = new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), staffCrystalMat);
+    const flaskNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.022, 0.05, 10), goldBracerMat);
+    flaskNeck.position.y = 0.052;
+    manaFlask.add(flaskOrb, flaskNeck);
+    bodyPivot.add(manaFlask);
 
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.188, 0.202, 0.085, 24), beltMat);
     belt.scale.set(1.08, 1, 0.82);
@@ -523,67 +1151,46 @@ function buildMaleElfHero3D() {
     }
     bodyPivot.add(cloakPivot);
 
-    // Sculpted Night Elf Head: Refined Delicate Almond Eyes, Eyelashes, Subtle Elune Crescent Markings & Braided Silver Hair!
+    // Sculpted Night Elf Head with Heroic 6.5-Head Warcraft Proportions, 512px HD Painted Facial Features + 3D Nose, Long Cuffed Ears & Layered Swept Silver Hair!
     const headGroup = new THREE.Group();
-    headGroup.position.y = 1.49;
+    headGroup.position.y = 1.48;
     bodyPivot.add(headGroup);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.090, 0.19, 16), neSkinMat);
-    neck.position.y = -0.15;
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.064, 0.084, 0.19, 16), neSkinMat);
+    neck.position.y = -0.145;
     headGroup.add(neck);
 
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.202, 28, 24), neSkinMat);
-    cranium.scale.set(0.91, 1.04, 0.96);
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.182, 32, 28), heroFaceMat);
+    cranium.rotation.y = -Math.PI / 2;
+    cranium.scale.set(0.90, 1.05, 0.95);
     cranium.position.y = 0.02;
     cranium.castShadow = true;
-    const jawChin = new THREE.Mesh(new THREE.SphereGeometry(0.132, 20, 16), neSkinMat);
-    jawChin.scale.set(0.84, 1.00, 0.94);
-    jawChin.position.set(0, -0.074, 0.046);
-    const noseBridge = new THREE.Mesh(new THREE.ConeGeometry(0.021, 0.084, 10), neSkinMat);
-    noseBridge.rotation.x = Math.PI * 0.43;
-    noseBridge.position.set(0, -0.004, 0.200);
-    const lips = new THREE.Mesh(new THREE.SphereGeometry(0.025, 12, 10), lipMat);
-    lips.scale.set(1.32, 0.45, 0.52);
-    lips.position.set(0, -0.066, 0.186);
-    headGroup.add(cranium, jawChin, noseBridge, lips);
+    const noseBridge = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.060, 10), neSkinMat);
+    noseBridge.rotation.x = Math.PI * 0.44;
+    noseBridge.position.set(0, 0.004, 0.178);
+    headGroup.add(cranium, noseBridge);
 
     // Golden Elven Circlet Tiara with Starlight Moonstone
-    const tiara = new THREE.Mesh(new THREE.TorusGeometry(0.190, 0.012, 8, 28, Math.PI * 1.15), goldBracerMat);
+    const tiara = new THREE.Mesh(new THREE.TorusGeometry(0.172, 0.012, 10, 32, Math.PI * 1.22), goldBracerMat);
     tiara.rotation.x = Math.PI / 2 - 0.18;
     tiara.rotation.z = -0.18;
-    tiara.position.set(0, 0.11, 0.01);
-    const tiaraGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.026, 0), staffCrystalMat);
-    tiaraGem.position.set(0, 0.124, 0.195);
+    tiara.position.set(0, 0.106, 0.01);
+    const tiaraGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.027, 0), staffCrystalMat);
+    tiaraGem.position.set(0, 0.120, 0.176);
     headGroup.add(tiara, tiaraGem);
 
-    const lashMat = new THREE.MeshBasicMaterial({ color: 0x2a1042 });
     for (const side of [-1, 1]) {
-        const upperLash = new THREE.Mesh(new THREE.CapsuleGeometry(0.007, 0.044, 6, 8), lashMat);
-        upperLash.rotation.z = Math.PI / 2 - side * 0.16;
-        upperLash.position.set(side * 0.072, 0.040, 0.190);
-        headGroup.add(upperLash);
-
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.023, 14, 12), eluneEyeMat);
-        eye.scale.set(1.38, 0.68, 0.52);
-        eye.position.set(side * 0.072, 0.028, 0.190);
-        headGroup.add(eye);
-
-        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.0065, 0.115, 6, 8), silverHairMat);
-        brow.rotation.z = side * 1.30;
-        brow.position.set(side * 0.098, 0.076, 0.184);
-        headGroup.add(brow);
-
         // Long Swept Pointed Night Elf Ears with Dual Golden Ear-Cuffs!
         const earGroup = new THREE.Group();
-        earGroup.position.set(side * 0.175, 0.026, -0.01);
-        earGroup.rotation.z = -side * 1.30;
-        earGroup.rotation.y = -side * 0.38;
-        const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.44, 16), neSkinMat);
+        earGroup.position.set(side * 0.156, 0.024, -0.01);
+        earGroup.rotation.z = -side * 1.28;
+        earGroup.rotation.y = -side * 0.36;
+        const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.038, 0.42, 16), neSkinMat);
         earCone.scale.set(0.66, 1.0, 0.42);
-        earCone.position.y = 0.20;
+        earCone.position.y = 0.19;
         earCone.castShadow = true;
-        for (const cy of [0.09, 0.18]) {
-            const earCuff = new THREE.Mesh(new THREE.TorusGeometry(0.028 - cy * 0.04, 0.007, 8, 14), goldBracerMat);
+        for (const cy of [0.085, 0.175]) {
+            const earCuff = new THREE.Mesh(new THREE.TorusGeometry(0.026 - cy * 0.038, 0.0065, 8, 14), goldBracerMat);
             earCuff.rotation.x = Math.PI / 2;
             earCuff.position.y = cy;
             earGroup.add(earCuff);
@@ -593,30 +1200,49 @@ function buildMaleElfHero3D() {
 
         // Tapered Braided Silver-White Side Locks with Golden Hair Clasps
         for (const [lx, ly, lz, len, rz] of [
-            [side * 0.158, -0.06, 0.08, 0.25, side * 0.08],
-            [side * 0.182, -0.09, -0.02, 0.30, side * 0.14]
+            [side * 0.146, -0.055, 0.068, 0.26, side * 0.07],
+            [side * 0.168, -0.085, -0.02, 0.32, side * 0.13]
         ]) {
-            const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.031, len, 8, 12), silverHairMat);
+            const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.029, len, 8, 12), silverHairMat);
             lock.scale.set(0.84, 1.0, 0.70);
             lock.position.set(lx, ly, lz);
             lock.rotation.z = rz;
             lock.castShadow = true;
             headGroup.add(lock);
         }
-        const hairClasp = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.007, 8, 12), goldBracerMat);
+        const hairClasp = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0075, 8, 14), goldBracerMat);
         hairClasp.rotation.x = Math.PI / 2;
-        hairClasp.position.set(side * 0.165, -0.14, 0.08);
+        hairClasp.position.set(side * 0.150, -0.135, 0.068);
         headGroup.add(hairClasp);
     }
 
-    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.222, 26, 20), silverHairMat);
-    hairCrown.scale.set(0.98, 1.06, 1.05);
-    hairCrown.position.set(0, 0.055, -0.032);
-    headGroup.add(hairCrown);
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.196, 26, 20, 0, Math.PI * 1.36), silverHairMat);
+    hairCrown.scale.set(0.98, 1.06, 1.04);
+    hairCrown.position.set(0, 0.048, -0.024);
+    hairCrown.rotation.y = Math.PI * 0.82;
+    const neTopHair = new THREE.Mesh(
+        new THREE.SphereGeometry(0.192, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.38),
+        silverHairMat
+    );
+    neTopHair.position.set(0, 0.052, -0.008);
+    headGroup.add(hairCrown, neTopHair);
+    for (const side of [-1, 1]) {
+        const frontBang = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, 0.14, 8, 12), silverHairMat);
+        frontBang.scale.set(0.82, 1.0, 0.48);
+        frontBang.position.set(side * 0.105, 0.088, 0.142);
+        frontBang.rotation.z = side * 0.56;
+        frontBang.rotation.x = 0.24;
+        const templeBang = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.12, 8, 10), silverHairMat);
+        templeBang.scale.set(0.78, 1.0, 0.46);
+        templeBang.position.set(side * 0.138, 0.045, 0.118);
+        templeBang.rotation.z = side * 0.22;
+        templeBang.rotation.x = 0.16;
+        headGroup.add(frontBang, templeBang);
+    }
     for (let s = -2; s <= 2; s++) {
-        const backStrand = new THREE.Mesh(new THREE.CapsuleGeometry(0.048, 0.34, 8, 12), silverHairMat);
+        const backStrand = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.34, 8, 12), silverHairMat);
         backStrand.scale.set(0.95, 1.0, 0.58);
-        backStrand.position.set(s * 0.065, -0.11, -0.155 - Math.abs(s) * 0.006);
+        backStrand.position.set(s * 0.058, -0.105, -0.142 - Math.abs(s) * 0.006);
         backStrand.rotation.x = 0.10;
         backStrand.castShadow = true;
         headGroup.add(backStrand);
@@ -647,12 +1273,18 @@ function buildMaleElfHero3D() {
         bracerTrim.rotation.x = Math.PI / 2;
         bracerTrim.position.y = -0.24;
 
-        const glove = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), leatherGloveMat);
-        glove.scale.set(0.86, 1.18, 0.96);
+        const glove = new THREE.Mesh(new THREE.SphereGeometry(0.056, 14, 12), leatherGloveMat);
+        glove.scale.set(0.86, 1.15, 0.96);
         glove.position.set(0, -0.45, 0.02);
-        const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.016, 0.035, 6, 8), leatherGloveMat);
-        thumb.position.set(-side * 0.038, -0.44, 0.055);
+        const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.034, 6, 8), leatherGloveMat);
+        thumb.position.set(-side * 0.038, -0.44, 0.056);
         thumb.rotation.x = 0.5;
+        for (let fg = -1.5; fg <= 1.5; fg += 1.0) {
+            const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.032, 5, 6), leatherGloveMat);
+            finger.position.set(fg * 0.013, -0.50, 0.036);
+            finger.rotation.x = side === 1 ? 0.65 : 0.25;
+            armPivot.add(finger);
+        }
 
         armPivot.add(bareShoulder, upperArm, elbowJoint, bracer, bracerTrim, glove, thumb);
 
@@ -748,23 +1380,32 @@ function buildMaleElfHero3D() {
 /* ================= 1B. Second Playable 3D Protagonist: Cloud Mentor ("云端导师") ================= */
 
 function buildCloudMentor3D() {
-    // High-detail Sculpted 3D Cloud Mentor ("云端导师"): Ivory-White & Royal-Gold Celestial Robes, Azure-Gold Floating Crystal Pauldrons, Braided Silver Beard & Astrolabe Armillary Staff!
+    // High-detail Sculpted 3D Cloud Mentor ("云端导师"): 512px HD Celestial Robes & Painted Grand-Sage Face, Silky Strand Hair & Braided Beard, Azure-Gold Crystal Pauldrons & Armillary Staff!
     const root = new THREE.Group();
 
-    const ivoryRobeMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.42, metalness: 0.08 });
-    const azurePlateMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.30, metalness: 0.65 });
-    const celestialGoldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.86 });
-    const warmSkinMat = new THREE.MeshStandardMaterial({ color: 0xebb996, roughness: 0.54 });
-    const silverHairMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.38, metalness: 0.12 });
-    const goldenEyeMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+    const robeTex = makeHDCelestialRobeTexture();
+    const ivoryRobeMat = new THREE.MeshStandardMaterial({ map: robeTex, bumpMap: robeTex, bumpScale: 0.016, roughness: 0.44, metalness: 0.10 });
+    const azurePlateMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.26, metalness: 0.72 });
+    const celestialGoldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.20, metalness: 0.88 });
+    const warmSkinMat = new THREE.MeshStandardMaterial({ color: 0xe8b792, roughness: 0.50 });
+    const mentorFaceTex = makeHDCharacterFaceTexture("cloud_mentor");
+    const mentorFaceMat = new THREE.MeshStandardMaterial({ map: mentorFaceTex, roughness: 0.48 });
+    const mentorHairTex = makeSilkyHairTexture("#f1f5f9", "#94a3b8", "#ffffff");
+    const silverHairMat = new THREE.MeshStandardMaterial({
+        map: mentorHairTex,
+        bumpMap: mentorHairTex,
+        bumpScale: 0.022,
+        roughness: 0.36,
+        metalness: 0.12
+    });
     const starCrystalMat = new THREE.MeshStandardMaterial({
         color: 0x7dd3fc,
         emissive: 0x38bdf8,
-        emissiveIntensity: 1.05,
-        roughness: 0.10,
-        metalness: 0.35
+        emissiveIntensity: 1.15,
+        roughness: 0.08,
+        metalness: 0.40
     });
-    const staffWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3418, roughness: 0.56 });
+    const staffWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c3418, roughness: 0.52 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
@@ -850,67 +1491,100 @@ function buildCloudMentor3D() {
     cloakPivot.add(capeOuter, backHaloOuter, backHaloInner);
     bodyPivot.add(cloakPivot);
 
-    // Sculpted Wise Grand-Sage Head: Luminous Golden Eyes, Silver-White Flowing Hair & Triple Golden-Clasped Braided Beard!
+    // Hip Celestial Scroll-Case & Golden Astrolabe Talisman hanging from the Mentor's Sash!
+    const scrollTube = new THREE.Group();
+    scrollTube.position.set(-0.26, 0.68, 0.08);
+    scrollTube.rotation.z = 0.38;
+    const tubeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.24, 14), azurePlateMat);
+    const tubeCapT = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 14), celestialGoldMat);
+    tubeCapT.position.y = 0.11;
+    const tubeCapB = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.042, 0.04, 14), celestialGoldMat);
+    tubeCapB.position.y = -0.11;
+    scrollTube.add(tubeBody, tubeCapT, tubeCapB);
+    bodyPivot.add(scrollTube);
+
+    // Sculpted Wise Grand-Sage Head with Heroic 6.5-Head Proportions, 512px HD Painted Golden-Eyed Face + Seamless Sculpted Flowing Beard!
     const headGroup = new THREE.Group();
-    headGroup.position.y = 1.50;
+    headGroup.position.y = 1.49;
     bodyPivot.add(headGroup);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.095, 0.18, 16), warmSkinMat);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.088, 0.18, 16), warmSkinMat);
     neck.position.y = -0.14;
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.205, 26, 22), warmSkinMat);
-    cranium.scale.set(0.94, 1.04, 0.96);
+    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.184, 32, 28), mentorFaceMat);
+    cranium.rotation.y = -Math.PI / 2;
+    cranium.scale.set(0.92, 1.05, 0.96);
     cranium.position.y = 0.02;
     cranium.castShadow = true;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.086, 10), warmSkinMat);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.019, 0.068, 10), warmSkinMat);
     nose.rotation.x = Math.PI * 0.44;
-    nose.position.set(0, -0.004, 0.202);
+    nose.position.set(0, 0.002, 0.182);
     headGroup.add(neck, cranium, nose);
 
     // Celestial Crown Circlet
-    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.196, 0.015, 8, 28), celestialGoldMat);
+    const crown = new THREE.Mesh(new THREE.TorusGeometry(0.176, 0.014, 10, 32), celestialGoldMat);
     crown.rotation.x = Math.PI / 2 - 0.15;
-    crown.position.set(0, 0.12, 0);
-    const crownStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.036, 0), starCrystalMat);
-    crownStar.position.set(0, 0.155, 0.198);
+    crown.position.set(0, 0.112, 0);
+    const crownStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.033, 0), starCrystalMat);
+    crownStar.position.set(0, 0.144, 0.178);
     headGroup.add(crown, crownStar);
 
-    for (const side of [-1, 1]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 14, 12), goldenEyeMat);
-        eye.scale.set(1.32, 0.72, 0.55);
-        eye.position.set(side * 0.070, 0.028, 0.192);
-        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.092, 6, 8), silverHairMat);
-        brow.rotation.z = Math.PI / 2 - side * 0.18;
-        brow.position.set(side * 0.074, 0.068, 0.192);
-        headGroup.add(eye, brow);
-    }
+    // Contoured Jawline Chin-Beard Base + Rounded Flowing Silver-White Braids with Golden Rune Clasps (Zero flat cone shelves!)
+    const chinBeardBase = new THREE.Mesh(new THREE.SphereGeometry(0.105, 18, 14), silverHairMat);
+    chinBeardBase.scale.set(1.06, 0.86, 0.78);
+    chinBeardBase.position.set(0, -0.108, 0.112);
+    headGroup.add(chinBeardBase);
 
-    // Mustache & Triple Silver-White Braided Beard with Golden Rune Clasps (Matching mentor-avatar.webp!)
     for (const side of [-1, 1]) {
-        const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.095, 6, 10), silverHairMat);
-        mustache.rotation.z = Math.PI / 2 + side * 0.32;
-        mustache.position.set(side * 0.056, -0.052, 0.192);
+        const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.068, 8, 12), silverHairMat);
+        mustache.rotation.z = Math.PI / 2 + side * 0.28;
+        mustache.position.set(side * 0.038, -0.048, 0.172);
         headGroup.add(mustache);
 
-        const sideBraid = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.26, 8, 12), silverHairMat);
-        sideBraid.position.set(side * 0.088, -0.19, 0.165);
-        const sideClasp = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.036, 12), celestialGoldMat);
-        sideClasp.position.set(side * 0.088, -0.25, 0.165);
+        const sideBraid = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.18, 8, 12), silverHairMat);
+        sideBraid.position.set(side * 0.072, -0.20, 0.132);
+        sideBraid.rotation.z = -side * 0.06;
+        const sideClasp = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.007, 8, 14), celestialGoldMat);
+        sideClasp.rotation.x = Math.PI / 2;
+        sideClasp.position.set(side * 0.074, -0.24, 0.132);
         headGroup.add(sideBraid, sideClasp);
     }
-    const centerBeard = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.32, 10, 14), silverHairMat);
-    centerBeard.scale.set(1.05, 1.0, 0.72);
-    centerBeard.position.set(0, -0.22, 0.172);
-    const centerClasp = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.048, 0.048, 14), celestialGoldMat);
-    centerClasp.position.set(0, -0.32, 0.172);
-    headGroup.add(centerBeard, centerClasp);
+    const centerBraidUpper = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.22, 10, 14), silverHairMat);
+    centerBraidUpper.scale.set(1.05, 1.0, 0.72);
+    centerBraidUpper.position.set(0, -0.22, 0.142);
+    const centerBraidTip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.12, 12), silverHairMat);
+    centerBraidTip.rotation.x = Math.PI;
+    centerBraidTip.position.set(0, -0.37, 0.142);
+    const centerClasp = new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.009, 8, 16), celestialGoldMat);
+    centerClasp.rotation.x = Math.PI / 2;
+    centerClasp.position.set(0, -0.29, 0.142);
+    headGroup.add(centerBraidUpper, centerBraidTip, centerClasp);
 
-    const hairDome = new THREE.Mesh(new THREE.SphereGeometry(0.226, 26, 20), silverHairMat);
-    hairDome.scale.set(1.02, 1.06, 1.06);
-    hairDome.position.set(0, 0.055, -0.032);
-    headGroup.add(hairDome);
+    const hairDome = new THREE.Mesh(
+        new THREE.SphereGeometry(0.200, 26, 20, 0, Math.PI * 1.38),
+        silverHairMat
+    );
+    hairDome.rotation.y = Math.PI * 0.81;
+    hairDome.position.set(0, 0.046, -0.020);
+    const topHairCap = new THREE.Mesh(
+        new THREE.SphereGeometry(0.195, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.40),
+        silverHairMat
+    );
+    topHairCap.position.set(0, 0.048, -0.008);
+    headGroup.add(hairDome, topHairCap);
+    for (const side of [-1, 1]) {
+        const mentorBang = new THREE.Mesh(new THREE.CapsuleGeometry(0.034, 0.15, 8, 12), silverHairMat);
+        mentorBang.scale.set(0.84, 1.0, 0.50);
+        mentorBang.position.set(side * 0.108, 0.082, 0.144);
+        mentorBang.rotation.z = side * 0.52;
+        mentorBang.rotation.x = 0.22;
+        const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 0.22, 8, 12), silverHairMat);
+        sideLock.position.set(side * 0.154, -0.04, 0.072);
+        sideLock.rotation.z = side * 0.08;
+        headGroup.add(mentorBang, sideLock);
+    }
     for (let s = -2; s <= 2; s++) {
-        const mane = new THREE.Mesh(new THREE.CapsuleGeometry(0.050, 0.36, 8, 12), silverHairMat);
-        mane.position.set(s * 0.066, -0.12, -0.155);
+        const mane = new THREE.Mesh(new THREE.CapsuleGeometry(0.044, 0.36, 8, 12), silverHairMat);
+        mane.position.set(s * 0.060, -0.115, -0.142);
         mane.rotation.x = 0.12;
         headGroup.add(mane);
     }
@@ -987,15 +1661,19 @@ function buildCloudMentor3D() {
 /* ================= 2. Three High-Detail Sculpted 3D WoW NPCs ================= */
 
 function buildMarshalCommanderNpc3D() {
-    // High-detail Marshal Dughan: Sculpted Lathe Plate Cuirass, Layered Lion Pauldrons, Sculpted Human Face/Nose/Brows/Hair, Articulated Greaves & 8-Flanged Ceremonial War-Mace!
+    // High-detail Marshal Dughan: Gleaming PBR Plate Cuirass, 512px Golden Lion Tabard, 512px HD Painted Veteran Face, Silky Strand Hair/Beard & 8-Flanged Ceremonial War-Mace!
     const root = new THREE.Group();
-    const brightSteelMat = new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.22, metalness: 0.85 });
-    const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x5b6b80, roughness: 0.32, metalness: 0.80 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.26, metalness: 0.82 });
-    const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x173178, roughness: 0.56 });
-    const crimsonCapeMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.68, side: THREE.DoubleSide });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe4b38e, roughness: 0.58 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x4f331b, roughness: 0.74 });
+    const brightSteelMat = new THREE.MeshStandardMaterial({ color: 0xe6eef6, roughness: 0.20, metalness: 0.88 });
+    const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x5b6b80, roughness: 0.30, metalness: 0.82 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.86 });
+    const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x173178, roughness: 0.52 });
+    const lionCrestTex = makeStormwindShieldTexture();
+    const lionTabardMat = new THREE.MeshStandardMaterial({ map: lionCrestTex, roughness: 0.45 });
+    const crimsonCapeMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.62, side: THREE.DoubleSide });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xe0ae86, roughness: 0.52 });
+    const marshalFaceMat = new THREE.MeshStandardMaterial({ map: makeHDCharacterFaceTexture("human_marshal"), roughness: 0.48 });
+    const brownHairTex = makeSilkyHairTexture("#4f331b", "#29180b", "#7c5230");
+    const hairMat = new THREE.MeshStandardMaterial({ map: brownHairTex, bumpMap: brownHairTex, bumpScale: 0.02, roughness: 0.56 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
@@ -1013,22 +1691,22 @@ function buildMarshalCommanderNpc3D() {
     torso.castShadow = true;
     bodyPivot.add(torso);
 
-    // Stormwind Navy Tabard, Raised 3D Golden Lion Medallion & Commander Cloak
+    // Stormwind Navy Tabard + Crisp 512px Golden Lion Chest Emblem & Officer Hip Scabbard!
     const tabardChest = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.66, 20), royalBlueMat);
     tabardChest.scale.set(1.06, 1.0, 0.90);
     tabardChest.position.set(0, 0.92, 0.01);
-    const lionRim = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.022, 10, 22), goldMat);
-    lionRim.position.set(0, 1.01, 0.26);
-    const goldCrest = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), goldMat);
-    goldCrest.scale.set(1.0, 1.0, 0.42);
-    goldCrest.position.set(0, 1.01, 0.26);
+    const lionPlaque = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.30, 0.03), lionTabardMat);
+    lionPlaque.position.set(0, 0.98, 0.255);
+    const hipDagger = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.016, 0.38, 10), goldMat);
+    hipDagger.position.set(-0.32, 0.50, 0.06);
+    hipDagger.rotation.x = 0.42;
 
     const commanderCape = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.38, 0.96, 16, 1, true, -Math.PI * 0.35, Math.PI * 0.70), crimsonCapeMat);
     commanderCape.rotation.y = Math.PI;
     commanderCape.position.set(0, 0.80, -0.08);
 
     for (const fz of [0.22, -0.22]) {
-        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.44, 0.032), royalBlueMat);
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.44, 0.032), fz > 0 ? lionTabardMat : royalBlueMat);
         flap.position.set(0, 0.39, fz);
         for (const gx of [-0.125, 0.125]) {
             const gEdge = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.44, 10), goldMat);
@@ -1040,7 +1718,7 @@ function buildMarshalCommanderNpc3D() {
     const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.275, 0.285, 0.10, 24), goldMat);
     belt.scale.set(1.16, 1, 0.88);
     belt.position.y = 0.60;
-    bodyPivot.add(tabardChest, lionRim, goldCrest, commanderCape, belt);
+    bodyPivot.add(tabardChest, lionPlaque, hipDagger, commanderCape, belt);
 
     // Multi-Tiered Silver & Gold-Trimmed Stormwind Pauldrons
     for (const side of [-1, 1]) {
@@ -1059,44 +1737,65 @@ function buildMarshalCommanderNpc3D() {
         bodyPivot.add(pUpper, pLower, goldRim);
     }
 
-    // Sculpted Bare-Headed Marshal Dughan: Cranium, Jaw, Nose Bridge, Brow Ridges, Swept Hair Locks & Sculpted Beard!
+    // Sculpted Bare-Headed Marshal Dughan with Heroic 6.5-Head Proportions, Swept Chestnut Forehead Bangs & Contoured Jawline Beard!
     const headGroup = new THREE.Group();
-    headGroup.position.y = 1.54;
+    headGroup.position.y = 1.52;
     bodyPivot.add(headGroup);
 
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.18, 14), skinMat);
-    neck.position.y = -0.16;
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.225, 26, 22), skinMat);
-    head.scale.set(0.95, 1.05, 0.98);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.086, 0.106, 0.18, 14), skinMat);
+    neck.position.y = -0.15;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.194, 30, 26), marshalFaceMat);
+    head.rotation.y = -Math.PI / 2;
+    head.scale.set(0.94, 1.05, 0.97);
     head.castShadow = true;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.028, 0.095, 10), skinMat);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.020, 0.072, 10), skinMat);
     nose.rotation.x = Math.PI * 0.44;
-    nose.position.set(0, 0.0, 0.222);
+    nose.position.set(0, 0.002, 0.192);
 
-    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.236, 24, 18, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
-    hairCrown.position.set(0, 0.03, -0.02);
-    const hairSwept = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.16, 10, 14), hairMat);
-    hairSwept.rotation.z = Math.PI / 2;
-    hairSwept.scale.set(0.75, 1.0, 0.95);
-    hairSwept.position.set(0, 0.16, 0.03);
-    const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.13, 8, 12), hairMat);
-    mustache.rotation.z = Math.PI / 2;
-    mustache.position.set(0, -0.058, 0.212);
-    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.078, 0.16, 12), hairMat);
-    goatee.rotation.x = Math.PI - 0.12;
-    goatee.position.set(0, -0.15, 0.195);
-    headGroup.add(neck, head, nose, hairCrown, hairSwept, mustache, goatee);
+    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.208, 24, 18, 0, Math.PI * 1.38), hairMat);
+    hairBack.rotation.y = Math.PI * 0.81;
+    hairBack.position.set(0, 0.026, -0.014);
+    const hairTop = new THREE.Mesh(new THREE.SphereGeometry(0.205, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat);
+    hairTop.position.set(0, 0.036, -0.006);
+
+    // Swept Chestnut Forehead Hair Locks + Sideburns (eliminating any bald forehead band!)
+    for (const [bx, by, bz, rz, sc] of [
+        [-0.088, 0.105, 0.148, 0.58, 1.0],
+        [-0.028, 0.122, 0.158, 0.34, 0.92],
+        [0.046, 0.118, 0.156, -0.40, 0.96],
+        [0.102, 0.098, 0.144, -0.62, 0.94]
+    ]) {
+        const bang = new THREE.Mesh(new THREE.CapsuleGeometry(0.028 * sc, 0.10 * sc, 8, 10), hairMat);
+        bang.scale.set(0.95, 1.0, 0.56);
+        bang.position.set(bx, by, bz);
+        bang.rotation.z = rz;
+        bang.rotation.x = 0.26;
+        headGroup.add(bang);
+    }
+
+    // Full Contoured 3D Jawline Beard + Sculpted Chin Goatee + Handlebar Mustache
+    const jawStrap = new THREE.Mesh(new THREE.TorusGeometry(0.152, 0.026, 8, 20, Math.PI * 0.92), hairMat);
+    jawStrap.rotation.x = Math.PI * 0.36;
+    jawStrap.rotation.z = Math.PI * 0.04;
+    jawStrap.position.set(0, -0.072, 0.042);
+    const chinBeard = new THREE.Mesh(new THREE.SphereGeometry(0.084, 14, 12), hairMat);
+    chinBeard.scale.set(1.05, 1.15, 0.78);
+    chinBeard.position.set(0, -0.135, 0.138);
+    for (const side of [-1, 1]) {
+        const stache = new THREE.Mesh(new THREE.CapsuleGeometry(0.019, 0.062, 8, 10), hairMat);
+        stache.rotation.z = Math.PI / 2 + side * 0.22;
+        stache.position.set(side * 0.036, -0.050, 0.180);
+        const sideburn = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.095, 6, 8), hairMat);
+        sideburn.position.set(side * 0.172, -0.025, 0.048);
+        headGroup.add(stache, sideburn);
+    }
+    headGroup.add(neck, head, nose, hairBack, hairTop, jawStrap, chinBeard);
 
     for (const side of [-1, 1]) {
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 10), skinMat);
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), skinMat);
         ear.scale.set(0.5, 1.1, 0.8);
-        ear.position.set(side * 0.215, 0.01, -0.01);
-        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.065, 6, 8), hairMat);
-        brow.rotation.z = Math.PI / 2 - side * 0.12;
-        brow.position.set(side * 0.082, 0.072, 0.206);
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
-        eye.position.set(side * 0.080, 0.030, 0.212);
-        headGroup.add(ear, brow, eye);
+        ear.position.set(side * 0.184, 0.01, -0.01);
+        headGroup.add(ear);
     }
 
     const arms = [];
@@ -1206,7 +1905,9 @@ function buildElvenRangerNpc3D() {
         }
         bodyPivot.add(flap);
     }
-    bodyPivot.add(tabard, lionCrest, belt);
+    const guardChestLion = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.28, 0.03), shieldFaceMat);
+    guardChestLion.position.set(0, 0.96, 0.235);
+    bodyPivot.add(tabard, guardChestLion, belt);
 
     for (const side of [-1, 1]) {
         const sh = new THREE.Mesh(new THREE.SphereGeometry(0.215, 20, 16, 0, Math.PI * 2, 0, Math.PI * 0.60), brightSteelMat);
@@ -1285,20 +1986,15 @@ function buildElvenRangerNpc3D() {
             sword.add(pommel, grip, guard, blade);
             armPivot.add(sword);
         } else {
-            // Sculpted Heater Shield with Golden Frame & 3D Raised Stormwind Lion Boss!
+            // Crisp 512px Heraldic Golden Lion Heater Shield (BoxGeometry displays the full 512px Lion of Stormwind emblem flat & razor-sharp!)
             const shieldGroup = new THREE.Group();
-            shieldGroup.position.set(-0.08, -0.27, 0.15);
-            shieldGroup.rotation.y = 0.28;
-            const shieldBody = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.24, 0.78, 16), shieldFaceMat);
-            shieldBody.scale.set(0.18, 1.0, 0.92);
+            shieldGroup.position.set(-0.08, -0.27, 0.17);
+            shieldGroup.rotation.y = -0.35;
+            const shieldBody = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.74, 0.56), shieldFaceMat);
             shieldBody.castShadow = true;
-            const shieldRim = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.026, 10, 24), goldMat);
-            shieldRim.rotation.y = Math.PI / 2;
-            shieldRim.scale.set(1.0, 1.15, 0.85);
-            const lionBoss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 14, 12), goldMat);
-            lionBoss.scale.set(0.45, 1.0, 1.0);
-            lionBoss.position.set(-0.06, 0.04, 0);
-            shieldGroup.add(shieldBody, shieldRim, lionBoss);
+            const shieldFrame = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.78, 0.60), goldMat);
+            shieldFrame.position.x = 0.012;
+            shieldGroup.add(shieldFrame, shieldBody);
             armPivot.add(shieldGroup);
         }
 
@@ -1326,13 +2022,15 @@ function buildElvenRangerNpc3D() {
 }
 
 function buildDwarfQuartermasterNpc3D() {
-    // High-detail Dwarven Quartermaster Bronzebeard: Layered Runed Pauldrons, Sculpted Dwarven Nose/Brows, Golden Beard-Clasps on Fiery Braids & Iron-Bound Treasure Coffer!
+    // High-detail Dwarven Quartermaster Bronzebeard: 512px HD Painted Dwarven Face, Silky Strand Fiery-Red Braids & Golden Treasure Coffer!
     const root = new THREE.Group();
-    const goldPlateMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.25, metalness: 0.82 });
-    const ironMat = new THREE.MeshStandardMaterial({ color: 0x5c6b7f, roughness: 0.32, metalness: 0.78 });
-    const redBeardMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.74 });
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1bfa0, roughness: 0.58 });
-    const chestWoodMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#78350f", "#451a03"), roughness: 0.58 });
+    const goldPlateMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.86 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.28, metalness: 0.82 });
+    const redHairTex = makeSilkyHairTexture("#c2410c", "#7c2d12", "#fb923c");
+    const redBeardMat = new THREE.MeshStandardMaterial({ map: redHairTex, bumpMap: redHairTex, bumpScale: 0.022, roughness: 0.56 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xeab490, roughness: 0.52 });
+    const dwarfFaceMat = new THREE.MeshStandardMaterial({ map: makeHDCharacterFaceTexture("dwarf_quartermaster"), roughness: 0.48 });
+    const chestWoodMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#78350f", "#451a03"), roughness: 0.52 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
@@ -1368,45 +2066,45 @@ function buildDwarfQuartermasterNpc3D() {
     headGroup.position.y = 1.18;
     bodyPivot.add(headGroup);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 20), skinMat);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.058, 14, 12), skinMat);
-    nose.scale.set(1.05, 0.88, 1.15);
-    nose.position.set(0, -0.02, 0.245);
-    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.272, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.54), goldPlateMat);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.252, 28, 24), dwarfFaceMat);
+    head.rotation.y = -Math.PI / 2;
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), skinMat);
+    nose.scale.set(1.05, 0.88, 1.12);
+    nose.position.set(0, -0.02, 0.246);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.274, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.46), goldPlateMat);
     helm.castShadow = true;
     const helmRim = new THREE.Mesh(new THREE.TorusGeometry(0.262, 0.024, 10, 24), ironMat);
     helmRim.rotation.x = Math.PI / 2;
-    helmRim.position.y = 0.03;
+    helmRim.position.y = 0.06;
     headGroup.add(head, nose, helm, helmRim);
 
-    for (const side of [-1, 1]) {
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
-        eye.position.set(side * 0.092, 0.02, 0.228);
-        const bushyBrow = new THREE.Mesh(new THREE.CapsuleGeometry(0.022, 0.075, 6, 10), redBeardMat);
-        bushyBrow.rotation.z = Math.PI / 2 - side * 0.18;
-        bushyBrow.position.set(side * 0.095, 0.068, 0.228);
+    const dwarfChinBase = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 14), redBeardMat);
+    dwarfChinBase.scale.set(1.12, 0.90, 0.82);
+    dwarfChinBase.position.set(0, -0.14, 0.145);
+    headGroup.add(dwarfChinBase);
 
+    for (const side of [-1, 1]) {
         const horn = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.26, 14), goldPlateMat);
         horn.position.set(side * 0.30, 0.17, 0);
         horn.rotation.z = -side * 0.72;
 
-        const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.34, 10, 14), redBeardMat);
-        braid.position.set(side * 0.115, -0.28, 0.18);
-        braid.rotation.z = side * 0.12;
-        const clasp1 = new THREE.Mesh(new THREE.TorusGeometry(0.066, 0.014, 8, 16), goldPlateMat);
+        const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.24, 10, 14), redBeardMat);
+        braid.position.set(side * 0.118, -0.27, 0.172);
+        braid.rotation.z = -side * 0.10;
+        const clasp1 = new THREE.Mesh(new THREE.TorusGeometry(0.054, 0.013, 8, 16), goldPlateMat);
         clasp1.rotation.x = Math.PI / 2;
-        clasp1.position.set(side * 0.122, -0.25, 0.18);
-        const clasp2 = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.013, 8, 16), goldPlateMat);
+        clasp1.position.set(side * 0.118, -0.24, 0.172);
+        const clasp2 = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.011, 8, 16), goldPlateMat);
         clasp2.rotation.x = Math.PI / 2;
-        clasp2.position.set(side * 0.132, -0.39, 0.18);
-        headGroup.add(eye, bushyBrow, horn, braid, clasp1, clasp2);
+        clasp2.position.set(side * 0.126, -0.35, 0.172);
+        headGroup.add(horn, braid, clasp1, clasp2);
     }
     const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.18, 8, 12), redBeardMat);
     mustache.rotation.z = Math.PI / 2;
     mustache.position.set(0, -0.075, 0.225);
-    const centerBeard = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.38, 16), redBeardMat);
-    centerBeard.rotation.x = Math.PI;
-    centerBeard.position.set(0, -0.25, 0.19);
+    const centerBeard = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.22, 12, 14), redBeardMat);
+    centerBeard.scale.set(1.08, 1.0, 0.78);
+    centerBeard.position.set(0, -0.27, 0.182);
     headGroup.add(mustache, centerBeard);
 
     const giftGroup = new THREE.Group();
@@ -2117,8 +2815,10 @@ function buildHomeChronicleStallAndNpc3D() {
     npc.position.set(0.32, 0, 0.72);
     root.add(npc);
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: 0xdfa984, roughness: 0.58 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: 0x4a2c16, roughness: 0.74 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xdfa984, roughness: 0.52 });
+    const merchantFaceMat = new THREE.MeshStandardMaterial({ map: makeHDCharacterFaceTexture("human_merchant"), roughness: 0.48 });
+    const merchantHairTex = makeSilkyHairTexture("#4a2c16", "#261509", "#784c2a");
+    const hairMat = new THREE.MeshStandardMaterial({ map: merchantHairTex, bumpMap: merchantHairTex, bumpScale: 0.02, roughness: 0.58 });
     const greenSleeveMat = new THREE.MeshStandardMaterial({ color: 0x216e1b, roughness: 0.64 });
     const oliveVestMat = new THREE.MeshStandardMaterial({ color: 0x5c5536, roughness: 0.68 });
     const olivePantsMat = new THREE.MeshStandardMaterial({ color: 0x566b24, roughness: 0.70 });
@@ -2154,32 +2854,35 @@ function buildHomeChronicleStallAndNpc3D() {
     npcBody.add(vestTorso, collarGreen, belt, buckle, pouch);
 
     const npcHead = new THREE.Group();
-    npcHead.position.y = 1.50;
+    npcHead.position.y = 1.49;
     npcBody.add(npcHead);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.215, 24, 20), skinMat);
-    head.scale.set(0.96, 1.04, 0.98);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.188, 28, 24), merchantFaceMat);
+    head.rotation.y = -Math.PI / 2;
+    head.scale.set(0.94, 1.05, 0.97);
     head.castShadow = true;
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.085, 10), skinMat);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.020, 0.070, 10), skinMat);
     nose.rotation.x = Math.PI * 0.44;
-    nose.position.set(0, 0.0, 0.212);
-    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.226, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.60), hairMat);
-    hairCrown.position.set(0, 0.03, -0.02);
-    const mustache = new THREE.Mesh(new THREE.CapsuleGeometry(0.024, 0.12, 8, 12), hairMat);
-    mustache.rotation.z = Math.PI / 2;
-    mustache.position.set(0, -0.055, 0.202);
-    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.082, 0.15, 12), hairMat);
-    goatee.rotation.x = Math.PI - 0.1;
-    goatee.position.set(0, -0.14, 0.188);
-    npcHead.add(head, nose, hairCrown, mustache, goatee);
+    nose.position.set(0, 0.002, 0.186);
+    const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.200, 22, 16, 0, Math.PI * 1.38), hairMat);
+    hairBack.rotation.y = Math.PI * 0.81;
+    hairBack.position.set(0, 0.025, -0.015);
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.198, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.40), hairMat);
+    hairCrown.position.set(0, 0.035, -0.01);
     for (const side of [-1, 1]) {
-        const brow = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.055, 6, 8), hairMat);
-        brow.rotation.z = Math.PI / 2 - side * 0.12;
-        brow.position.set(side * 0.076, 0.072, 0.198);
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.025, 10, 10), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
-        eye.position.set(side * 0.075, 0.03, 0.202);
-        npcHead.add(brow, eye);
+        const bang = new THREE.Mesh(new THREE.CapsuleGeometry(0.026, 0.095, 8, 10), hairMat);
+        bang.position.set(side * 0.082, 0.102, 0.146);
+        bang.rotation.z = side * 0.52;
+        bang.rotation.x = 0.24;
+        const stache = new THREE.Mesh(new THREE.CapsuleGeometry(0.018, 0.060, 8, 10), hairMat);
+        stache.rotation.z = Math.PI / 2 + side * 0.22;
+        stache.position.set(side * 0.034, -0.048, 0.174);
+        npcHead.add(bang, stache);
     }
+    const goatee = new THREE.Mesh(new THREE.SphereGeometry(0.078, 12, 10), hairMat);
+    goatee.scale.set(1.0, 1.15, 0.78);
+    goatee.position.set(0, -0.128, 0.132);
+    npcHead.add(head, nose, hairBack, hairCrown, goatee);
 
     for (const side of [-1, 1]) {
         const arm = new THREE.Group();
@@ -2303,12 +3006,17 @@ export class CozyForestWorld3D {
 
         try {
             this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
+            const gl = this.renderer.getContext();
+            const dbg = gl && gl.getExtension ? gl.getExtension("WEBGL_debug_renderer_info") : null;
+            const gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
+            this.isSoftwareWebGL = /SwiftShader|llvmpipe|Software/i.test(gpuName);
+
             this.renderer.setSize(W, H);
-            this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            this.renderer.setPixelRatio(this.isSoftwareWebGL ? 1 : Math.min(window.devicePixelRatio || 1, 2.5));
             this.renderer.shadowMap.enabled = true;
-            this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            this.renderer.shadowMap.type = this.isSoftwareWebGL ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
             this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            this.renderer.toneMappingExposure = 1.12;
+            this.renderer.toneMappingExposure = 1.05;
             this.renderer.domElement.className = "world3d-webgl-canvas";
             this.container.prepend(this.renderer.domElement);
             this.webglReady = true;
@@ -2317,37 +3025,90 @@ export class CozyForestWorld3D {
             return;
         }
 
+        this._setupStudioEnvironmentMap();
         this._setupLights();
         this._buildGoldshireExterior();
         this._buildLionsPrideInnInterior();
         this._buildElfHeroHomeInterior();
         this._buildCharacters();
         this._buildClickIndicator();
+        this._applyMaxAnisotropy();
         this._bindInteractions();
 
         this.setScene("yard");
         this._animate();
     }
 
+    _setupStudioEnvironmentMap() {
+        // Procedural Sky-and-Sun PBR Reflection Environment Map so metallic armor, gold trim, shields & blades gleam crisply instead of reflecting black!
+        try {
+            const pmrem = new THREE.PMREMGenerator(this.renderer);
+            const envScene = new THREE.Scene();
+            const skyMesh = new THREE.Mesh(
+                new THREE.SphereGeometry(40, 24, 16),
+                new THREE.MeshBasicMaterial({ map: makeElwynnSkyDomeTexture(), side: THREE.BackSide })
+            );
+            const sunCard = new THREE.Mesh(
+                new THREE.SphereGeometry(5, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0xfffbeb })
+            );
+            sunCard.position.set(-16, 22, 16);
+            const fillCard = new THREE.Mesh(
+                new THREE.SphereGeometry(6, 12, 12),
+                new THREE.MeshBasicMaterial({ color: 0x93c5fd })
+            );
+            fillCard.position.set(18, 12, 14);
+            envScene.add(skyMesh, sunCard, fillCard);
+            const envRT = pmrem.fromScene(envScene, 0.03);
+            this.scene.environment = envRT.texture;
+            if ("environmentIntensity" in this.scene) {
+                this.scene.environmentIntensity = 0.50;
+            }
+            pmrem.dispose();
+        } catch (_) {}
+    }
+
+    _applyMaxAnisotropy() {
+        if (!this.renderer || !this.scene) return;
+        const maxAniso = this.isSoftwareWebGL ? 2 : Math.min(16, this.renderer.capabilities.getMaxAnisotropy() || 4);
+        this.scene.traverse((obj) => {
+            if (!obj.isMesh || !obj.material) return;
+            const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+            for (const m of mats) {
+                for (const key of ["map", "bumpMap"]) {
+                    if (m[key] && m[key].anisotropy !== maxAniso) {
+                        m[key].anisotropy = maxAniso;
+                        m[key].needsUpdate = true;
+                    }
+                }
+            }
+        });
+    }
+
     _setupLights() {
-        this.hemiLight = new THREE.HemisphereLight(0xffebc2, 0x3b602b, 1.10);
+        this.hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x3f6a30, 1.12);
         this.hemiLight.position.set(0, 28, 0);
         this.scene.add(this.hemiLight);
 
-        // Warm golden Elwynn afternoon sun covering the 3x expanded landscape
-        this.sunLight = new THREE.DirectionalLight(0xffe1a3, 1.88);
-        this.sunLight.position.set(-18, 30, 18);
+        // High-DPI Hero-Tracking Golden Sun Shadow Frustum (±16m tight frustum = 4.5x sharper character & armor shadows!)
+        this.sunLight = new THREE.DirectionalLight(0xffe6b3, 1.92);
+        this.sunLight.position.set(-16, 28, 18);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.set(2048, 2048);
         this.sunLight.shadow.camera.near = 1;
-        this.sunLight.shadow.camera.far = 96;
-        const d = 34.0;
+        this.sunLight.shadow.camera.far = 85;
+        const d = 16.5;
         this.sunLight.shadow.camera.left = -d;
         this.sunLight.shadow.camera.right = d;
         this.sunLight.shadow.camera.top = d;
         this.sunLight.shadow.camera.bottom = -d;
-        this.sunLight.shadow.bias = -0.0006;
+        this.sunLight.shadow.bias = -0.00035;
         this.scene.add(this.sunLight);
+
+        // Crisp Character Facial & Armor Key-Fill Follow Light
+        this.heroKeyLight = new THREE.PointLight(0xfff5e0, 0.42, 10.5, 1.4);
+        this.heroKeyLight.position.set(1.2, 2.4, 4.6);
+        this.scene.add(this.heroKeyLight);
 
         // Warm Goldshire Tavern Porch Lantern Light (at 3x separated Inn location)
         this.lanternLight = new THREE.PointLight(0xffa133, 2.0, 11.0, 1.5);
@@ -2544,25 +3305,72 @@ export class CozyForestWorld3D {
         ];
         for (const [hx, hy, hz, hr, hMat] of horizonHills) {
             const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 24, 16), hMat);
-            hill.scale.set(1.55, 0.62, 1.05);
-            hill.position.set(hx, hy, hz);
+            hill.scale.set(1.65, 0.34, 1.05);
+            hill.position.set(hx, hy - 1.4, hz);
             this.yardGroup.add(hill);
         }
 
-        const mtnRockMat = new THREE.MeshStandardMaterial({ color: 0x52687e, roughness: 0.88 });
-        const mtnSnowMat = new THREE.MeshStandardMaterial({ color: 0xe6eff8, roughness: 0.65 });
+        const alpineTex = makeAlpineMountainTexture();
+        const mtnAlpineMat = new THREE.MeshStandardMaterial({
+            map: alpineTex,
+            bumpMap: alpineTex,
+            bumpScale: 0.25,
+            roughness: 0.82
+        });
         const alpinePeaks = [
-            [-75, -112, 34, 42], [-28, -118, 40, 52], [22, -115, 36, 46], [72, -108, 32, 40],
-            [-116, -45, 32, 38], [116, -38, 34, 42], [-65, 118, 36, 44], [12, 124, 40, 48], [68, 116, 34, 40]
+            [-75, -112, 36, 44], [-28, -118, 42, 54], [22, -115, 38, 48], [72, -108, 34, 42],
+            [-116, -45, 34, 40], [116, -38, 36, 44], [-65, 118, 38, 46], [12, 124, 42, 50], [68, 116, 36, 42]
         ];
-        for (const [mx, mz, mr, mh] of alpinePeaks) {
-            const peak = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 7), mtnRockMat);
-            peak.position.set(mx, mh * 0.42, mz);
-            peak.rotation.y = mx * 0.1;
-            const snowCap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.36, mh * 0.36, 7), mtnSnowMat);
-            snowCap.position.set(mx, mh * 0.74, mz);
-            snowCap.rotation.y = mx * 0.1;
-            this.yardGroup.add(peak, snowCap);
+        alpinePeaks.forEach(([mx, mz, mr, mh], pIdx) => {
+            const mtnGeo = new THREE.ConeGeometry(mr, mh, 14, 6);
+            const posAttr = mtnGeo.attributes.position;
+            for (let vi = 0; vi < posAttr.count; vi++) {
+                const vx = posAttr.getX(vi);
+                const vy = posAttr.getY(vi);
+                const vz = posAttr.getZ(vi);
+                const hFrac = (vy + mh * 0.5) / mh;
+                if (hFrac > 0.05 && hFrac < 0.96) {
+                    const ang = Math.atan2(vz, vx);
+                    const crag = 1.0 + 0.14 * Math.sin(ang * 5 + pIdx * 1.7) + 0.08 * Math.cos(hFrac * 11 + ang * 3);
+                    posAttr.setX(vi, vx * crag);
+                    posAttr.setZ(vi, vz * crag);
+                }
+            }
+            mtnGeo.computeVertexNormals();
+            const peak = new THREE.Mesh(mtnGeo, mtnAlpineMat);
+            peak.position.set(mx, mh * 0.44, mz);
+            peak.rotation.y = pIdx * 0.72;
+            this.yardGroup.add(peak);
+
+            // Secondary flanking sub-peak ridge so each mountain has an authentic Warcraft multi-peak silhouette!
+            const subGeo = new THREE.ConeGeometry(mr * 0.62, mh * 0.68, 10, 4);
+            const subPeak = new THREE.Mesh(subGeo, mtnAlpineMat);
+            subPeak.position.set(mx + (pIdx % 2 === 0 ? 15 : -15), mh * 0.28, mz + 6);
+            subPeak.rotation.y = pIdx * 1.1;
+            this.yardGroup.add(subPeak);
+        });
+
+        // 360° Distant Elwynn Pine & Broadleaf Forest Treeline Ring (eliminates any flat green horizon edge behind town!)
+        const pineLeafTex = makeLeafCanopyTexture("#245929", "#3f7d38", "#143519");
+        const distantPineMat = new THREE.MeshStandardMaterial({ map: pineLeafTex, roughness: 0.88 });
+        const distantTrunkMat = new THREE.MeshStandardMaterial({ color: 0x3b2412, roughness: 0.92 });
+        for (let ti = 0; ti < 52; ti++) {
+            const ang = (ti / 52) * Math.PI * 2;
+            const distR = 54 + (ti % 4) * 5.5;
+            const tx = Math.cos(ang) * distR;
+            const tz = Math.sin(ang) * distR;
+            if (Math.abs(tz - 11.7) < 5.5) continue; // Keep Crystalbrook River channel clear
+            const sc = 1.15 + (ti % 3) * 0.28;
+            const pine = new THREE.Group();
+            pine.position.set(tx, 0, tz);
+            const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * sc, 0.34 * sc, 2.2 * sc, 7), distantTrunkMat);
+            tr.position.y = 1.1 * sc;
+            const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.95 * sc, 3.6 * sc, 9), distantPineMat);
+            c1.position.y = 3.1 * sc;
+            const c2 = new THREE.Mesh(new THREE.ConeGeometry(1.45 * sc, 3.0 * sc, 9), distantPineMat);
+            c2.position.y = 4.9 * sc;
+            pine.add(tr, c1, c2);
+            this.yardGroup.add(pine);
         }
 
         // Crystalbrook River Channel + Scrolling Shimmer Water + Floating Lotus Water-Lilies + Swimming Koi + Rotating Timber Waterwheel!
@@ -3097,13 +3905,18 @@ export class CozyForestWorld3D {
         }
         treeBastion.add(ladderGroup);
 
+        const leafTexEmerald = makeLeafCanopyTexture("#2e7031", "#68b03e", "#163d19");
+        const leafTexOlive = makeLeafCanopyTexture("#4f7c28", "#88b83c", "#264714");
+        const leafTexGold = makeLeafCanopyTexture("#7c7a24", "#b8a836", "#3f4212");
         const elwynnLeafMats = [
-            new THREE.MeshStandardMaterial({ color: 0x2d6a31, roughness: 0.85 }),
-            new THREE.MeshStandardMaterial({ color: 0x3f8238, roughness: 0.85 }),
-            new THREE.MeshStandardMaterial({ color: 0x6f8729, roughness: 0.85 }),
-            new THREE.MeshStandardMaterial({ color: 0x337334, roughness: 0.85 }),
-            new THREE.MeshStandardMaterial({ color: 0x8f6f24, roughness: 0.85 })
+            new THREE.MeshStandardMaterial({ map: leafTexEmerald, bumpMap: leafTexEmerald, bumpScale: 0.04, roughness: 0.78 }),
+            new THREE.MeshStandardMaterial({ map: leafTexOlive, bumpMap: leafTexOlive, bumpScale: 0.04, roughness: 0.78 }),
+            new THREE.MeshStandardMaterial({ map: leafTexGold, bumpMap: leafTexGold, bumpScale: 0.04, roughness: 0.78 }),
+            new THREE.MeshStandardMaterial({ map: leafTexEmerald, bumpMap: leafTexEmerald, bumpScale: 0.04, roughness: 0.78 }),
+            new THREE.MeshStandardMaterial({ map: leafTexOlive, bumpMap: leafTexOlive, bumpScale: 0.04, roughness: 0.78 })
         ];
+        this._shrubLeafMat1 = elwynnLeafMats[0];
+        this._shrubLeafMat2 = elwynnLeafMats[1];
         const canopyOffsets = [
             [0.3, 4.25, -0.4, 1.55],
             [-1.1, 3.9, -0.3, 1.20],
@@ -3694,9 +4507,11 @@ export class CozyForestWorld3D {
         if (this.flowerBloomInstancedMesh.instanceColor) this.flowerBloomInstancedMesh.instanceColor.needsUpdate = true;
         this.yardGroup.add(this.flowerStemInstancedMesh, this.flowerBloomInstancedMesh);
 
-        // Sculpted Multi-Lobe Flowering Shrubs, Rustic Split-Rail Fences & Wooden T-Post Hanging Road Lanterns!
-        const shrubMat1 = new THREE.MeshStandardMaterial({ color: 0x33752c, roughness: 0.84 });
-        const shrubMat2 = new THREE.MeshStandardMaterial({ color: 0x4b8a34, roughness: 0.84 });
+        // Sculpted Multi-Lobe Leaf-Textured Flowering Shrubs, Rustic Split-Rail Fences & Wooden T-Post Hanging Road Lanterns!
+        const shrubTexA = makeLeafCanopyTexture("#2f742c", "#6cb842", "#173e18");
+        const shrubTexB = makeLeafCanopyTexture("#458430", "#82c444", "#224a16");
+        const shrubMat1 = new THREE.MeshStandardMaterial({ map: shrubTexA, bumpMap: shrubTexA, bumpScale: 0.035, roughness: 0.76 });
+        const shrubMat2 = new THREE.MeshStandardMaterial({ map: shrubTexB, bumpMap: shrubTexB, bumpScale: 0.035, roughness: 0.76 });
         const shrubSpots = [
             [-6.4, -4.4], [-10.5, -7.2], [-15.8, -7.8], [4.8, -4.8], [9.2, -7.8],
             [6.4, 1.8], [12.2, 3.4], [-0.4, 4.6], [3.8, 5.2], [-0.2, 8.2],
@@ -3890,7 +4705,8 @@ export class CozyForestWorld3D {
         this.cabinGroup.visible = false;
         this.scene.add(this.cabinGroup);
 
-        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#5c3a1e", "#36200f"), roughness: 0.72 });
+        const floorPlankTex = makeDarkOakPlankTexture("#5c3a1e", "#261509");
+        const floorMat = new THREE.MeshStandardMaterial({ map: floorPlankTex, bumpMap: floorPlankTex, bumpScale: 0.02, roughness: 0.68 });
         const plasterTex = makeHalfTimberPlasterTexture();
         const makeFadeWallMat = () => new THREE.MeshStandardMaterial({
             map: plasterTex,
@@ -3900,11 +4716,12 @@ export class CozyForestWorld3D {
             transparent: true,
             opacity: 1.0
         });
-        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.86 });
-        const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x432711, roughness: 0.66 });
-        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.26, metalness: 0.80 });
-        const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.82 });
-        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.88 });
+        const ashlarTex = makeAshlarMasonryTexture();
+        const stoneMat = new THREE.MeshStandardMaterial({ map: ashlarTex, bumpMap: ashlarTex, bumpScale: 0.035, roughness: 0.82 });
+        const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x3f2410, roughness: 0.64 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.24, metalness: 0.84 });
+        const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.80 });
+        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.86 });
 
         const floor = new THREE.Mesh(new THREE.BoxGeometry(17.2, 0.5, 11.4), floorMat);
         floor.position.set(0, -0.25, 0.4);
@@ -3947,13 +4764,17 @@ export class CozyForestWorld3D {
         frontHeader.position.set(0, 3.2, 5.92);
         this.cabinGroup.add(backWall, leftWall, rightWall, frontWallL, frontWallR, frontHeader);
 
+        const lionBannerTex = makeStormwindShieldTexture();
+        const lionBannerMat = new THREE.MeshStandardMaterial({ map: lionBannerTex, roughness: 0.55 });
         for (const bx of [-2.6, 2.6]) {
-            const banner = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.72, 0.06), royalBlueMat);
+            const bannerRod = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.24, 10), goldMat);
+            bannerRod.rotation.z = Math.PI / 2;
+            bannerRod.position.set(bx, 3.14, -4.86);
+            const banner = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.72, 0.06), royalBlueMat);
             banner.position.set(bx, 2.25, -4.88);
-            const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.08, 12), goldMat);
-            crest.rotation.x = Math.PI / 2;
-            crest.position.set(bx, 2.35, -4.86);
-            this.cabinGroup.add(banner, crest);
+            const crest = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.86, 0.075), lionBannerMat);
+            crest.position.set(bx, 2.30, -4.86);
+            this.cabinGroup.add(bannerRod, banner, crest);
         }
 
         const hearthGroup = new THREE.Group();
@@ -4028,33 +4849,79 @@ export class CozyForestWorld3D {
         warTable.add(mapScroll, compassRing, inkwell, quillFeather, candle, candleFlame);
         this.cabinGroup.add(warTable);
 
-        // Two Detailed Tavern Guest Round Tables with Stools, Ale Tankards & Feast Platters
+        // Carved Oak Structural Wall Columns & Overhead Wrought-Iron Candle Chandeliers!
+        for (const px of [-6.8, -3.6, 3.6, 6.8]) {
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.32, 3.76, 0.34), darkOakMat);
+            pillar.position.set(px, 1.88, -4.85);
+            pillar.castShadow = true;
+            this.cabinGroup.add(pillar);
+        }
+        const ironMat = new THREE.MeshStandardMaterial({ color: 0x262930, roughness: 0.40, metalness: 0.78 });
+        const flameGlowMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        const waxMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.45 });
+        for (const cx of [-3.2, 3.2]) {
+            const chand = new THREE.Group();
+            chand.position.set(cx, 3.25, -0.4);
+            const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.65, 8), ironMat);
+            chain.position.y = 0.32;
+            const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.038, 10, 24), ironMat);
+            wheel.rotation.x = Math.PI / 2;
+            chand.add(chain, wheel);
+            for (let c = 0; c < 6; c++) {
+                const a = (c / 6) * Math.PI * 2;
+                const cd = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 0.16, 8), waxMat);
+                cd.position.set(Math.cos(a) * 0.68, 0.10, Math.sin(a) * 0.68);
+                const fl = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 8), flameGlowMat);
+                fl.position.set(Math.cos(a) * 0.68, 0.21, Math.sin(a) * 0.68);
+                chand.add(cd, fl);
+            }
+            this.cabinGroup.add(chand);
+        }
+
+        // Two Detailed Tavern Guest Round Tables with Stools, Ale Tankards, Golden Goblets, Bread Loaves & Feast Platters
         const mugFoamMat = new THREE.MeshStandardMaterial({ color: 0xfffbeb, roughness: 0.35 });
-        const roastMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.52 });
+        const roastMat = new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.46 });
+        const breadMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.68 });
         for (const [gx, gz] of [[-4.15, 2.35], [4.05, 2.45]]) {
             const guestTbl = new THREE.Group();
             guestTbl.position.set(gx, 0, gz);
-            const gTop = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.84, 0.11, 20), darkOakMat);
+            const gTop = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.84, 0.11, 24), darkOakMat);
             gTop.position.y = 0.78;
             gTop.castShadow = true;
-            const gPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 0.76, 12), darkOakMat);
+            const gTrim = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.022, 8, 24), goldMat);
+            gTrim.rotation.x = Math.PI / 2;
+            gTrim.position.y = 0.80;
+            const gPedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.28, 0.76, 14), darkOakMat);
             gPedestal.position.y = 0.38;
-            const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.04, 16), goldMat);
-            platter.position.set(0, 0.85, 0);
-            const roast = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), roastMat);
-            roast.scale.set(1.25, 0.72, 0.92);
-            roast.position.set(0, 0.92, 0);
-            guestTbl.add(gTop, gPedestal, platter, roast);
+            const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.24, 0.035, 18), goldMat);
+            platter.position.set(-0.08, 0.85, 0);
+            const roast = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.14, 8, 12), roastMat);
+            roast.rotation.z = Math.PI / 2;
+            roast.position.set(-0.08, 0.92, 0);
+            const bread = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.12, 8, 10), breadMat);
+            bread.rotation.z = Math.PI / 2;
+            bread.rotation.y = 0.6;
+            bread.position.set(0.26, 0.88, -0.18);
+            const goblet = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 0.15, 12), goldMat);
+            goblet.position.set(0.24, 0.91, 0.22);
+            const tblCandle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.040, 0.16, 10), waxMat);
+            tblCandle.position.set(-0.30, 0.91, -0.24);
+            const tblFlame = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), flameGlowMat);
+            tblFlame.position.set(-0.30, 1.02, -0.24);
+            guestTbl.add(gTop, gTrim, gPedestal, platter, roast, bread, goblet, tblCandle, tblFlame);
             for (let s = 0; s < 3; s++) {
                 const ang = (s / 3) * Math.PI * 2 + 0.4;
-                const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.46, 12), darkOakMat);
+                const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.19, 0.46, 14), darkOakMat);
                 stool.position.set(Math.cos(ang) * 1.12, 0.23, Math.sin(ang) * 1.12);
                 stool.castShadow = true;
-                const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 0.17, 10), darkOakMat);
-                mug.position.set(Math.cos(ang) * 0.52, 0.92, Math.sin(ang) * 0.52);
-                const foam = new THREE.Mesh(new THREE.SphereGeometry(0.068, 8, 8), mugFoamMat);
-                foam.position.set(Math.cos(ang) * 0.52, 1.01, Math.sin(ang) * 0.52);
-                guestTbl.add(stool, mug, foam);
+                const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.072, 0.17, 12), darkOakMat);
+                mug.position.set(Math.cos(ang) * 0.54, 0.92, Math.sin(ang) * 0.54);
+                const mugBand = new THREE.Mesh(new THREE.TorusGeometry(0.068, 0.008, 6, 12), goldMat);
+                mugBand.rotation.x = Math.PI / 2;
+                mugBand.position.set(Math.cos(ang) * 0.54, 0.92, Math.sin(ang) * 0.54);
+                const foam = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), mugFoamMat);
+                foam.position.set(Math.cos(ang) * 0.54, 1.01, Math.sin(ang) * 0.54);
+                guestTbl.add(stool, mug, mugBand, foam);
             }
             this.cabinGroup.add(guestTbl);
         }
@@ -4111,7 +4978,8 @@ export class CozyForestWorld3D {
         this.homeGroup.visible = false;
         this.scene.add(this.homeGroup);
 
-        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#6b3f21", "#3e2210"), roughness: 0.66 });
+        const homePlankTex = makeDarkOakPlankTexture("#6b3f21", "#2b1609");
+        const floorMat = new THREE.MeshStandardMaterial({ map: homePlankTex, bumpMap: homePlankTex, bumpScale: 0.02, roughness: 0.64 });
         const plasterTex = makeHalfTimberPlasterTexture();
         const makeFadeWallMat = () => new THREE.MeshStandardMaterial({
             map: plasterTex,
@@ -4121,7 +4989,8 @@ export class CozyForestWorld3D {
             transparent: true,
             opacity: 1.0
         });
-        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.84 });
+        const homeAshlarTex = makeAshlarMasonryTexture();
+        const stoneMat = new THREE.MeshStandardMaterial({ map: homeAshlarTex, bumpMap: homeAshlarTex, bumpScale: 0.035, roughness: 0.82 });
         const oakMat = new THREE.MeshStandardMaterial({ color: 0x4a2a14, roughness: 0.64 });
         const goldMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.84 });
         const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x881337, roughness: 0.86 });
@@ -4589,7 +5458,7 @@ export class CozyForestWorld3D {
 
         dom.addEventListener("wheel", (ev) => {
             ev.preventDefault();
-            this.cameraDist = Math.max(6.4, Math.min(26.0, this.cameraDist + ev.deltaY * 0.0075));
+            this.cameraDist = Math.max(3.4, Math.min(26.0, this.cameraDist + ev.deltaY * 0.0075));
         }, { passive: false });
 
         window.addEventListener("resize", () => this.resize());
@@ -5086,9 +5955,9 @@ export class CozyForestWorld3D {
         if (this.homeGroup) this.homeGroup.visible = isHome;
 
         if (this.scene) {
-            this.scene.background = new THREE.Color(isYard ? 0x80b2e4 : (isHome ? 0x1f140d : 0x1a120b));
-            this.scene.fog.color.setHex(isYard ? 0x9ec4e2 : (isHome ? 0x261810 : 0x22170e));
-            this.scene.fog.density = isYard ? 0.0052 : 0.011;
+            this.scene.background = new THREE.Color(isYard ? 0x7cb2e8 : (isHome ? 0x1f140d : 0x1a120b));
+            this.scene.fog.color.setHex(isYard ? 0xaad0ec : (isHome ? 0x261810 : 0x22170e));
+            this.scene.fog.density = isYard ? 0.0024 : 0.0075;
         }
         if (this.fireplaceLight) {
             this.fireplaceLight.intensity = isYard ? 0 : 2.6;
@@ -5097,14 +5966,14 @@ export class CozyForestWorld3D {
             this.lanternLight.intensity = isYard ? 2.0 : 0;
         }
         if (this.sunLight) {
-            this.sunLight.intensity = isYard ? 1.88 : (isHome ? 1.24 : 1.08);
+            this.sunLight.intensity = isYard ? 1.92 : (isHome ? 1.28 : 1.15);
         }
 
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
-        this.cameraYaw = isYard ? 0.08 : 0.0;
-        this.cameraPitch = isYard ? 0.50 : 0.54;
+        this.cameraYaw = isYard ? 0.12 : 0.0;
+        this.cameraPitch = isYard ? 0.22 : 0.34;
 
         if (isYard) {
             if (spawnFromBridge) {
@@ -5120,15 +5989,15 @@ export class CozyForestWorld3D {
                 this.heroPos.set(1.2, 0, 2.2);
                 this.heroFacingYaw = -0.18;
             }
-            this.cameraDist = 13.2;
+            this.cameraDist = 8.4;
         } else if (isHome) {
             this.heroPos.set(0.0, 0, 2.55);
             this.heroFacingYaw = Math.PI;
-            this.cameraDist = 10.2;
+            this.cameraDist = 7.6;
         } else {
             this.heroPos.set(spawnAtDoor ? 0.0 : -1.1, 0, spawnAtDoor ? 2.75 : 1.45);
-            this.heroFacingYaw = Math.PI;
-            this.cameraDist = 10.2;
+            this.heroFacingYaw = 0.15;
+            this.cameraDist = 7.6;
         }
 
         this.setTigerMountState({
@@ -5139,6 +6008,21 @@ export class CozyForestWorld3D {
         if (this.heroCat) {
             this.heroCat.position.copy(this.heroPos);
             this.heroCat.rotation.set(0, this.heroFacingYaw, 0);
+        }
+
+        // Immediately snap indoor cutaway walls on scene entry so front blocking walls never flash or ghost!
+        const initFaders = this.currentSceneName === "cabin"
+            ? this.cabinWallFaders
+            : (this.currentSceneName === "home" ? this.homeWallFaders : null);
+        if (initFaders) {
+            const sY = Math.sin(this.cameraYaw);
+            const cY = Math.cos(this.cameraYaw);
+            for (const w of initFaders) {
+                const blocking = (w.nx * sY + w.nz * cY) > 0.22;
+                w.mat.opacity = blocking ? 0.0 : 1.0;
+                w.mat.visible = !blocking;
+                w.mat.depthWrite = !blocking;
+            }
         }
     }
 
@@ -5185,6 +6069,19 @@ export class CozyForestWorld3D {
         }
     }
 
+    cycleCameraZoomPreset() {
+        const presets = [
+            { dist: 8.4, pitch: 0.22, shortLabel: "视角: 标准", desc: "已切换至【标准清晰视角】" },
+            { dist: 4.1, pitch: 0.14, shortLabel: "视角: 特写", desc: "已拉近至【人物超清特写】：可近距离观赏角色五官、发丝与雕花装备细节！" },
+            { dist: 14.2, pitch: 0.30, shortLabel: "视角: 全景", desc: "已拉远至【全景视野】：饱览闪金镇建筑群、远山雪峰与繁花溪流！" }
+        ];
+        this._zoomPresetIdx = ((this._zoomPresetIdx || 0) + 1) % presets.length;
+        const p = presets[this._zoomPresetIdx];
+        this.cameraDist = p.dist;
+        this.cameraPitch = p.pitch;
+        return p;
+    }
+
     resize() {
         if (!this.webglReady || !this.container) return;
         const W = Math.max(300, this.container.clientWidth);
@@ -5196,7 +6093,11 @@ export class CozyForestWorld3D {
 
     _animate() {
         if (!this.webglReady) return;
-        requestAnimationFrame(() => this._animate());
+        if (this.isSoftwareWebGL) {
+            setTimeout(() => requestAnimationFrame(() => this._animate()), 36);
+        } else {
+            requestAnimationFrame(() => this._animate());
+        }
 
         const dt = Math.min(0.12, this.clock.getDelta());
         const elapsed = this.clock.elapsedTime;
@@ -5635,6 +6536,14 @@ export class CozyForestWorld3D {
         this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 12.0));
         this.camera.lookAt(focusX, focusY, focusZ);
 
+        if (this.heroKeyLight) {
+            this.heroKeyLight.position.set(
+                focusX + sinY * 2.4 + 0.8,
+                focusY + 1.45,
+                focusZ + cosY * 2.4
+            );
+        }
+
         // Keep directional sun shadow frustum centered on hero so shadows remain razor-sharp everywhere across the 3x map!
         if (this.currentSceneName === "yard" && this.sunLight) {
             if (!this.sunLight.target.parent) {
@@ -5645,15 +6554,16 @@ export class CozyForestWorld3D {
             this.sunLight.target.updateMatrixWorld();
         }
 
-        // Auto-fade any indoor wall blocking the camera during 360° orbit rotation!
+        // Auto-fade any indoor wall blocking the camera during 360° orbit rotation (fades cleanly to 0.0 with zero ghost overlay!)
         const activeFaders = this.currentSceneName === "cabin"
             ? this.cabinWallFaders
             : (this.currentSceneName === "home" ? this.homeWallFaders : null);
         if (activeFaders) {
             for (const w of activeFaders) {
                 const dot = w.nx * sinY + w.nz * cosY;
-                const targetOpacity = dot > 0.28 ? 0.14 : 1.0;
-                w.mat.opacity += (targetOpacity - w.mat.opacity) * Math.min(1, dt * 10.0);
+                const targetOpacity = dot > 0.22 ? 0.0 : 1.0;
+                w.mat.opacity += (targetOpacity - w.mat.opacity) * Math.min(1, dt * 14.0);
+                w.mat.visible = w.mat.opacity > 0.015;
                 w.mat.depthWrite = w.mat.opacity > 0.85;
             }
         }
