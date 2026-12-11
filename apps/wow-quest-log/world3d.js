@@ -1,152 +1,127 @@
 /**
- * world3d.js - 《森友晴空小屋 · 森活委托录》全实时 Three.js 3D 动森微缩世界与 3D 角色建模引擎
+ * world3d.js - 《艾泽拉斯·闪金镇委托录》实时 Three.js 3D 魔兽世界闪金镇狮王之傲旅馆 & 3D 精灵男主角建模引擎
  *
- * 100% 真实 WebGL 3D 建模（零 2D 纸片头像立牌、零 SVG）：
- * - 主角：3D 银渐层英短猫咪（圆润白腮、银灰渐变毛色纹理、翠绿宝石大眼、粉鼻胡须、针织绿围巾与斜挎小皮包、四肢行走摆动与毛绒尾巴摇摆）
- * - 屋外 3D 花溪小院 (yard)：3D 红顶温馨木屋（带炊烟与可推开木门）、3D 潺潺波光小溪与游动锦鲤、木拱桥、巨型橡树与树上木屋、立体花丛与飞舞 3D 蝴蝶
- * - 屋内 3D 温馨书房 (cabin)：橡木地板与编织地毯、跳动火光壁炉、3D 书桌台灯、满墙立体书架与绿植
- * - 三位全 3D 建模关节动画 NPC + 头顶悬浮旋转 3D 立体问号/感叹号/礼盒标识：
- *   1. 屋内主线/工作 NPC：3D 猫头鹰管家·博达（格纹马甲、领结、圆框金丝眼镜、羽翼持手账）
- *   2. 小院运动/日常 NPC：3D 柴犬伙伴·麦麦（草编遮阳帽、运动领巾、卷尾摇摆、挥爪互动）
- *   3. 大树树屋礼物 NPC：3D 小松鼠礼官·果果（站在大树高处树屋露台、蓬松大卷尾、红围巾、双手捧 3D 丝带礼盒）
+ * 100% 真实 WebGL 3D 建模（零 2D 平面头像立牌、零 SVG）：
+ * - 建筑建模：魔兽世界经典【闪金镇·狮王之傲旅馆 (Lion's Pride Inn)】双层中世纪白墙黑木桁架结构、暴风城皇家蓝石板陡坡屋顶与阁楼老虎窗、石砌烟囱炊烟、木柱门廊、悬挂金狮招牌、铁艺路灯火盆与橡木酒桶
+ * - 主角建模：【3D 魔兽精灵男英雄 (Male High/Blood Elf Paladin-Ranger)】修长挺拔身姿、长尖精灵耳、翠绿流光精灵眼、飘逸银金长发、金红雕花高阶肩甲、皇家披风、右手持发光奎尔萨拉斯符文长剑，带奔跑四肢/披风摆动动画
+ * - 三位全 3D 立体建模魔兽 NPC + 头顶悬浮旋转 3D 金色问号/感叹号/宝库星徽：
+ *   1. 旅馆内主线/工作 NPC：3D 闪金镇治安官·杜汉（暴风城蓝金板甲、雄狮战袍、金色战锤）
+ *   2. 旅馆外运动/日常 NPC：3D 精灵游侠导师·塞林（翠绿游侠皮甲、精灵长耳、背负精灵反曲长弓）
+ *   3. 巨树哨塔礼物兑换 NPC：3D 皇家军需官·铜须（站在艾尔文古树联盟木哨塔高台、翼盔红编胡须、手捧发光黄金宝箱）
  */
 import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
-/* ================= Procedural 3D Surface Textures (Canvas -> THREE.CanvasTexture, Zero SVG) ================= */
+/* ================= Procedural WoW Architectural & Armor Textures (Zero SVG) ================= */
 
-function makeSilverShadedFurTexture() {
+function makeHalfTimberPlasterTexture() {
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext("2d");
 
-    // Silver Shaded British Shorthair gradient: snowy white chin/belly -> soft silver-grey crown/back
-    const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0.0, "#8f96a0");
-    grad.addColorStop(0.36, "#c5cbd3");
-    grad.addColorStop(0.62, "#eef1f5");
-    grad.addColorStop(1.0, "#ffffff");
-    ctx.fillStyle = grad;
+    // Warm medieval Goldshire aged cream plaster
+    ctx.fillStyle = "#e8dcc4";
     ctx.fillRect(0, 0, 512, 512);
-
-    // Subtle soft fur speckles
-    for (let i = 0; i < 2400; i++) {
-        const x = Math.random() * 512;
-        const y = Math.random() * 340;
-        const alpha = (1 - y / 360) * 0.14;
-        ctx.fillStyle = Math.random() > 0.5 ? `rgba(95,103,115,${alpha})` : `rgba(255,255,255,${alpha * 1.3})`;
-        ctx.fillRect(x, y, 2, 5);
+    for (let i = 0; i < 2200; i++) {
+        ctx.fillStyle = Math.random() > 0.5 ? "rgba(186,166,135,0.18)" : "rgba(255,250,238,0.2)";
+        ctx.fillRect(Math.random() * 512, Math.random() * 512, 4, 4);
     }
 
-    // Gentle silver tabby forehead stripes
-    ctx.strokeStyle = "rgba(88, 95, 108, 0.36)";
-    ctx.lineWidth = 10;
-    ctx.lineCap = "round";
-    for (const dx of [-36, -12, 12, 36]) {
-        ctx.beginPath();
-        ctx.moveTo(256 + dx, 55);
-        ctx.quadraticCurveTo(256 + dx * 1.25, 105, 256 + dx * 0.9, 148);
-        ctx.stroke();
-    }
+    // Dark oak medieval half-timber framing beams (vertical, horizontal & diagonal braces)
+    ctx.fillStyle = "#4a2e18";
+    ctx.strokeStyle = "#4a2e18";
+    const beams = [0, 162, 334, 492];
+    for (const x of beams) ctx.fillRect(x, 0, 20, 512);
+    ctx.fillRect(0, 0, 512, 22);
+    ctx.fillRect(0, 246, 512, 22);
+    ctx.fillRect(0, 490, 512, 22);
+
+    ctx.lineWidth = 15;
+    ctx.beginPath();
+    ctx.moveTo(16, 256); ctx.lineTo(168, 16);
+    ctx.moveTo(496, 256); ctx.lineTo(344, 16);
+    ctx.moveTo(16, 266); ctx.lineTo(168, 496);
+    ctx.moveTo(496, 266); ctx.lineTo(344, 496);
+    ctx.stroke();
 
     const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
-function makeTailRingTexture() {
+function makeBlueSlateRoofTexture() {
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#d5dae0";
+    ctx.fillStyle = "#1e3a6e";
     ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = "#7d848f";
-    for (let y = 18; y < 220; y += 44) {
-        ctx.fillRect(0, y, 256, 18);
-    }
-    ctx.fillStyle = "#5f6672";
-    ctx.fillRect(0, 222, 256, 34);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-}
 
-function makeKnitTexture(baseHex = "#5d8244", stripeHex = "#476632") {
-    const c = document.createElement("canvas");
-    c.width = 128;
-    c.height = 128;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = baseHex;
-    ctx.fillRect(0, 0, 128, 128);
-    ctx.strokeStyle = stripeHex;
-    ctx.lineWidth = 4;
-    for (let y = 8; y < 128; y += 16) {
-        for (let x = 0; x < 128; x += 16) {
-            ctx.beginPath();
-            ctx.moveTo(x, y);
-            ctx.lineTo(x + 7, y + 7);
-            ctx.lineTo(x + 14, y);
-            ctx.stroke();
+    for (let y = 0; y < 256; y += 24) {
+        const offset = (y / 24) % 2 === 0 ? 0 : 16;
+        for (let x = -16; x < 256; x += 32) {
+            ctx.fillStyle = (x + y) % 3 === 0 ? "#264987" : "#19325e";
+            ctx.fillRect(x + offset + 1, y + 1, 30, 22);
+            ctx.strokeStyle = "#0f2040";
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + offset + 1, y + 1, 30, 22);
         }
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 1);
+    tex.repeat.set(3, 3);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
-function makePlaidVestTexture() {
+function makeCobblestoneTexture() {
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#8c5832";
+    ctx.fillStyle = "#5c564e";
     ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = "rgba(56, 118, 78, 0.42)";
-    for (let i = 0; i < 256; i += 32) {
-        ctx.fillRect(i, 0, 12, 256);
-        ctx.fillRect(0, i, 256, 12);
-    }
-    ctx.strokeStyle = "rgba(250, 215, 130, 0.45)";
-    ctx.lineWidth = 2;
-    for (let i = 16; i < 256; i += 32) {
-        ctx.beginPath();
-        ctx.moveTo(i, 0);
-        ctx.lineTo(i, 256);
-        ctx.moveTo(0, i);
-        ctx.lineTo(256, i);
-        ctx.stroke();
+    for (let y = 8; y < 256; y += 28) {
+        const shift = (y / 28) % 2 === 0 ? 0 : 16;
+        for (let x = 6; x < 256; x += 34) {
+            ctx.fillStyle = (x * y) % 2 === 0 ? "#8a8277" : "#756e64";
+            ctx.beginPath();
+            ctx.roundRect((x + shift) % 246, y, 28, 22, 7);
+            ctx.fill();
+        }
     }
     const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
-function makeGrassMeadowTexture() {
+function makeElwynnGrassTexture() {
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 512;
     const ctx = c.getContext("2d");
-    ctx.fillStyle = "#88c459";
+    // Elwynn Forest rich sunlit emerald & golden-olive grass
+    ctx.fillStyle = "#4d7c32";
     ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 3600; i++) {
+    for (let i = 0; i < 4200; i++) {
         const x = Math.random() * 512;
         const y = Math.random() * 512;
-        ctx.fillStyle = Math.random() > 0.45 ? "rgba(156, 214, 96, 0.35)" : "rgba(104, 168, 62, 0.32)";
+        ctx.fillStyle = Math.random() > 0.42 ? "rgba(116, 158, 56, 0.36)" : "rgba(54, 98, 34, 0.34)";
         ctx.beginPath();
         ctx.arc(x, y, 2 + Math.random() * 5, 0, Math.PI * 2);
         ctx.fill();
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(4, 4);
+    tex.repeat.set(14, 10);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
-function makeWoodPlankTexture(base = "#c7955d", line = "#9c6d3b") {
+function makeDarkOakPlankTexture(base = "#5c3b20", line = "#382210") {
     const c = document.createElement("canvas");
     c.width = 256;
     c.height = 256;
@@ -163,429 +138,389 @@ function makeWoodPlankTexture(base = "#c7955d", line = "#9c6d3b") {
     }
     const tex = new THREE.CanvasTexture(c);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(3, 3);
+    tex.repeat.set(4, 4);
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
 }
 
-/* ================= 3D Character Builders ================= */
+/* ================= 1. Protagonist 3D Model: World of Warcraft Male Elf Hero ================= */
 
-function buildSilverShadedCat3D() {
+function buildMaleElfHero3D() {
     const root = new THREE.Group();
-    root.name = "HeroSilverShadedCat";
+    root.name = "HeroWoWMaleElf";
 
-    const furTex = makeSilverShadedFurTexture();
-    const tailTex = makeTailRingTexture();
-    const scarfTex = makeKnitTexture("#5c8a47", "#416830");
-
-    const furMat = new THREE.MeshStandardMaterial({ map: furTex, roughness: 0.78, metalness: 0.02 });
-    const whitePlushMat = new THREE.MeshStandardMaterial({ color: 0xf9fafc, roughness: 0.8, metalness: 0.02 });
-    const silverEarMat = new THREE.MeshStandardMaterial({ color: 0x9fa7b3, roughness: 0.78 });
-    const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf497a9, roughness: 0.55 });
-    const emeraldIrisMat = new THREE.MeshStandardMaterial({ color: 0x22a86d, roughness: 0.18, metalness: 0.1 });
-    const pupilMat = new THREE.MeshStandardMaterial({ color: 0x101619, roughness: 0.1 });
-    const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const scarfMat = new THREE.MeshStandardMaterial({ map: scarfTex, roughness: 0.85 });
-    const leatherMat = new THREE.MeshStandardMaterial({ color: 0x8b5329, roughness: 0.55 });
-    const brassMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.3, metalness: 0.65 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4ccb0, roughness: 0.62 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0xf6e3a1, roughness: 0.42, metalness: 0.15 });
+    const goldArmorMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.26, metalness: 0.78 });
+    const crimsonArmorMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.42, metalness: 0.25 });
+    const darkLeatherMat = new THREE.MeshStandardMaterial({ color: 0x2c1d14, roughness: 0.72 });
+    const cloakMat = new THREE.MeshStandardMaterial({ color: 0x881313, roughness: 0.78, side: THREE.DoubleSide });
+    const felEyeMat = new THREE.MeshBasicMaterial({ color: 0x34f596 }); // Iconic glowing emerald Warcraft Elf eyes!
+    const gemMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 0.85, roughness: 0.15 });
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe2f2ff, emissive: 0x38bdf8, emissiveIntensity: 0.35, roughness: 0.18, metalness: 0.88 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // Chubby cat torso
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 28, 24), furMat);
-    torso.scale.set(1.0, 1.08, 0.92);
-    torso.position.y = 0.62;
+    // Athletic Male Elf Armored Chest & Waist
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.21, 0.68, 16), crimsonArmorMat);
+    torso.scale.set(1.18, 1.0, 0.82);
+    torso.position.y = 0.96;
     torso.castShadow = true;
-    torso.receiveShadow = true;
     bodyPivot.add(torso);
 
-    // Snowy white tummy patch
-    const tummy = new THREE.Mesh(new THREE.SphereGeometry(0.33, 22, 18), whitePlushMat);
-    tummy.scale.set(0.88, 0.95, 0.55);
-    tummy.position.set(0, 0.59, 0.21);
-    bodyPivot.add(tummy);
+    // Ornate Golden Breastplate Trim & Chest Emerald Gem
+    const chestPlate = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.38, 0.38), goldArmorMat);
+    chestPlate.position.set(0, 1.04, 0.03);
+    chestPlate.castShadow = true;
+    const chestGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), gemMat);
+    chestGem.position.set(0, 1.05, 0.23);
+    bodyPivot.add(chestPlate, chestGem);
 
-    // Cozy knitted green scarf + dangling scarf tail
-    const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.105, 16, 28), scarfMat);
-    scarfRing.rotation.x = Math.PI / 2;
-    scarfRing.position.y = 0.93;
-    scarfRing.castShadow = true;
-    bodyPivot.add(scarfRing);
+    // Royal Belt & Front Tabard Flap
+    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.24, 0.11, 16), goldArmorMat);
+    belt.scale.set(1.18, 1, 0.86);
+    belt.position.y = 0.63;
+    const buckleGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), gemMat);
+    buckleGem.position.set(0, 0.63, 0.21);
+    const tabard = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.42, 0.04), crimsonArmorMat);
+    tabard.position.set(0, 0.42, 0.19);
+    const tabardTrim = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.05, 0.045), goldArmorMat);
+    tabardTrim.position.set(0, 0.22, 0.19);
+    bodyPivot.add(belt, buckleGem, tabard, tabardTrim);
 
-    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.08), scarfMat);
-    scarfTail.position.set(0.16, 0.76, 0.33);
-    scarfTail.rotation.z = -0.15;
-    scarfTail.castShadow = true;
-    bodyPivot.add(scarfTail);
+    // Iconic Oversized WoW Winged Golden Pauldrons (Shoulder Armor)
+    for (const side of [-1, 1]) {
+        const pauldron = new THREE.Group();
+        pauldron.position.set(side * 0.42, 1.24, 0.0);
+        pauldron.rotation.z = -side * 0.28;
 
-    // Brown leather crossbody strap & miniature satchel bag
-    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.026, 10, 28), leatherMat);
-    strap.rotation.y = 0.35;
-    strap.rotation.x = 0.65;
-    strap.position.set(0, 0.64, 0.02);
-    bodyPivot.add(strap);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.21, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), goldArmorMat);
+        dome.scale.set(1.18, 1.0, 0.95);
+        dome.castShadow = true;
 
-    const bagGroup = new THREE.Group();
-    bagGroup.position.set(-0.37, 0.49, 0.16);
-    bagGroup.rotation.y = -0.35;
-    const bagBox = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.19, 0.12), leatherMat);
-    bagBox.castShadow = true;
-    const bagBuckle = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.03), brassMat);
-    bagBuckle.position.set(0, 0.0, 0.065);
-    bagGroup.add(bagBox, bagBuckle);
-    bodyPivot.add(bagGroup);
+        const wingTip = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.32, 10), goldArmorMat);
+        wingTip.rotation.z = -side * 0.85;
+        wingTip.position.set(side * 0.16, 0.14, -0.02);
+        wingTip.castShadow = true;
 
-    // Round British Shorthair Silver Shaded Head
+        const innerTrim = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.08, 0.26), crimsonArmorMat);
+        innerTrim.position.y = -0.02;
+
+        const pGem = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), gemMat);
+        pGem.position.set(side * 0.06, 0.07, 0.17);
+
+        pauldron.add(dome, wingTip, innerTrim, pGem);
+        bodyPivot.add(pauldron);
+    }
+
+    // Flowing Royal Cloak Behind Shoulders
+    const cloakPivot = new THREE.Group();
+    cloakPivot.position.set(0, 1.24, -0.18);
+    const cloakMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 1.05, 4, 6), cloakMat);
+    cloakMesh.position.set(0, -0.50, -0.06);
+    cloakMesh.rotation.x = 0.12;
+    cloakMesh.castShadow = true;
+    cloakPivot.add(cloakMesh);
+    bodyPivot.add(cloakPivot);
+
+    // Chiseled Male Elf Head + Long Pointed Elf Ears + Glowing Emerald Eyes + Flowing Silver-Gold Hair
     const headGroup = new THREE.Group();
-    headGroup.position.y = 1.34;
+    headGroup.position.y = 1.54;
     bodyPivot.add(headGroup);
 
-    const headMesh = new THREE.Mesh(new THREE.SphereGeometry(0.49, 32, 28), furMat);
-    headMesh.scale.set(1.14, 0.97, 1.02);
-    headMesh.castShadow = true;
-    headMesh.receiveShadow = true;
-    headGroup.add(headMesh);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 20), skinMat);
+    head.scale.set(0.94, 1.08, 0.96);
+    head.castShadow = true;
+    headGroup.add(head);
 
-    // Plump white British Shorthair cheeks / whisker pads
+    // Glowing Warcraft Elf Eyes & Long Swept Eyebrows
     for (const side of [-1, 1]) {
-        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.24, 20, 18), whitePlushMat);
-        cheek.scale.set(1.15, 0.85, 0.85);
-        cheek.position.set(side * 0.22, -0.10, 0.30);
-        headGroup.add(cheek);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), felEyeMat);
+        eye.scale.set(1.35, 0.78, 0.6);
+        eye.position.set(side * 0.085, 0.02, 0.215);
+        headGroup.add(eye);
 
-        const muzzlePad = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 14), whitePlushMat);
-        muzzlePad.scale.set(1.1, 0.82, 0.78);
-        muzzlePad.position.set(side * 0.085, -0.09, 0.46);
-        headGroup.add(muzzlePad);
+        // Long dramatic Warcraft Elf Eyebrows jutting past temples!
+        const brow = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.004, 0.18, 6), hairMat);
+        brow.rotation.z = side * 1.15;
+        brow.rotation.y = -side * 0.25;
+        brow.position.set(side * 0.13, 0.085, 0.21);
+        headGroup.add(brow);
 
-        // Delicate 3D whiskers
-        for (const wy of [-0.03, 0.02]) {
-            const whisker = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.007, 0.004, 0.24, 6),
-                whitePlushMat
-            );
-            whisker.rotation.z = side * (Math.PI / 2 + wy * 2.2);
-            whisker.rotation.y = -side * 0.28;
-            whisker.position.set(side * 0.42, -0.08 + wy, 0.38);
-            headGroup.add(whisker);
-        }
+        // Iconic Long Pointed Warcraft Elf Ears (swept up and outward!)
+        const earGroup = new THREE.Group();
+        earGroup.position.set(side * 0.21, 0.03, 0.0);
+        earGroup.rotation.z = -side * 0.88;
+        earGroup.rotation.y = -side * 0.28;
+        earGroup.rotation.x = -0.18;
+        const earCone = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.38, 12), skinMat);
+        earCone.scale.set(0.75, 1.0, 0.48);
+        earCone.position.y = 0.16;
+        earCone.castShadow = true;
+        earGroup.add(earCone);
+        headGroup.add(earGroup);
+
+        // Front silver-gold hair locks framing face
+        const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.28, 8, 10), hairMat);
+        sideLock.position.set(side * 0.18, -0.08, 0.10);
+        sideLock.rotation.z = side * 0.12;
+        headGroup.add(sideLock);
     }
 
-    // Pink cute cat nose
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 12), pinkMat);
-    nose.scale.set(1.25, 0.88, 0.8);
-    nose.position.set(0, -0.035, 0.51);
-    headGroup.add(nose);
+    // Golden Elven Circlet / Crown Band + Swept-Back Silver-Gold Hair Mane
+    const circlet = new THREE.Mesh(new THREE.TorusGeometry(0.228, 0.022, 10, 24), goldArmorMat);
+    circlet.rotation.x = Math.PI / 2 - 0.12;
+    circlet.position.y = 0.12;
+    const circletGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.038, 0), gemMat);
+    circletGem.position.set(0, 0.15, 0.23);
+    headGroup.add(circlet, circletGem);
 
-    // Big sparkling emerald-green 3D eyes
-    for (const side of [-1, 1]) {
-        const eyeGroup = new THREE.Group();
-        eyeGroup.position.set(side * 0.205, 0.055, 0.435);
-        eyeGroup.rotation.y = side * 0.22;
+    const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.255, 22, 18), hairMat);
+    hairCrown.scale.set(0.98, 1.06, 1.05);
+    hairCrown.position.set(0, 0.06, -0.04);
+    headGroup.add(hairCrown);
 
-        const iris = new THREE.Mesh(new THREE.SphereGeometry(0.118, 20, 18), emeraldIrisMat);
-        iris.scale.set(1.0, 1.06, 0.55);
-        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.082, 18, 16), pupilMat);
-        pupil.scale.set(0.95, 1.04, 0.5);
-        pupil.position.z = 0.032;
+    const hairMane = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.62, 14), hairMat);
+    hairMane.rotation.x = Math.PI + 0.24;
+    hairMane.scale.set(1.1, 1.0, 0.55);
+    hairMane.position.set(0, -0.18, -0.20);
+    headGroup.add(hairMane);
 
-        const highlightBig = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), catchlightMat);
-        highlightBig.position.set(-0.032, 0.036, 0.068);
-        const highlightSm = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), catchlightMat);
-        highlightSm.position.set(0.032, -0.028, 0.068);
-
-        eyeGroup.add(iris, pupil, highlightBig, highlightSm);
-        headGroup.add(eyeGroup);
-    }
-
-    // 3D Rounded Cat Ears with pink inner ear
-    const ears = [];
-    for (const side of [-1, 1]) {
-        const earPivot = new THREE.Group();
-        earPivot.position.set(side * 0.34, 0.34, 0.04);
-        earPivot.rotation.z = -side * 0.42;
-        earPivot.rotation.x = 0.12;
-
-        const outerEar = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.32, 18), silverEarMat);
-        outerEar.scale.set(1.0, 1.0, 0.68);
-        outerEar.position.y = 0.12;
-        outerEar.castShadow = true;
-
-        const innerEar = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.21, 14), pinkMat);
-        innerEar.scale.set(1.0, 1.0, 0.45);
-        innerEar.position.set(0, 0.11, 0.055);
-
-        earPivot.add(outerEar, innerEar);
-        headGroup.add(earPivot);
-        ears.push(earPivot);
-    }
-
-    // Articulated Arms with pink paw pads
+    // Articulated Arms + Gauntlets + Enchanted Elven Runeblade in Right Hand!
     const arms = [];
     for (const side of [-1, 1]) {
         const armPivot = new THREE.Group();
-        armPivot.position.set(side * 0.38, 0.78, 0.06);
-        const armMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.22, 10, 14), whitePlushMat);
-        armMesh.position.y = -0.14;
-        armMesh.rotation.z = -side * 0.26;
-        armMesh.castShadow = true;
+        armPivot.position.set(side * 0.39, 1.14, 0.0);
 
-        const pawPad = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 10), pinkMat);
-        pawPad.position.set(side * 0.04, -0.24, 0.07);
-        armPivot.add(armMesh, pawPad);
+        const upperArm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.24, 8, 12), crimsonArmorMat);
+        upperArm.position.y = -0.15;
+        upperArm.castShadow = true;
+
+        const gauntlet = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.072, 0.24, 12), goldArmorMat);
+        gauntlet.position.y = -0.34;
+        gauntlet.castShadow = true;
+
+        armPivot.add(upperArm, gauntlet);
+
+        // Right arm (side === 1) wields the Enchanted Quel'Thalas Runeblade!
+        if (side === 1) {
+            const sword = new THREE.Group();
+            sword.position.set(0.02, -0.45, 0.14);
+            sword.rotation.x = Math.PI * 0.36;
+
+            const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.24, 8), darkLeatherMat);
+            const pommel = new THREE.Mesh(new THREE.OctahedronGeometry(0.05, 0), gemMat);
+            pommel.position.y = -0.14;
+
+            const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.055, 0.08), goldArmorMat);
+            guard.position.y = 0.12;
+
+            const blade = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.88, 0.026), bladeMat);
+            blade.position.y = 0.58;
+            blade.castShadow = true;
+
+            const bladeTip = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.20, 4), bladeMat);
+            bladeTip.rotation.y = Math.PI / 4;
+            bladeTip.position.y = 1.12;
+
+            sword.add(hilt, pommel, guard, blade, bladeTip);
+            armPivot.add(sword);
+        }
+
         bodyPivot.add(armPivot);
         arms.push(armPivot);
     }
 
-    // Articulated Chubby Legs
+    // Articulated Armored Legs & Golden Greaves
     const legs = [];
     for (const side of [-1, 1]) {
         const legPivot = new THREE.Group();
-        legPivot.position.set(side * 0.18, 0.28, 0.02);
-        const legMesh = new THREE.Mesh(new THREE.CapsuleGeometry(0.125, 0.16, 10, 14), whitePlushMat);
-        legMesh.position.y = -0.12;
-        legMesh.castShadow = true;
-        legPivot.add(legMesh);
+        legPivot.position.set(side * 0.14, 0.58, 0.0);
+
+        const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.24, 8, 12), darkLeatherMat);
+        thigh.position.y = -0.16;
+        thigh.castShadow = true;
+
+        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.098, 0.105, 0.30, 12), goldArmorMat);
+        boot.position.y = -0.42;
+        boot.castShadow = true;
+
+        legPivot.add(thigh, boot);
         root.add(legPivot);
         legs.push(legPivot);
     }
 
-    // Plush Silver-Ringed Tail
-    const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.42, -0.34);
-    const tailMat = new THREE.MeshStandardMaterial({ map: tailTex, roughness: 0.8 });
-    const tailCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(0, 0, 0),
-        new THREE.Vector3(0, 0.12, -0.26),
-        new THREE.Vector3(0, 0.38, -0.42),
-        new THREE.Vector3(0, 0.56, -0.32)
-    ]);
-    const tailMesh = new THREE.Mesh(new THREE.TubeGeometry(tailCurve, 18, 0.105, 14, false), tailMat);
-    tailMesh.castShadow = true;
-    const tailTip = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 12), new THREE.MeshStandardMaterial({ color: 0x5f6672, roughness: 0.8 }));
-    tailTip.position.set(0, 0.56, -0.32);
-    tailPivot.add(tailMesh, tailTip);
-    bodyPivot.add(tailPivot);
-
-    root.userData = { bodyPivot, headGroup, ears, arms, legs, tailPivot, walkCycle: 0 };
+    root.userData = { bodyPivot, headGroup, arms, legs, cloakPivot, walkCycle: 0 };
     return root;
 }
 
-function buildOwlButlerNpc3D() {
+/* ================= 2. Three 3D Modeled WoW NPCs ================= */
+
+function buildMarshalCommanderNpc3D() {
+    // Marshal Dughan / Stormwind Alliance Commander inside Lion's Pride Inn
     const root = new THREE.Group();
-    const featherMat = new THREE.MeshStandardMaterial({ color: 0x7c5333, roughness: 0.78 });
-    const creamMat = new THREE.MeshStandardMaterial({ color: 0xf6ebd4, roughness: 0.82 });
-    const vestMat = new THREE.MeshStandardMaterial({ map: makePlaidVestTexture(), roughness: 0.8 });
-    const bowMat = new THREE.MeshStandardMaterial({ color: 0xc53030, roughness: 0.5 });
-    const beakMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.4 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.25, metalness: 0.75 });
-    const darkEyeMat = new THREE.MeshStandardMaterial({ color: 0x1a1412, roughness: 0.15 });
-    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.3, metalness: 0.8 });
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.28, metalness: 0.78 });
+    const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.55 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xeab896, roughness: 0.68 });
+    const beardMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.82 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // Plump Owl Torso in Tweed Plaid Vest
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.48, 26, 22), vestMat);
-    torso.scale.set(1.02, 1.12, 0.94);
-    torso.position.y = 0.68;
+    // Broad Stormwind Plate Armor Torso + Royal Blue Lion Tabard
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.28, 0.72, 16), steelMat);
+    torso.scale.set(1.22, 1, 0.9);
+    torso.position.y = 0.94;
     torso.castShadow = true;
     bodyPivot.add(torso);
 
-    const shirtFront = new THREE.Mesh(new THREE.SphereGeometry(0.36, 20, 18), creamMat);
-    shirtFront.scale.set(0.75, 0.95, 0.55);
-    shirtFront.position.set(0, 0.74, 0.26);
-    bodyPivot.add(shirtFront);
+    const tabard = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.68, 0.52), royalBlueMat);
+    tabard.position.set(0, 0.88, 0.03);
+    const goldCrest = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 12), goldMat);
+    goldCrest.rotation.x = Math.PI / 2;
+    goldCrest.position.set(0, 1.0, 0.29);
+    bodyPivot.add(tabard, goldCrest);
 
-    // Crimson Bow-Tie
+    // Heavy Stormwind Golden-Trimmed Pauldrons
     for (const side of [-1, 1]) {
-        const bowWing = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.16, 12), bowMat);
-        bowWing.rotation.z = side * (Math.PI / 2);
-        bowWing.position.set(side * 0.08, 1.03, 0.39);
-        bodyPivot.add(bowWing);
+        const p = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), steelMat);
+        p.scale.set(1.15, 0.88, 1.0);
+        p.position.set(side * 0.48, 1.22, 0);
+        p.castShadow = true;
+        const trim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.03, 8, 18), goldMat);
+        trim.rotation.x = Math.PI / 2;
+        trim.position.set(side * 0.48, 1.18, 0);
+        bodyPivot.add(p, trim);
     }
-    const bowKnot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), bowMat);
-    bowKnot.position.set(0, 1.03, 0.41);
-    bodyPivot.add(bowKnot);
 
-    // Owl Head with Facial Disc & Round Brass Spectacles
+    // Royal Blue Cape
+    const cape = new THREE.Mesh(
+        new THREE.BoxGeometry(0.72, 0.96, 0.05),
+        new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.8 })
+    );
+    cape.position.set(0, 0.78, -0.28);
+    cape.rotation.x = 0.08;
+    bodyPivot.add(cape);
+
+    // Noble Bearded Commander Head
     const headGroup = new THREE.Group();
-    headGroup.position.y = 1.44;
+    headGroup.position.y = 1.54;
     bodyPivot.add(headGroup);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.47, 28, 24), featherMat);
-    head.scale.set(1.1, 0.96, 1.0);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.25, 22, 18), skinMat);
     head.castShadow = true;
-    headGroup.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.55), beardMat);
+    hair.position.y = 0.03;
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.30, 12), beardMat);
+    beard.rotation.x = Math.PI;
+    beard.position.set(0, -0.18, 0.12);
+    headGroup.add(head, hair, beard);
 
     for (const side of [-1, 1]) {
-        // Cream eye disc
-        const disc = new THREE.Mesh(new THREE.SphereGeometry(0.22, 20, 16), creamMat);
-        disc.scale.set(1.05, 1.05, 0.45);
-        disc.position.set(side * 0.18, 0.04, 0.36);
-        headGroup.add(disc);
-
-        // Glossy eye
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 16), darkEyeMat);
-        eye.position.set(side * 0.18, 0.04, 0.43);
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.026, 8, 8), whiteMat);
-        glint.position.set(side * 0.16, 0.07, 0.51);
-        headGroup.add(eye, glint);
-
-        // Round golden glasses rim
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.018, 10, 24), goldMat);
-        rim.position.set(side * 0.18, 0.04, 0.48);
-        headGroup.add(rim);
-
-        // Wise owl brow tuft
-        const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 12), featherMat);
-        tuft.rotation.z = -side * 0.55;
-        tuft.position.set(side * 0.34, 0.34, 0.12);
-        headGroup.add(tuft);
-    }
-    const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.10, 8), goldMat);
-    bridge.rotation.z = Math.PI / 2;
-    bridge.position.set(0, 0.05, 0.49);
-    headGroup.add(bridge);
-
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 12), beakMat);
-    beak.rotation.x = Math.PI * 0.62;
-    beak.position.set(0, -0.05, 0.49);
-    headGroup.add(beak);
-
-    // Feathered Wings (left wing holding a quest notebook!)
-    const wings = [];
-    for (const side of [-1, 1]) {
-        const wPivot = new THREE.Group();
-        wPivot.position.set(side * 0.45, 0.86, 0.04);
-        const wing = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), featherMat);
-        wing.scale.set(0.45, 1.15, 0.72);
-        wing.position.y = -0.18;
-        wing.rotation.z = -side * 0.22;
-        wing.castShadow = true;
-        wPivot.add(wing);
-
-        if (side === 1) {
-            const book = new THREE.Mesh(
-                new THREE.BoxGeometry(0.22, 0.28, 0.06),
-                new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.6 })
-            );
-            book.position.set(0.04, -0.26, 0.16);
-            book.rotation.set(0.3, -0.4, -0.2);
-            wPivot.add(book);
-        }
-        bodyPivot.add(wPivot);
-        wings.push(wPivot);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), new THREE.MeshBasicMaterial({ color: 0x1e293b }));
+        eye.position.set(side * 0.085, 0.03, 0.225);
+        headGroup.add(eye);
     }
 
-    // Owl Talons
-    for (const side of [-1, 1]) {
-        const foot = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), beakMat);
-        foot.scale.set(1.0, 0.55, 1.35);
-        foot.position.set(side * 0.18, 0.10, 0.08);
-        foot.castShadow = true;
-        root.add(foot);
-    }
-
-    root.userData = { bodyPivot, headGroup, wings };
-    return root;
-}
-
-function buildShibaNpc3D() {
-    const root = new THREE.Group();
-    const shibaTanMat = new THREE.MeshStandardMaterial({ color: 0xe38c39, roughness: 0.75 });
-    const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff7e6, roughness: 0.8 });
-    const bandanaMat = new THREE.MeshStandardMaterial({ color: 0x2b90d9, roughness: 0.6 });
-    const strawMat = new THREE.MeshStandardMaterial({ color: 0xf3cf7a, roughness: 0.75 });
-    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xea580c, roughness: 0.55 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1612, roughness: 0.15 });
-    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-    const bodyPivot = new THREE.Group();
-    root.add(bodyPivot);
-
-    // Sporty Standing Shiba Body
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.41, 24, 20), shibaTanMat);
-    torso.scale.set(0.96, 1.12, 0.9);
-    torso.position.y = 0.66;
-    torso.castShadow = true;
-    bodyPivot.add(torso);
-
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 16), creamMat);
-    chest.scale.set(0.85, 0.95, 0.55);
-    chest.position.set(0, 0.68, 0.20);
-    bodyPivot.add(chest);
-
-    // Sky-Blue Sporty Bandana
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.075, 12, 24), bandanaMat);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.98;
-    bodyPivot.add(scarf);
-
-    // Shiba Head + Cream Urajiro Cheeks + Snout + Straw Sunhat
-    const headGroup = new THREE.Group();
-    headGroup.position.y = 1.38;
-    bodyPivot.add(headGroup);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.44, 26, 22), shibaTanMat);
-    head.scale.set(1.08, 0.96, 1.02);
-    head.castShadow = true;
-    headGroup.add(head);
-
-    for (const side of [-1, 1]) {
-        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.23, 18, 16), creamMat);
-        cheek.position.set(side * 0.18, -0.10, 0.25);
-        headGroup.add(cheek);
-
-        // Cream Shiba eyebrow dots!
-        const brow = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), creamMat);
-        brow.position.set(side * 0.15, 0.17, 0.39);
-        headGroup.add(brow);
-
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.078, 14, 14), darkMat);
-        eye.position.set(side * 0.17, 0.05, 0.41);
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), whiteMat);
-        glint.position.set(side * 0.15, 0.075, 0.475);
-        headGroup.add(eye, glint);
-
-        // Pointed Shiba Ears
-        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.30, 14), shibaTanMat);
-        ear.position.set(side * 0.29, 0.36, 0.02);
-        ear.rotation.z = -side * 0.32;
-        ear.castShadow = true;
-        headGroup.add(ear);
-    }
-
-    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 14), creamMat);
-    snout.scale.set(1.05, 0.82, 1.15);
-    snout.position.set(0, -0.08, 0.41);
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.058, 12, 12), darkMat);
-    nose.position.set(0, -0.03, 0.56);
-    headGroup.add(snout, nose);
-
-    // Straw Sunhat perched jauntily on head
-    const hatGroup = new THREE.Group();
-    hatGroup.position.set(0, 0.35, -0.05);
-    hatGroup.rotation.x = -0.18;
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.58, 0.045, 26), strawMat);
-    brim.castShadow = true;
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.34, 0.20, 22), strawMat);
-    crown.position.y = 0.11;
-    crown.castShadow = true;
-    const ribbon = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.345, 0.05, 22), ribbonMat);
-    ribbon.position.y = 0.05;
-    hatGroup.add(brim, crown, ribbon);
-    headGroup.add(hatGroup);
-
-    // Arms & Legs
+    // Arms + Golden Paladin Warhammer
     const arms = [];
     for (const side of [-1, 1]) {
         const armPivot = new THREE.Group();
-        armPivot.position.set(side * 0.38, 0.84, 0.05);
-        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.24, 10, 12), shibaTanMat);
-        arm.position.y = -0.14;
-        arm.rotation.z = -side * 0.28;
+        armPivot.position.set(side * 0.48, 1.08, 0);
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.34, 8, 12), steelMat);
+        arm.position.y = -0.22;
+        arm.castShadow = true;
+        armPivot.add(arm);
+
+        if (side === 1) {
+            const hammer = new THREE.Group();
+            hammer.position.set(0, -0.38, 0.16);
+            hammer.rotation.x = Math.PI * 0.38;
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 8), beardMat);
+            shaft.position.y = 0.25;
+            const headBox = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.18, 0.18), goldMat);
+            headBox.position.y = 0.68;
+            headBox.castShadow = true;
+            hammer.add(shaft, headBox);
+            armPivot.add(hammer);
+        }
+        bodyPivot.add(armPivot);
+        arms.push(armPivot);
+    }
+
+    for (const side of [-1, 1]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.56, 12), steelMat);
+        leg.position.set(side * 0.16, 0.28, 0);
+        leg.castShadow = true;
+        root.add(leg);
+    }
+
+    root.userData = { bodyPivot, headGroup, arms };
+    return root;
+}
+
+function buildElvenRangerNpc3D() {
+    // Elven Farstrider Ranger Trainer in Goldshire Courtyard
+    const root = new THREE.Group();
+    const emeraldLeatherMat = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.65 });
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35, metalness: 0.68 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf4ccb0, roughness: 0.62 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.45 });
+    const woodBowMat = new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.55 });
+    const felEyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+    const bodyPivot = new THREE.Group();
+    root.add(bodyPivot);
+
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.70, 16), emeraldLeatherMat);
+    torso.scale.set(1.14, 1, 0.84);
+    torso.position.y = 0.95;
+    torso.castShadow = true;
+    bodyPivot.add(torso);
+
+    // Bronze Ranger Chest Harness & Shoulder Guards
+    for (const side of [-1, 1]) {
+        const sh = new THREE.Mesh(new THREE.SphereGeometry(0.19, 14, 12), bronzeMat);
+        sh.scale.set(1.15, 0.75, 0.95);
+        sh.position.set(side * 0.39, 1.22, 0);
+        sh.castShadow = true;
+        bodyPivot.add(sh);
+    }
+
+    // Elven Recurve Bow & Quiver Slung Across Back!
+    const bowArc = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.032, 8, 24, Math.PI * 1.15), woodBowMat);
+    bowArc.position.set(-0.08, 1.02, -0.24);
+    bowArc.rotation.z = 0.65;
+    bowArc.castShadow = true;
+    bodyPivot.add(bowArc);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.y = 1.52;
+    bodyPivot.add(headGroup);
+
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.235, 22, 18), skinMat);
+    head.castShadow = true;
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.255, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.64), emeraldLeatherMat);
+    hood.rotation.x = -0.22;
+    headGroup.add(head, hood);
+
+    for (const side of [-1, 1]) {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), felEyeMat);
+        eye.position.set(side * 0.082, 0.02, 0.21);
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.35, 10), skinMat);
+        ear.position.set(side * 0.28, 0.08, 0);
+        ear.rotation.z = -side * 0.92;
+        headGroup.add(eye, ear);
+    }
+
+    const arms = [];
+    for (const side of [-1, 1]) {
+        const armPivot = new THREE.Group();
+        armPivot.position.set(side * 0.38, 1.12, 0);
+        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.32, 8, 10), emeraldLeatherMat);
+        arm.position.y = -0.20;
         arm.castShadow = true;
         armPivot.add(arm);
         bodyPivot.add(armPivot);
@@ -593,188 +528,147 @@ function buildShibaNpc3D() {
     }
 
     for (const side of [-1, 1]) {
-        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.22, 10, 12), creamMat);
-        leg.position.set(side * 0.17, 0.18, 0.02);
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.58, 10), bronzeMat);
+        leg.position.set(side * 0.14, 0.29, 0);
         leg.castShadow = true;
         root.add(leg);
     }
 
-    // Iconic Curled Donut Shiba Tail!
-    const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.55, -0.34);
-    const curledTail = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.075, 12, 20, Math.PI * 1.55), shibaTanMat);
-    curledTail.rotation.y = Math.PI / 2;
-    curledTail.position.set(0, 0.12, -0.08);
-    curledTail.castShadow = true;
-    tailPivot.add(curledTail);
-    bodyPivot.add(tailPivot);
-
-    root.userData = { bodyPivot, headGroup, arms, tailPivot };
+    root.userData = { bodyPivot, headGroup, arms };
     return root;
 }
 
-function buildSquirrelNpc3D() {
+function buildDwarfQuartermasterNpc3D() {
+    // Royal Dwarven Quartermaster Bronzebeard perched up on the Ancient Tree Watchtower
     const root = new THREE.Group();
-    const squirrelRedMat = new THREE.MeshStandardMaterial({ color: 0xc85428, roughness: 0.76 });
-    const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff3db, roughness: 0.8 });
-    const scarfMat = new THREE.MeshStandardMaterial({ map: makeKnitTexture("#dc2626", "#991b1b"), roughness: 0.85 });
-    const giftBoxMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, roughness: 0.45 });
-    const ribbonMat = new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x1a120e, roughness: 0.12 });
-    const whiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    const goldPlateMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.28, metalness: 0.78 });
+    const ironMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.35, metalness: 0.75 });
+    const redBeardMat = new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.8 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1bfa0, roughness: 0.65 });
+    const chestWoodMat = new THREE.MeshStandardMaterial({ color: 0x78350f, roughness: 0.6 });
 
     const bodyPivot = new THREE.Group();
     root.add(bodyPivot);
 
-    // Petite Chubby Squirrel Body
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.35, 22, 18), squirrelRedMat);
-    torso.scale.set(0.98, 1.08, 0.92);
-    torso.position.y = 0.56;
+    // Stocky Broad Dwarven Torso
+    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 22, 18), ironMat);
+    torso.scale.set(1.15, 0.95, 0.95);
+    torso.position.y = 0.66;
     torso.castShadow = true;
     bodyPivot.add(torso);
 
-    const belly = new THREE.Mesh(new THREE.SphereGeometry(0.27, 16, 14), creamMat);
-    belly.scale.set(0.84, 0.92, 0.55);
-    belly.position.set(0, 0.56, 0.18);
-    bodyPivot.add(belly);
+    for (const side of [-1, 1]) {
+        const pauldron = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), goldPlateMat);
+        pauldron.position.set(side * 0.45, 0.88, 0);
+        pauldron.castShadow = true;
+        bodyPivot.add(pauldron);
+    }
 
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 12, 22), scarfMat);
-    scarf.rotation.x = Math.PI / 2;
-    scarf.position.y = 0.84;
-    bodyPivot.add(scarf);
-
-    // Cute Chubby-Cheeked Squirrel Head
+    // Dwarven Head + Winged Golden Helm + Magnificent Braided Fiery Red Beard!
     const headGroup = new THREE.Group();
     headGroup.position.y = 1.18;
     bodyPivot.add(headGroup);
 
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.39, 24, 20), squirrelRedMat);
-    head.scale.set(1.12, 0.96, 1.0);
-    head.castShadow = true;
-    headGroup.add(head);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), skinMat);
+    const helm = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.56), goldPlateMat);
+    helm.castShadow = true;
+    headGroup.add(head, helm);
 
     for (const side of [-1, 1]) {
-        const pouchCheek = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 14), creamMat);
-        pouchCheek.position.set(side * 0.21, -0.09, 0.22);
-        headGroup.add(pouchCheek);
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 10), goldPlateMat);
+        horn.position.set(side * 0.29, 0.16, 0);
+        horn.rotation.z = -side * 0.68;
+        headGroup.add(horn);
 
-        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.075, 14, 14), darkMat);
-        eye.position.set(side * 0.16, 0.04, 0.36);
-        const glint = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), whiteMat);
-        glint.position.set(side * 0.14, 0.065, 0.425);
-        headGroup.add(eye, glint);
-
-        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), squirrelRedMat);
-        ear.scale.set(0.75, 1.25, 0.55);
-        ear.position.set(side * 0.27, 0.34, 0.02);
-        headGroup.add(ear);
+        const braid = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.34, 8, 10), redBeardMat);
+        braid.position.set(side * 0.11, -0.28, 0.18);
+        braid.rotation.z = side * 0.12;
+        headGroup.add(braid);
     }
+    const centerBeard = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.38, 12), redBeardMat);
+    centerBeard.rotation.x = Math.PI;
+    centerBeard.position.set(0, -0.24, 0.19);
+    headGroup.add(centerBeard);
 
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 10), darkMat);
-    nose.position.set(0, -0.03, 0.42);
-    headGroup.add(nose);
-
-    // Hands holding a 3D Ribboned Real-Life Gift Box!
+    // Hands Holding a Glowing Golden Alliance Treasure Chest!
     const giftGroup = new THREE.Group();
-    giftGroup.position.set(0, 0.58, 0.38);
-    const box = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.24, 0.28), giftBoxMat);
+    giftGroup.position.set(0, 0.62, 0.42);
+    const box = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.26, 0.28), chestWoodMat);
     box.castShadow = true;
-    const rib1 = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.25, 0.06), ribbonMat);
-    const rib2 = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.25, 0.29), ribbonMat);
-    const bowL = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 16), ribbonMat);
-    bowL.position.set(-0.05, 0.15, 0);
-    bowL.rotation.z = 0.4;
-    const bowR = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.02, 8, 16), ribbonMat);
-    bowR.position.set(0.05, 0.15, 0);
-    bowR.rotation.z = -0.4;
-    giftGroup.add(box, rib1, rib2, bowL, bowR);
+    const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.38, 12, 1, false, 0, Math.PI), goldPlateMat);
+    lid.rotation.z = Math.PI / 2;
+    lid.position.y = 0.13;
+    const lockGem = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.055, 0),
+        new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.9 })
+    );
+    lockGem.position.set(0, 0.08, 0.15);
+    giftGroup.add(box, lid, lockGem);
     bodyPivot.add(giftGroup);
 
     for (const side of [-1, 1]) {
-        const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.20, 8, 10), squirrelRedMat);
-        arm.position.set(side * 0.24, 0.64, 0.24);
-        arm.rotation.set(0.85, 0, side * 0.35);
-        bodyPivot.add(arm);
-
-        const foot = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.16, 8, 10), squirrelRedMat);
-        foot.position.set(side * 0.15, 0.14, 0.04);
-        root.add(foot);
+        const boot = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.14, 0.32, 10), goldPlateMat);
+        boot.position.set(side * 0.18, 0.16, 0);
+        boot.castShadow = true;
+        root.add(boot);
     }
 
-    // Giant Fluffy Curled 3D Squirrel Tail!
-    const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.38, -0.26);
-    const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 16), squirrelRedMat);
-    s1.position.set(0, 0.20, -0.20);
-    s1.castShadow = true;
-    const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 16), squirrelRedMat);
-    s2.position.set(0, 0.54, -0.28);
-    s2.castShadow = true;
-    const s3 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 14), creamMat);
-    s3.position.set(0, 0.84, -0.14);
-    s3.castShadow = true;
-    tailPivot.add(s1, s2, s3);
-    bodyPivot.add(tailPivot);
-
-    root.userData = { bodyPivot, headGroup, tailPivot, giftGroup };
+    root.userData = { bodyPivot, headGroup, giftGroup };
     return root;
 }
 
-/* ================= 3D Floating Quest Markers (? / ! / Gift Star) ================= */
+/* ================= 3D Floating WoW Golden Quest Markers (? / ! / Treasure Crest) ================= */
 
 function buildQuestMarker3D() {
     const group = new THREE.Group();
 
     const goldMat = new THREE.MeshStandardMaterial({
         color: 0xfacc15,
-        emissive: 0xb45309,
-        emissiveIntensity: 0.32,
-        roughness: 0.2,
-        metalness: 0.55
+        emissive: 0xd97706,
+        emissiveIntensity: 0.45,
+        roughness: 0.18,
+        metalness: 0.72
     });
     const silverMat = new THREE.MeshStandardMaterial({
         color: 0xcbd5e1,
         emissive: 0x475569,
-        emissiveIntensity: 0.2,
-        roughness: 0.3,
-        metalness: 0.5
+        emissiveIntensity: 0.22,
+        roughness: 0.28,
+        metalness: 0.65
     });
     const giftStarMat = new THREE.MeshStandardMaterial({
         color: 0xfbbf24,
-        emissive: 0xd97706,
-        emissiveIntensity: 0.38,
-        roughness: 0.18,
-        metalness: 0.6
+        emissive: 0xf59e0b,
+        emissiveIntensity: 0.55,
+        roughness: 0.15,
+        metalness: 0.78
     });
 
-    // 1. 3D Question Mark ("turnin" or "silver")
     const qGroup = new THREE.Group();
-    const qArc = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.062, 12, 24, Math.PI * 1.45), goldMat);
+    const qArc = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.065, 12, 24, Math.PI * 1.45), goldMat);
     qArc.rotation.z = -Math.PI * 0.32;
-    qArc.position.y = 0.26;
-    const qStem = new THREE.Mesh(new THREE.CapsuleGeometry(0.058, 0.10, 8, 10), goldMat);
+    qArc.position.y = 0.27;
+    const qStem = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.10, 8, 10), goldMat);
     qStem.position.set(0.0, 0.08, 0);
-    const qDot = new THREE.Mesh(new THREE.SphereGeometry(0.068, 12, 12), goldMat);
+    const qDot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), goldMat);
     qDot.position.set(0, -0.11, 0);
     qGroup.add(qArc, qStem, qDot);
 
-    // 2. 3D Exclamation Mark ("excl")
     const eGroup = new THREE.Group();
-    const eBar = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.36, 14), goldMat);
+    const eBar = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.38, 14), goldMat);
     eBar.rotation.x = Math.PI;
-    eBar.position.y = 0.18;
-    const eTop = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), goldMat);
-    eTop.position.y = 0.36;
-    const eDot = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), goldMat);
-    eDot.position.y = -0.10;
+    eBar.position.y = 0.19;
+    const eTop = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), goldMat);
+    eTop.position.y = 0.38;
+    const eDot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 12), goldMat);
+    eDot.position.y = -0.11;
     eGroup.add(eBar, eTop, eDot);
 
-    // 3. 3D Bell Star ("gift")
     const gGroup = new THREE.Group();
-    const starOct = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), giftStarMat);
-    starOct.position.y = 0.14;
-    const starRing = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.028, 10, 24), giftStarMat);
-    starRing.position.y = 0.14;
+    const starOct = new THREE.Mesh(new THREE.OctahedronGeometry(0.23, 0), giftStarMat);
+    starOct.position.y = 0.15;
+    const starRing = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.032, 10, 24), giftStarMat);
+    starRing.position.y = 0.15;
     gGroup.add(starOct, starRing);
 
     group.add(qGroup, eGroup, gGroup);
@@ -794,7 +688,7 @@ function buildQuestMarker3D() {
     return group;
 }
 
-/* ================= Main CozyForestWorld3D Controller ================= */
+/* ================= Main WoW Goldshire Lion's Pride Inn 3D World Controller ================= */
 
 export class CozyForestWorld3D {
     constructor({ container, labelsLayer, portalBtnEl, onSelectNpc, onTriggerPortal }) {
@@ -804,28 +698,25 @@ export class CozyForestWorld3D {
         this.onSelectNpc = onSelectNpc;
         this.onTriggerPortal = onTriggerPortal;
 
-        this.currentSceneName = "yard"; // "yard" | "cabin"
+        this.currentSceneName = "yard"; // "yard" (闪金镇·狮王之傲旅馆外) | "cabin" (狮王之傲旅馆·大厅)
         this.webglReady = false;
         this.clock = new THREE.Clock();
 
-        // Camera orbit state (player can drag left/right to rotate around the 3D world!)
-        this.cameraYaw = 0.08;
-        this.cameraPitch = 0.62; // ~35 deg Animal Crossing cozy angle
-        this.cameraDist = 11.2;
+        this.cameraYaw = 0.10;
+        this.cameraPitch = 0.56;
+        this.cameraDist = 12.2;
 
-        // 3D Hero movement state
-        this.heroPos = new THREE.Vector3(0.8, 0, 1.5);
+        this.heroPos = new THREE.Vector3(1.05, 0, 1.65);
         this.heroTarget = null;
         this.heroArriveCallback = null;
-        this.heroFacingYaw = 0;
-        this.keysDown = new Set();
+        this.heroFacingYaw = -0.15;
 
-        this.npcEntries = new Map(); // id -> { group, marker, labelEl, subEl, worldAnchor, scene }
-        this.portalEntries = {};
+        this.npcEntries = new Map();
         this.koiFish = [];
-        this.butterflies3D = [];
+        this.arcaneMotes = [];
         this.smokePuffs = [];
         this.fireFlames = [];
+        this.innSignBoard = null;
         this.clickRing = null;
 
         this._initEngine();
@@ -836,10 +727,10 @@ export class CozyForestWorld3D {
         const H = Math.max(300, this.container.clientHeight || 500);
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0xdaf1f8);
-        this.scene.fog = new THREE.FogExp2(0xe2f4e9, 0.022);
+        this.scene.background = new THREE.Color(0x87b5e5);
+        this.scene.fog = new THREE.FogExp2(0x9ec0df, 0.018);
 
-        this.camera = new THREE.PerspectiveCamera(38, W / H, 0.5, 90);
+        this.camera = new THREE.PerspectiveCamera(38, W / H, 0.5, 95);
 
         try {
             this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -848,7 +739,7 @@ export class CozyForestWorld3D {
             this.renderer.shadowMap.enabled = true;
             this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
             this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-            this.renderer.toneMappingExposure = 1.08;
+            this.renderer.toneMappingExposure = 1.12;
             this.renderer.domElement.className = "world3d-webgl-canvas";
             this.container.prepend(this.renderer.domElement);
             this.webglReady = true;
@@ -858,8 +749,8 @@ export class CozyForestWorld3D {
         }
 
         this._setupLights();
-        this._buildYardWorld();
-        this._buildCabinWorld();
+        this._buildGoldshireExterior();
+        this._buildLionsPrideInnInterior();
         this._buildCharacters();
         this._buildClickIndicator();
         this._bindInteractions();
@@ -869,17 +760,18 @@ export class CozyForestWorld3D {
     }
 
     _setupLights() {
-        this.hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x7ab85c, 1.18);
-        this.hemiLight.position.set(0, 18, 0);
+        this.hemiLight = new THREE.HemisphereLight(0xffe9b8, 0x3b5e2b, 1.08);
+        this.hemiLight.position.set(0, 20, 0);
         this.scene.add(this.hemiLight);
 
-        this.sunLight = new THREE.DirectionalLight(0xfff1cc, 1.75);
-        this.sunLight.position.set(-7, 13, 8);
+        // Warm golden Elwynn afternoon sun
+        this.sunLight = new THREE.DirectionalLight(0xffe09e, 1.85);
+        this.sunLight.position.set(-8, 14, 9);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.set(1024, 1024);
         this.sunLight.shadow.camera.near = 1;
-        this.sunLight.shadow.camera.far = 36;
-        const d = 10.5;
+        this.sunLight.shadow.camera.far = 42;
+        const d = 11.5;
         this.sunLight.shadow.camera.left = -d;
         this.sunLight.shadow.camera.right = d;
         this.sunLight.shadow.camera.top = d;
@@ -887,482 +779,496 @@ export class CozyForestWorld3D {
         this.sunLight.shadow.bias = -0.0008;
         this.scene.add(this.sunLight);
 
-        this.fireplaceLight = new THREE.PointLight(0xff8c2b, 0, 8, 1.5);
-        this.fireplaceLight.position.set(-3.4, 1.1, -1.2);
+        // Warm Goldshire Tavern Porch Lantern Light
+        this.lanternLight = new THREE.PointLight(0xff9f2e, 1.8, 7.5, 1.6);
+        this.lanternLight.position.set(-2.2, 1.8, -0.5);
+        this.scene.add(this.lanternLight);
+
+        // Indoor Tavern Roaring Hearth Light
+        this.fireplaceLight = new THREE.PointLight(0xff7b1c, 0, 10, 1.4);
+        this.fireplaceLight.position.set(-3.5, 1.3, -1.2);
         this.scene.add(this.fireplaceLight);
     }
 
-    /* ================= 1. 3D Outdoor Creek Courtyard ("yard") ================= */
+    /* ================= 1. 3D Goldshire Exterior & Lion's Pride Inn ("yard") ================= */
 
-    _buildYardWorld() {
+    _buildGoldshireExterior() {
         this.yardGroup = new THREE.Group();
         this.scene.add(this.yardGroup);
 
-        const grassMat = new THREE.MeshStandardMaterial({ map: makeGrassMeadowTexture(), roughness: 0.9 });
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0xd8cfc0, roughness: 0.85 });
-        const woodWallMat = new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture("#c58b4e", "#94612e"), roughness: 0.78 });
-        const roofMat = new THREE.MeshStandardMaterial({ color: 0xd64e33, roughness: 0.65 });
-        const trimMat = new THREE.MeshStandardMaterial({ color: 0xfff5e1, roughness: 0.7 });
-        const warmWindowMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.65, roughness: 0.2 });
-        const barkMat = new THREE.MeshStandardMaterial({ color: 0x7b502d, roughness: 0.9 });
+        const grassMat = new THREE.MeshStandardMaterial({ map: makeElwynnGrassTexture(), roughness: 0.92 });
+        const cobbleMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.86 });
+        const halfTimberMat = new THREE.MeshStandardMaterial({ map: makeHalfTimberPlasterTexture(), roughness: 0.8 });
+        const blueRoofMat = new THREE.MeshStandardMaterial({ map: makeBlueSlateRoofTexture(), roughness: 0.62 });
+        const darkBeamMat = new THREE.MeshStandardMaterial({ color: 0x3f2613, roughness: 0.82 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.3, metalness: 0.78 });
+        const glowingWindowMat = new THREE.MeshStandardMaterial({ color: 0xffdf7a, emissive: 0xf59e0b, emissiveIntensity: 0.85, roughness: 0.2 });
 
-        // Expansive Seamless Meadow Ground (with recessed creek channel at z = 3.2..5.0)
-        const grassTex = makeGrassMeadowTexture();
-        grassTex.repeat.set(14, 10);
-        const wideGrassMat = new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.9 });
-
-        const northLawn = new THREE.Mesh(new THREE.BoxGeometry(80, 0.8, 36.0), wideGrassMat);
+        // Elwynn Forest Terrain + Crystalbrook River Channel
+        const northLawn = new THREE.Mesh(new THREE.BoxGeometry(84, 0.8, 36.0), grassMat);
         northLawn.position.set(0, -0.4, -15.0);
         northLawn.receiveShadow = true;
         this.yardGroup.add(northLawn);
+        this.yardWalkFloor = northLawn;
 
-        const southBank = new THREE.Mesh(new THREE.BoxGeometry(80, 0.8, 28.0), wideGrassMat);
+        const southBank = new THREE.Mesh(new THREE.BoxGeometry(84, 0.8, 28.0), grassMat);
         southBank.position.set(0, -0.4, 18.8);
         southBank.receiveShadow = true;
         this.yardGroup.add(southBank);
 
-        this.yardWalkFloor = northLawn;
-
-        // Cozy Background Rolling Hills, Distant Trees, Wooden Picket Fence & Fluffy 3D Clouds!
-        const hillMat = new THREE.MeshStandardMaterial({ color: 0x6ab04c, roughness: 0.92 });
-        for (const [hx, hy, hz, hr] of [[-12, -2.5, -16, 8.5], [0, -3.0, -19, 10.5], [13, -2.2, -15, 8.2]]) {
+        // Distant Elwynn Rolling Hills
+        const hillMat = new THREE.MeshStandardMaterial({ color: 0x3b6928, roughness: 0.95 });
+        for (const [hx, hy, hz, hr] of [[-13, -2.5, -17, 9.0], [0, -2.8, -20, 11.0], [14, -2.2, -16, 8.6]]) {
             const hill = new THREE.Mesh(new THREE.SphereGeometry(hr, 22, 16), hillMat);
             hill.scale.set(1.5, 0.65, 1.0);
             hill.position.set(hx, hy, hz);
             this.yardGroup.add(hill);
         }
 
-        // Cozy white-oak picket fence along the back meadow edge
-        const fenceMat = new THREE.MeshStandardMaterial({ color: 0xf4ead5, roughness: 0.75 });
-        for (let fx = -9.5; fx <= 9.5; fx += 0.85) {
-            if (fx > -5.4 && fx < -1.1) continue; // behind cabin
-            const picket = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.78, 0.08), fenceMat);
-            picket.position.set(fx, 0.39, -4.6);
-            picket.castShadow = true;
-            this.yardGroup.add(picket);
-        }
-        const fenceRail = new THREE.Mesh(new THREE.BoxGeometry(19.5, 0.10, 0.06), fenceMat);
-        fenceRail.position.set(0, 0.52, -4.62);
-        this.yardGroup.add(fenceRail);
-
-        // Background 3D Pine & Round Trees
-        const pineMat = new THREE.MeshStandardMaterial({ color: 0x2f855a, roughness: 0.85 });
-        for (const [tx, tz, sc] of [[-7.4, -4.1, 1.0], [-6.2, -5.8, 1.25], [0.4, -5.6, 1.15], [7.2, -3.9, 1.1], [8.5, -1.2, 0.95]]) {
-            const bgTree = new THREE.Group();
-            bgTree.position.set(tx, 0, tz);
-            bgTree.scale.setScalar(sc);
-            const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.2, 10), barkMat);
-            trk.position.y = 0.6;
-            const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.05, 1.8, 12), pineMat);
-            c1.position.y = 1.7;
-            c1.castShadow = true;
-            const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.82, 1.5, 12), pineMat);
-            c2.position.y = 2.6;
-            c2.castShadow = true;
-            bgTree.add(trk, c1, c2);
-            this.yardGroup.add(bgTree);
-        }
-
-        // Creek Bed + Translucent Shimmering Water + River Stones + Swimming 3D Koi Fish!
+        // Crystalbrook River + Shimmering Water + Stone & Timber Alliance Footbridge
         const creekBed = new THREE.Mesh(
-            new THREE.BoxGeometry(80, 0.4, 2.2),
-            new THREE.MeshStandardMaterial({ color: 0x8fb399, roughness: 0.9 })
+            new THREE.BoxGeometry(84, 0.4, 2.2),
+            new THREE.MeshStandardMaterial({ color: 0x334e4b, roughness: 0.9 })
         );
         creekBed.position.set(0, -0.58, 3.9);
         this.yardGroup.add(creekBed);
 
         this.waterMesh = new THREE.Mesh(
-            new THREE.PlaneGeometry(80, 1.95, 48, 6),
-            new THREE.MeshStandardMaterial({
-                color: 0x4cc9f0,
-                transparent: true,
-                opacity: 0.76,
-                roughness: 0.12,
-                metalness: 0.15
-            })
+            new THREE.PlaneGeometry(84, 1.95, 48, 6),
+            new THREE.MeshStandardMaterial({ color: 0x2a85b5, transparent: true, opacity: 0.8, roughness: 0.14, metalness: 0.2 })
         );
         this.waterMesh.rotation.x = -Math.PI / 2;
         this.waterMesh.position.set(0, -0.14, 3.9);
         this.yardGroup.add(this.waterMesh);
 
-        // Riverbank rounded stones
-        for (let x = -7.5; x <= 7.5; x += 0.68) {
+        for (let x = -8.0; x <= 8.0; x += 0.72) {
             for (const bz of [2.95, 4.85]) {
-                if (Math.abs(x - 1.5) < 0.9) continue; // leave gap for wooden bridge
-                const pebble = new THREE.Mesh(new THREE.SphereGeometry(0.22 + (Math.abs(x * 7) % 3) * 0.04, 10, 8), stoneMat);
-                pebble.scale.set(1.3, 0.65, 1.0);
-                pebble.position.set(x, -0.04, bz);
-                pebble.receiveShadow = true;
-                this.yardGroup.add(pebble);
+                if (Math.abs(x - 1.35) < 1.0) continue;
+                const boulder = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24), cobbleMat);
+                boulder.scale.set(1.25, 0.68, 1.0);
+                boulder.position.set(x, -0.02, bz);
+                boulder.receiveShadow = true;
+                this.yardGroup.add(boulder);
             }
         }
 
-        // 3D Swimming Orange Koi Fish in the Creek!
-        const koiMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 });
-        for (let i = 0; i < 3; i++) {
-            const fish = new THREE.Group();
-            const fBody = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), koiMat);
-            fBody.scale.set(1.9, 0.7, 0.75);
-            const fTail = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.20, 8), koiMat);
-            fTail.rotation.z = Math.PI / 2;
-            fTail.position.x = -0.26;
-            fish.add(fBody, fTail);
-            fish.position.set(-3 + i * 3.1, -0.24, 3.6 + (i % 2) * 0.48);
-            this.yardGroup.add(fish);
-            this.koiFish.push({ group: fish, tail: fTail, baseZ: fish.position.z, phase: i * 2.1, dir: i % 2 === 0 ? 1 : -1 });
-        }
-
-        // 3D Arched Wooden Footbridge over the Creek
-        const bridgeGroup = new THREE.Group();
-        bridgeGroup.position.set(1.5, 0.02, 3.9);
+        // Alliance Stone-Pillar & Oak Bridge over the Brook
+        const bridge = new THREE.Group();
+        bridge.position.set(1.35, 0.02, 3.9);
         for (let i = -4; i <= 4; i++) {
-            const plank = new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.08, 0.24), woodWallMat);
-            const archY = Math.cos((i / 4.5) * (Math.PI / 2)) * 0.24;
-            plank.position.set(0, archY, i * 0.26);
+            const plank = new THREE.Mesh(new THREE.BoxGeometry(1.75, 0.10, 0.25), darkBeamMat);
+            plank.position.set(0, Math.cos((i / 4.5) * (Math.PI / 2)) * 0.24, i * 0.26);
             plank.castShadow = true;
             plank.receiveShadow = true;
-            bridgeGroup.add(plank);
+            bridge.add(plank);
         }
-        for (const side of [-0.74, 0.74]) {
-            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.10, 2.35), barkMat);
-            rail.position.set(side, 0.48, 0);
-            bridgeGroup.add(rail);
-            for (const pz of [-1.0, 0, 1.0]) {
-                const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.46, 8), barkMat);
-                post.position.set(side, 0.24, pz);
-                bridgeGroup.add(post);
+        for (const side of [-0.86, 0.86]) {
+            for (const pz of [-1.05, 1.05]) {
+                const stonePost = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.62, 0.24), cobbleMat);
+                stonePost.position.set(side, 0.30, pz);
+                stonePost.castShadow = true;
+                bridge.add(stonePost);
             }
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 2.3), darkBeamMat);
+            rail.position.set(side, 0.52, 0);
+            bridge.add(rail);
         }
-        this.yardGroup.add(bridgeGroup);
+        this.yardGroup.add(bridge);
 
-        // Stepping Stone Garden Path from Cabin Door to Courtyard & Bridge
-        const pathCoords = [
-            [-3.2, -0.55], [-2.5, 0.15], [-1.7, 0.75], [-0.8, 1.3], [0.2, 1.85], [1.2, 2.4]
+        // Goldshire Cobblestone Road leading from Lion's Pride Inn Door to the Bridge
+        const roadCoords = [
+            [-2.9, -0.55], [-2.2, 0.05], [-1.4, 0.65], [-0.5, 1.25], [0.4, 1.85], [1.2, 2.45]
         ];
-        for (const [px, pz] of pathCoords) {
-            const tile = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.45, 0.06, 14), stoneMat);
-            tile.position.set(px, 0.02, pz);
-            tile.receiveShadow = true;
-            this.yardGroup.add(tile);
+        for (const [rx, rz] of roadCoords) {
+            const slab = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.60, 0.05, 10), cobbleMat);
+            slab.position.set(rx, 0.02, rz);
+            slab.receiveShadow = true;
+            this.yardGroup.add(slab);
         }
 
-        // 3D Cozy Wooden Cabin (Back-Left: x = -3.3, z = -2.6)
-        const cabin = new THREE.Group();
-        cabin.position.set(-3.3, 0, -2.6);
+        /* ====== ICONIC 3D GOLDSHIRE LION'S PRIDE INN (闪金镇·狮王之傲旅馆) ====== */
+        const inn = new THREE.Group();
+        inn.position.set(-3.25, 0, -2.75);
 
-        const cabinWalls = new THREE.Mesh(new THREE.BoxGeometry(3.5, 2.3, 2.8), woodWallMat);
-        cabinWalls.position.y = 1.15;
-        cabinWalls.castShadow = true;
-        cabinWalls.receiveShadow = true;
-        cabin.add(cabinWalls);
+        // 1. Cobblestone Foundation Base
+        const foundation = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.48, 3.3), cobbleMat);
+        foundation.position.y = 0.24;
+        foundation.castShadow = true;
+        foundation.receiveShadow = true;
+        inn.add(foundation);
 
-        // Pitched 3D Roof + White Eaves + Chimney
-        const roof = new THREE.Mesh(new THREE.ConeGeometry(2.85, 1.55, 4), roofMat);
-        roof.rotation.y = Math.PI / 4;
-        roof.scale.set(1.12, 1.0, 0.92);
-        roof.position.y = 3.02;
-        roof.castShadow = true;
-        cabin.add(roof);
+        // 2. Ground Floor Half-Timbered Plaster Hall
+        const firstFloor = new THREE.Mesh(new THREE.BoxGeometry(4.2, 1.65, 3.1), halfTimberMat);
+        firstFloor.position.y = 1.28;
+        firstFloor.castShadow = true;
+        firstFloor.receiveShadow = true;
+        inn.add(firstFloor);
 
-        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.46, 1.1, 0.46), stoneMat);
-        chimney.position.set(-1.05, 3.25, -0.45);
+        // 3. Jettying Overhanging Second Floor (Classic Warcraft Alliance Tavern Architecture!)
+        const secondFloor = new THREE.Mesh(new THREE.BoxGeometry(4.52, 1.42, 3.36), halfTimberMat);
+        secondFloor.position.y = 2.78;
+        secondFloor.castShadow = true;
+        secondFloor.receiveShadow = true;
+        inn.add(secondFloor);
+
+        // Heavy Dark Oak Divider Beam between 1st & 2nd floor
+        const midBeam = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.16, 3.45), darkBeamMat);
+        midBeam.position.y = 2.08;
+        inn.add(midBeam);
+
+        // 4. Steep Stormwind Royal-Blue Slate Pitched Main Roof + Side Tavern Wing
+        const mainRoof = new THREE.Mesh(new THREE.ConeGeometry(3.45, 2.05, 4), blueRoofMat);
+        mainRoof.rotation.y = Math.PI / 4;
+        mainRoof.scale.set(1.12, 1.0, 0.88);
+        mainRoof.position.y = 4.48;
+        mainRoof.castShadow = true;
+        inn.add(mainRoof);
+
+        // Projecting Front Gable Dormer over the Entrance + Upper Leaded Window
+        const dormerBox = new THREE.Mesh(new THREE.BoxGeometry(1.55, 1.15, 0.95), halfTimberMat);
+        dormerBox.position.set(0.35, 3.65, 1.38);
+        dormerBox.castShadow = true;
+        const dormerRoof = new THREE.Mesh(new THREE.ConeGeometry(1.28, 0.92, 4), blueRoofMat);
+        dormerRoof.rotation.y = Math.PI / 4;
+        dormerRoof.position.set(0.35, 4.62, 1.38);
+        dormerRoof.castShadow = true;
+        const dormerWin = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.56, 0.08), glowingWindowMat);
+        dormerWin.position.set(0.35, 3.65, 1.87);
+        inn.add(dormerBox, dormerRoof, dormerWin);
+
+        // Tall Stone Tavern Chimney on Left Wing
+        const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.64, 2.45, 0.64), cobbleMat);
+        chimney.position.set(-1.95, 3.85, -0.45);
         chimney.castShadow = true;
-        cabin.add(chimney);
+        inn.add(chimney);
 
-        // Interactive 3D Wooden Cabin Front Door + Glowing Windows + Porch Step
-        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.98, 1.52, 0.14), trimMat);
-        doorFrame.position.set(0.1, 0.82, 1.41);
-        const doorPanel = new THREE.Mesh(
-            new THREE.BoxGeometry(0.82, 1.38, 0.16),
-            new THREE.MeshStandardMaterial({ color: 0x8b4513, roughness: 0.65 })
+        // 5. Covered Timber Entrance Porch + Arched Tavern Oak Door + Hanging Golden Lion Signboard!
+        const porchStep = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.22, 1.15), cobbleMat);
+        porchStep.position.set(0.35, 0.11, 1.92);
+        porchStep.receiveShadow = true;
+        porchStep.userData = { isPortal: "cabin" };
+
+        const porchRoof = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.16, 1.15), blueRoofMat);
+        porchRoof.position.set(0.35, 2.02, 1.98);
+        porchRoof.rotation.x = 0.22;
+        porchRoof.castShadow = true;
+
+        for (const px of [-0.48, 1.18]) {
+            const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.78, 0.16), darkBeamMat);
+            pillar.position.set(px, 1.05, 2.38);
+            pillar.castShadow = true;
+            inn.add(pillar);
+        }
+
+        // Heavy Iron-Strapped Tavern Oak Door
+        const doorFrame = new THREE.Mesh(new THREE.BoxGeometry(1.16, 1.62, 0.16), darkBeamMat);
+        doorFrame.position.set(0.35, 1.18, 1.56);
+        const doorWood = new THREE.Mesh(
+            new THREE.BoxGeometry(0.96, 1.48, 0.18),
+            new THREE.MeshStandardMaterial({ color: 0x6b3e1b, roughness: 0.68 })
         );
-        doorPanel.position.set(0.1, 0.78, 1.43);
-        doorPanel.userData = { isPortal: "cabin" };
-        const knob = new THREE.Mesh(
-            new THREE.SphereGeometry(0.055, 10, 10),
-            new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.25 })
+        doorWood.position.set(0.35, 1.14, 1.58);
+        doorWood.userData = { isPortal: "cabin" };
+        const doorRing = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.02, 8, 16), goldMat);
+        doorRing.position.set(0.58, 1.12, 1.69);
+
+        // Hanging Golden Lion's Pride Inn Signboard!
+        const signArm = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.72), darkBeamMat);
+        signArm.position.set(1.22, 2.15, 2.25);
+        this.innSignBoard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 0.56), goldMat);
+        this.innSignBoard.position.set(1.22, 1.84, 2.42);
+        this.innSignBoard.castShadow = true;
+
+        // Glowing Tavern Leaded Windows (1st & 2nd floor)
+        for (const [wx, wy] of [[-1.15, 1.32], [-1.25, 2.78], [1.48, 2.78]]) {
+            const wFrame = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.76, 0.12), darkBeamMat);
+            wFrame.position.set(wx, wy, 1.66);
+            const wGlass = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.60, 0.14), glowingWindowMat);
+            wGlass.position.set(wx, wy, 1.67);
+            inn.add(wFrame, wGlass);
+        }
+
+        // Stacked Dwarven Oak Ale Barrels &Glowing Porch Lantern
+        const barrelMat = new THREE.MeshStandardMaterial({ color: 0x7c4a21, roughness: 0.75 });
+        for (const [bx, by, bz] of [[-0.85, 0.36, 2.05], [-1.32, 0.36, 1.98], [-1.08, 0.84, 2.0]]) {
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.52, 14), barrelMat);
+            barrel.rotation.z = Math.PI / 2;
+            barrel.position.set(bx, by, bz);
+            barrel.castShadow = true;
+            inn.add(barrel);
+        }
+
+        const lanternOrb = new THREE.Mesh(
+            new THREE.SphereGeometry(0.13, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0xffcf56 })
         );
-        knob.position.set(0.36, 0.76, 1.53);
+        lanternOrb.position.set(-0.48, 1.68, 2.52);
+        inn.add(porchStep, porchRoof, doorFrame, doorWood, doorRing, signArm, this.innSignBoard, lanternOrb);
 
-        const porch = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.14, 0.85), stoneMat);
-        porch.position.set(0.1, 0.07, 1.78);
-        porch.receiveShadow = true;
-        porch.userData = { isPortal: "cabin" };
-        cabin.add(doorFrame, doorPanel, knob, porch);
+        this.yardGroup.add(inn);
 
-        // Glowing Cabin Front Window
-        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.76, 0.12), trimMat);
-        winFrame.position.set(-1.02, 1.22, 1.41);
-        const winGlass = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.60, 0.14), warmWindowMat);
-        winGlass.position.set(-1.02, 1.22, 1.42);
-        cabin.add(winFrame, winGlass);
-
-        this.yardGroup.add(cabin);
-        this.yardCabinPortalMeshes = [doorPanel, porch, cabinWalls];
-
-        // Chimney smoke puffs
-        const smokeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.65, roughness: 1 });
+        // Goldshire Tavern Chimney Smoke Puffs
+        const smokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.55, roughness: 1 });
         for (let i = 0; i < 4; i++) {
-            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), smokeMat.clone());
-            puff.position.set(-4.35, 3.85 + i * 0.45, -3.05);
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 10), smokeMat.clone());
+            puff.position.set(-5.2, 5.1 + i * 0.48, -3.2);
             this.yardGroup.add(puff);
             this.smokePuffs.push({ mesh: puff, offset: i * 0.25 });
         }
 
-        // 3D Giant Oak Tree & Elevated Wooden Treehouse (Right Side: x = 3.8, z = -2.0)
-        const treeGroup = new THREE.Group();
-        treeGroup.position.set(3.8, 0, -2.0);
+        /* ====== 3D ELWYNN GREAT-TREE ALLIANCE WATCHTOWER (大树皇家军需哨塔) ====== */
+        const treeBastion = new THREE.Group();
+        treeBastion.position.set(3.85, 0, -2.05);
 
-        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.92, 2.6, 16), barkMat);
-        trunk.position.y = 1.3;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.98, 2.7, 16), darkBeamMat);
+        trunk.position.y = 1.35;
         trunk.castShadow = true;
         trunk.receiveShadow = true;
-        treeGroup.add(trunk);
+        treeBastion.add(trunk);
 
-        // Elevated 3D Wooden Treehouse Balcony Platform & Cute Mini Treehouse Hut!
-        const platform = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.32, 0.18, 18), woodWallMat);
-        platform.position.set(-0.2, 2.15, 0.25);
-        platform.castShadow = true;
-        platform.receiveShadow = true;
-        platform.userData = { npcId: "quartermaster" };
-        treeGroup.add(platform);
+        // Elevated Alliance Timber & Gold-Shield Watchtower Deck in the Tree!
+        const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.48, 1.36, 0.22, 18), darkBeamMat);
+        deck.position.set(-0.2, 2.22, 0.25);
+        deck.castShadow = true;
+        deck.receiveShadow = true;
+        deck.userData = { npcId: "quartermaster" };
+        treeBastion.add(deck);
 
-        // Treehouse wooden railing posts
-        for (let a = -0.9; a <= 1.6; a += 0.5) {
-            const rx = -0.2 + Math.cos(a) * 1.28;
-            const rz = 0.25 + Math.sin(a) * 1.28;
-            const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.42, 8), barkMat);
-            post.position.set(rx, 2.42, rz);
-            treeGroup.add(post);
+        // Alliance Blue-Roofed Watchtower Canopy Hut behind Dwarf Quartermaster
+        const towerHut = new THREE.Mesh(new THREE.BoxGeometry(1.22, 1.15, 1.12), halfTimberMat);
+        towerHut.position.set(0.28, 2.86, -0.36);
+        towerHut.castShadow = true;
+        towerHut.userData = { npcId: "quartermaster" };
+        const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(1.08, 0.85, 4), blueRoofMat);
+        towerRoof.rotation.y = Math.PI / 4;
+        towerRoof.position.set(0.28, 3.82, -0.36);
+        treeBastion.add(towerHut, towerRoof);
+
+        // Golden Alliance Shield Emblems mounted on Tree Watchtower Railing
+        for (let a = -0.8; a <= 1.5; a += 0.58) {
+            const rx = -0.2 + Math.cos(a) * 1.34;
+            const rz = 0.25 + Math.sin(a) * 1.34;
+            const post = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.46, 0.10), darkBeamMat);
+            post.position.set(rx, 2.48, rz);
+            const shield = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.05, 6), goldMat);
+            shield.rotation.x = Math.PI / 2;
+            shield.rotation.z = -a;
+            shield.position.set(rx * 1.04, 2.46, rz * 1.04);
+            treeBastion.add(post, shield);
         }
 
-        // Cozy Treehouse Cabin Box behind Squirrel果果
-        const thBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.05, 1.05), woodWallMat);
-        thBox.position.set(0.25, 2.75, -0.35);
-        thBox.castShadow = true;
-        thBox.userData = { npcId: "quartermaster" };
-        const thRoof = new THREE.Mesh(new THREE.ConeGeometry(0.98, 0.68, 4), roofMat);
-        thRoof.rotation.y = Math.PI / 4;
-        thRoof.position.set(0.25, 3.58, -0.35);
-        treeGroup.add(thBox, thRoof);
-
-        // 3D Wooden Ladder leaning up to the Treehouse!
+        // Sturdy Wooden Siege Ladder leading up the Great Tree
         const ladderGroup = new THREE.Group();
-        ladderGroup.position.set(-1.05, 1.08, 0.85);
+        ladderGroup.position.set(-1.08, 1.12, 0.88);
         ladderGroup.rotation.x = -0.26;
         ladderGroup.rotation.z = -0.14;
-        for (const lx of [-0.22, 0.22]) {
-            const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.28, 8), woodWallMat);
+        for (const lx of [-0.24, 0.24]) {
+            const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.34, 0.08), darkBeamMat);
             rail.position.x = lx;
             rail.userData = { npcId: "quartermaster" };
             ladderGroup.add(rail);
         }
-        for (let ly = -0.85; ly <= 0.85; ly += 0.34) {
-            const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.46, 8), woodWallMat);
+        for (let ly = -0.88; ly <= 0.88; ly += 0.34) {
+            const rung = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.50, 8), darkBeamMat);
             rung.rotation.z = Math.PI / 2;
             rung.position.y = ly;
             rung.userData = { npcId: "quartermaster" };
             ladderGroup.add(rung);
         }
-        treeGroup.add(ladderGroup);
+        treeBastion.add(ladderGroup);
 
-        // Lush Multi-Sphere 3D Oak Foliage Canopy
-        const leafColors = [0x3ca35c, 0x4db868, 0x2f8a4c];
+        // Elwynn Forest Emerald & Golden-Autumn Tree Canopy!
+        const elwynnLeaves = [0x2d6a31, 0x3f8238, 0xd97706, 0x357536, 0xb45309];
         const canopyOffsets = [
-            [0.3, 3.9, -0.4, 1.35],
-            [-0.9, 3.6, -0.3, 1.05],
-            [1.1, 3.5, 0.2, 1.1],
-            [0.1, 4.4, 0.2, 1.15],
-            [0.6, 3.4, -1.1, 1.0]
+            [0.3, 4.1, -0.4, 1.4],
+            [-0.95, 3.8, -0.3, 1.08],
+            [1.15, 3.7, 0.2, 1.12],
+            [0.1, 4.65, 0.2, 1.18],
+            [0.65, 3.6, -1.1, 1.05]
         ];
         canopyOffsets.forEach(([cx, cy, cz, r], idx) => {
             const foliage = new THREE.Mesh(
                 new THREE.SphereGeometry(r, 18, 16),
-                new THREE.MeshStandardMaterial({ color: leafColors[idx % leafColors.length], roughness: 0.85 })
+                new THREE.MeshStandardMaterial({ color: elwynnLeaves[idx % elwynnLeaves.length], roughness: 0.86 })
             );
             foliage.position.set(cx, cy, cz);
             foliage.castShadow = true;
-            treeGroup.add(foliage);
+            treeBastion.add(foliage);
         });
+        this.yardGroup.add(treeBastion);
 
-        this.yardGroup.add(treeGroup);
-        this.treeInteractiveMeshes = [platform, thBox, ladderGroup];
+        // Background Elwynn Forest Pine & Autumn Oak Trees + Goldshire Iron Brazier
+        const pineMat = new THREE.MeshStandardMaterial({ color: 0x24582a, roughness: 0.88 });
+        for (const [tx, tz, sc] of [[-7.8, -4.4, 1.15], [-6.5, -6.2, 1.35], [0.5, -5.9, 1.25], [7.4, -4.2, 1.2], [8.6, -1.0, 1.05]]) {
+            const bgTree = new THREE.Group();
+            bgTree.position.set(tx, 0, tz);
+            bgTree.scale.setScalar(sc);
+            const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 1.3, 10), darkBeamMat);
+            trk.position.y = 0.65;
+            const c1 = new THREE.Mesh(new THREE.ConeGeometry(1.12, 1.9, 12), pineMat);
+            c1.position.y = 1.8;
+            c1.castShadow = true;
+            const c2 = new THREE.Mesh(new THREE.ConeGeometry(0.86, 1.6, 12), pineMat);
+            c2.position.y = 2.8;
+            bgTree.add(trk, c1, c2);
+            this.yardGroup.add(bgTree);
+        }
 
-        // 3D Colorful Garden Flowers & Bushes
-        const flowerPalette = [0xf472b6, 0xfacc15, 0xfb7185, 0xffffff, 0x60a5fa];
-        const flowerSpots = [
-            [-4.6, -0.4], [-4.2, 0.6], [-3.8, 1.5], [-2.1, -1.1],
-            [1.9, -1.4], [2.4, 0.9], [4.6, 0.8], [-0.9, 2.2]
-        ];
-        flowerSpots.forEach(([fx, fz], idx) => {
-            const stem = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.025, 0.03, 0.24, 6),
-                new THREE.MeshStandardMaterial({ color: 0x2f855a })
-            );
-            stem.position.set(fx, 0.12, fz);
-            const blossom = new THREE.Mesh(
-                new THREE.SphereGeometry(0.13, 10, 10),
-                new THREE.MeshStandardMaterial({ color: flowerPalette[idx % flowerPalette.length], roughness: 0.5 })
-            );
-            blossom.scale.set(1.2, 0.75, 1.2);
-            blossom.position.set(fx, 0.25, fz);
-            blossom.castShadow = true;
-            this.yardGroup.add(stem, blossom);
-        });
+        // Goldshire Glowing Iron Brazier beside the Cobblestone Road
+        const brazier = new THREE.Group();
+        brazier.position.set(0.35, 0, -1.25);
+        const bStand = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.26, 0.72, 10), cobbleMat);
+        bStand.position.y = 0.36;
+        const bBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.18, 0.22, 12), darkBeamMat);
+        bBowl.position.y = 0.78;
+        const bFire = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.44, 10), new THREE.MeshBasicMaterial({ color: 0xff9f1c }));
+        bFire.position.y = 1.04;
+        brazier.add(bStand, bBowl, bFire);
+        this.yardGroup.add(brazier);
 
-        // 3D Fluttering Butterflies
-        for (let i = 0; i < 4; i++) {
-            const bf = new THREE.Group();
-            const wingMat = new THREE.MeshBasicMaterial({
-                color: i % 2 === 0 ? 0xfef08a : 0xf9a8d4,
-                side: THREE.DoubleSide
-            });
-            const wL = new THREE.Mesh(new THREE.CircleGeometry(0.11, 10), wingMat);
-            wL.position.x = -0.07;
-            const wR = new THREE.Mesh(new THREE.CircleGeometry(0.11, 10), wingMat);
-            wR.position.x = 0.07;
-            bf.add(wL, wR);
-            bf.position.set(-2 + i * 1.6, 1.1 + (i % 2) * 0.4, 0.4);
-            this.yardGroup.add(bf);
-            this.butterflies3D.push({ group: bf, wL, wR, phase: i * 1.7, cx: bf.position.x, cz: bf.position.z });
+        // Floating Golden Arcane / Elwynn Sunbeam Fireflies
+        const moteMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+        for (let i = 0; i < 12; i++) {
+            const mote = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), moteMat);
+            mote.position.set(-3.5 + Math.random() * 8.0, 0.6 + Math.random() * 1.8, -1.5 + Math.random() * 3.8);
+            this.yardGroup.add(mote);
+            this.arcaneMotes.push({ mesh: mote, baseY: mote.position.y, phase: i * 1.1 });
         }
     }
 
-    /* ================= 2. 3D Cozy Cabin Study Interior ("cabin") ================= */
+    /* ================= 2. 3D Lion's Pride Inn Tavern Hall Interior ("cabin") ================= */
 
-    _buildCabinWorld() {
+    _buildLionsPrideInnInterior() {
         this.cabinGroup = new THREE.Group();
         this.cabinGroup.visible = false;
         this.scene.add(this.cabinGroup);
 
-        const floorMat = new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture("#c8935a", "#9c6b39"), roughness: 0.72 });
-        const wallMat = new THREE.MeshStandardMaterial({ map: makeWoodPlankTexture("#deb37e", "#b5854f"), roughness: 0.82 });
-        const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x784924, roughness: 0.65 });
-        const rugMat = new THREE.MeshStandardMaterial({ color: 0xf7eed7, roughness: 0.92 });
-        const rugBorderMat = new THREE.MeshStandardMaterial({ color: 0x48a868, roughness: 0.9 });
-        const stoneMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.88 });
+        const floorMat = new THREE.MeshStandardMaterial({ map: makeDarkOakPlankTexture("#5c3a1e", "#36200f"), roughness: 0.74 });
+        const wallMat = new THREE.MeshStandardMaterial({ map: makeHalfTimberPlasterTexture(), roughness: 0.82 });
+        const stoneMat = new THREE.MeshStandardMaterial({ map: makeCobblestoneTexture(), roughness: 0.88 });
+        const darkOakMat = new THREE.MeshStandardMaterial({ color: 0x432711, roughness: 0.68 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.28, metalness: 0.78 });
+        const royalBlueMat = new THREE.MeshStandardMaterial({ color: 0x1e3a8a, roughness: 0.85 });
+        const crimsonRugMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.9 });
 
-        // Warm Oak Floor
-        const floor = new THREE.Mesh(new THREE.BoxGeometry(10.5, 0.5, 8.6), floorMat);
+        // Dark Oak Tavern Floor
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.5, 8.8), floorMat);
         floor.position.set(0, -0.25, 0);
         floor.receiveShadow = true;
         this.cabinGroup.add(floor);
         this.cabinWalkFloor = floor;
 
-        // Cozy Circular Woven Rug
-        const rugOuter = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.35, 0.03, 32), rugBorderMat);
-        rugOuter.position.set(0, 0.015, 0.4);
-        rugOuter.receiveShadow = true;
-        const rugInner = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.036, 32), rugMat);
-        rugInner.position.set(0, 0.018, 0.4);
-        rugInner.receiveShadow = true;
-        this.cabinGroup.add(rugOuter, rugInner);
+        // Royal Stormwind Alliance Crest Rug in Center of Inn
+        const rugGoldBorder = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.03, 32), goldMat);
+        rugGoldBorder.position.set(0, 0.015, 0.4);
+        const rugBlue = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 0.036, 32), royalBlueMat);
+        rugBlue.position.set(0, 0.018, 0.4);
+        const rugCrimsonInner = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.04, 32), crimsonRugMat);
+        rugCrimsonInner.position.set(0, 0.021, 0.4);
+        this.cabinGroup.add(rugGoldBorder, rugBlue, rugCrimsonInner);
 
-        // Dollhouse Cutaway Back & Left/Right Walls
-        const backWall = new THREE.Mesh(new THREE.BoxGeometry(10.5, 3.6, 0.35), wallMat);
-        backWall.position.set(0, 1.8, -4.15);
+        // Half-Timbered Medieval Tavern Walls
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(11.0, 3.8, 0.36), wallMat);
+        backWall.position.set(0, 1.9, -4.22);
         backWall.receiveShadow = true;
-        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 8.6), wallMat);
-        leftWall.position.set(-5.1, 1.8, 0);
-        leftWall.receiveShadow = true;
-        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 3.6, 8.6), wallMat);
-        rightWall.position.set(5.1, 1.8, 0);
-        rightWall.receiveShadow = true;
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 8.8), wallMat);
+        leftWall.position.set(-5.32, 1.9, 0);
+        const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.36, 3.8, 8.8), wallMat);
+        rightWall.position.set(5.32, 1.9, 0);
         this.cabinGroup.add(backWall, leftWall, rightWall);
 
-        // Sunny Back Window streaming warm golden light
-        const winGlass = new THREE.Mesh(
-            new THREE.BoxGeometry(2.1, 1.45, 0.08),
-            new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde047, emissiveIntensity: 0.65 })
-        );
-        winGlass.position.set(0, 2.1, -3.94);
-        this.cabinGroup.add(winGlass);
+        // Alliance Blue & Gold Banners Hanging on Back Tavern Wall
+        for (const bx of [-2.4, 2.4]) {
+            const banner = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.65, 0.06), royalBlueMat);
+            banner.position.set(bx, 2.25, -3.98);
+            const crest = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 8), goldMat);
+            crest.rotation.x = Math.PI / 2;
+            crest.position.set(bx, 2.35, -3.96);
+            this.cabinGroup.add(banner, crest);
+        }
 
-        // 3D Stone Fireplace with Animated Flickering 3D Flames (Left Wall)
-        const fireplace = new THREE.Group();
-        fireplace.position.set(-4.35, 0, -1.2);
-        const hearth = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.9, 1.9), stoneMat);
-        hearth.position.y = 0.95;
-        hearth.castShadow = true;
-        const fireBox = new THREE.Mesh(
-            new THREE.BoxGeometry(0.65, 1.05, 1.15),
-            new THREE.MeshStandardMaterial({ color: 0x271c19, roughness: 0.95 })
+        // Massive Roaring 3D Stone Tavern Hearth Fireplace (Left Wall)
+        const hearthGroup = new THREE.Group();
+        hearthGroup.position.set(-4.5, 0, -1.2);
+        const hearthStone = new THREE.Mesh(new THREE.BoxGeometry(1.35, 2.45, 2.35), stoneMat);
+        hearthStone.position.y = 1.22;
+        hearthStone.castShadow = true;
+        const chimneyBreast = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.4, 1.6), stoneMat);
+        chimneyBreast.position.set(-0.1, 3.1, 0);
+        const fireChamber = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 1.18, 1.45),
+            new THREE.MeshStandardMaterial({ color: 0x1a110d, roughness: 0.95 })
         );
-        fireBox.position.set(0.35, 0.58, 0);
-        fireplace.add(hearth, fireBox);
+        fireChamber.position.set(0.36, 0.62, 0);
+        hearthGroup.add(hearthStone, chimneyBreast, fireChamber);
 
-        for (let i = 0; i < 3; i++) {
+        for (let i = 0; i < 4; i++) {
             const flame = new THREE.Mesh(
-                new THREE.ConeGeometry(0.18, 0.55, 10),
-                new THREE.MeshBasicMaterial({ color: i === 1 ? 0xfef08a : 0xf97316 })
+                new THREE.ConeGeometry(0.22, 0.68, 10),
+                new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xfef08a })
             );
-            flame.position.set(0.45, 0.35, (i - 1) * 0.28);
-            fireplace.add(flame);
-            this.fireFlames.push({ mesh: flame, phase: i * 1.9 });
+            flame.position.set(0.48, 0.38, -0.42 + i * 0.28);
+            hearthGroup.add(flame);
+            this.fireFlames.push({ mesh: flame, phase: i * 1.7 });
         }
-        this.cabinGroup.add(fireplace);
+        this.cabinGroup.add(hearthGroup);
 
-        // 3D Oak Study Desk (Behind Owl Butler 博达)
-        const desk = new THREE.Group();
-        desk.position.set(0, 0, -2.2);
-        const deskTop = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.14, 1.15), darkWoodMat);
-        deskTop.position.y = 0.88;
-        deskTop.castShadow = true;
-        deskTop.receiveShadow = true;
-        desk.add(deskTop);
-        for (const lx of [-1.05, 1.05]) {
-            for (const lz of [-0.45, 0.45]) {
-                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.86, 0.14), darkWoodMat);
-                leg.position.set(lx, 0.43, lz);
-                leg.castShadow = true;
-                desk.add(leg);
+        // Commander's Oak War-Table Behind Marshal Dughan
+        const warTable = new THREE.Group();
+        warTable.position.set(0, 0, -2.35);
+        const tableTop = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.16, 1.25), darkOakMat);
+        tableTop.position.y = 0.90;
+        tableTop.castShadow = true;
+        warTable.add(tableTop);
+        for (const lx of [-1.2, 1.2]) {
+            for (const lz of [-0.48, 0.48]) {
+                const leg = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.88, 0.16), darkOakMat);
+                leg.position.set(lx, 0.44, lz);
+                warTable.add(leg);
             }
         }
-        // Brass Desk Lamp & Open Quest Journal on Desk
-        const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.7 }));
-        lampBase.position.set(0.78, 0.98, -0.2);
-        const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.24, 14), new THREE.MeshStandardMaterial({ color: 0x38a169, emissive: 0x276749, emissiveIntensity: 0.3 }));
-        lampShade.position.set(0.72, 1.32, -0.15);
-        desk.add(lampBase, lampShade);
-        this.cabinGroup.add(desk);
+        // Parchment Strategy Map & Glowing Tavern Candle on Table
+        const mapScroll = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.72), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+        mapScroll.position.set(-0.2, 1.0, 0.05);
+        const candle = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0xfffbeb }));
+        candle.position.set(0.95, 1.10, -0.2);
+        const candleFlame = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfde047 }));
+        candleFlame.position.set(0.95, 1.26, -0.2);
+        warTable.add(mapScroll, candle, candleFlame);
+        this.cabinGroup.add(warTable);
 
-        // 3D Bookshelf with Colorful 3D Books (Right Wall)
-        const shelf = new THREE.Group();
-        shelf.position.set(4.35, 0, -1.3);
-        const shelfFrame = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.5, 2.2), darkWoodMat);
-        shelfFrame.position.y = 1.25;
-        shelfFrame.castShadow = true;
-        shelf.add(shelfFrame);
-        const bookColors = [0xef4444, 0x3b82f6, 0x10b981, 0xf59e0b, 0x8b5cf6];
-        for (let row = 0; row < 3; row++) {
-            for (let b = 0; b < 6; b++) {
-                const bk = new THREE.Mesh(
-                    new THREE.BoxGeometry(0.42, 0.44, 0.18),
-                    new THREE.MeshStandardMaterial({ color: bookColors[(row * 6 + b) % bookColors.length], roughness: 0.6 })
-                );
-                bk.position.set(-0.26, 0.55 + row * 0.72, -0.75 + b * 0.28);
-                shelf.add(bk);
+        // Lion's Pride Inn Oak Bar Counter & Stacked Dwarven Ale Kegs (Right Wall)
+        const barCounter = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.12, 3.4), darkOakMat);
+        barCounter.position.set(3.85, 0.56, -0.9);
+        barCounter.castShadow = true;
+        this.cabinGroup.add(barCounter);
+
+        const kegMat = new THREE.MeshStandardMaterial({ color: 0x78441c, roughness: 0.72 });
+        for (let r = 0; r < 2; r++) {
+            for (let k = 0; k < 3; k++) {
+                const keg = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.25, 0.64, 14), kegMat);
+                keg.rotation.z = Math.PI / 2;
+                keg.position.set(4.65, 0.42 + r * 0.58, -2.0 + k * 0.85);
+                keg.castShadow = true;
+                this.cabinGroup.add(keg);
             }
         }
-        this.cabinGroup.add(shelf);
 
-        // 3D Exit Welcome Mat at Front of Cabin (z = +3.35) to walk back outside to Creek Yard!
-        const exitMatMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(1.9, 0.06, 0.95),
-            new THREE.MeshStandardMaterial({ color: 0x48bb78, roughness: 0.85 })
+        // Glowing Royal Blue & Gold Tavern Exit Threshold Mat (z = +3.35)
+        const exitThreshold = new THREE.Mesh(
+            new THREE.BoxGeometry(2.1, 0.06, 0.95),
+            new THREE.MeshStandardMaterial({ color: 0x1d4ed8, emissive: 0x1e40af, emissiveIntensity: 0.25, roughness: 0.75 })
         );
-        exitMatMesh.position.set(0, 0.03, 3.35);
-        exitMatMesh.receiveShadow = true;
-        exitMatMesh.userData = { isPortal: "yard" };
-        this.cabinGroup.add(exitMatMesh);
-        this.cabinExitPortalMesh = exitMatMesh;
+        exitThreshold.position.set(0, 0.03, 3.35);
+        exitThreshold.userData = { isPortal: "yard" };
+        this.cabinGroup.add(exitThreshold);
     }
 
-    /* ================= 3. Instantiate 3D Silver Shaded Cat & 3 Real 3D Modeled NPCs ================= */
+    /* ================= 3. Instantiate 3D Male Elf Protagonist & 3 WoW 3D NPCs ================= */
 
     _buildCharacters() {
-        // Protagonist: 3D Silver Shaded Cat
-        this.heroCat = buildSilverShadedCat3D();
+        // Protagonist: 3D WoW Male Elf Hero
+        this.heroCat = buildMaleElfHero3D();
         this.heroCat.position.copy(this.heroPos);
         this.scene.add(this.heroCat);
 
@@ -1370,38 +1276,38 @@ export class CozyForestWorld3D {
         this.heroLabelEl.className = "char3d-floating-label is-hero";
         this.labelsLayer.appendChild(this.heroLabelEl);
 
-        // 3D NPC 1: Owl Butler 博达 (Inside Cozy Cabin)
-        const owlGroup = buildOwlButlerNpc3D();
-        owlGroup.position.set(0.0, 0, -1.05);
-        const owlMarker = buildQuestMarker3D();
-        owlMarker.position.set(0, 2.32, 0);
-        owlGroup.add(owlMarker);
-        this.cabinGroup.add(owlGroup);
-        this._registerNpc3D("commander", "cabin", owlGroup, owlMarker, new THREE.Vector3(0.0, 0, 0.15), 2.72);
+        // 3D NPC 1: Marshal Commander Dughan (Inside Lion's Pride Inn)
+        const marshalGroup = buildMarshalCommanderNpc3D();
+        marshalGroup.position.set(0.0, 0, -1.05);
+        const marshalMarker = buildQuestMarker3D();
+        marshalMarker.position.set(0, 2.22, 0);
+        marshalGroup.add(marshalMarker);
+        this.cabinGroup.add(marshalGroup);
+        this._registerNpc3D("commander", "cabin", marshalGroup, marshalMarker, new THREE.Vector3(0.0, 0, 0.25));
 
-        // 3D NPC 2: Shiba Inu 麦麦 (In Sunny Flower Courtyard)
-        const shibaGroup = buildShibaNpc3D();
-        shibaGroup.position.set(-0.95, 0, -0.25);
-        shibaGroup.rotation.y = 0.28;
-        const shibaMarker = buildQuestMarker3D();
-        shibaMarker.position.set(0, 2.38, 0);
-        shibaGroup.add(shibaMarker);
-        this.yardGroup.add(shibaGroup);
-        this._registerNpc3D("loremaster", "yard", shibaGroup, shibaMarker, new THREE.Vector3(-0.95, 0, 0.92), 2.78);
+        // 3D NPC 2: Elven Ranger Trainer Serin (Outside in Goldshire Courtyard)
+        const rangerGroup = buildElvenRangerNpc3D();
+        rangerGroup.position.set(-0.85, 0, -0.25);
+        rangerGroup.rotation.y = 0.28;
+        const rangerMarker = buildQuestMarker3D();
+        rangerMarker.position.set(0, 2.18, 0);
+        rangerGroup.add(rangerMarker);
+        this.yardGroup.add(rangerGroup);
+        this._registerNpc3D("loremaster", "yard", rangerGroup, rangerMarker, new THREE.Vector3(-0.85, 0, 0.98));
 
-        // 3D NPC 3: Red Squirrel 果果 (Perched UP on the 3D Oak Treehouse Balcony!)
-        const squirrelGroup = buildSquirrelNpc3D();
-        squirrelGroup.position.set(3.25, 2.24, -1.45);
-        squirrelGroup.rotation.y = -0.48;
-        const squirrelMarker = buildQuestMarker3D();
-        squirrelMarker.position.set(0, 1.98, 0);
-        squirrelMarker.userData.setMode("gift");
-        squirrelGroup.add(squirrelMarker);
-        this.yardGroup.add(squirrelGroup);
-        this._registerNpc3D("quartermaster", "yard", squirrelGroup, squirrelMarker, new THREE.Vector3(2.45, 0, -0.65), 2.38);
+        // 3D NPC 3: Dwarven Royal Quartermaster Bronzebeard (Up on the 3D Great-Tree Watchtower!)
+        const dwarfGroup = buildDwarfQuartermasterNpc3D();
+        dwarfGroup.position.set(3.25, 2.33, -1.45);
+        dwarfGroup.rotation.y = -0.48;
+        const dwarfMarker = buildQuestMarker3D();
+        dwarfMarker.position.set(0, 1.92, 0);
+        dwarfMarker.userData.setMode("gift");
+        dwarfGroup.add(dwarfMarker);
+        this.yardGroup.add(dwarfGroup);
+        this._registerNpc3D("quartermaster", "yard", dwarfGroup, dwarfMarker, new THREE.Vector3(2.42, 0, -0.62));
     }
 
-    _registerNpc3D(id, sceneName, group, marker, approachPos, labelHeightOffset) {
+    _registerNpc3D(id, sceneName, group, marker, approachPos) {
         group.traverse((child) => {
             if (child.isMesh) {
                 child.userData.npcId = id;
@@ -1431,7 +1337,6 @@ export class CozyForestWorld3D {
             group,
             marker,
             approachPos,
-            labelHeightOffset,
             labelWrap: wrap,
             nameSpan,
             subSpan
@@ -1439,8 +1344,8 @@ export class CozyForestWorld3D {
     }
 
     _buildClickIndicator() {
-        const ringGeo = new THREE.RingGeometry(0.18, 0.30, 24);
-        const ringMat = new THREE.MeshBasicMaterial({ color: 0xfef08a, side: THREE.DoubleSide, transparent: true, opacity: 0 });
+        const ringGeo = new THREE.RingGeometry(0.20, 0.34, 24);
+        const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0 });
         this.clickRing = new THREE.Mesh(ringGeo, ringMat);
         this.clickRing.rotation.x = -Math.PI / 2;
         this.clickRing.position.y = 0.04;
@@ -1448,7 +1353,7 @@ export class CozyForestWorld3D {
         this._clickRingAge = 99;
     }
 
-    /* ================= 4. Pointer Raycasting, Orbit Rotation & WASD Movement ================= */
+    /* ================= 4. Raycasting, Orbit Rotation & WASD Movement ================= */
 
     _bindInteractions() {
         this.raycaster = new THREE.Raycaster();
@@ -1472,7 +1377,7 @@ export class CozyForestWorld3D {
             if (!isDragging) return;
             const dx = ev.clientX - downX;
             if (Math.abs(dx) > 6) {
-                this.cameraYaw = Math.max(-0.85, Math.min(0.85, startYaw - dx * 0.0045));
+                this.cameraYaw = Math.max(-0.88, Math.min(0.88, startYaw - dx * 0.0045));
             }
         });
 
@@ -1487,7 +1392,7 @@ export class CozyForestWorld3D {
 
         dom.addEventListener("wheel", (ev) => {
             ev.preventDefault();
-            this.cameraDist = Math.max(7.2, Math.min(14.5, this.cameraDist + ev.deltaY * 0.005));
+            this.cameraDist = Math.max(7.6, Math.min(15.2, this.cameraDist + ev.deltaY * 0.005));
         }, { passive: false });
 
         window.addEventListener("resize", () => this.resize());
@@ -1500,7 +1405,6 @@ export class CozyForestWorld3D {
 
         this.raycaster.setFromCamera(this.pointerNdc, this.camera);
 
-        // 1. Check 3D NPC hit
         const activeRoot = this.currentSceneName === "yard" ? this.yardGroup : this.cabinGroup;
         const hits = this.raycaster.intersectObjects(activeRoot.children, true);
 
@@ -1514,7 +1418,7 @@ export class CozyForestWorld3D {
                 if (obj.userData?.isPortal) {
                     const targetScene = obj.userData.isPortal;
                     const portalSpot = targetScene === "cabin"
-                        ? new THREE.Vector3(-3.2, 0, -0.75)
+                        ? new THREE.Vector3(-2.85, 0, -0.55)
                         : new THREE.Vector3(0, 0, 3.15);
                     this.walkHeroToPoint(portalSpot, () => {
                         if (typeof this.onTriggerPortal === "function") this.onTriggerPortal(targetScene);
@@ -1525,7 +1429,6 @@ export class CozyForestWorld3D {
             }
         }
 
-        // 2. Check Ground click-to-walk
         const floorMesh = this.currentSceneName === "yard" ? this.yardWalkFloor : this.cabinWalkFloor;
         const floorHits = this.raycaster.intersectObject(floorMesh, false);
         if (floorHits.length > 0) {
@@ -1542,11 +1445,11 @@ export class CozyForestWorld3D {
             return new THREE.Vector3(
                 Math.max(-5.2, Math.min(4.8, x)),
                 0,
-                Math.max(-1.6, Math.min(2.65, z))
+                Math.max(-1.2, Math.min(2.65, z))
             );
         }
         return new THREE.Vector3(
-            Math.max(-3.6, Math.min(3.4, x)),
+            Math.max(-3.6, Math.min(3.3, x)),
             0,
             Math.max(-0.55, Math.min(3.35, z))
         );
@@ -1555,7 +1458,7 @@ export class CozyForestWorld3D {
     handleKeyStep(dx, dz) {
         this.heroTarget = null;
         this.heroArriveCallback = null;
-        const speed = 0.34;
+        const speed = 0.36;
         const next = this._clampHeroPosition(this.heroPos.x + dx * speed, this.heroPos.z + dz * speed);
         if (Math.hypot(next.x - this.heroPos.x, next.z - this.heroPos.z) > 0.001) {
             this.heroFacingYaw = Math.atan2(next.x - this.heroPos.x, next.z - this.heroPos.z);
@@ -1574,7 +1477,6 @@ export class CozyForestWorld3D {
         const entry = this.npcEntries.get(npcId);
         if (!entry) return;
         this.walkHeroToPoint(entry.approachPos, () => {
-            // Turn cat to look toward the 3D NPC
             this.heroFacingYaw = Math.atan2(
                 entry.group.position.x - this.heroPos.x,
                 entry.group.position.z - this.heroPos.z
@@ -1586,34 +1488,30 @@ export class CozyForestWorld3D {
     }
 
     _checkProximityTriggers() {
-        // Cabin Door / Exit Mat proximity
         if (this.currentSceneName === "yard") {
-            if (this.heroPos.distanceTo(new THREE.Vector3(-3.2, 0, -0.82)) < 0.62) {
+            if (this.heroPos.distanceTo(new THREE.Vector3(-2.85, 0, -0.62)) < 0.66) {
                 if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("cabin");
                 return;
             }
         } else {
-            if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 3.28)) < 0.65) {
+            if (this.heroPos.distanceTo(new THREE.Vector3(0, 0, 3.28)) < 0.66) {
                 if (typeof this.onTriggerPortal === "function") this.onTriggerPortal("yard");
                 return;
             }
         }
 
-        // NPC proximity
         for (const entry of this.npcEntries.values()) {
             if (entry.scene !== this.currentSceneName) continue;
             const flatDist = Math.hypot(
                 this.heroPos.x - entry.approachPos.x,
                 this.heroPos.z - entry.approachPos.z
             );
-            if (flatDist < 0.58) {
+            if (flatDist < 0.60) {
                 if (typeof this.onSelectNpc === "function") this.onSelectNpc(entry.id);
                 break;
             }
         }
     }
-
-    /* ================= 5. Scene Switching & State Sync from App ================= */
 
     setScene(sceneName, { spawnAtDoor = false } = {}) {
         this.currentSceneName = sceneName === "cabin" ? "cabin" : "yard";
@@ -1623,28 +1521,31 @@ export class CozyForestWorld3D {
         if (this.cabinGroup) this.cabinGroup.visible = !isYard;
 
         if (this.scene) {
-            this.scene.background = new THREE.Color(isYard ? 0xd8f1f8 : 0x3b2819);
-            this.scene.fog.color.setHex(isYard ? 0xe2f4e9 : 0x432e1e);
+            this.scene.background = new THREE.Color(isYard ? 0x7daee0 : 0x1a120b);
+            this.scene.fog.color.setHex(isYard ? 0x99bddb : 0x22170e);
         }
         if (this.fireplaceLight) {
-            this.fireplaceLight.intensity = isYard ? 0 : 2.2;
+            this.fireplaceLight.intensity = isYard ? 0 : 2.6;
+        }
+        if (this.lanternLight) {
+            this.lanternLight.intensity = isYard ? 1.8 : 0;
         }
         if (this.sunLight) {
-            this.sunLight.intensity = isYard ? 1.75 : 1.15;
+            this.sunLight.intensity = isYard ? 1.85 : 1.05;
         }
 
         this.heroTarget = null;
         this.heroArriveCallback = null;
-        this.cameraYaw = isYard ? 0.08 : 0.0;
+        this.cameraYaw = isYard ? 0.10 : 0.0;
 
         if (isYard) {
-            this.heroPos.set(spawnAtDoor ? -2.8 : 1.05, 0, spawnAtDoor ? -0.25 : 1.55);
-            this.heroFacingYaw = spawnAtDoor ? 0.35 : -0.15;
-            this.cameraDist = 11.2;
+            this.heroPos.set(spawnAtDoor ? -2.65 : 1.05, 0, spawnAtDoor ? -0.05 : 1.65);
+            this.heroFacingYaw = spawnAtDoor ? 0.35 : -0.18;
+            this.cameraDist = 12.2;
         } else {
             this.heroPos.set(spawnAtDoor ? 0.0 : -1.1, 0, spawnAtDoor ? 2.35 : 1.35);
             this.heroFacingYaw = Math.PI;
-            this.cameraDist = 9.4;
+            this.cameraDist = 9.8;
         }
 
         if (this.heroCat) {
@@ -1662,7 +1563,7 @@ export class CozyForestWorld3D {
             if (!entry) continue;
             entry.nameSpan.textContent = item.name;
             entry.subSpan.textContent = item.subStatus;
-            entry.marker.userData.setMode(item.markerMode); // "turnin" | "silver" | "excl" | "gift"
+            entry.marker.userData.setMode(item.markerMode);
             entry.labelWrap.classList.toggle("has-turnin", item.markerMode === "turnin");
         }
     }
@@ -1676,8 +1577,6 @@ export class CozyForestWorld3D {
         this.renderer.setSize(W, H);
     }
 
-    /* ================= 6. Real-Time 60fps 3D Animation Loop ================= */
-
     _animate() {
         if (!this.webglReady) return;
         requestAnimationFrame(() => this._animate());
@@ -1685,7 +1584,7 @@ export class CozyForestWorld3D {
         const dt = Math.min(0.05, this.clock.getDelta());
         const elapsed = this.clock.elapsedTime;
 
-        this._updateHeroCatAnimation(dt, elapsed);
+        this._updateMaleElfAnimation(dt, elapsed);
         this._updateNpcsAnimation(elapsed);
         this._updateEnvironmentAnimation(dt, elapsed);
         this._updateCamera(dt);
@@ -1694,10 +1593,10 @@ export class CozyForestWorld3D {
         this._projectFloatingLabels();
     }
 
-    _updateHeroCatAnimation(dt, elapsed) {
+    _updateMaleElfAnimation(dt, elapsed) {
         if (!this.heroCat) return;
         const ud = this.heroCat.userData;
-        let isWalking = false;
+        let isRunning = false;
 
         if (this.heroTarget) {
             const diff = new THREE.Vector3().subVectors(this.heroTarget, this.heroPos);
@@ -1710,49 +1609,42 @@ export class CozyForestWorld3D {
                 this.heroArriveCallback = null;
                 if (typeof cb === "function") cb();
             } else {
-                isWalking = true;
+                isRunning = true;
                 const step = Math.min(dist, 5.8 * dt);
                 diff.normalize();
                 this.heroPos.addScaledVector(diff, step);
                 this.heroFacingYaw = Math.atan2(diff.x, diff.z);
             }
         } else if (this._manualWalkPulse > 0) {
-            isWalking = true;
+            isRunning = true;
             this._manualWalkPulse -= dt;
         }
 
         this.heroCat.position.x = this.heroPos.x;
         this.heroCat.position.z = this.heroPos.z;
 
-        // Smooth angular turn
         let angleDiff = this.heroFacingYaw - this.heroCat.rotation.y;
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
         this.heroCat.rotation.y += angleDiff * Math.min(1, dt * 14);
 
-        if (isWalking) {
-            ud.walkCycle += dt * 13;
-            const swing = Math.sin(ud.walkCycle) * 0.55;
-            ud.legs[0].rotation.x = swing;
-            ud.legs[1].rotation.x = -swing;
-            ud.arms[0].rotation.x = -swing * 0.7;
-            ud.arms[1].rotation.x = swing * 0.7;
-            ud.bodyPivot.position.y = Math.abs(Math.sin(ud.walkCycle)) * 0.09;
-            ud.bodyPivot.rotation.z = Math.sin(ud.walkCycle) * 0.06;
-            ud.tailPivot.rotation.y = Math.sin(ud.walkCycle * 0.8) * 0.35;
+        if (isRunning) {
+            ud.walkCycle += dt * 12.5;
+            const stride = Math.sin(ud.walkCycle) * 0.62;
+            ud.legs[0].rotation.x = stride;
+            ud.legs[1].rotation.x = -stride;
+            ud.arms[0].rotation.x = -stride * 0.65;
+            ud.arms[1].rotation.x = stride * 0.55;
+            ud.bodyPivot.position.y = Math.abs(Math.sin(ud.walkCycle)) * 0.08;
+            ud.cloakPivot.rotation.x = 0.42 + Math.abs(Math.sin(ud.walkCycle)) * 0.22;
         } else {
-            // Cozy idle breathing, ear twitch & tail sway
             ud.legs[0].rotation.x *= 0.82;
             ud.legs[1].rotation.x *= 0.82;
-            ud.arms[0].rotation.x = Math.sin(elapsed * 2.2) * 0.06;
-            ud.arms[1].rotation.x = -Math.sin(elapsed * 2.2) * 0.06;
-            ud.bodyPivot.position.y = Math.sin(elapsed * 2.6) * 0.022;
-            ud.bodyPivot.rotation.z = 0;
-            ud.headGroup.rotation.z = Math.sin(elapsed * 1.4) * 0.04;
-            ud.tailPivot.rotation.y = Math.sin(elapsed * 2.4) * 0.28;
-            // Occasional cute cat ear twitch
-            const twitch = Math.sin(elapsed * 7.5) > 0.94 ? 0.14 : 0;
-            ud.ears[0].rotation.z = 0.42 + twitch;
+            ud.arms[0].rotation.x = Math.sin(elapsed * 1.9) * 0.05;
+            ud.arms[1].rotation.x = -0.12 + Math.sin(elapsed * 1.9) * 0.05;
+            ud.bodyPivot.position.y = Math.sin(elapsed * 2.2) * 0.02;
+            ud.headGroup.rotation.y = Math.sin(elapsed * 1.1) * 0.06;
+            ud.cloakPivot.rotation.x = 0.10 + Math.sin(elapsed * 2.0) * 0.05;
         }
     }
 
@@ -1760,104 +1652,62 @@ export class CozyForestWorld3D {
         for (const entry of this.npcEntries.values()) {
             if (entry.scene !== this.currentSceneName) continue;
 
-            // Rotate & bob floating 3D Quest Marker
             entry.marker.rotation.y = elapsed * 1.9;
-            entry.marker.position.y = (entry.id === "quartermaster" ? 1.98 : 2.34) + Math.sin(elapsed * 3.2) * 0.09;
+            entry.marker.position.y = (entry.id === "quartermaster" ? 1.92 : 2.20) + Math.sin(elapsed * 3.1) * 0.08;
 
             const ud = entry.group.userData;
             if (ud.bodyPivot) {
-                ud.bodyPivot.position.y = Math.sin(elapsed * 2.3 + (entry.id.length)) * 0.028;
+                ud.bodyPivot.position.y = Math.sin(elapsed * 2.1 + entry.id.length) * 0.024;
             }
-
-            // Gently turn 3D NPC head toward the Silver Shaded Cat when nearby!
             if (ud.headGroup) {
                 const dx = this.heroPos.x - entry.group.position.x;
                 const dz = this.heroPos.z - entry.group.position.z;
-                const dist = Math.hypot(dx, dz);
-                if (dist < 4.5) {
+                if (Math.hypot(dx, dz) < 4.8) {
                     const worldAngle = Math.atan2(dx, dz) - entry.group.rotation.y;
-                    const clampedHead = Math.max(-0.55, Math.min(0.55, Math.sin(worldAngle) * 0.55));
-                    ud.headGroup.rotation.y += (clampedHead - ud.headGroup.rotation.y) * 0.08;
+                    const clamped = Math.max(-0.55, Math.min(0.55, Math.sin(worldAngle) * 0.55));
+                    ud.headGroup.rotation.y += (clamped - ud.headGroup.rotation.y) * 0.08;
                 } else {
                     ud.headGroup.rotation.y *= 0.94;
                 }
             }
-
-            // Shiba tail wag & cheerful wave
-            if (entry.id === "loremaster" && ud.tailPivot) {
-                ud.tailPivot.rotation.z = Math.sin(elapsed * 7.5) * 0.26;
-                if (ud.arms?.[1]) {
-                    ud.arms[1].rotation.z = -0.35 - Math.abs(Math.sin(elapsed * 3.5)) * 0.45;
-                }
-            }
-
-            // Squirrel fluffy tail & gift bounce up in the treehouse
-            if (entry.id === "quartermaster" && ud.tailPivot) {
-                ud.tailPivot.rotation.x = Math.sin(elapsed * 2.8) * 0.08;
-                if (ud.giftGroup) {
-                    ud.giftGroup.position.y = 0.58 + Math.abs(Math.sin(elapsed * 3.0)) * 0.04;
-                }
-            }
-
-            // Owl butler subtle wing gesture
-            if (entry.id === "commander" && ud.wings) {
-                ud.wings[0].rotation.z = 0.1 + Math.sin(elapsed * 2.1) * 0.07;
+            if (entry.id === "quartermaster" && ud.giftGroup) {
+                ud.giftGroup.position.y = 0.62 + Math.abs(Math.sin(elapsed * 2.8)) * 0.035;
             }
         }
     }
 
     _updateEnvironmentAnimation(dt, elapsed) {
         if (this.currentSceneName === "yard") {
-            // Creek water shimmer
             if (this.waterMesh) {
-                this.waterMesh.position.y = -0.14 + Math.sin(elapsed * 2.2) * 0.015;
+                this.waterMesh.position.y = -0.14 + Math.sin(elapsed * 2.1) * 0.016;
             }
-
-            // Swimming 3D Koi Fish
-            for (const f of this.koiFish) {
-                f.group.position.x += f.dir * dt * 0.72;
-                if (f.group.position.x > 5.2) f.dir = -1;
-                if (f.group.position.x < -5.2) f.dir = 1;
-                f.group.rotation.y = f.dir > 0 ? 0 : Math.PI;
-                f.group.position.z = f.baseZ + Math.sin(elapsed * 2.0 + f.phase) * 0.14;
-                f.tail.rotation.y = Math.sin(elapsed * 11 + f.phase) * 0.42;
+            if (this.innSignBoard) {
+                this.innSignBoard.rotation.z = Math.sin(elapsed * 1.8) * 0.09;
             }
-
-            // 3D Butterflies
-            for (const bf of this.butterflies3D) {
-                const t = elapsed * 0.9 + bf.phase;
-                bf.group.position.x = bf.cx + Math.sin(t) * 1.1;
-                bf.group.position.z = bf.cz + Math.cos(t * 1.3) * 0.85;
-                bf.group.position.y = 1.05 + Math.sin(t * 2.4) * 0.25;
-                const flap = Math.sin(elapsed * 18 + bf.phase) * 0.75;
-                bf.wL.rotation.y = flap;
-                bf.wR.rotation.y = -flap;
+            for (const m of this.arcaneMotes) {
+                m.mesh.position.y = m.baseY + Math.sin(elapsed * 1.7 + m.phase) * 0.22;
             }
-
-            // Cabin Chimney Smoke
             for (const sp of this.smokePuffs) {
-                const cycle = (elapsed * 0.35 + sp.offset) % 1;
-                sp.mesh.position.y = 3.75 + cycle * 1.65;
-                sp.mesh.position.x = -4.35 + Math.sin(cycle * 5) * 0.16;
-                const s = 0.65 + cycle * 0.95;
+                const cycle = (elapsed * 0.32 + sp.offset) % 1;
+                sp.mesh.position.y = 5.05 + cycle * 1.85;
+                sp.mesh.position.x = -5.2 + Math.sin(cycle * 5) * 0.18;
+                const s = 0.65 + cycle * 1.05;
                 sp.mesh.scale.set(s, s, s);
-                sp.mesh.material.opacity = (1 - cycle) * 0.55;
+                sp.mesh.material.opacity = (1 - cycle) * 0.52;
             }
         } else {
-            // Cabin Fireplace Flickering 3D Flames
             for (const fl of this.fireFlames) {
-                const s = 0.85 + Math.sin(elapsed * 13 + fl.phase) * 0.22;
+                const s = 0.82 + Math.sin(elapsed * 14 + fl.phase) * 0.24;
                 fl.mesh.scale.set(1, s, 1);
             }
             if (this.fireplaceLight) {
-                this.fireplaceLight.intensity = 2.0 + Math.sin(elapsed * 11) * 0.35;
+                this.fireplaceLight.intensity = 2.4 + Math.sin(elapsed * 12) * 0.42;
             }
         }
 
-        // Ground Click Ripple Ring
         if (this._clickRingAge < 1.0 && this.clickRing) {
             this._clickRingAge += dt * 2.2;
-            const sc = 0.6 + this._clickRingAge * 1.6;
+            const sc = 0.6 + this._clickRingAge * 1.65;
             this.clickRing.scale.set(sc, sc, 1);
             this.clickRing.material.opacity = Math.max(0, 0.85 * (1 - this._clickRingAge));
         }
@@ -1865,12 +1715,11 @@ export class CozyForestWorld3D {
 
     _updateCamera(dt) {
         const focusX = this.heroPos.x * 0.42;
-        const focusY = this.currentSceneName === "yard" ? 0.95 : 1.05;
-        const focusZ = this.currentSceneName === "yard" ? (this.heroPos.z * 0.35 + 0.3) : (this.heroPos.z * 0.28 + 0.1);
+        const focusY = this.currentSceneName === "yard" ? 1.15 : 1.08;
+        const focusZ = this.currentSceneName === "yard" ? (this.heroPos.z * 0.35 + 0.15) : (this.heroPos.z * 0.28 + 0.1);
 
-        // Widen camera distance smoothly on portrait iPhone screens so Cabin, Cat, Shiba & Treehouse all fit cleanly
         const aspect = this.camera.aspect || 1.5;
-        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 5.6 : 0;
+        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.0 : 0;
         const effDist = this.cameraDist + portraitBoost;
 
         const horizDist = Math.cos(this.cameraPitch) * effDist;
@@ -1901,20 +1750,17 @@ export class CozyForestWorld3D {
             el.style.top = `${sy}px`;
         };
 
-        // Hero Cat Name Tag (projected right below cat's paws so the 3D cat body is 100% unobstructed!)
         if (this.heroCat && this.heroLabelEl) {
             project(new THREE.Vector3(this.heroPos.x, -0.12, this.heroPos.z + 0.35), this.heroLabelEl);
         }
 
-        // Project 3D Cabin Door / Exit Mat portal button so it orbits accurately with the 3D camera!
         if (this.portalBtnEl) {
             const portalWorld = this.currentSceneName === "yard"
-                ? new THREE.Vector3(-3.2, 1.55, -1.15)
+                ? new THREE.Vector3(-2.9, 1.85, -0.85)
                 : new THREE.Vector3(0, 0.55, 2.75);
             project(portalWorld, this.portalBtnEl);
         }
 
-        // NPC Name Tags
         for (const entry of this.npcEntries.values()) {
             if (entry.scene !== this.currentSceneName) {
                 entry.labelWrap.style.display = "none";

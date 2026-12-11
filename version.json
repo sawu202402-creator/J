@@ -1,45 +1,52 @@
 {
-  "version": "1.3.3",
-  "build": 7,
+  "version": "1.4.0",
+  "build": 8,
   "activeAppId": "wow-quest-log",
   "silent": false,
-  "announcement": "「森友晴空小屋 · 森活委托录」v3.0.2 已完成 iPhone 17 Pro 灵动岛与桌面 App 模式专属适配：添加到主屏幕以 App 打开时顶部按钮全部避开灵动岛可顺畅点击，并配备专属银渐层猫咪桌面图标！",
-  "summary": "适配 iPhone 17 Pro 灵动岛安全区与 iOS 主屏幕 App 模式顶部触控及竖屏 3D 视野",
-  "updatedAt": "2026-12-11T06:56:00+05:30",
+  "announcement": "「艾泽拉斯 · 闪金镇委托录」v4.0.0 魔兽世界真 3D 史诗版已上线：3D 闪金镇狮王之傲旅馆内外场景、3D 精灵男主角、三位 3D 魔兽 NPC、鲁特琴酒馆音乐与全套暗金 UI 全面就绪！",
+  "summary": "升级为魔兽世界 3D 闪金镇狮王之傲旅馆 + 3D 精灵男主角全魔兽化史诗版 v4.0.0",
+  "updatedAt": "2026-12-11T07:15:00+05:30",
   "history": [
+    {
+      "version": "1.4.0",
+      "build": 8,
+      "appId": "wow-quest-log",
+      "summary": "全面升级为魔兽世界「艾泽拉斯 · 闪金镇委托录」v4.0.0：3D 闪金镇狮王之傲旅馆（蓝瓦陡坡屋顶/半木桁架/门廊金狮招牌/大厅壁炉吧台）、3D 精灵男主角（金红肩甲/符文长剑/披风精灵长耳）、三位 3D 魔兽 NPC、酒馆鲁特琴长笛配乐与全套 AI 魔兽精绘美术",
+      "updatedAt": "2026-12-11T07:15:00+05:30"
+    },
     {
       "version": "1.3.3",
       "build": 7,
       "appId": "wow-quest-log",
-      "summary": "专项适配 iPhone 17 Pro 与 iOS 添加到主屏幕独立 App 模式：顶部灵动岛/状态栏安全区完整避让、触控热区放大、竖屏 3D 全景镜头自适应与银渐层猫咪专属桌面图标",
+      "summary": "专项适配 iPhone 17 Pro 灵动岛安全区与添加到主屏幕独立 App 模式",
       "updatedAt": "2026-12-11T06:56:00+05:30"
     },
     {
       "version": "1.3.2",
       "build": 6,
       "appId": "wow-quest-log",
-      "summary": "交互优化：NPC 任务面板、新建/编辑任务面板及属性/礼物/存档弹窗全面支持点击外部空白区域快速关闭",
+      "summary": "交互优化：所有任务与 NPC 面板支持点击外部空白区域快速关闭",
       "updatedAt": "2026-12-11T06:22:00+05:30"
     },
     {
       "version": "1.3.1",
       "build": 5,
       "appId": "wow-quest-log",
-      "summary": "新增纯净作品观看专属网址 https://j.52shuxue.cc/view（及当前作品直达 https://j.52shuxue.cc/forest）",
+      "summary": "开通纯净作品观看专属网址 https://j.52shuxue.cc/view 与 /forest",
       "updatedAt": "2026-12-11T06:13:00+05:30"
     },
     {
       "version": "1.3.0",
       "build": 4,
       "appId": "wow-quest-log",
-      "summary": "升级为实时 Three.js 真 3D 世界 v3.0.0：3D 银渐层猫咪主角与三位真实 3D 建模 NPC",
+      "summary": "升级实时 Three.js 真 3D 世界 v3.0.0",
       "updatedAt": "2026-12-11T05:57:00+05:30"
     },
     {
       "version": "1.2.0",
       "build": 3,
       "appId": "wow-quest-log",
-      "summary": "焕新升级为动森风「森友晴空小屋 · 森活委托录」v2.0.0",
+      "summary": "动森风 v2.0.0 版本",
       "updatedAt": "2026-12-10T21:30:00+05:30"
     },
     {
@@ -48,13 +55,6 @@
       "appId": "wow-quest-log",
       "summary": "上线现实任务成长系统 v1.0.0",
       "updatedAt": "2026-12-10T20:41:00+05:30"
-    },
-    {
-      "version": "1.0.0",
-      "build": 1,
-      "appId": "",
-      "summary": "初始化 J Studio 空白多项目工作台与图片/视频多模态协作通道",
-      "updatedAt": "2026-12-10T09:18:00+05:30"
     }
   ]
 }

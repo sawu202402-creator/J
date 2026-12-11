@@ -1,31 +1,31 @@
-/* apps/wow-quest-log/styles.css - 《森友晴空小屋 · 森活委托录》动森（Animal Crossing）温馨木屋花溪治愈系 PC & 移动自适应主题 */
+/* apps/wow-quest-log/styles.css - 《艾泽拉斯 · 闪金镇委托录》魔兽世界（World of Warcraft）暗黑石刻鎏金史诗 UI & iPhone 17 Pro 灵动岛自适应主题 */
 :root {
-    --meadow-bg: #eef4e5;
-    --cream-surface: #fffdf6;
-    --cream-card: #faf4e4;
-    --cream-hover: #f3ead3;
-    --wood-border: #d8c39e;
-    --wood-deep: #8c6239;
-    --wood-dark: #593a1e;
-    --leaf-green: #38a169;
-    --leaf-dark: #27794b;
-    --leaf-soft: #def7e8;
+    --meadow-bg: #0b0f19;
+    --cream-surface: #141b2b;
+    --cream-card: #1c2539;
+    --cream-hover: #25314a;
+    --wood-border: #8e6f36;
+    --wood-deep: #d4af37;
+    --wood-dark: #fde68a;
+    --leaf-green: #d97706;
+    --leaf-dark: #fbbf24;
+    --leaf-soft: rgba(245, 158, 11, 0.16);
     --honey-gold: #f59e0b;
-    --honey-bright: #fbbf24;
-    --coral-warm: #ea6a47;
-    --coral-dark: #c94e2c;
+    --honey-bright: #facc15;
+    --coral-warm: #dc2626;
+    --coral-dark: #991b1b;
     --creek-blue: #38bdf8;
-    --ink-main: #3d2c1e;
-    --ink-sub: #786452;
-    --ink-muted: #9c8976;
-    --rarity-common: #5c4b3b;
-    --rarity-rare: #1d7ec2;
-    --rarity-epic: #7e3af2;
-    --rarity-legendary: #d95b16;
-    --xp-leaf: linear-gradient(90deg, #34d399 0%, #10b981 55%, #84cc16 100%);
-    --shadow-cozy: 0 10px 28px rgba(110, 82, 48, 0.12);
-    --shadow-float: 0 18px 46px rgba(89, 58, 30, 0.22);
-    --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Rounded Mplus 1c", system-ui, sans-serif;
+    --ink-main: #f1f5f9;
+    --ink-sub: #94a3b8;
+    --ink-muted: #64748b;
+    --rarity-common: #e2e8f0;
+    --rarity-rare: #38bdf8;
+    --rarity-epic: #c084fc;
+    --rarity-legendary: #fb923c;
+    --xp-leaf: linear-gradient(90deg, #6b21a8 0%, #9333ea 55%, #c084fc 100%);
+    --shadow-cozy: 0 12px 32px rgba(0, 0, 0, 0.48);
+    --shadow-float: 0 20px 52px rgba(0, 0, 0, 0.68);
+    --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
     --app-safe-top: 0px;
     --app-safe-bottom: env(safe-area-inset-bottom, 0px);
     --app-safe-left: env(safe-area-inset-left, 0px);
@@ -48,7 +48,7 @@ html[data-top-window="1"][data-ios-standalone="1"] {
     left: 0;
     right: 0;
     height: var(--app-safe-top);
-    background: rgba(238, 244, 229, 0.92);
+    background: rgba(11, 15, 25, 0.92);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
     z-index: 88;
@@ -65,7 +65,7 @@ html, body {
     padding: 0;
     width: 100%;
     min-height: 100%;
-    background: radial-gradient(circle at 50% 0%, #f7fbe9 0%, var(--meadow-bg) 60%, #e4efd9 100%);
+    background: radial-gradient(circle at 50% 0%, #1a2338 0%, var(--meadow-bg) 62%, #070a12 100%);
     color: var(--ink-main);
     font-family: var(--font-ui);
     font-size: 14px;
@@ -189,9 +189,9 @@ button {
 .xp-bar-wrap {
     width: 230px;
     max-width: 56vw;
-    height: 15px;
-    background: #e9e2d0;
-    border: 1.5px solid #cbb994;
+    height: 16px;
+    background: #090d16;
+    border: 1.5px solid #8e6f36;
     border-radius: 999px;
     position: relative;
     overflow: hidden;
@@ -212,7 +212,8 @@ button {
     justify-content: center;
     font-size: 10.5px;
     font-weight: 800;
-    color: #29382b;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
 }
 
 .hud-currencies {
@@ -227,15 +228,15 @@ button {
     align-items: center;
     gap: 10px;
     padding: 7px 15px;
-    background: #fff9e6;
-    border: 2px solid #f6d06b;
-    border-radius: 16px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1.5px solid #d4af37;
+    border-radius: 14px;
 }
 
 .points-num {
     font-size: 20px;
     font-weight: 900;
-    color: #b45309;
+    color: #facc15;
     line-height: 1.15;
 }
 
@@ -251,14 +252,14 @@ button {
     flex-wrap: wrap;
 }
 
-/* Cozy Animal Crossing Pill Buttons */
+/* World of Warcraft Crimson / Burnished Gold / Obsidian Stone Beveled Buttons */
 .wow-btn-crimson, .wow-btn-gold, .wow-btn-stone {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 7px;
     padding: 9px 16px;
-    border-radius: 999px;
+    border-radius: 10px;
     font-weight: 800;
     font-size: 13.5px;
     transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
@@ -266,34 +267,34 @@ button {
 }
 
 .wow-btn-crimson {
-    background: linear-gradient(180deg, #48bb78 0%, #2f855a 100%);
-    color: #ffffff;
-    border: 2px solid #276749;
-    box-shadow: 0 4px 0 #22543d;
+    background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+    color: #fef08a;
+    border: 1.5px solid #f59e0b;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 .wow-btn-crimson:hover:not(:disabled) {
     transform: translateY(-1px);
-    filter: brightness(1.05);
+    filter: brightness(1.1);
 }
 
 .wow-btn-gold {
-    background: linear-gradient(180deg, #fcd34d 0%, #f59e0b 100%);
-    color: #451a03;
-    border: 2px solid #d97706;
-    box-shadow: 0 4px 0 #b45309;
+    background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+    color: #261002;
+    border: 1.5px solid #fef08a;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 .wow-btn-gold:hover:not(:disabled) {
     transform: translateY(-1px);
-    filter: brightness(1.04);
+    filter: brightness(1.06);
 }
 
 .wow-btn-stone {
-    background: var(--cream-card);
-    color: var(--wood-dark);
-    border: 2px solid var(--wood-border);
-    box-shadow: 0 3px 0 #cbb48b;
+    background: linear-gradient(180deg, #243047 0%, #172033 100%);
+    color: #fde68a;
+    border: 1.5px solid var(--wood-border);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
 }
 
 .wow-btn-stone:hover:not(:disabled) {
@@ -302,16 +303,14 @@ button {
 }
 
 .wow-btn-stone.is-music-on {
-    background: #e6fffa;
-    border-color: #38b2ac;
-    color: #234e52;
-    box-shadow: 0 3px 0 #2c7a7b;
+    background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+    border-color: #60a5fa;
+    color: #e0f2fe;
 }
 
 .wow-btn-sm {
     padding: 6px 13px;
     font-size: 12.5px;
-    box-shadow: 0 2px 0 rgba(140, 98, 57, 0.28);
 }
 
 button:disabled {
@@ -334,8 +333,8 @@ button:disabled {
     padding: 11px 15px;
     background: var(--cream-surface);
     color: var(--ink-sub);
-    border: 2px solid var(--wood-border);
-    border-radius: 18px;
+    border: 1.5px solid var(--wood-border);
+    border-radius: 12px;
     font-weight: 800;
     display: inline-flex;
     align-items: center;
@@ -343,7 +342,6 @@ button:disabled {
     gap: 8px;
     transition: all 0.16s ease;
     white-space: nowrap;
-    box-shadow: 0 3px 0 rgba(180, 152, 108, 0.35);
 }
 
 .wow-tab:hover {
@@ -352,10 +350,10 @@ button:disabled {
 }
 
 .wow-tab.is-active {
-    background: linear-gradient(180deg, #48bb78 0%, #38a169 100%);
-    color: #ffffff;
-    border-color: #276749;
-    box-shadow: 0 4px 0 #22543d;
+    background: linear-gradient(180deg, #991b1b 0%, #650f0f 100%);
+    color: #fef08a;
+    border-color: #facc15;
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.32);
 }
 
 .tab-pill-count {
@@ -363,8 +361,8 @@ button:disabled {
     height: 22px;
     padding: 0 7px;
     border-radius: 999px;
-    background: rgba(245, 158, 11, 0.2);
-    color: #b45309;
+    background: rgba(250, 204, 21, 0.16);
+    color: #facc15;
     font-size: 12px;
     font-weight: 900;
     display: inline-flex;
@@ -373,8 +371,8 @@ button:disabled {
 }
 
 .wow-tab.is-active .tab-pill-count {
-    background: #fef08a;
-    color: #422006;
+    background: #facc15;
+    color: #291002;
 }
 
 /* View 1: Dual-Scene Cozy Creek Courtyard & Cabin Interior Stage */
@@ -388,11 +386,11 @@ button:disabled {
     position: relative;
     width: 100%;
     height: clamp(420px, 60vh, 580px);
-    border-radius: 24px;
-    border: 4px solid #fffdf6;
-    outline: 2.5px solid var(--wood-border);
+    border-radius: 18px;
+    border: 3px solid #d4af37;
+    outline: 2px solid #3f2e14;
     overflow: hidden;
-    background: #d8f1f8 center center / cover no-repeat;
+    background: #141b2b center center / cover no-repeat;
     box-shadow: var(--shadow-float);
     cursor: grab;
     user-select: none;
@@ -445,15 +443,15 @@ button:disabled {
 
 .char3d-floating-label.is-hero {
     pointer-events: none;
-    padding: 2px 10px;
+    padding: 2px 11px;
     border-radius: 999px;
-    background: rgba(39, 121, 75, 0.92);
-    border: 1.5px solid #ffffff;
-    color: #ffffff;
+    background: rgba(127, 29, 29, 0.92);
+    border: 1.5px solid #facc15;
+    color: #fef08a;
     font-size: 11.5px;
     font-weight: 800;
     white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
 }
 
 .char3d-floating-label.is-npc:hover {
@@ -463,25 +461,26 @@ button:disabled {
 .char3d-floating-label .char3d-name {
     padding: 2px 11px;
     border-radius: 999px;
-    background: rgba(255, 253, 246, 0.94);
-    border: 2px solid var(--wood-border);
-    color: var(--wood-dark);
+    background: rgba(15, 23, 42, 0.92);
+    border: 1.5px solid #d4af37;
+    color: #fde68a;
     font-size: 12px;
     font-weight: 900;
     white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
 }
 
 .char3d-floating-label.has-turnin .char3d-name {
-    border-color: #eab308;
-    box-shadow: 0 0 16px rgba(250, 204, 21, 0.85), 0 3px 10px rgba(0, 0, 0, 0.2);
+    border-color: #facc15;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.9), 0 3px 10px rgba(0, 0, 0, 0.5);
 }
 
 .char3d-floating-label .char3d-sub {
     padding: 1px 9px;
     border-radius: 999px;
-    background: rgba(56, 161, 105, 0.92);
-    color: #ffffff;
+    background: rgba(30, 58, 138, 0.92);
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    color: #e0f2fe;
     font-size: 10.5px;
     font-weight: 800;
     white-space: nowrap;
@@ -502,14 +501,14 @@ button:disabled {
 }
 
 .camp-hint-pill {
-    background: rgba(255, 253, 246, 0.92);
-    border: 2px solid var(--wood-border);
-    color: var(--wood-dark);
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid var(--wood-border);
+    color: #fde68a;
     padding: 6px 14px;
     border-radius: 999px;
     font-size: 12.5px;
     font-weight: 700;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
 }
 
 .scene-switch-group {
@@ -518,19 +517,19 @@ button:disabled {
     gap: 8px;
 }
 
-/* Interactive Door Hotspot (Enter Cabin / Exit to Yard) */
+/* Interactive Door Hotspot (Enter Lion's Pride Inn / Exit to Goldshire) */
 .scene-portal-hotspot {
     position: absolute;
     transform: translate(-50%, -50%);
     z-index: 8;
-    padding: 8px 16px;
+    padding: 7px 15px;
     border-radius: 999px;
-    background: rgba(255, 251, 235, 0.94);
-    border: 2.5px solid var(--coral-warm);
-    color: var(--wood-dark);
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid #facc15;
+    color: #fef08a;
     font-weight: 900;
-    font-size: 13px;
-    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    font-size: 12.5px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -539,7 +538,7 @@ button:disabled {
 
 .scene-portal-hotspot:hover {
     transform: translate(-50%, -54%) scale(1.05);
-    background: #ffffff;
+    background: #1e293b;
 }
 
 .portal-badge {
@@ -834,11 +833,11 @@ button:disabled {
     max-width: 330px;
     aspect-ratio: 1 / 1;
     border-radius: 50%;
-    border: 4px solid #ffffff;
-    outline: 2.5px solid var(--wood-border);
+    border: 3px solid #ca8a04;
+    outline: 2px solid rgba(250, 204, 21, 0.35);
     overflow: hidden;
-    box-shadow: var(--shadow-cozy);
-    background: #f8f1df url("/apps/wow-quest-log/assets/talent-bg.webp") center center / cover no-repeat;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 0 18px rgba(0, 0, 0, 0.65);
+    background: #0b0f19 url("/apps/wow-quest-log/assets/talent-bg.webp") center center / cover no-repeat;
 }
 
 .astrolabe-canvas-box canvas {
@@ -881,10 +880,10 @@ button:disabled {
     height: 42px;
     border-radius: 12px;
     overflow: hidden;
-    border: 2px solid #ffffff;
-    outline: 1.5px solid var(--wood-border);
+    border: 1.5px solid #ca8a04;
+    outline: 1px solid rgba(15, 23, 42, 0.85);
     flex-shrink: 0;
-    background: #fff;
+    background: #0b0f19;
 }
 
 .dim-icon-img {
@@ -900,16 +899,17 @@ button:disabled {
     border-radius: 999px;
     background: var(--leaf-soft);
     color: var(--leaf-dark);
-    border: 1px solid #86efac;
+    border: 1px solid rgba(134, 239, 172, 0.45);
 }
 
 .dim-prof-track {
     width: 100%;
     height: 13px;
     border-radius: 999px;
-    background: #e9dfc9;
-    border: 1px solid #cbb994;
+    background: rgba(2, 6, 23, 0.88);
+    border: 1px solid rgba(202, 138, 4, 0.45);
     overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
 }
 
 .dim-prof-fill {
@@ -1026,8 +1026,8 @@ button:disabled {
 }
 
 .quest-row-btn.is-selected {
-    border-color: var(--leaf-green);
-    background: #f0fdf4;
+    border-color: #facc15;
+    background: rgba(245, 158, 11, 0.14);
 }
 
 .q-row-main {
@@ -1059,12 +1059,12 @@ button:disabled {
     white-space: nowrap;
 }
 
-/* Cozy Handcrafted Paper Journal Detail Pane */
+/* Cozy Handcrafted Paper Journal Detail Pane -> WoW Obsidian & Gold Scroll Pane */
 .parchment-pane {
-    background: #fffdf8;
+    background: var(--cream-surface);
     color: var(--ink-main);
-    border: 2.5px solid var(--wood-border);
-    border-radius: 22px;
+    border: 2px solid var(--wood-border);
+    border-radius: 18px;
     padding: 24px 26px;
     box-shadow: var(--shadow-cozy);
     min-height: 380px;
@@ -1150,11 +1150,11 @@ button:disabled {
     align-items: center;
     gap: 10px;
     padding: 10px 16px;
-    border-radius: 14px;
-    background: #fff9e6;
-    border: 2px solid #f6d06b;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1.5px solid #d4af37;
     font-weight: 800;
-    color: #92400e;
+    color: #fde68a;
 }
 
 .parchment-actions {
@@ -1167,11 +1167,11 @@ button:disabled {
 }
 
 .proof-thumb-card {
-    border: 2.5px solid var(--wood-border);
+    border: 2px solid var(--wood-border);
     border-radius: 12px;
     overflow: hidden;
     aspect-ratio: 16 / 11;
-    background: #fff;
+    background: #0b0f19;
     cursor: zoom-in;
     padding: 0;
 }
@@ -1477,17 +1477,17 @@ button:disabled {
 }
 
 .proof-upload-zone {
-    border: 2.5px dashed var(--leaf-green);
-    border-radius: 16px;
+    border: 2px dashed #d4af37;
+    border-radius: 14px;
     padding: 16px;
     text-align: center;
-    background: #f0fdf4;
+    background: rgba(245, 158, 11, 0.08);
     cursor: pointer;
     transition: background 0.15s ease;
 }
 
 .proof-upload-zone:hover {
-    background: #dcfce7;
+    background: rgba(245, 158, 11, 0.16);
 }
 
 .staged-proofs-row {
@@ -1557,14 +1557,14 @@ button:disabled {
     padding: 5px 11px;
     border-radius: 999px;
     border: 1.5px solid var(--wood-border);
-    background: #ffffff;
+    background: #0f172a;
     color: var(--wood-dark);
     font-size: 12px;
     font-weight: 800;
 }
 
 .mult-chip:hover {
-    background: #fef08a;
+    background: rgba(245, 158, 11, 0.25);
     border-color: var(--honey-gold);
 }
 
@@ -1577,10 +1577,10 @@ button:disabled {
 .settle-points-input {
     width: 112px;
     padding: 7px 10px;
-    border-radius: 12px;
+    border-radius: 10px;
     border: 2px solid var(--honey-gold);
-    background: #ffffff;
-    color: #b45309;
+    background: #0b101b;
+    color: #facc15;
     font-size: 18px;
     font-weight: 900;
     text-align: center;
@@ -1599,8 +1599,8 @@ button:disabled {
     justify-content: space-between;
     gap: 6px;
     padding: 6px 10px;
-    border-radius: 12px;
-    background: #ffffff;
+    border-radius: 10px;
+    background: #0f172a;
     border: 1.5px solid var(--wood-border);
     font-size: 12.5px;
     font-weight: 800;
@@ -1634,9 +1634,9 @@ button:disabled {
 .wow-input, .wow-select, .wow-textarea {
     width: 100%;
     padding: 9px 12px;
-    border-radius: 12px;
-    border: 2px solid var(--wood-border);
-    background: #ffffff;
+    border-radius: 10px;
+    border: 1.5px solid var(--wood-border);
+    background: #0b101b;
     color: var(--ink-main);
     outline: none;
 }
@@ -1672,12 +1672,12 @@ button:disabled {
     border-radius: 10px;
     overflow: hidden;
     border: 2px solid var(--wood-border);
-    background: #fff;
+    background: #0b0f19;
 }
 
 .icon-pick-btn.is-picked {
-    border-color: var(--leaf-green);
-    box-shadow: 0 0 0 2px #86efac;
+    border-color: #facc15;
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45);
 }
 
 .icon-pick-btn img {
@@ -1827,11 +1827,11 @@ button:disabled {
 .celeb-gain-pill {
     padding: 7px 14px;
     border-radius: 14px;
-    background: #fff9e6;
-    border: 2px solid #f6d06b;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid #ca8a04;
     font-weight: 900;
     font-size: 14px;
-    color: #b45309;
+    color: #fde047;
 }
 
 .celeb-skill-pill {
@@ -1965,6 +1965,22 @@ button:disabled {
         flex: 1 1 0;
         min-height: 36px;
         font-size: 12.5px;
+    }
+
+    .camp-stage[data-scene="yard"] .scene-portal-hotspot {
+        left: 34% !important;
+        padding: 5px 11px;
+        font-size: 11px;
+    }
+
+    .world3d-title {
+        font-size: 11.5px;
+        padding: 2px 8px;
+    }
+
+    .world3d-sub {
+        font-size: 10px;
+        padding: 1px 6px;
     }
 
     /* Prevent iOS Safari / Standalone App auto-zoom on form input focus */

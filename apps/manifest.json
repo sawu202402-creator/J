@@ -2,16 +2,22 @@
   "apps": [
     {
       "id": "wow-quest-log",
-      "title": "森友晴空小屋 · 森活委托录",
-      "description": "动森风实时 WebGL 真 3D 现实生活委托系统：主角为 3D 建模银渐层猫咪（支持点击行走、WASD 移动与拖拽旋转 3D 视角），与屋内 3D 猫头鹰管家（主线工作）、小院 3D 柴犬伙伴（运动其他）及大树树屋 3D 小松鼠（现实礼物兑换）立体互动，配温馨音乐、个人属性面板与打卡资料库。",
+      "title": "艾泽拉斯 · 闪金镇委托录",
+      "description": "魔兽世界风格实时 Three.js 真 3D 现实任务成长 RPG：主角为 3D 精灵男英雄（持符文长剑、披风金红肩甲），建筑为经典 3D 闪金镇【狮王之傲旅馆】（蓝石板陡坡顶、木桁架白墙、门廊酒桶与大厅壁炉），与旅馆内 3D 治安官杜汉、庭院 3D 精灵游侠塞林及古树哨塔 3D 矮人军需官铜须立体互动，完美适配 PC 与 iPhone 17 Pro 灵动岛独立 App 模式。",
       "category": "gamified-productivity",
-      "categoryLabel": "森活成长",
-      "icon": "喵",
+      "categoryLabel": "魔兽成长 RPG",
+      "icon": "剑",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "3.0.2",
-      "updatedAt": "2026-12-11T06:56:00+05:30",
+      "version": "4.0.0",
+      "updatedAt": "2026-12-11T07:15:00+05:30",
       "versions": [
+        {
+          "version": "3.0.2",
+          "label": "v3.0.2 动森3D银渐层版",
+          "note": "切换魔兽世界闪金镇旅馆与3D精灵男主角前的完整快照",
+          "createdAt": "2026-12-11T07:00:34+05:30"
+        },
         {
           "version": "2.0.0",
           "label": "v2.0.0 动森2D全景版",

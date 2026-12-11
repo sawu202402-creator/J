@@ -1,15 +1,15 @@
 /**
- * app.js - 《森友晴空小屋 · 森活委托录》动森风 100% AI 3D 美术主控制器（零矢量图 / 零 SVG）
+ * app.js - 《艾泽拉斯 · 闪金镇委托录》魔兽世界风 3D 沙盘主控制器（零矢量图 / 零 SVG）
  *
  * 核心场景与交互：
- * 1. 花溪小院 (yard) ⇄ 温馨小屋 (cabin) 双场景无缝联动 + Canvas 溪水波光/蝴蝶花瓣/阳光微尘动态氛围；
- * 2. 温馨午后原声吉他 + 木琴 + 溪流鸟鸣背景音乐（CozyForestAudioEngine），顶部一键开关；
- * 3. 三位专属位置 NPC：
- *    - 屋内 NPC【猫头鹰管家·博达】：负责主线任务与工作交付打卡；
- *    - 小院内 NPC【柴犬伙伴·麦麦】：负责运动锻炼与其他日常委托打卡；
- *    - 大树上 NPC【小松鼠礼官·果果】：负责在树屋查看与兑换现实心愿礼物；
- * 4. 独立一级目录【查看我的属性】：角色等级/铃钱/达成数总览、AI 年轮木盘属性罗盘（Canvas）与多维可扩展属性面板；
- * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算铃钱/XP/属性点与金光庆典特效。
+ * 1. 闪金镇庭院 (yard) ⇄ 狮王之傲旅馆 (cabin) 双场景无缝联动 + Three.js 3D 精灵男主角与三位 3D NPC；
+ * 2. 闪金镇狮王之傲旅馆中世纪鲁特琴 + 木笛旋律与铜管胜利号角背景音乐（CozyForestAudioEngine），顶部一键开关；
+ * 3. 三位专属位置 3D NPC：
+ *    - 旅馆内 NPC【治安官·杜汉】：负责主线任务与工作交付打卡；
+ *    - 闪金镇庭院 NPC【精灵游侠导师·塞林】：负责运动锻炼与其他日常委托打卡；
+ *    - 古树哨塔 NPC【皇家军需官·铜须】：负责在哨塔查看与兑换现实心愿战利品；
+ * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
+ * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
 import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js";
 import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js";
@@ -49,11 +49,11 @@ function xpForNextLevel(level) {
 
 function getHeroRankTitle(level) {
     const lv = Number(level) || 1;
-    if (lv >= 20) return "晴空森屿荣誉岛主";
-    if (lv >= 12) return "花溪木屋星光生活家";
-    if (lv >= 7) return "森林暖阳筑梦师";
-    if (lv >= 3) return "溪畔小院实干家";
-    return "晴空溪谷新邻居";
+    if (lv >= 20) return "艾泽拉斯传奇精灵大领主";
+    if (lv >= 12) return "奎尔萨拉斯高阶统帅";
+    if (lv >= 7) return "暴风城荣耀百夫长";
+    if (lv >= 3) return "艾尔文皇家游侠";
+    return "闪金镇新锐精灵游侠";
 }
 
 function formatDateTime(ts) {
@@ -261,7 +261,7 @@ class CozyForestQuestApp {
 
     _bindEvents() {
         this.heroNameText.addEventListener("click", async () => {
-            const next = prompt("修改你的小院主理人昵称：", this.state.hero.name || "晴空小院主理人");
+            const next = prompt("修改你的魔兽精灵英雄名称：", this.state.hero.name || "奎尔萨拉斯精灵领主");
             if (next && next.trim()) {
                 this.state.hero.name = next.trim().slice(0, 24);
                 this.renderAll();
@@ -323,30 +323,30 @@ class CozyForestQuestApp {
                 alert("AI 实时绘图今日免费额度暂满，可直接从下方 12 款 AI 精绘 3D 图标中点选使用。");
             } finally {
                 this.dimAiGenIconBtn.disabled = false;
-                this.dimAiGenIconBtn.textContent = "AI 实时生成动森风图标";
+                this.dimAiGenIconBtn.textContent = "AI 实时生成魔兽风图标";
             }
         });
 
         this.rAiGenIconBtn.addEventListener("click", async () => {
-            const title = document.getElementById("rFormTitle").value.trim() || "cozy gift box with ribbon";
+            const title = document.getElementById("rFormTitle").value.trim() || "golden alliance treasure chest";
             this.rAiGenIconBtn.disabled = true;
             this.rAiGenIconBtn.textContent = "AI 生成中 (约3秒)...";
             try {
-                const dataUrl = await generateCustomWowIconDataUrl(`cute gift item representing ${title}`);
+                const dataUrl = await generateCustomWowIconDataUrl(`epic treasure loot representing ${title}`);
                 this.rFormIconUrl.value = dataUrl;
                 this.rFormIconPreview.src = dataUrl;
             } catch (err) {
-                alert("AI 实时绘图今日免费额度暂满，可直接从下方 12 款 AI 精绘 3D 图标中点选使用。");
+                alert("AI 实时绘图今日免费额度暂满，可直接从下方 12 款 AI 精绘魔兽图标中点选使用。");
             } finally {
                 this.rAiGenIconBtn.disabled = false;
-                this.rAiGenIconBtn.textContent = "AI 实时生成礼物图标";
+                this.rAiGenIconBtn.textContent = "AI 实时生成战利品图标";
             }
         });
 
         this.demoFanfareBtn.addEventListener("click", () => {
             this.sfx.playLevelUp();
             this.launchGoldenCelebration({
-                questTitle: "晴空小屋成长庆典 · 升级金光仪式预览",
+                questTitle: "艾泽拉斯英雄晋升 · 升级圣光号角仪式预览",
                 pointsGained: 150,
                 xpGained: 200,
                 leveledUp: true,
@@ -526,7 +526,7 @@ class CozyForestQuestApp {
 
     _renderAudioButtons() {
         const musicOn = !this.sfx.muted && (this.sfx.bgmPlaying || this.sfx.wantBgm);
-        this.bgmToggleBtn.textContent = musicOn ? "温馨音乐: 开" : "温馨音乐: 停";
+        this.bgmToggleBtn.textContent = musicOn ? "酒馆音乐: 开" : "酒馆音乐: 停";
         this.bgmToggleBtn.classList.toggle("is-music-on", musicOn);
         this.muteToggleBtn.textContent = this.sfx.muted ? "音效: 关" : "音效: 开";
     }
@@ -580,7 +580,7 @@ class CozyForestQuestApp {
         const rankTitle = getHeroRankTitle(h.level);
 
         this.heroLevelBadge.textContent = String(h.level || 1);
-        this.heroNameText.textContent = h.name || "银渐层·喵主理人";
+        this.heroNameText.textContent = h.name || "奎尔萨拉斯精灵领主";
         this.heroRankBadge.textContent = rankTitle;
         this.xpBarFill.style.width = `${pct}%`;
         this.xpBarLabel.textContent = `XP ${h.xp || 0} / ${neededXp}`;
@@ -603,7 +603,7 @@ class CozyForestQuestApp {
 
         // Sync top summary banner in "查看我的属性" directory
         if (this.attrHeroName) {
-            this.attrHeroName.textContent = h.name || "晴空小院主理人";
+            this.attrHeroName.textContent = h.name || "奎尔萨拉斯精灵领主";
             this.attrHeroTitle.textContent = rankTitle;
             this.attrCardLevel.textContent = `Lv.${h.level || 1}`;
             this.attrCardBells.textContent = String(h.points || 0);
@@ -627,17 +627,13 @@ class CozyForestQuestApp {
         const yardQuests = activeQuests.filter((q) => q.npcId === "loremaster");
 
         if (isYard) {
-            this.sceneHintPill.textContent = "3D 花溪小院：点击地面/WASD 控制 3D 银渐层猫咪行走（拖拽旋转视角）· 找 3D 柴犬麦麦、树上 3D 松鼠果果或推门进 3D 木屋";
-            this.scenePortalBtn.style.left = "24%";
-            this.scenePortalBtn.style.top = "36%";
-            this.scenePortalLabel.textContent = "推门进 3D 温馨小屋 (找博达)";
+            this.sceneHintPill.textContent = "3D 闪金镇：点击地面/WASD 控制 3D 精灵男英雄奔跑（拖拽旋转视角）· 找 3D 精灵游侠塞林、古树哨塔 3D 军需官铜须或进狮王之傲旅馆";
+            this.scenePortalLabel.textContent = "进入 3D 狮王之傲旅馆 (找杜汉)";
             this.scenePortalBadge.textContent = String(cabinQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", cabinQuests.length === 0);
         } else {
-            this.sceneHintPill.textContent = "3D 温馨小屋书房：走向书桌前的 3D 猫头鹰管家·博达提交主线工作打卡 · 走向下方绿垫可回花溪小院";
-            this.scenePortalBtn.style.left = "50%";
-            this.scenePortalBtn.style.top = "86%";
-            this.scenePortalLabel.textContent = "走出小屋回到 3D 花溪小院";
+            this.sceneHintPill.textContent = "3D 狮王之傲旅馆大厅：走向作战桌前的 3D 治安官·杜汉提交主线工作战报 · 走向下方大门可回到闪金镇庭院";
+            this.scenePortalLabel.textContent = "离开旅馆回到 3D 闪金镇";
             this.scenePortalBadge.textContent = String(yardQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", yardQuests.length === 0);
         }
@@ -656,7 +652,7 @@ class CozyForestQuestApp {
                     (r) => (r.stock === -1 || r.stock > 0) && this.state.hero.points >= r.cost
                 ).length;
                 markerMode = "gift";
-                subStatus = canBuy > 0 ? `树上可兑 ${canBuy} 项现实礼物！` : "在树屋查看与兑换现实礼物";
+                subStatus = canBuy > 0 ? `哨塔可兑 ${canBuy} 项现实战利品！` : "在古树哨塔查看与兑换战利品";
             } else if (readyQuests.length > 0) {
                 markerMode = "turnin";
                 subStatus = `${readyQuests.length} 项委托可打卡领赏`;
@@ -695,9 +691,9 @@ class CozyForestQuestApp {
             cBtn.className = readyQuests.length > 0 ? "wow-btn-gold wow-btn-sm" : "wow-btn-crimson wow-btn-sm";
             if (npc.id === "quartermaster") {
                 cBtn.className = "wow-btn-gold wow-btn-sm";
-                cBtn.textContent = "去树屋兑礼物";
+                cBtn.textContent = "登哨塔兑宝物";
             } else {
-                cBtn.textContent = npcQuests.length > 0 ? `走过去交任务 (${npcQuests.length})` : "新建任务";
+                cBtn.textContent = npcQuests.length > 0 ? `走过去交任务 (${npcQuests.length})` : "立下委托";
             }
             cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
 
@@ -708,7 +704,7 @@ class CozyForestQuestApp {
         if (this.world3d) {
             const h = this.state.hero;
             this.world3d.syncState({
-                heroTitleText: `Lv.${h.level || 1} ${h.name || "银渐层·喵主理人"}`,
+                heroTitleText: `Lv.${h.level || 1} ${h.name || "奎尔萨拉斯精灵领主"}`,
                 npcStatusList
             });
         }
@@ -777,13 +773,13 @@ class CozyForestQuestApp {
         const curPoints = Number(this.state.hero.points) || 0;
 
         const balanceBar = document.createElement("div");
-        balanceBar.style.cssText = "display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:14px;background:#fff9e6;border:2px solid #f6d06b;margin-bottom:12px;";
+        balanceBar.style.cssText = "display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 14px;border-radius:12px;background:rgba(245,158,11,0.14);border:1.5px solid #d4af37;margin-bottom:12px;";
         balanceBar.innerHTML = `
-            <div style="display:flex;align-items:center;gap:8px;font-weight:900;color:#92400e;">
+            <div style="display:flex;align-items:center;gap:8px;font-weight:900;color:#facc15;">
                 <img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" />
-                <span>当前持有铃钱点数：${curPoints}</span>
+                <span>当前持有战功金币：${curPoints}</span>
             </div>
-            <button id="treeAddGiftQuickBtn" type="button" class="wow-btn-stone wow-btn-sm">+ 新增现实礼物</button>
+            <button id="treeAddGiftQuickBtn" type="button" class="wow-btn-stone wow-btn-sm">+ 上架现实礼物</button>
         `;
         this.npcDialogBody.appendChild(balanceBar);
 
@@ -801,13 +797,13 @@ class CozyForestQuestApp {
             const iconSrc = rw.iconUrl || ASSET_ICONS.rewards[rw.id] || ASSET_ICONS.rewards.default;
 
             const row = document.createElement("div");
-            row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:14px;background:var(--cream-card);border:1.5px solid var(--wood-border);";
+            row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--cream-card);border:1.5px solid var(--wood-border);";
             row.innerHTML = `
                 <div style="display:flex;align-items:center;gap:10px;min-width:0;">
                     <img src="${iconSrc}" alt="" style="width:44px;height:44px;border-radius:10px;border:1.5px solid var(--wood-border);object-fit:cover;flex-shrink:0;" />
                     <div style="min-width:0;">
                         <div style="font-weight:800;color:var(--wood-dark);font-size:14px;">${rw.title}</div>
-                        <div style="font-size:12px;color:#b45309;font-weight:800;">需要 ${rw.cost} 铃钱 · ${rw.stock === -1 ? "不限次" : `库存 ${rw.stock}`}</div>
+                        <div style="font-size:12px;color:#facc15;font-weight:800;">需要 ${rw.cost} 金币 · ${rw.stock === -1 ? "不限次" : `库存 ${rw.stock}`}</div>
                     </div>
                 </div>
             `;
@@ -830,7 +826,7 @@ class CozyForestQuestApp {
         const fullShopBtn = document.createElement("button");
         fullShopBtn.type = "button";
         fullShopBtn.className = "wow-btn-crimson wow-btn-sm";
-        fullShopBtn.textContent = "前往完整大树礼物兑换目录";
+        fullShopBtn.textContent = "打开完整古树哨塔军需宝库";
         fullShopBtn.addEventListener("click", () => {
             this.npcDialogModal.classList.add("is-hidden");
             this.switchTab("shop");
@@ -878,7 +874,7 @@ class CozyForestQuestApp {
                 const opt = document.createElement("option");
                 opt.value = q.id;
                 const readyTag = isQuestObjectivesAllDone(q) ? "[已完成目标] " : "[进行中] ";
-                opt.textContent = `${readyTag}${q.title} (预设 ${q.basePoints} 铃钱)`;
+                opt.textContent = `${readyTag}${q.title} (预设 ${q.basePoints} 金币)`;
                 if (q.id === this.activeTurnInQuestId) opt.selected = true;
                 sel.appendChild(opt);
             }
@@ -984,24 +980,24 @@ class CozyForestQuestApp {
 
         settleBox.innerHTML = `
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                <strong style="font-size: 14px; color: var(--wood-dark);">第二步 · 自主核算铃钱点数、经验与个人属性成长</strong>
-                <span style="font-size: 12px; color: var(--ink-sub);">预设参考：${basePts} 铃钱 / ${baseXp} XP</span>
+                <strong style="font-size: 14px; color: var(--wood-dark);">第二步 · 自主核算战功金币、经验与个人属性成长</strong>
+                <span style="font-size: 12px; color: var(--ink-sub);">预设参考：${basePts} 金币 / ${baseXp} XP</span>
             </div>
             <div class="multiplier-chips">
                 <button type="button" class="mult-chip" data-mult="0.8">80% 达成</button>
                 <button type="button" class="mult-chip" data-mult="1">100% 标准</button>
-                <button type="button" class="mult-chip" data-mult="1.25">125% 优质</button>
-                <button type="button" class="mult-chip" data-mult="1.5">150% 超额惊喜</button>
+                <button type="button" class="mult-chip" data-mult="1.25">125% 精良</button>
+                <button type="button" class="mult-chip" data-mult="1.5">150% 史诗超额</button>
             </div>
             <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px;">
                 <div class="settle-input-row">
                     <img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" />
-                    <span style="font-weight: 800; color: var(--wood-dark);">获得铃钱：</span>
+                    <span style="font-weight: 800; color: var(--wood-dark);">获得金币：</span>
                     <input type="number" id="settlePointsInput" class="settle-points-input" min="1" max="999999" value="${basePts}" />
                 </div>
                 <div class="settle-input-row">
-                    <span style="font-weight: 800; color: var(--leaf-dark);">升级经验 XP：</span>
-                    <input type="number" id="settleXpInput" class="settle-points-input" min="1" max="999999" value="${baseXp}" style="color: var(--leaf-dark); border-color: var(--leaf-green);" />
+                    <span style="font-weight: 800; color: #c084fc;">升级经验 XP：</span>
+                    <input type="number" id="settleXpInput" class="settle-points-input" min="1" max="999999" value="${baseXp}" style="color: #e9d5ff; border-color: #a855f7;" />
                 </div>
             </div>
             <div style="font-size: 12.5px; font-weight: 800; color: var(--wood-dark); margin-bottom: 6px;">
@@ -1164,7 +1160,7 @@ class CozyForestQuestApp {
         btn.disabled = this.stagedProofs.length === 0 || pts <= 0;
         btn.textContent = this.stagedProofs.length === 0
             ? "请先上传打卡截图或文件"
-            : `提交打卡并领取 ${pts} 铃钱`;
+            : `提交战报并领取 ${pts} 金币`;
     }
 
     async _completeQuestTurnIn(quest) {
@@ -1265,7 +1261,7 @@ class CozyForestQuestApp {
         gain.className = "floating-gain";
         gain.style.left = "50%";
         gain.style.top = "52%";
-        gain.textContent = `+${points} 铃钱!`;
+        gain.textContent = `+${points} 金币!`;
 
         this.campEffectsLayer.append(beam, gain);
         setTimeout(() => {
@@ -1278,15 +1274,15 @@ class CozyForestQuestApp {
 
     launchGoldenCelebration({ questTitle, pointsGained, xpGained, leveledUp, newLevel, skillGains = {} }) {
         this.celebEyebrow.textContent = leveledUp
-            ? "LEVEL UP · 现实与角色同步成长"
-            : "QUEST COMPLETED · 森活委托达成";
+            ? "LEVEL UP · 现实与英雄同步晋升"
+            : "QUEST COMPLETED · 委托凯旋";
         this.celebHeadline.textContent = leveledUp
-            ? `暖阳金光！晋升至 Lv.${newLevel}`
-            : "晴空金光！委托圆满达成";
+            ? `圣光闪耀！晋升至 Lv.${newLevel}`
+            : "圣光闪耀！委托圆满凯旋";
         this.celebQuestName.textContent = `已完成：【${questTitle}】`;
 
         if (leveledUp) {
-            this.celebLevelUpBox.textContent = `解锁新头衔：Lv.${newLevel} ${getHeroRankTitle(newLevel)}`;
+            this.celebLevelUpBox.textContent = `解锁新军衔：Lv.${newLevel} ${getHeroRankTitle(newLevel)}`;
             this.celebLevelUpBox.classList.remove("is-hidden");
         } else {
             this.celebLevelUpBox.classList.add("is-hidden");
@@ -1295,9 +1291,9 @@ class CozyForestQuestApp {
         this.celebRewardsRow.innerHTML = `
             <span class="celeb-gain-pill" style="display:inline-flex;align-items:center;gap:6px;">
                 <img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" />
-                <span>铃钱点数 +${pointsGained}</span>
+                <span>战功金币 +${pointsGained}</span>
             </span>
-            <span class="celeb-gain-pill" style="color:var(--leaf-dark); border-color:#86efac; background:var(--leaf-soft);">角色经验 +${xpGained} XP</span>
+            <span class="celeb-gain-pill" style="color:#e9d5ff; border-color:#a855f7; background:rgba(147,51,234,0.18);">角色经验 +${xpGained} XP</span>
         `;
 
         this.celebSkillsRow.innerHTML = "";
@@ -1483,16 +1479,14 @@ class CozyForestQuestApp {
         const maxR = 110;
 
         ctx.clearRect(0, 0, W, H);
-        // Warm subtle glaze over the AI wooden tree-ring plaque so emerald lines & dark-wood labels read crisply
-        ctx.fillStyle = "rgba(255, 252, 240, 0.24)";
+        ctx.fillStyle = "rgba(8, 12, 22, 0.34)";
         ctx.fillRect(0, 0, W, H);
 
         const N = Math.max(3, dims.length);
         const maxVal = Math.max(20, ...dims.map((d) => Number(d.points) || 0));
         const angleAt = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
 
-        // Soft guide spokes
-        ctx.strokeStyle = "rgba(89, 58, 30, 0.22)";
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.25)";
         ctx.lineWidth = 1.2;
         dims.forEach((_, i) => {
             const a = angleAt(i);
@@ -1502,7 +1496,7 @@ class CozyForestQuestApp {
             ctx.stroke();
         });
 
-        // Cozy leaf-emerald growth polygon
+        // Glowing Golden Azerothian Constellation Polygon
         ctx.beginPath();
         dims.forEach((d, i) => {
             const a = angleAt(i);
@@ -1513,13 +1507,12 @@ class CozyForestQuestApp {
             else ctx.lineTo(px, py);
         });
         ctx.closePath();
-        ctx.fillStyle = "rgba(56, 161, 105, 0.34)";
+        ctx.fillStyle = "rgba(250, 204, 21, 0.30)";
         ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "#27794b";
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = "#fde047";
         ctx.stroke();
 
-        // Attribute nodes & clear pill labels
         ctx.font = "bold 13px 'PingFang SC', 'Microsoft YaHei', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
@@ -1532,25 +1525,25 @@ class CozyForestQuestApp {
 
             ctx.beginPath();
             ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-            ctx.fillStyle = "#fbbf24";
+            ctx.fillStyle = "#38bdf8";
             ctx.fill();
             ctx.lineWidth = 2;
-            ctx.strokeStyle = "#ffffff";
+            ctx.strokeStyle = "#fef08a";
             ctx.stroke();
 
             const lx = cx + Math.cos(a) * (maxR + 34);
             const ly = cy + Math.sin(a) * (maxR + 30);
             const label = `${d.name}`;
             const tw = ctx.measureText(label).width + 14;
-            ctx.fillStyle = "rgba(255, 253, 246, 0.92)";
+            ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
             ctx.beginPath();
             ctx.roundRect(lx - tw / 2, ly - 11, tw, 22, 10);
             ctx.fill();
-            ctx.strokeStyle = "rgba(140, 98, 57, 0.45)";
+            ctx.strokeStyle = "#d4af37";
             ctx.lineWidth = 1.2;
             ctx.stroke();
 
-            ctx.fillStyle = "#3d2c1e";
+            ctx.fillStyle = "#fde68a";
             ctx.fillText(label, lx, ly);
         });
     }
@@ -1745,9 +1738,9 @@ class CozyForestQuestApp {
 
         this.monthlyStatsBadges.innerHTML = `
             <span class="month-stat-pill">完成委托 ${filteredCompleted.length} 项</span>
-            <span class="month-stat-pill" style="color:#b45309;">收获铃钱 ${totalGold}</span>
-            <span class="month-stat-pill" style="color:var(--leaf-dark);">累计经验 ${totalXp} XP</span>
-            <span class="month-stat-pill" style="color:#1d7ec2;">归档凭证 ${totalFiles} 份</span>
+            <span class="month-stat-pill" style="color:#facc15;">斩获金币 ${totalGold}</span>
+            <span class="month-stat-pill" style="color:#c084fc;">累计经验 ${totalXp} XP</span>
+            <span class="month-stat-pill" style="color:#38bdf8;">归档战报 ${totalFiles} 份</span>
         `;
     }
 
@@ -1756,8 +1749,8 @@ class CozyForestQuestApp {
         if (!q) {
             this.questDetailPane.innerHTML = `
                 <div style="padding: 40px 12px; text-align: center; color: var(--ink-sub);">
-                    <h3 style="margin: 0 0 8px; color: var(--wood-dark);">森友晴空小屋 · 委托手账</h3>
-                    <p style="margin: 0;">在左侧选择一项委托查看详情，或新建一项主线工作与小院运动目标。</p>
+                    <h3 style="margin: 0 0 8px; color: var(--wood-dark);">艾泽拉斯 · 闪金镇委托卷轴</h3>
+                    <p style="margin: 0;">在左侧选择一项委托查看详情，或新建一项现实主线工作与训练试炼。</p>
                 </div>
             `;
             return;
@@ -1844,7 +1837,7 @@ class CozyForestQuestApp {
         rBox.className = "parchment-reward-box";
         const ptsVal = q.status === "completed" ? q.settledPoints : q.basePoints;
         const xpVal = q.status === "completed" ? (q.settledXp || 0) : (q.baseXp || Math.round(ptsVal * 1.2));
-        rBox.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${ptsVal} 铃钱  ·  ${xpVal} XP${skillLabels.length ? `  ·  ${skillLabels.join(" / ")}` : ""}</span>`;
+        rBox.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${ptsVal} 金币  ·  ${xpVal} XP${skillLabels.length ? `  ·  ${skillLabels.join(" / ")}` : ""}</span>`;
         this.questDetailPane.append(rTitle, rBox);
 
         if (q.status === "completed") {
@@ -2135,7 +2128,7 @@ class CozyForestQuestApp {
             this.vaultFilesGrid.innerHTML = `
                 <div style="grid-column: 1 / -1; text-align: center; padding: 48px 18px; background: var(--cream-surface); border: 2px solid var(--wood-border); border-radius: 20px; color: var(--ink-sub);">
                     <h3 style="margin: 0 0 8px; color: var(--wood-dark);">打卡资料库暂无匹配文件</h3>
-                    <p style="margin: 0;">向屋内猫头鹰博达或小院柴犬麦麦交任务时上传的任何截图、PDF、Office 文档、代码或音视频都会自动归档至此，随时查阅与下载。</p>
+                    <p style="margin: 0;">向旅馆治安官·杜汉或闪金镇精灵游侠导师·塞林交任务时上传的任何截图、PDF、Office 文档、代码或音视频都会自动归档至此，随时查阅与下载。</p>
                 </div>
             `;
             return;
@@ -2319,7 +2312,7 @@ class CozyForestQuestApp {
             costSpan.style.display = "inline-flex";
             costSpan.style.alignItems = "center";
             costSpan.style.gap = "5px";
-            costSpan.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${rw.cost} 铃钱</span>`;
+            costSpan.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${rw.cost} 金币</span>`;
 
             const btns = document.createElement("div");
             btns.style.display = "flex";
@@ -2363,7 +2356,7 @@ class CozyForestQuestApp {
             const empty = document.createElement("div");
             empty.style.color = "var(--ink-sub)";
             empty.style.fontSize = "13px";
-            empty.textContent = "暂未兑换过现实礼物。完成委托向博达或麦麦打卡赚取铃钱点数吧！";
+            empty.textContent = "暂未兑换过现实战利品。完成委托向杜汉或塞林交差赚取战功金币吧！";
             this.redemptionList.appendChild(empty);
             return;
         }
@@ -2381,7 +2374,7 @@ class CozyForestQuestApp {
                 <img src="${iconSrc}" alt="" class="ai-icon-inline" />
                 <strong>${rec.title}</strong>
                 <span style="color: var(--ink-sub); font-size: 12px;">
-                    消耗 ${rec.cost} 铃钱 · ${formatDateTime(rec.redeemedAt)}
+                    消耗 ${rec.cost} 金币 · ${formatDateTime(rec.redeemedAt)}
                 </span>
             `;
 
@@ -2418,7 +2411,7 @@ class CozyForestQuestApp {
         });
 
         this.sfx.playRedeemLoot();
-        this.showLootToast(`心愿达成！在大树松鼠果果处消耗 ${rw.cost} 铃钱兑换了【${rw.title}】！`);
+        this.showLootToast(`战利品入手！在古树哨塔军需官铜须处消耗 ${rw.cost} 金币兑换了【${rw.title}】！`);
         this.renderAll();
         await saveGameState(this.state);
     }

@@ -1,5 +1,5 @@
 /**
- * db.js - 《森友晴空小屋 · 森活委托录》IndexedDB 持久化引擎（100% AI 精绘动森 3D 素材 + 屋内外双场景三 NPC）
+ * db.js - 《艾泽拉斯 · 闪金镇委托录》IndexedDB 持久化引擎（魔兽世界 3D 闪金镇狮王之傲旅馆 + 3D 精灵男主角与双场景三 NPC）
  */
 const DB_NAME = "wow_quest_craft_v2";
 const DB_VERSION = 1;
@@ -31,68 +31,68 @@ export const ASSET_ICONS = {
 };
 
 export const PRESET_GALLERY_ICONS = [
-    { label: "气球心愿礼盒", url: "/apps/wow-quest-log/assets/icon-reward-crown.webp" },
-    { label: "手冲拿铁咖啡", url: "/apps/wow-quest-log/assets/icon-reward-coffee.webp" },
-    { label: "掌机休闲时光", url: "/apps/wow-quest-log/assets/icon-reward-game.webp" },
-    { label: "野餐丰盛大餐", url: "/apps/wow-quest-log/assets/icon-reward-feast.webp" },
-    { label: "星星铃钱袋", url: "/apps/wow-quest-log/assets/icon-gold-coin.webp" },
-    { label: "元气运动(体魄)", url: "/apps/wow-quest-log/assets/skill-physique.webp" },
-    { label: "星空望远(格局)", url: "/apps/wow-quest-log/assets/skill-vision.webp" },
-    { label: "匠心工具(专精)", url: "/apps/wow-quest-log/assets/skill-specialty.webp" },
-    { label: "暖心信箱(沟通)", url: "/apps/wow-quest-log/assets/skill-comm.webp" },
-    { label: "向日葵屋(家庭)", url: "/apps/wow-quest-log/assets/skill-family.webp" },
-    { label: "许愿星碎片", url: "/apps/wow-quest-log/assets/skill-custom.webp" },
-    { label: "绿叶委托手账", url: "/apps/wow-quest-log/assets/icon-quest-scroll.webp" }
+    { label: "雄狮皇家宝箱", url: "/apps/wow-quest-log/assets/icon-reward-crown.webp" },
+    { label: "矮人金樽麦酒", url: "/apps/wow-quest-log/assets/icon-reward-coffee.webp" },
+    { label: "奥术秘晶鲁特琴", url: "/apps/wow-quest-log/assets/icon-reward-game.webp" },
+    { label: "狮王旅馆盛宴", url: "/apps/wow-quest-log/assets/icon-reward-feast.webp" },
+    { label: "暴风城金币袋", url: "/apps/wow-quest-log/assets/icon-gold-coin.webp" },
+    { label: "雄狮战盾(体魄)", url: "/apps/wow-quest-log/assets/skill-physique.webp" },
+    { label: "星界奥术(格局)", url: "/apps/wow-quest-log/assets/skill-vision.webp" },
+    { label: "神匠战锤(专精)", url: "/apps/wow-quest-log/assets/skill-specialty.webp" },
+    { label: "皇家号角(沟通)", url: "/apps/wow-quest-log/assets/skill-comm.webp" },
+    { label: "旅店炉石(家庭)", url: "/apps/wow-quest-log/assets/skill-family.webp" },
+    { label: "奥术能量秘晶", url: "/apps/wow-quest-log/assets/skill-custom.webp" },
+    { label: "皇家火漆卷轴", url: "/apps/wow-quest-log/assets/icon-quest-scroll.webp" }
 ];
 
 export const NPCS = [
     {
         id: "commander",
         scene: "cabin",
-        locationBadge: "温馨小屋·屋内",
-        name: "猫头鹰管家·博达",
-        title: "屋内主线与工作总管",
+        locationBadge: "狮王之傲旅馆·大厅",
+        name: "治安官·杜汉",
+        title: "闪金镇旅馆主线与工作统帅",
         roleTag: "主线任务 / 核心工作",
         avatar: "/apps/wow-quest-log/assets/npc-indoor.webp",
         posX: 0.49,
         posY: 0.41,
-        greetingIdle: "咕咕～欢迎回到温暖的小木屋书房！今天现实里有哪些主线工作要记在委托手账上？",
-        greetingTurnIn: "辛苦啦！快在书桌前坐下，上传你的工作成果截图或文件打卡，亲自核算这次收获的铃钱点数、经验与个人属性成长吧！"
+        greetingIdle: "愿圣光护佑你，奎尔萨拉斯的精灵勇士！狮王之傲旅馆的炉火正旺，今日有哪些现实主线战役要立下军令状？",
+        greetingTurnIn: "干得漂亮，勇士！快在作战长桌前呈上你的完工战报截图或任意格式档案，亲自核算本次斩获的战功金币、经验与属性成长吧！"
     },
     {
         id: "loremaster",
         scene: "yard",
-        locationBadge: "花溪小院·院内",
-        name: "柴犬伙伴·麦麦",
-        title: "小院运动与生活伙伴",
-        roleTag: "运动健身 / 日常进修 / 生活",
+        locationBadge: "闪金镇·旅馆庭院",
+        name: "精灵游侠导师·塞林",
+        title: "艾尔文林地运动与进修导师",
+        roleTag: "运动训练 / 日常进修 / 生活",
         avatar: "/apps/wow-quest-log/assets/npc-yard.webp",
         posX: 0.46,
         posY: 0.60,
-        greetingIdle: "汪！今天小院的阳光和小溪太舒服啦！要不要制定一个运动锻炼、阅读或陪伴家人的小目标？",
-        greetingTurnIn: "太棒啦！活力满满地完成了小院委托！快上传你的打卡记录，给自己核算应得的铃钱与体魄成长点数吧！"
+        greetingIdle: "辛多雷的荣耀与你同在！闪金镇外的艾尔文林地阳光正好，要开启一项今日的体魄锻炼或日常进修试炼吗？",
+        greetingTurnIn: "身手愈发矫健了！快上传你的训练或日常打卡凭证，为自己的角色与现实体魄同步加点吧！"
     },
     {
         id: "quartermaster",
         scene: "yard",
-        locationBadge: "小院大树·树屋上",
-        name: "小松鼠礼官·果果",
-        title: "大树上的现实礼物兑换官",
-        roleTag: "查看现实礼物 / 铃钱点数兑换",
+        locationBadge: "艾尔文古树·军需哨塔",
+        name: "皇家军需官·铜须",
+        title: "古树哨塔上的现实战利品军需官",
+        roleTag: "查看现实礼物 / 战功金币兑换",
         avatar: "/apps/wow-quest-log/assets/npc-tree.webp",
         posX: 0.82,
         posY: 0.29,
-        greetingIdle: "吱吱～我在大树顶上帮你保管着所有现实心愿好礼呢！快用努力赚来的铃钱点数兑换礼物犒劳自己吧！"
+        greetingIdle: "哈哈哈！精灵兄弟，老铜须在这古树哨塔顶上替你守着满箱现实战利品呢！快用你挣来的战功金币兑换好礼犒劳自己吧！"
     }
 ];
 
 export function getDefaultDimensions() {
     return [
-        { id: "physique", name: "体魄", iconUrl: ASSET_ICONS.skills.physique, color: "#eb6b40", points: 0, desc: "运动健身、精力管理、作息健康" },
-        { id: "vision", name: "格局", iconUrl: ASSET_ICONS.skills.vision, color: "#7c5dfa", points: 0, desc: "战略视野、深度阅读、跨界认知" },
-        { id: "specialty", name: "专项技能", iconUrl: ASSET_ICONS.skills.specialty, color: "#2b90d9", points: 0, desc: "核心工作专业力、技术攻坚、高质产出" },
-        { id: "communication", name: "沟通", iconUrl: ASSET_ICONS.skills.communication, color: "#e89b25", points: 0, desc: "团队协作、表达汇报、温暖连接" },
-        { id: "family", name: "家庭", iconUrl: ASSET_ICONS.skills.family, color: "#3ca370", points: 0, desc: "家人陪伴、生活品质、温馨责任" }
+        { id: "physique", name: "体魄", iconUrl: ASSET_ICONS.skills.physique, color: "#ef4444", points: 0, desc: "运动健身、耐力体能、作息精力" },
+        { id: "vision", name: "格局", iconUrl: ASSET_ICONS.skills.vision, color: "#a855f7", points: 0, desc: "战略视野、深度阅读、跨界认知" },
+        { id: "specialty", name: "专项技能", iconUrl: ASSET_ICONS.skills.specialty, color: "#38bdf8", points: 0, desc: "核心工作专业力、技术攻坚、高质产出" },
+        { id: "communication", name: "沟通", iconUrl: ASSET_ICONS.skills.communication, color: "#f59e0b", points: 0, desc: "团队统御、表达汇报、同盟协作" },
+        { id: "family", name: "家庭", iconUrl: ASSET_ICONS.skills.family, color: "#10b981", points: 0, desc: "炉石港湾、家人陪伴、生活品质" }
     ];
 }
 
@@ -100,7 +100,7 @@ export function createDefaultState() {
     const now = Date.now();
     return {
         hero: {
-            name: "银渐层·喵主理人",
+            name: "奎尔萨拉斯精灵领主",
             level: 1,
             xp: 0,
             points: 0,
@@ -111,8 +111,8 @@ export function createDefaultState() {
         quests: [
             {
                 id: "q_seed_1",
-                title: "推进今日核心主线工作并进屋找博达打卡",
-                description: "将现实中手头最重要的主线工作完成后，推门进入温馨小屋找猫头鹰管家·博达，上传任意格式成果文件或截图打卡，自主核算铃钱、经验与专项技能属性！",
+                title: "推进今日核心主线工作并进狮王之傲旅馆交差",
+                description: "完成现实中最重要的主线工作后，推门进入闪金镇【狮王之傲旅馆】大厅向治安官·杜汉提交任意格式成果文件或截图，自主核算战功金币、经验与专项技能属性！",
                 rarity: "epic",
                 isDaily: false,
                 npcId: "commander",
@@ -120,8 +120,8 @@ export function createDefaultState() {
                 baseXp: 120,
                 skillPlan: { specialty: 5, vision: 2 },
                 objectives: [
-                    { id: "obj_1", text: "完成今日核心工作交付事项", done: true },
-                    { id: "obj_2", text: "带上完工截图或文档进入屋内找博达交任务", done: true }
+                    { id: "obj_1", text: "完成今日核心主线工作产出", done: true },
+                    { id: "obj_2", text: "带上成果截图或文档进入旅馆向治安官·杜汉交任务", done: true }
                 ],
                 status: "active",
                 createdAt: now - 3600_000,
@@ -135,16 +135,16 @@ export function createDefaultState() {
             },
             {
                 id: "q_seed_2",
-                title: "小院活力日常：户外运动锻炼或阅读 30 分钟",
-                description: "完成运动或日常充电后，在花溪小院里找柴犬伙伴·麦麦提交打卡，同步提升个人属性面板中的「体魄」！",
+                title: "艾尔文游侠试炼：运动锻炼或专注进修 30 分钟",
+                description: "完成现实运动或学习后，在闪金镇旅馆外庭院找精灵游侠导师·塞林提交打卡，永久提升你的角色属性面板！",
                 rarity: "rare",
                 isDaily: true,
                 npcId: "loremaster",
-                basePoints: 50,
+                basePoints: 60,
                 baseXp: 80,
                 skillPlan: { physique: 4, family: 2 },
                 objectives: [
-                    { id: "obj_2a", text: "完成 30 分钟运动锻炼或阅读打卡", done: false }
+                    { id: "obj_2a", text: "完成 30 分钟运动锻炼或深度阅读打卡", done: false }
                 ],
                 status: "active",
                 createdAt: now - 1800_000,
@@ -160,8 +160,8 @@ export function createDefaultState() {
         rewards: [
             {
                 id: "rw_1",
-                title: "精品手冲咖啡 / 下午茶点心",
-                description: "完成工作后给自己点一杯香醇拿铁或美味小甜点。",
+                title: "狮王之傲特调咖啡 / 下午茶犒劳",
+                description: "完成战役后在现实中点一杯精品饮品或美味点心。",
                 iconUrl: ASSET_ICONS.rewards.rw_1,
                 rarity: "rare",
                 cost: 60,
@@ -169,8 +169,8 @@ export function createDefaultState() {
             },
             {
                 id: "rw_2",
-                title: "悠闲游戏 / 追剧放松 2 小时",
-                description: "在舒适的午后或夜晚享受两小时纯粹快乐时光。",
+                title: "畅玩游戏 / 影音娱乐放松 2 小时",
+                description: "卸下战甲享受两小时无拘无束的娱乐时光。",
                 iconUrl: ASSET_ICONS.rewards.rw_2,
                 rarity: "epic",
                 cost: 160,
@@ -178,8 +178,8 @@ export function createDefaultState() {
             },
             {
                 id: "rw_3",
-                title: "周末美味大餐犒劳",
-                description: "去吃一顿心心念念的料理大餐庆祝阶段收获。",
+                title: "暴风城皇家盛宴（周末美味大餐）",
+                description: "在现实中享用一顿丰盛美食庆祝阶段凯旋。",
                 iconUrl: ASSET_ICONS.rewards.rw_3,
                 rarity: "epic",
                 cost: 360,
@@ -187,8 +187,8 @@ export function createDefaultState() {
             },
             {
                 id: "rw_4",
-                title: "心愿数码好物 / 现实大礼盒基金",
-                description: "找大树上的小松鼠果果兑换心仪已久的现实大礼物！",
+                title: "传说级心愿装备 / 现实数码大礼基金",
+                description: "登上古树哨塔找皇家军需官·铜须兑换心仪已久的现实大礼！",
                 iconUrl: ASSET_ICONS.rewards.rw_4,
                 rarity: "legendary",
                 cost: 1000,
@@ -201,8 +201,8 @@ export function createDefaultState() {
 
 function normalizeLoadedState(state) {
     if (!state || typeof state !== "object") return createDefaultState();
-    if (state.hero && (state.hero.name === "艾泽拉斯执行官" || state.hero.name === "晴空小院主理人")) {
-        state.hero.name = "银渐层·喵主理人";
+    if (state.hero && ["艾泽拉斯执行官", "晴空小院主理人", "银渐层·喵主理人"].includes(state.hero.name)) {
+        state.hero.name = "奎尔萨拉斯精灵领主";
     }
     if (!Array.isArray(state.dimensions) || state.dimensions.length === 0) {
         state.dimensions = getDefaultDimensions();
@@ -482,7 +482,7 @@ export async function generateCustomWowIconDataUrl(subjectText) {
         code = localStorage.getItem("j_studio_access_code") || "";
     } catch (_) {}
 
-    const prompt = `Cute cozy 3D miniature clay toy diorama game icon of ${subjectText}, tilt-shift soft felt and wood textures, warm sunny pastel background, centered close-up studio lighting, plain clean edges`;
+    const prompt = `Epic medieval high-fantasy RPG painterly 3D icon of ${subjectText}, ornate burnished gold and dark obsidian lighting, centered close-up game icon, plain clean edges`;
     const resp = await fetch("/api/mailbox/generate-image", {
         method: "POST",
         headers: {
