@@ -2921,7 +2921,7 @@ function buildHomeChronicleStallAndNpc3D() {
 /* ================= Main WoW Goldshire Lion's Pride Inn & Hero Home 3D World Controller ================= */
 
 export class CozyForestWorld3D {
-    constructor({ container, labelsLayer, portalBtnEl, bridgePortalBtnEl, homeDoorPortalBtnEl, onSelectNpc, onTriggerPortal, onHomeAction, onToggleTigerMount }) {
+    constructor({ container, labelsLayer, portalBtnEl, bridgePortalBtnEl, homeDoorPortalBtnEl, onSelectNpc, onTriggerPortal, onHomeAction, onToggleTigerMount, onFootstep }) {
         this.container = container;
         this.labelsLayer = labelsLayer;
         this.portalBtnEl = portalBtnEl || null;
@@ -2931,6 +2931,11 @@ export class CozyForestWorld3D {
         this.onTriggerPortal = onTriggerPortal;
         this.onHomeAction = onHomeAction || null;
         this.onToggleTigerMount = onToggleTigerMount || null;
+        this.onFootstep = onFootstep || null;
+        this._roadSamplePoints = [];
+        this._lastStrideHalfIdx = 0;
+        this._lastTigerStrideIdx = 0;
+        this._wasAirborne = false;
 
         this.currentSceneName = "yard"; // "yard" (3x 广阔闪金镇 + 繁花道路 + 过桥对岸家园房子与空地) | "cabin" (狮王之傲旅馆大厅) | "home" (我的家室内)
         this.webglReady = false;
@@ -4254,6 +4259,7 @@ export class CozyForestWorld3D {
         ];
 
         const allRoadSamples = [];
+        this._roadSamplePoints = allRoadSamples;
 
         // Build smooth continuous ribbon road meshes + cobblestone curb edging stones!
         for (const rd of roadDefinitions) {
@@ -6082,6 +6088,27 @@ export class CozyForestWorld3D {
         return p;
     }
 
+    _detectFootstepSurface(x, z) {
+        if (this.currentSceneName === "cabin" || this.currentSceneName === "home") {
+            return "wood";
+        }
+        // Crystalbrook Stone Arch Bridge & Crossroads Cobblestone Compass Plaza
+        if ((z > 9.65 && z < 13.75 && Math.abs(x - 2.0) <= 1.75) || Math.hypot(x - 1.2, z + 3.4) <= 3.95) {
+            return "stone";
+        }
+        if (this._roadSamplePoints && this._roadSamplePoints.length > 0) {
+            for (let i = 0; i < this._roadSamplePoints.length; i += 2) {
+                const s = this._roadSamplePoints[i];
+                const dx = x - s.pt.x;
+                const dz = z - s.pt.z;
+                if (dx * dx + dz * dz <= (s.halfW + 0.15) * (s.halfW + 0.15)) {
+                    return "dirt";
+                }
+            }
+        }
+        return "grass";
+    }
+
     resize() {
         if (!this.webglReady || !this.container) return;
         const W = Math.max(300, this.container.clientWidth);
@@ -6234,6 +6261,13 @@ export class CozyForestWorld3D {
             }
         }
         const isAirborne = this.heroJumpY > 0.05;
+        if (this._wasAirborne && !isAirborne && typeof this.onFootstep === "function") {
+            this.onFootstep({
+                surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
+                isMounted: Boolean(this.isHeroMountedOnTiger && this.currentSceneName === "yard")
+            });
+        }
+        this._wasAirborne = isAirborne;
 
         // 3. Smooth Bridge Arch Elevation Across Crystalbrook Bridge (x = 2.0, z = 9.75 .. 13.65)
         let bridgeY = 0;
@@ -6279,6 +6313,16 @@ export class CozyForestWorld3D {
                 this.riderTigerMount.rotation.x = 0;
                 if (isRunning) {
                     tud.walkCycle += dt * 17.5;
+                    const tigerStepIdx = Math.floor(tud.walkCycle / Math.PI);
+                    if (tigerStepIdx !== this._lastTigerStrideIdx) {
+                        this._lastTigerStrideIdx = tigerStepIdx;
+                        if (typeof this.onFootstep === "function") {
+                            this.onFootstep({
+                                surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
+                                isMounted: true
+                            });
+                        }
+                    }
                     const gallop = Math.sin(tud.walkCycle) * 0.64;
                     tud.legs[0].rotation.x = gallop;
                     tud.legs[1].rotation.x = gallop * 0.78;
@@ -6324,6 +6368,16 @@ export class CozyForestWorld3D {
             ud.cloakPivot.rotation.x = 0.62;
         } else if (isRunning) {
             ud.walkCycle += dt * 13.8;
+            const strideHalfIdx = Math.floor(ud.walkCycle / Math.PI);
+            if (strideHalfIdx !== this._lastStrideHalfIdx) {
+                this._lastStrideHalfIdx = strideHalfIdx;
+                if (typeof this.onFootstep === "function") {
+                    this.onFootstep({
+                        surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
+                        isMounted: false
+                    });
+                }
+            }
             const stride = Math.sin(ud.walkCycle) * 0.58;
             ud.legs[0].rotation.x = stride;
             ud.legs[1].rotation.x = -stride;

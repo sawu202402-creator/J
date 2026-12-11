@@ -1,11 +1,45 @@
 /**
- * sfx.js - 《云端开悟》魔兽世界（World of Warcraft）闪金镇狮王之傲酒馆原版背景音乐 (Lion's Pride Tavern BGM) & 互动音效引擎
+ * sfx.js - 《云端开悟》魔兽世界（World of Warcraft）全套原版音效 & 闪金镇狮王之傲酒馆原版背景音乐引擎
  *
- * 背景音乐采用《魔兽世界》艾尔文森林闪金镇【狮王之傲旅店 (Lion's Pride Inn)】原版酒馆配乐
- * (`/apps/wow-quest-log/assets/goldshire-tavern-bgm.mp3`)，支持采样级无缝循环与场景音量自适应，
- * 搭配原生 WebAudio 实时合成的任务、跳跃、升级号角、战虎咆哮与猫咪互动音效。
+ * - 背景音乐：采用《魔兽世界》艾尔文森林闪金镇【狮王之傲旅店 (Lion's Pride Inn)】原版酒馆配乐 (`/apps/wow-quest-log/assets/goldshire-tavern-bgm.mp3`)
+ * - 全部交互与环境音效：100% 实装《魔兽世界》原版音频采样 (`/apps/wow-quest-log/assets/sfx/*.mp3`)：
+ *   - 点击任务条 / 卷轴翻页：`iAbilitiesTurnPageA/B/C` 经典魔兽羊皮纸翻书声
+ *   - 打开 / 关闭任务日志：`iQuestLogOpenA` / `iQuestLogCloseA`
+ *   - 接取 / 派发任务、勾选目标、完成交付：`iQuestActivate`、`iQuestUpdate`、`iQuestComplete`
+ *   - 角色升级、拾取/消费金币、界面按键、选择目标、推开木门、召唤装甲战虎、跳跃：`LevelUp`、`LootCoinLarge`、`iUiInterfaceButtonA`、`iSelectTarget`、`WoodenDoorsOpen`、`mTigerAggroA`、`MainJump`
+ *   - 角色实时走路脚步声（按地形自动切换）：草地 (`mFootSmallGrass`)、土路 (`mFootSmallDirt`)、石板广场与石拱桥 (`mFootMediumLargeStone`)、酒馆与家园橡木地板 (`mFootSmallWood`) 及骑乘装甲战虎奔跑虎爪声 (`CatStep`)
  */
 const GOLDSHIRE_TAVERN_BGM_URL = "/apps/wow-quest-log/assets/goldshire-tavern-bgm.mp3";
+const WOW_SFX_BASE = "/apps/wow-quest-log/assets/sfx";
+
+const WOW_SFX_FILES = {
+    pageTurnA: `${WOW_SFX_BASE}/page-turn-a.mp3`,
+    pageTurnB: `${WOW_SFX_BASE}/page-turn-b.mp3`,
+    pageTurnC: `${WOW_SFX_BASE}/page-turn-c.mp3`,
+    questLogOpen: `${WOW_SFX_BASE}/quest-log-open.mp3`,
+    questLogClose: `${WOW_SFX_BASE}/quest-log-close.mp3`,
+    questActivate: `${WOW_SFX_BASE}/quest-activate.mp3`,
+    questUpdate: `${WOW_SFX_BASE}/quest-update.mp3`,
+    questComplete: `${WOW_SFX_BASE}/quest-complete.mp3`,
+    levelUp: `${WOW_SFX_BASE}/level-up.mp3`,
+    lootCoin: `${WOW_SFX_BASE}/loot-coin.mp3`,
+    uiButton: `${WOW_SFX_BASE}/ui-button.mp3`,
+    selectTarget: `${WOW_SFX_BASE}/select-target.mp3`,
+    doorWoodOpen: `${WOW_SFX_BASE}/door-wood-open.mp3`,
+    tigerRoar: `${WOW_SFX_BASE}/tiger-roar.mp3`,
+    tigerStepA: `${WOW_SFX_BASE}/tiger-step-a.mp3`,
+    tigerStepB: `${WOW_SFX_BASE}/tiger-step-b.mp3`,
+    stepGrassA: `${WOW_SFX_BASE}/step-grass-a.mp3`,
+    stepGrassB: `${WOW_SFX_BASE}/step-grass-b.mp3`,
+    stepDirtA: `${WOW_SFX_BASE}/step-dirt-a.mp3`,
+    stepDirtB: `${WOW_SFX_BASE}/step-dirt-b.mp3`,
+    stepStoneA: `${WOW_SFX_BASE}/step-stone-a.mp3`,
+    stepStoneB: `${WOW_SFX_BASE}/step-stone-b.mp3`,
+    stepWoodA: `${WOW_SFX_BASE}/step-wood-a.mp3`,
+    stepWoodB: `${WOW_SFX_BASE}/step-wood-b.mp3`,
+    jumpElf: `${WOW_SFX_BASE}/jump-elf.mp3`,
+    jumpMentor: `${WOW_SFX_BASE}/jump-mentor.mp3`
+};
 
 export class CozyForestAudioEngine {
     constructor() {
@@ -34,6 +68,15 @@ export class CozyForestAudioEngine {
         this._fallbackAudioEl = null;
         this._startingBgm = false;
 
+        // Authentic WoW SFX preloaded raw bytes & decoded WebAudio AudioBuffers
+        this._rawSfxPromises = new Map();
+        this._decodedSfxBuffers = new Map();
+        this._decodingSfxPromises = new Map();
+        this._pageTurnIdx = 0;
+        this._footstepToggle = 0;
+        this._lastFootstepAt = 0;
+        this._lastPlayedSfxKey = "";
+
         try {
             this.muted = localStorage.getItem("wow_goldshire_muted") === "1";
             const savedBgm = localStorage.getItem("wow_goldshire_bgm");
@@ -41,7 +84,79 @@ export class CozyForestAudioEngine {
         } catch (_) {}
 
         this._preloadTavernBgmBytes();
+        this._preloadAllWowSfxBytes();
         this._bindAutoUnlock();
+    }
+
+    _preloadAllWowSfxBytes() {
+        if (typeof fetch !== "function") return;
+        for (const [key, url] of Object.entries(WOW_SFX_FILES)) {
+            if (!this._rawSfxPromises.has(key)) {
+                const p = fetch(url)
+                    .then((r) => (r.ok ? r.arrayBuffer() : null))
+                    .catch(() => null);
+                this._rawSfxPromises.set(key, p);
+            }
+        }
+    }
+
+    async _playWowSample(key, { volume = 0.80, rate = 1.0 } = {}) {
+        if (this.muted) return false;
+        const url = WOW_SFX_FILES[key];
+        if (!url) return false;
+        this._lastPlayedSfxKey = key;
+
+        const ctx = this._ensureCtx();
+        if (!ctx) {
+            this._playHtmlSfxFallback(url, volume, rate);
+            return true;
+        }
+
+        try {
+            let audioBuf = this._decodedSfxBuffers.get(key);
+            if (!audioBuf) {
+                let decPromise = this._decodingSfxPromises.get(key);
+                if (!decPromise) {
+                    decPromise = (async () => {
+                        let raw = await (this._rawSfxPromises.get(key) || fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+                        if (!raw) return null;
+                        const buf = await ctx.decodeAudioData(raw.slice(0));
+                        this._decodedSfxBuffers.set(key, buf);
+                        return buf;
+                    })();
+                    this._decodingSfxPromises.set(key, decPromise);
+                }
+                audioBuf = await decPromise;
+            }
+            if (this.muted) return false;
+            if (audioBuf) {
+                const src = ctx.createBufferSource();
+                src.buffer = audioBuf;
+                if (rate !== 1.0) {
+                    src.playbackRate.setValueAtTime(rate, ctx.currentTime);
+                }
+                const g = ctx.createGain();
+                g.gain.setValueAtTime(volume, ctx.currentTime);
+                src.connect(g);
+                g.connect(ctx.destination);
+                src.start(0);
+                return true;
+            }
+        } catch (_) {}
+
+        this._playHtmlSfxFallback(url, volume, rate);
+        return true;
+    }
+
+    _playHtmlSfxFallback(url, volume = 0.80, rate = 1.0) {
+        if (this.muted) return;
+        try {
+            const a = new Audio(url);
+            a.volume = Math.max(0, Math.min(1, volume));
+            a.playbackRate = rate;
+            const p = a.play();
+            if (p && typeof p.catch === "function") p.catch(() => {});
+        } catch (_) {}
     }
 
     _preloadTavernBgmBytes() {
@@ -662,133 +777,113 @@ export class CozyForestAudioEngine {
         osc.stop(now + duration + 0.05);
     }
 
+    /* ================= Authentic World of Warcraft UI, Quest Book Page-Turn & World Footstep SFX ================= */
+
+    playPageTurn() {
+        // Authentic WoW Spellbook / Quest Log Parchment Page Flip (`iAbilitiesTurnPageA/B/C`)
+        const variants = ["pageTurnA", "pageTurnB", "pageTurnC"];
+        const key = variants[this._pageTurnIdx % variants.length];
+        this._pageTurnIdx += 1;
+        const rate = 0.98 + (this._pageTurnIdx % 3) * 0.02;
+        this._playWowSample(key, { volume: 0.88, rate });
+    }
+
     playQuestOpen() {
-        this._playLutePluck(392.00, 0, 0.22, { gain: 0.09 });
-        this._playLutePluck(587.33, 0.06, 0.28, { gain: 0.09 });
+        // Authentic WoW Quest Log Open (`iQuestLogOpenA`)
+        this._playWowSample("questLogOpen", { volume: 0.82 });
+    }
+
+    playQuestClose() {
+        // Authentic WoW Quest Log Close (`iQuestLogCloseA`)
+        this._playWowSample("questLogClose", { volume: 0.76 });
     }
 
     playQuestAccept() {
-        // Classic WoW Parchment Seal & War-Drum Thump
-        this._playBrassHorn(146.83, 0.00, 0.26, 0.11);
-        this._playBrassHorn(220.00, 0.11, 0.28, 0.12);
-        this._playBrassHorn(293.66, 0.22, 0.55, 0.14);
+        // Authentic WoW Quest Accepted Parchment & War-Drum (`iQuestActivate`)
+        this._playWowSample("questActivate", { volume: 0.88 });
     }
 
     playObjectiveTick() {
-        this._playLutePluck(659.25, 0, 0.14, { gain: 0.09 });
-        this._playLutePluck(880.00, 0.05, 0.20, { gain: 0.09 });
+        // Authentic WoW Quest Objective Progress Update (`iQuestUpdate`)
+        this._playWowSample("questUpdate", { volume: 0.84 });
     }
 
     playQuestTurnIn() {
-        // Iconic WoW Quest Completed Stormwind Brass Horn Fanfare!
-        const horns = [
-            [293.66, 0.00, 0.20, 0.13],
-            [440.00, 0.13, 0.20, 0.13],
-            [587.33, 0.26, 0.22, 0.14],
-            [739.99, 0.40, 0.95, 0.16],
-            [440.00, 0.40, 0.95, 0.12],
-            [293.66, 0.40, 0.95, 0.13]
-        ];
-        for (const [f, t, d, g] of horns) {
-            this._playBrassHorn(f, t, d, g);
-        }
-        [1174.66, 1479.98, 1760.0].forEach((f, i) => {
-            this._playFluteNote(f, 0.42 + i * 0.07, 0.5, 0.06);
-        });
+        // Authentic WoW Quest Completed Brass Horn Fanfare (`iQuestComplete`) + Coin Clink!
+        this._playWowSample("questComplete", { volume: 0.90 });
+        setTimeout(() => {
+            if (!this.muted) this._playWowSample("lootCoin", { volume: 0.72 });
+        }, 280);
     }
 
     playLevelUp() {
-        // Grand WoW Golden Pillar Level-Up Orchestral Brass Ascension!
-        const brass = [
-            [220.00, 0.00, 0.22, 0.14],
-            [329.63, 0.14, 0.22, 0.14],
-            [440.00, 0.28, 0.24, 0.15],
-            [554.37, 0.44, 1.25, 0.16],
-            [659.25, 0.45, 1.25, 0.14],
-            [880.00, 0.46, 1.25, 0.16],
-            [220.00, 0.44, 1.25, 0.15]
-        ];
-        for (const [f, t, d, g] of brass) {
-            this._playBrassHorn(f, t, d, g);
-        }
-        [880, 1108.73, 1318.51, 1760].forEach((f, i) => {
-            this._playFluteNote(f, 0.48 + i * 0.06, 0.7, 0.07);
-        });
+        // Authentic WoW Golden Pillar Level-Up Thunderous Fanfare (`LevelUp`)!
+        this._playWowSample("levelUp", { volume: 0.92 });
     }
 
     playRedeemLoot() {
-        this._playLutePluck(880.0, 0.0, 0.18, { gain: 0.11 });
-        this._playLutePluck(1174.66, 0.08, 0.20, { gain: 0.11 });
-        this._playBrassHorn(587.33, 0.16, 0.52, 0.11);
+        // Authentic WoW Gold Coin Pouch Clink (`LootCoinLarge`)
+        this._playWowSample("lootCoin", { volume: 0.88 });
+    }
+
+    playUiClick() {
+        // Authentic WoW Stone/Brass Interface Button Click (`iUiInterfaceButtonA`)
+        this._playWowSample("uiButton", { volume: 0.68 });
+    }
+
+    playSelectTarget() {
+        // Authentic WoW Target / NPC Selection Click (`iSelectTarget`)
+        this._playWowSample("selectTarget", { volume: 0.72 });
+    }
+
+    playDoorOpen() {
+        // Authentic WoW Wooden Tavern / Homestead Door Creak & Latch (`Karazahn_WoodenDoors_Open_B`)
+        this._playWowSample("doorWoodOpen", { volume: 0.74 });
     }
 
     playTigerRoar() {
-        // Majestic Night Elf Saber-Tooth Tiger low growl-roar + Elune silver chime!
-        const ctx = this._ensureCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const sub = ctx.createOscillator();
-        const filter = ctx.createBiquadFilter();
-        const g = ctx.createGain();
-
-        osc.type = "sawtooth";
-        sub.type = "triangle";
-        osc.frequency.setValueAtTime(145, now);
-        osc.frequency.exponentialRampToValueAtTime(210, now + 0.14);
-        osc.frequency.exponentialRampToValueAtTime(72, now + 0.62);
-        sub.frequency.setValueAtTime(72, now);
-        sub.frequency.exponentialRampToValueAtTime(42, now + 0.62);
-
-        filter.type = "bandpass";
-        filter.frequency.setValueAtTime(360, now);
-        filter.frequency.exponentialRampToValueAtTime(180, now + 0.62);
-        filter.Q.setValueAtTime(1.8, now);
-
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.18, now + 0.08);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
-
-        osc.connect(filter);
-        sub.connect(filter);
-        filter.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now);
-        sub.start(now);
-        osc.stop(now + 0.68);
-        sub.stop(now + 0.68);
-
-        this._playLutePluck(880.0, 0.10, 0.35, { gain: 0.06 });
-        this._playLutePluck(1318.5, 0.18, 0.42, { gain: 0.06 });
+        // Authentic WoW Saber-Tooth Tiger Mount Roar (`mTigerAggroA`)!
+        this._playWowSample("tigerRoar", { volume: 0.84 });
     }
 
     playChairRelax(isLyingDown = true) {
-        if (isLyingDown) {
-            this._playLutePluck(349.23, 0.0, 0.38, { gain: 0.08 });
-            this._playLutePluck(440.00, 0.08, 0.45, { gain: 0.08 });
-            this._playFluteNote(523.25, 0.14, 0.55, 0.035);
-        } else {
-            this._playLutePluck(440.00, 0.0, 0.20, { gain: 0.08 });
-            this._playLutePluck(587.33, 0.06, 0.24, { gain: 0.08 });
-        }
+        this._playWowSample(isLyingDown ? "stepWoodA" : "stepWoodB", { volume: 0.65, rate: isLyingDown ? 0.88 : 1.04 });
     }
 
-    playHeroJump() {
-        const ctx = this._ensureCtx();
-        if (!ctx) return;
-        const now = ctx.currentTime;
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(190, now);
-        osc.frequency.exponentialRampToValueAtTime(420, now + 0.16);
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.linearRampToValueAtTime(0.065, now + 0.03);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.19);
-        osc.connect(g);
-        g.connect(ctx.destination);
-        osc.start(now);
-        osc.stop(now + 0.21);
+    playHeroJump(role = "hero") {
+        const jumpKey = role === "mentor" ? "jumpMentor" : "jumpElf";
+        this._playWowSample(jumpKey, { volume: 0.68 });
+    }
+
+    playFootstep(surface = "grass", isMounted = false) {
+        if (this.muted) return;
+        const nowMs = performance.now();
+        const minGapMs = isMounted ? 135 : 155;
+        if (nowMs - this._lastFootstepAt < minGapMs) return;
+        this._lastFootstepAt = nowMs;
+
+        this._footstepToggle = (this._footstepToggle + 1) % 2;
+        const isA = this._footstepToggle === 0;
+        let key;
+        let vol = 0.56;
+        if (isMounted) {
+            key = isA ? "tigerStepA" : "tigerStepB";
+            vol = 0.62;
+        } else if (surface === "wood") {
+            key = isA ? "stepWoodA" : "stepWoodB";
+            vol = 0.60;
+        } else if (surface === "stone") {
+            key = isA ? "stepStoneA" : "stepStoneB";
+            vol = 0.58;
+        } else if (surface === "dirt") {
+            key = isA ? "stepDirtA" : "stepDirtB";
+            vol = 0.58;
+        } else {
+            key = isA ? "stepGrassA" : "stepGrassB";
+            vol = 0.54;
+        }
+        const jitterRate = 0.95 + ((this._footstepToggle * 7 + Math.floor(nowMs) % 11) / 110);
+        this._playWowSample(key, { volume: vol, rate: jitterRate });
     }
 
     /* ================= 3 Distinct Cat Vocalizations (2 Common + 1 Rare 5% Secret Sound!) ================= */

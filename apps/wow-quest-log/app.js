@@ -339,7 +339,7 @@ class CozyForestQuestApp {
         const prevRole = this.state.activeRole;
         this.state.activeRole = targetRole;
         if (prevRole !== targetRole) {
-            this.sfx.playQuestOpen();
+            this.sfx.playSelectTarget();
             if (targetRole === "mentor") {
                 this.showLootToast("已切换为【云端导师】：可走向各个 NPC 驻地（或点「✦ 派发任务」）给各 NPC 派发新任务！");
             } else {
@@ -446,10 +446,14 @@ class CozyForestQuestApp {
             });
         }
         if (this.closeLQuestLogBtn) {
-            this.closeLQuestLogBtn.addEventListener("click", () => this.wowQuestLogModal.classList.add("is-hidden"));
+            this.closeLQuestLogBtn.addEventListener("click", () => {
+                this.sfx.playQuestClose();
+                this.wowQuestLogModal.classList.add("is-hidden");
+            });
         }
         if (this.lLogNewQuestBtn) {
             this.lLogNewQuestBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 this.wowQuestLogModal.classList.add("is-hidden");
                 const defNpc = this.currentScene === "cabin" ? "commander" : "loremaster";
                 this.openQuestForm({ defaultNpcId: defNpc });
@@ -464,10 +468,14 @@ class CozyForestQuestApp {
 
         // Classic WoW Calendar Events
         if (this.closeWowCalendarBtn) {
-            this.closeWowCalendarBtn.addEventListener("click", () => this.wowCalendarModal.classList.add("is-hidden"));
+            this.closeWowCalendarBtn.addEventListener("click", () => {
+                this.sfx.playQuestClose();
+                this.wowCalendarModal.classList.add("is-hidden");
+            });
         }
         if (this.calPrevMonthBtn) {
             this.calPrevMonthBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 this.calViewMonth -= 1;
                 if (this.calViewMonth < 0) {
                     this.calViewMonth = 11;
@@ -478,6 +486,7 @@ class CozyForestQuestApp {
         }
         if (this.calNextMonthBtn) {
             this.calNextMonthBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 this.calViewMonth += 1;
                 if (this.calViewMonth > 11) {
                     this.calViewMonth = 0;
@@ -488,6 +497,7 @@ class CozyForestQuestApp {
         }
         if (this.calTodayBtn) {
             this.calTodayBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 const t = new Date();
                 this.calViewYear = t.getFullYear();
                 this.calViewMonth = t.getMonth();
@@ -497,6 +507,7 @@ class CozyForestQuestApp {
         }
         if (this.calFilterBtn) {
             this.calFilterBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 const order = ["all", "notes", "quests"];
                 const labels = { all: "过滤: 全部 ▸", notes: "过滤: 仅记事 ▸", quests: "过滤: 仅任务 ▸" };
                 this.calFilterMode = order[(order.indexOf(this.calFilterMode) + 1) % order.length];
@@ -513,10 +524,14 @@ class CozyForestQuestApp {
         if (this.openManualBookBtn) this.openManualBookBtn.addEventListener("click", openManual);
         if (this.hudManualBookBtn) this.hudManualBookBtn.addEventListener("click", openManual);
         if (this.closeManualBookBtn) {
-            this.closeManualBookBtn.addEventListener("click", () => this.manualBookModal.classList.add("is-hidden"));
+            this.closeManualBookBtn.addEventListener("click", () => {
+                this.sfx.playQuestClose();
+                this.manualBookModal.classList.add("is-hidden");
+            });
         }
         document.querySelectorAll("[data-mchap]").forEach((tabBtn) => {
             tabBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 const chap = tabBtn.dataset.mchap;
                 document.querySelectorAll("[data-mchap]").forEach((b) => b.classList.toggle("is-active", b === tabBtn));
                 document.querySelectorAll("[data-mpage]").forEach((p) => p.classList.toggle("is-hidden", p.dataset.mpage !== chap));
@@ -533,6 +548,7 @@ class CozyForestQuestApp {
         if (zoomBtn) {
             zoomBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
+                this.sfx.playUiClick();
                 if (this.world3d && typeof this.world3d.cycleCameraZoomPreset === "function") {
                     const p = this.world3d.cycleCameraZoomPreset();
                     zoomBtn.textContent = p.shortLabel;
@@ -542,20 +558,24 @@ class CozyForestQuestApp {
         }
         this.switchYardBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
+            if (this.currentScene !== "yard") this.sfx.playDoorOpen();
+            else this.sfx.playUiClick();
             const fromHome = this.currentScene === "home";
             this.setScene("yard", { spawnAtDoor: false, spawnFromBridge: fromHome });
         });
         this.switchCabinBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
+            this.sfx.playDoorOpen();
             this.setScene("cabin", { spawnAtDoor: false });
         });
         if (this.switchHomeBtn) {
             this.switchHomeBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.sfx.playUiClick();
                     this.world3d.walkToSouthBankHomeDoorAndEnter();
                 } else {
-                    this.sfx.playQuestOpen();
+                    this.sfx.playDoorOpen();
                     this.setScene("home");
                 }
             });
@@ -563,10 +583,10 @@ class CozyForestQuestApp {
         if (this.bridgePortalBtn) {
             this.bridgePortalBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
+                this.sfx.playUiClick();
                 if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
                     this.world3d.walkAcrossBridgeToggle();
                 } else {
-                    this.sfx.playQuestOpen();
                     this.setScene("yard", { spawnFromBridge: true });
                 }
             });
@@ -575,16 +595,17 @@ class CozyForestQuestApp {
             this.homeDoorPortalBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.sfx.playUiClick();
                     this.world3d.walkToSouthBankHomeDoorAndEnter();
                 } else {
-                    this.sfx.playQuestOpen();
+                    this.sfx.playDoorOpen();
                     this.setScene("home");
                 }
             });
         }
         this.scenePortalBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            this.sfx.playQuestOpen();
+            this.sfx.playDoorOpen();
             if (this.currentScene === "yard") {
                 this.setScene("cabin", { spawnAtDoor: true });
             } else if (this.currentScene === "home") {
@@ -648,11 +669,15 @@ class CozyForestQuestApp {
         });
 
         document.querySelectorAll(".wow-tab").forEach((btn) => {
-            btn.addEventListener("click", () => this.switchTab(btn.dataset.tab));
+            btn.addEventListener("click", () => {
+                this.sfx.playUiClick();
+                this.switchTab(btn.dataset.tab);
+            });
         });
 
         document.querySelectorAll(".filter-pill").forEach((btn) => {
             btn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 this.questFilter = btn.dataset.qfilter;
                 document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("is-active", b === btn));
                 this.selectedQuestId = "";
@@ -717,7 +742,7 @@ class CozyForestQuestApp {
             if (ev.code === "Space" || ev.key === " ") {
                 ev.preventDefault();
                 if (!ev.repeat && this.world3d.triggerHeroJump()) {
-                    this.sfx.playHeroJump();
+                    this.sfx.playHeroJump(this.isMentorMode() ? "mentor" : "hero");
                 }
                 return;
             }
@@ -836,7 +861,7 @@ class CozyForestQuestApp {
             homeDoorPortalBtnEl: this.homeDoorPortalBtn,
             onSelectNpc: (npcId) => this.openNpcInteraction(npcId),
             onTriggerPortal: (targetScene) => {
-                this.sfx.playQuestOpen();
+                this.sfx.playDoorOpen();
                 if (targetScene === "yard_from_bridge") {
                     this.setScene("yard", { spawnFromBridge: true });
                 } else if (targetScene === "home") {
@@ -846,6 +871,7 @@ class CozyForestQuestApp {
                 }
             },
             onHomeAction: (action, payload) => this._handleHomeAction(action, payload),
+            onFootstep: ({ surface, isMounted }) => this.sfx.playFootstep(surface, isMounted),
             onToggleTigerMount: (mounted) => {
                 if (mounted) {
                     this.sfx.playTigerRoar();
@@ -1514,12 +1540,14 @@ class CozyForestQuestApp {
         this.openNpcInteraction(npc.id, preselectQuestId);
     }
 
-    openNpcInteraction(npcId, preselectQuestId = "", { openedFromQuestLog = false } = {}) {
+    openNpcInteraction(npcId, preselectQuestId = "", { openedFromQuestLog = false, skipOpenSfx = false } = {}) {
         const npc = NPCS.find((n) => n.id === npcId);
         if (!npc) return;
 
         this.world3d?.clearMoveKeys();
-        this.sfx.playQuestOpen();
+        if (!skipOpenSfx) {
+            this.sfx.playQuestOpen();
+        }
         this.activeNpcModalId = npc.id;
         this._openedNpcFromQuestLog = Boolean(openedFromQuestLog);
         this.stagedProofs = [];
@@ -1602,7 +1630,7 @@ class CozyForestQuestApp {
             txt.textContent = `${q.title} （${RARITY_LABELS[q.rarity] || "委托"}）`;
             rowBtn.append(sym, txt);
             rowBtn.addEventListener("click", () => {
-                this.sfx.playQuestOpen();
+                this.sfx.playPageTurn();
                 this.activeTurnInQuestId = q.id;
                 this.stagedProofs = [];
                 this._renderClassicQuestDetailParchment(npc, q);
@@ -1728,7 +1756,7 @@ class CozyForestQuestApp {
             txt.textContent = `${q.title} （${RARITY_LABELS[q.rarity] || "委托"}）`;
             rowBtn.append(sym, txt);
             rowBtn.addEventListener("click", () => {
-                this.sfx.playQuestOpen();
+                this.sfx.playPageTurn();
                 this.activeTurnInQuestId = q.id;
                 this.stagedProofs = [];
                 this._renderClassicQuestDetailParchment(npc, q);
@@ -1883,6 +1911,7 @@ class CozyForestQuestApp {
                             this.npcDialogModal.classList.add("is-hidden");
                             this.toggleClassicQuestLog(true);
                         } else {
+                            this.sfx.playPageTurn();
                             const activeList = this.state.quests.filter((q) => q.status === "active" && q.npcId === npc.id);
                             this._renderClassicNpcGossipParchment(npc, activeList);
                         }
@@ -1928,6 +1957,7 @@ class CozyForestQuestApp {
             this.renderClassicLQuestLog();
             this.wowQuestLogModal.classList.remove("is-hidden");
         } else {
+            if (!isHidden) this.sfx.playQuestClose();
             this.wowQuestLogModal.classList.add("is-hidden");
         }
     }
@@ -1986,6 +2016,7 @@ class CozyForestQuestApp {
             zBtn.className = "wow-llog-zone-header";
             zBtn.innerHTML = `<span>${z.title}</span><span class="minus">${collapsed ? "+" : "−"}</span>`;
             zBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 if (collapsed) this.lLogCollapsedZones.delete(z.id);
                 else this.lLogCollapsedZones.add(z.id);
                 this.renderClassicLQuestLog();
@@ -2017,9 +2048,10 @@ class CozyForestQuestApp {
 
                 tBtn.append(circle, tSpan);
                 tBtn.addEventListener("click", () => {
+                    this.sfx.playPageTurn();
                     this.wowQuestLogModal.classList.add("is-hidden");
                     const npc = NPCS.find((n) => n.id === q.npcId) || NPCS[0];
-                    this.openNpcInteraction(npc.id, q.id, { openedFromQuestLog: true });
+                    this.openNpcInteraction(npc.id, q.id, { openedFromQuestLog: true, skipOpenSfx: true });
                 });
 
                 const chkBtn = document.createElement("button");
@@ -2929,6 +2961,7 @@ class CozyForestQuestApp {
 
             row.append(iconImg, main, pts);
             row.addEventListener("click", () => {
+                this.sfx.playPageTurn();
                 this.selectedQuestId = q.id;
                 this.renderQuestLog();
             });
