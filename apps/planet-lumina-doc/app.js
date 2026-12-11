@@ -1,75 +1,65 @@
 /**
  * apps/planet-lumina-doc/app.js
- * jm — Powered by Google AI Studio Gemini Omni 1.2 Flash (Interactions API)
+ * jm ·《心回家的路》（金鸣 43 年 · 丁天惠分享先行预览版）
  */
-const CHAPTERS = [
+const CLIPS = [
     {
         index: 0,
-        badge: "第一章 · 01",
-        title: "荧光夜海的呼吸",
-        lens: "航拍低空掠海镜头 · 银河夜空与生物荧光",
-        videoUrl: "/apps/planet-lumina-doc/assets/ch1_ocean.mp4",
-        posterUrl: "/apps/planet-lumina-doc/assets/ch1_ocean.webp",
-        downloadName: "jm_第1章_荧光夜海的呼吸.mp4",
-        narrationZh: "在地球最深邃的海岸线上，亿万微光正悄然苏醒，点亮夜海的呼吸。",
-        narrationEn: "Along Earth's deepest coastlines, billions of bioluminescent sparks awaken beneath the Milky Way.",
-        omniSpec: {
-            endpoint: "POST https://generativelanguage.googleapis.com/v1beta/interactions",
-            model: "gemini-omni-1.2-flash",
-            chapter: "Chapter 1 — Bioluminescent Night Ocean",
-            input: "Aerial drone gliding over a glowing bioluminescent ocean coastline under the Milky Way stars at night, deep warm documentary narrator speaking in Mandarin Chinese: 在地球最深邃的海岸线上，亿万微光正悄然苏醒，点亮夜海的呼吸。 Ambient ocean waves and orchestral strings."
-        }
+        badge: "完整合成片 · 28s",
+        title: "《心回家的路》完整先行预览",
+        lens: "开篇 AI 重绘片头 + 两段 AI 超清环绕 + 丁天惠画外音与中式配乐",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_preview_full.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cover.webp",
+        downloadName: "jm_心回家的路_金鸣43年先行预览完整版.mp4",
+        quote: "一镜到底无缝衔接：00:00 开篇片头 → 00:06.8 青林谜镇瑞雪牌坊 → 00:17.0 暮色山亭暖灯云海。",
+        scriptInfo: `【全片时间轴 & 逐字同步画外音】
+00:00.0 - 00:06.8  [开篇片头] 心回家的路（上传院落图 AI 晨雾暖阳重构 + 大气中式竹笛弦乐引子）
+00:06.8 - 00:17.0  [第一镜 · 青林谜镇瑞雪牌坊 AI 超清从右往左慢环绕]
+  “各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。”
+00:17.0 - 00:27.9  [第二镜 · 暮色山顶双层古亭 AI 超清云海暖灯慢环绕]
+  “这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”`
     },
     {
         index: 1,
-        badge: "第二章 · 02",
-        title: "雾林古木的脉搏",
-        lens: "云雾雨林穿林稳定器跟拍 · 丁达尔晨光",
-        videoUrl: "/apps/planet-lumina-doc/assets/ch2_forest.mp4",
-        posterUrl: "/apps/planet-lumina-doc/assets/ch2_forest.webp",
-        downloadName: "jm_第2章_雾林古木的脉搏.mp4",
-        narrationZh: "穿过云雾缭绕的远古雨林，每一缕晨光都在唤醒沉睡千年的生命脉搏。",
-        narrationEn: "Drifting through ancient cloud forests, every shaft of morning light awakens a millennial pulse of life.",
-        omniSpec: {
-            endpoint: "POST https://generativelanguage.googleapis.com/v1beta/interactions",
-            model: "gemini-omni-1.2-flash",
-            chapter: "Chapter 2 — Pulse of the Ancient Cloud Forest",
-            input: "Smooth aerial gimbal tracking through a sunlit misty ancient emerald cloud-forest with golden sunbeams piercing giant mossy trees and floating pollen, deep warm documentary narrator speaking in Mandarin Chinese: 穿过云雾缭绕的远古雨林，每一缕晨光都在唤醒沉睡千年的生命脉搏。 Natural forest birdsong and warm cello underscore."
-        }
+        badge: "分镜 01 · 06.8s",
+        title: "开篇 · 心回家的路",
+        lens: "上传山居图片 AI 晨雾暖阳重绘 · 宋刻题记缓推",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_shot1_opening.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cover.webp",
+        downloadName: "jm_分镜01_开篇心回家的路.mp4",
+        quote: "借鉴参考视频开篇归途题记版式，压印「心回家的路」主标题与大气中式器乐引子。",
+        scriptInfo: `【分镜 01 · 开篇片头】
+视觉底图：基于上传的徽派水景院落照片，经 Google AI Studio gemini-3.1-flash-image 重新 AI 渲染破晓晨雾与暖金阳光
+动态生成：gemini-omni-1.2-flash 航拍缓慢推进镜头
+片头题记：COUNTRY ROAD · TAKE YOU HOME / 心回家的路 / 金鸣 43 年 · 分享者 丁天惠`
     },
     {
         index: 2,
-        badge: "第三章 · 03",
-        title: "极地冰川与极光之舞",
-        lens: "极北冰封峡湾高空俯掠 · 翡翠紫罗兰极光倒影",
-        videoUrl: "/apps/planet-lumina-doc/assets/ch3_glacier.mp4",
-        posterUrl: "/apps/planet-lumina-doc/assets/ch3_glacier.webp",
-        downloadName: "jm_第3章_极地冰川与极光之舞.mp4",
-        narrationZh: "在极北的冰封峡湾之上，太阳风与地球磁场交织出跨越天际的极光盛典。",
-        narrationEn: "Above frozen Arctic fjords, solar winds and Earth's magnetosphere weave a celestial aurora symphony.",
-        omniSpec: {
-            endpoint: "POST https://generativelanguage.googleapis.com/v1beta/interactions",
-            model: "gemini-omni-1.2-flash",
-            chapter: "Chapter 3 — Arctic Glaciers & Aurora Borealis",
-            input: "Sweeping aerial shot over crystal blue Arctic glacier fjords at night as vivid emerald and violet aurora borealis ribbons dance across the starry sky and reflect on calm water, deep warm documentary narrator speaking in Mandarin Chinese: 在极北的冰封峡湾之上，太阳风与地球磁场交织出跨越天际的极光盛典。 Ethereal ambient strings and gentle Arctic wind."
-        }
+        badge: "分镜 02 · 10.3s",
+        title: "瑞雪牌坊慢环绕（AI 超清）",
+        lens: "附件视频 1 超清重制 · 松赞高山冷蓝暖金滤镜",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_shot2_paifang.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cmp2_paifang_ai.webp",
+        downloadName: "jm_分镜02_瑞雪牌坊AI超清环绕.mp4",
+        quote: "“各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。”",
+        scriptInfo: `【分镜 02 · 附件视频 1 AI 超清 + 松赞滤镜重制】
+运镜特征：镜头非常缓慢地从右往左环绕「青林谜镇」瑞雪红檐白石牌坊
+色彩升级：告别原素材阴天灰白平光，注入松赞纪录片标志性的高山冷黛蓝云雾与破晓暖金轮廓光
+同步旁白：“各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。”`
     },
     {
         index: 3,
-        badge: "第四章 · 04",
-        title: "星河下的瀚海绿洲",
-        lens: "暮色金色沙丘摇臂揭示 · 星空碧水绿洲终章",
-        videoUrl: "/apps/planet-lumina-doc/assets/ch4_oasis.mp4",
-        posterUrl: "/apps/planet-lumina-doc/assets/ch4_oasis.webp",
-        downloadName: "jm_第4章_星河下的瀚海绿洲.mp4",
-        narrationZh: "从深海微光到瀚海星河，地球用四十六亿年的时光，谱写着生生不息的奇迹。",
-        narrationEn: "From abyssal sparks to starlit oases, four and a half billion years of Earth compose an eternal miracle.",
-        omniSpec: {
-            endpoint: "POST https://generativelanguage.googleapis.com/v1beta/interactions",
-            model: "gemini-omni-1.2-flash",
-            chapter: "Chapter 4 — Starlit Desert Oasis Finale",
-            input: "Golden hour sweeping crane shot over sculpted Sahara desert sand dunes revealing a shimmering turquoise desert oasis reflecting twilight stars, deep warm documentary narrator speaking in Mandarin Chinese: 从深海微光到瀚海星河，地球用四十六亿年的时光，谱写着生生不息的奇迹。 Grand uplifting orchestral documentary finale."
-        }
+        badge: "分镜 03 · 10.9s",
+        title: "暮色山亭慢环绕（AI 超清）",
+        lens: "附件视频 2 超清重制 · 暮色云海与琥珀檐灯滤镜",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_shot3_pavilion.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cmp3_pavilion_ai.webp",
+        downloadName: "jm_分镜03_暮色山亭AI超清环绕.mp4",
+        quote: "“这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”",
+        scriptInfo: `【分镜 03 · 附件视频 2 AI 超清 + 松赞滤镜重制】
+运镜特征：镜头非常缓慢地环绕山顶双层飞檐古亭，远山云海静谧流淌
+画质升级：彻底消除原 720p 视频暗部噪点与压缩模糊，超清还原飞檐花窗木构与冷蓝暮色对比暖金亭灯
+同步旁白：“这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”`
     }
 ];
 
@@ -80,21 +70,14 @@ function fmtSec(s) {
     return `${mm}:${ss}`;
 }
 
-class OmniDocumentaryCinema {
+class JinmingPreviewCinema {
     constructor() {
         this.currentIndex = 0;
-        this.autoAdvance = true;
-        this.subtitlesVisible = true;
-
         this.video = document.getElementById("docVideo");
         this.viewport = document.getElementById("videoViewport");
         this.ambilight = document.getElementById("ambilightCanvas");
         this.ambiCtx = this.ambilight.getContext("2d");
 
-        this.activeChapterPill = document.getElementById("activeChapterPill");
-        this.subtitleOverlay = document.getElementById("subtitleOverlay");
-        this.subZhText = document.getElementById("subZhText");
-        this.subEnText = document.getElementById("subEnText");
         this.bigPlayOverlay = document.getElementById("bigPlayOverlay");
         this.downloadChapterLink = document.getElementById("downloadChapterLink");
         this.promptCodeBox = document.getElementById("promptCodeBox");
@@ -102,39 +85,37 @@ class OmniDocumentaryCinema {
 
         this.playFullFilmBtn = document.getElementById("playFullFilmBtn");
         this.playPauseBtn = document.getElementById("playPauseBtn");
-        this.prevChapBtn = document.getElementById("prevChapBtn");
-        this.nextChapBtn = document.getElementById("nextChapBtn");
+        this.restartBtn = document.getElementById("restartBtn");
         this.muteBtn = document.getElementById("muteBtn");
         this.timeReadout = document.getElementById("timeReadout");
-        this.autoAdvanceBtn = document.getElementById("autoAdvanceBtn");
-        this.subtitleToggleBtn = document.getElementById("subtitleToggleBtn");
         this.fullscreenBtn = document.getElementById("fullscreenBtn");
-        this.segFills = Array.from(document.querySelectorAll("#timelineSegments .seg-fill"));
+        this.progressTrack = document.getElementById("masterProgressTrack");
+        this.progressFill = document.getElementById("masterProgressFill");
 
-        this._renderChapterCards();
+        this._renderClipCards();
         this._bindEvents();
-        this.selectChapter(0, false);
+        this.selectClip(0, false);
         this._startAmbilightLoop();
     }
 
-    _renderChapterCards() {
+    _renderClipCards() {
         this.chaptersGrid.innerHTML = "";
-        for (const ch of CHAPTERS) {
+        for (const clip of CLIPS) {
             const card = document.createElement("article");
             card.className = "chapter-card";
-            card.dataset.idx = String(ch.index);
+            card.dataset.idx = String(clip.index);
             card.innerHTML = `
                 <div class="chapter-thumb-box">
-                    <img src="${ch.posterUrl}" alt="${ch.title}" loading="lazy" />
-                    <span class="chapter-idx-tag">${ch.badge}</span>
+                    <img src="${clip.posterUrl}" alt="${clip.title}" loading="lazy" />
+                    <span class="chapter-idx-tag">${clip.badge}</span>
                 </div>
                 <div class="chapter-body">
-                    <h3>${ch.title}</h3>
-                    <div class="chapter-lens">${ch.lens}</div>
-                    <p class="chapter-quote">“${ch.narrationZh}”</p>
+                    <h3>${clip.title}</h3>
+                    <div class="chapter-lens">${clip.lens}</div>
+                    <p class="chapter-quote">${clip.quote}</p>
                 </div>
             `;
-            card.addEventListener("click", () => this.selectChapter(ch.index, true));
+            card.addEventListener("click", () => this.selectClip(clip.index, true));
             this.chaptersGrid.appendChild(card);
         }
     }
@@ -153,19 +134,13 @@ class OmniDocumentaryCinema {
         this.playPauseBtn.addEventListener("click", togglePlay);
 
         this.playFullFilmBtn.addEventListener("click", () => {
-            this.autoAdvance = true;
-            this._syncControlStates();
-            this.selectChapter(0, true);
+            this.selectClip(0, true);
+            this.video.currentTime = 0;
         });
 
-        this.prevChapBtn.addEventListener("click", () => {
-            const prev = (this.currentIndex - 1 + CHAPTERS.length) % CHAPTERS.length;
-            this.selectChapter(prev, true);
-        });
-
-        this.nextChapBtn.addEventListener("click", () => {
-            const next = (this.currentIndex + 1) % CHAPTERS.length;
-            this.selectChapter(next, true);
+        this.restartBtn.addEventListener("click", () => {
+            this.video.currentTime = 0;
+            this.video.play().catch(() => {});
         });
 
         this.muteBtn.addEventListener("click", () => {
@@ -173,69 +148,43 @@ class OmniDocumentaryCinema {
             this._syncControlStates();
         });
 
-        this.autoAdvanceBtn.addEventListener("click", () => {
-            this.autoAdvance = !this.autoAdvance;
-            this._syncControlStates();
-        });
-
-        this.subtitleToggleBtn.addEventListener("click", () => {
-            this.subtitlesVisible = !this.subtitlesVisible;
-            this.subtitleOverlay.classList.toggle("is-hidden", !this.subtitlesVisible);
-            this._syncControlStates();
-        });
-
         this.fullscreenBtn.addEventListener("click", () => {
-            const target = this.viewport;
             if (document.fullscreenElement) {
                 document.exitFullscreen().catch(() => {});
-            } else if (target.requestFullscreen) {
-                target.requestFullscreen().catch(() => {});
+            } else if (this.viewport.requestFullscreen) {
+                this.viewport.requestFullscreen().catch(() => {});
             } else if (this.video.webkitEnterFullscreen) {
                 this.video.webkitEnterFullscreen();
             }
         });
 
-        document.querySelectorAll("#timelineSegments .seg-track").forEach((seg) => {
-            seg.addEventListener("click", (ev) => {
-                const idx = Number(seg.dataset.seg) || 0;
-                const rect = seg.getBoundingClientRect();
-                const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
-                if (idx !== this.currentIndex) {
-                    this.selectChapter(idx, true);
-                } else if (Number.isFinite(this.video.duration) && this.video.duration > 0) {
-                    this.video.currentTime = ratio * this.video.duration;
-                }
-            });
+        this.progressTrack.addEventListener("click", (ev) => {
+            const rect = this.progressTrack.getBoundingClientRect();
+            const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+            if (Number.isFinite(this.video.duration) && this.video.duration > 0) {
+                this.video.currentTime = ratio * this.video.duration;
+            }
         });
 
         this.video.addEventListener("play", () => this._syncControlStates());
         this.video.addEventListener("pause", () => this._syncControlStates());
         this.video.addEventListener("timeupdate", () => this._updateProgress());
         this.video.addEventListener("loadedmetadata", () => this._updateProgress());
-        this.video.addEventListener("ended", () => {
-            if (this.autoAdvance && this.currentIndex < CHAPTERS.length - 1) {
-                this.selectChapter(this.currentIndex + 1, true);
-            } else {
-                this._syncControlStates();
-            }
-        });
+        this.video.addEventListener("ended", () => this._syncControlStates());
     }
 
-    selectChapter(index, autoplay = false) {
-        const ch = CHAPTERS[index] || CHAPTERS[0];
-        this.currentIndex = ch.index;
+    selectClip(index, autoplay = false) {
+        const clip = CLIPS[index] || CLIPS[0];
+        this.currentIndex = clip.index;
 
-        this.video.src = ch.videoUrl;
-        this.video.poster = ch.posterUrl;
-        this.activeChapterPill.textContent = `${ch.badge.split(" · ")[0]} · ${ch.title}`;
-        this.subZhText.textContent = ch.narrationZh;
-        this.subEnText.textContent = ch.narrationEn;
-        this.downloadChapterLink.href = ch.videoUrl;
-        this.downloadChapterLink.download = ch.downloadName;
-        this.promptCodeBox.textContent = JSON.stringify(ch.omniSpec, null, 2);
+        this.video.src = clip.videoUrl;
+        this.video.poster = clip.posterUrl;
+        this.downloadChapterLink.href = clip.videoUrl;
+        this.downloadChapterLink.download = clip.downloadName;
+        this.promptCodeBox.textContent = clip.scriptInfo;
 
         this.chaptersGrid.querySelectorAll(".chapter-card").forEach((c) => {
-            c.classList.toggle("is-active", Number(c.dataset.idx) === ch.index);
+            c.classList.toggle("is-active", Number(c.dataset.idx) === clip.index);
         });
 
         this._updateProgress();
@@ -247,17 +196,13 @@ class OmniDocumentaryCinema {
     }
 
     _updateProgress() {
-        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 8;
+        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 28;
         const cur = this.video.currentTime || 0;
         const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
+        this.progressFill.style.width = `${pct}%`;
 
-        this.segFills.forEach((fill, idx) => {
-            if (idx < this.currentIndex) fill.style.width = "100%";
-            else if (idx === this.currentIndex) fill.style.width = `${pct}%`;
-            else fill.style.width = "0%";
-        });
-
-        this.timeReadout.textContent = `第 ${this.currentIndex + 1} / ${CHAPTERS.length} 章 · ${fmtSec(cur)} / ${fmtSec(dur)}`;
+        const clip = CLIPS[this.currentIndex] || CLIPS[0];
+        this.timeReadout.textContent = `${clip.title} · ${fmtSec(cur)} / ${fmtSec(dur)}`;
     }
 
     _syncControlStates() {
@@ -265,10 +210,6 @@ class OmniDocumentaryCinema {
         this.bigPlayOverlay.classList.toggle("is-playing", playing);
         this.playPauseBtn.textContent = playing ? "❚❚ 暂停" : "▶ 播放";
         this.muteBtn.textContent = this.video.muted ? "声音: 静音" : "声音: 开";
-        this.autoAdvanceBtn.textContent = this.autoAdvance ? "四章自动连播: 开" : "四章自动连播: 关";
-        this.autoAdvanceBtn.classList.toggle("is-active", this.autoAdvance);
-        this.subtitleToggleBtn.textContent = this.subtitlesVisible ? "双语字幕: 开" : "双语字幕: 关";
-        this.subtitleToggleBtn.classList.toggle("is-active", this.subtitlesVisible);
     }
 
     _startAmbilightLoop() {
@@ -285,5 +226,5 @@ class OmniDocumentaryCinema {
 }
 
 window.addEventListener("DOMContentLoaded", () => {
-    window.__OMNI_DOC_APP__ = new OmniDocumentaryCinema();
+    window.__OMNI_DOC_APP__ = new JinmingPreviewCinema();
 });

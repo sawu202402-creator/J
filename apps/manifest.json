@@ -3,15 +3,22 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "由 Google AI Studio Gemini Omni 1.2 Flash 原生生成的四章 720p 24fps 有声自然纪录片放映厅（荧光夜海、翡翠雨林、极地冰川、星空绿洲），含中文纪录片旁白配音、双语字幕与 Ambilight 环境光影院。",
+      "description": "金鸣 43 年《心回家的路》先行预览篇（丁天惠分享）：借鉴《松赞23年｜一条回家的路》人文开篇与高山电影滤镜，包含上传山居图 AI 晨雾暖阳重绘片头、两段附件环绕视频 AI 超清化松赞调色重制、丁天惠逐字画外音与大气中式器乐同步成片。",
       "category": "ai-video",
-      "categoryLabel": "AI 纪录片",
+      "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "1.0.1",
-      "updatedAt": "2026-12-11T13:22:59+05:30",
-      "versions": []
+      "version": "2.0.0",
+      "updatedAt": "2026-12-11T14:00:27+05:30",
+      "versions": [
+        {
+          "version": "1.0.1",
+          "label": "v1.0.1 自然秘境版",
+          "note": "改版为松赞风《心回家的路》人文纪录片前的完整快照",
+          "createdAt": "2026-12-11T13:35:14+05:30"
+        }
+      ]
     },
     {
       "id": "wow-quest-log",

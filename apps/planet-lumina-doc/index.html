@@ -3,102 +3,150 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#060911" />
-    <title>jm · AI 原生纪录片</title>
+    <meta name="theme-color" content="#0b0d12" />
+    <title>jm · 心回家的路（金鸣 43 年先行预览篇）</title>
     <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
 </head>
 <body>
     <main class="doc-shell">
         <header class="doc-header">
-            <div>
-                <div class="doc-eyebrow">GOOGLE AI STUDIO · GEMINI OMNI 1.2 FLASH &amp; GENIE 4 NATIVE CINEMA</div>
-                <h1 class="doc-title">jm</h1>
+            <div class="header-copy">
+                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享篇 · GEMINI 3.1 IMAGE + OMNI 1.2 + PRO TTS</div>
+                <h1 class="doc-title">jm ·《心回家的路》先行预览版</h1>
                 <p class="doc-subtitle">
-                    全片四章真实音画同步视频均由 Google AI Studio 的 <strong>Gemini Omni 1.2 Flash</strong>（Interactions API）原生生成，包含 24fps 720p 宽银幕电影镜头、中文纪录片旁白配音与环境交响声场。
+                    借鉴《松赞23年｜一条回家的路》开篇仪式感与高山人文滤镜：开篇基于上传山居图经 AI 晨雾暖阳重构并压印「心回家的路」；随后无缝衔接两段附件环绕视频的 <strong>AI 超清化 + 松赞冷蓝暖金电影调色版</strong>，配丁天惠逐字画外音、大气中式器乐与同步白字字幕。
                 </p>
             </div>
             <div class="header-actions">
-                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播全片（四章无缝放映）</button>
-                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/ch1_ocean.mp4" download="jm_第1章_荧光夜海的呼吸.mp4">下载当前章节 (.mp4)</a>
+                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 从头播放完整预览片（28s）</button>
+                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_金鸣43年先行预览版.mp4">⬇ 下载完整合成片 (.mp4)</a>
+                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_完整预览.mp4">下载当前镜头</a>
             </div>
         </header>
 
         <!-- Main Cinema Theater -->
-        <section class="theater-wrap" aria-label="纪录片主放映厅">
+        <section class="theater-wrap" aria-label="金鸣先行预览主放映厅">
             <canvas id="ambilightCanvas" class="ambilight-canvas" width="64" height="36"></canvas>
 
-            <div id="videoViewport" class="video-viewport">
+            <div id="videoViewport" class="video-viewport is-opening-chapter">
                 <video
                     id="docVideo"
                     class="doc-video"
-                    src="/apps/planet-lumina-doc/assets/ch1_ocean.mp4"
-                    poster="/apps/planet-lumina-doc/assets/ch1_ocean.webp"
+                    src="/apps/planet-lumina-doc/assets/jm_preview_full.mp4"
+                    poster="/apps/planet-lumina-doc/assets/cover.webp"
                     playsinline
                     preload="metadata"
                 ></video>
 
-                <div class="video-top-badges">
-                    <span id="activeChapterPill" class="chapter-pill">第一章 · 荧光夜海的呼吸</span>
-                    <span class="model-pill">Gemini Omni 1.2 Flash · 720p 24fps 原生音画</span>
-                </div>
-
-                <div id="subtitleOverlay" class="subtitle-overlay">
-                    <div id="subZhText" class="sub-zh">在地球最深邃的海岸线上，亿万微光正悄然苏醒，点亮夜海的呼吸。</div>
-                    <div id="subEnText" class="sub-en">Along Earth's deepest coastlines, billions of bioluminescent sparks awaken beneath the Milky Way.</div>
-                </div>
-
                 <div id="bigPlayOverlay" class="big-play-overlay">
-                    <div class="play-orb">▶</div>
-                    <div style="font-weight:700;font-size:13.5px;color:#fde68a;text-shadow:0 2px 8px #000;">点击开启有声全章连播</div>
+                    <button class="cinema-launch-pill" type="button">
+                        <span class="launch-triangle">▶</span>
+                        <span>点击有声播放《心回家的路》先行预览成片（28s）</span>
+                    </button>
                 </div>
             </div>
 
             <div class="cinema-controls">
-                <div id="timelineSegments" class="timeline-segments" aria-label="四章进度条">
-                    <div class="seg-track" data-seg="0"><div class="seg-fill"></div></div>
-                    <div class="seg-track" data-seg="1"><div class="seg-fill"></div></div>
-                    <div class="seg-track" data-seg="2"><div class="seg-fill"></div></div>
-                    <div class="seg-track" data-seg="3"><div class="seg-fill"></div></div>
+                <div id="timelineSegments" class="timeline-segments is-four" aria-label="播放进度条">
+                    <div class="seg-track" id="masterProgressTrack" title="点击拖动全片进度"><div class="seg-fill" id="masterProgressFill"></div></div>
                 </div>
 
                 <div class="controls-row">
                     <div class="ctrl-left">
                         <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
-                        <button id="prevChapBtn" class="btn-ghost" type="button">上一章</button>
-                        <button id="nextChapBtn" class="btn-ghost" type="button">下一章</button>
+                        <button id="restartBtn" class="btn-ghost" type="button">↺ 重播</button>
                         <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
-                        <span id="timeReadout" class="time-readout">第 1 / 4 章 · 00:00 / 00:08</span>
+                        <span id="timeReadout" class="time-readout">完整预览成片 · 00:00 / 00:28</span>
                     </div>
                     <div class="ctrl-right">
-                        <button id="autoAdvanceBtn" class="btn-ghost is-active" type="button">四章自动连播: 开</button>
-                        <button id="subtitleToggleBtn" class="btn-ghost is-active" type="button">双语字幕: 开</button>
                         <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
                     </div>
                 </div>
             </div>
         </section>
 
-        <!-- 4 Chapters Selection Storyboard -->
-        <section aria-label="四章分镜目录">
+        <!-- 4 Switchable Modes: Full 28s Master + 3 Individual Shots -->
+        <section aria-label="成片与单镜头检视">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>全片四章分镜选集</h2>
-                <span style="color: var(--text-muted); font-size: 13px;">点击任意章节立即切换放映，全片播完自动无缝衔接下一章</span>
+                <h2>全片连播与分镜检视</h2>
+                <span class="section-hint">默认播放一镜到底无缝混音的 28 秒完整合成片，也可单独点击检视或下载每一段分镜</span>
             </div>
-            <div id="chaptersGrid" class="chapters-grid"></div>
+            <div id="chaptersGrid" class="chapters-grid is-four-cols"></div>
         </section>
 
-        <!-- Omni 1.2 & Genie 4 Production Notes -->
-        <section class="director-card" aria-label="AI 制片与模型规格">
+        <!-- 3-Pair Before vs After AI Ultra-HD & Songtsam Filter Showcase -->
+        <section class="compare-section" aria-label="三组原始素材与 AI 超清松赞滤镜对比">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>三组上传素材 · 原图/原片 vs AI 超清重构 + 松赞电影滤镜对比</h2>
+                <span class="section-hint">全部基于你上传的 1 张图片与 2 段环绕视频一对一 AI 超清重制与色调统一</span>
+            </div>
+
+            <div class="compare-stack">
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp1_courtyard_orig.webp" alt="开篇上传山居原图" loading="lazy" />
+                            <span class="compare-tag">开篇原图 · 上传实景图</span>
+                        </div>
+                        <figcaption>上传的院落航拍原始照片（散射平光）</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cover.webp" alt="开篇 AI 重绘心回家的路" loading="lazy" />
+                            <span class="compare-tag is-gold">开篇 AI 重绘 +「心回家的路」片头定帧</span>
+                        </div>
+                        <figcaption>Gemini 3.1 破晓晨雾暖阳重构 + 参考视频同款宋刻片头「心回家的路」，并驱动缓慢推镜</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp2_paifang_orig.webp" alt="附件视频1原始帧" loading="lazy" />
+                            <span class="compare-tag">附件视频 1 原帧 · 阴天平光偏软</span>
+                        </div>
+                        <figcaption>原视频 1：青林谜镇石牌坊（阴天灰白平光、远山层次偏淡）</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp2_paifang_ai.webp" alt="附件视频1 AI 超清松赞滤镜帧" loading="lazy" />
+                            <span class="compare-tag is-gold">附件视频 1 · AI 超清化 + 松赞冷蓝暖金滤镜</span>
+                        </div>
+                        <figcaption>1:1 保留「青林谜镇」石刻牌坊与瑞雪红檐，超清强化石雕细节并注入松赞高山云雾冷蓝与破晓暖金影调</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp3_pavilion_orig.webp" alt="附件视频2原始帧" loading="lazy" />
+                            <span class="compare-tag">附件视频 2 原帧 · 720p 暗部偏糊</span>
+                        </div>
+                        <figcaption>原视频 2：山顶双层飞檐古亭（低照度暗部噪点与压缩模糊）</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp3_pavilion_ai.webp" alt="附件视频2 AI 超清松赞滤镜帧" loading="lazy" />
+                            <span class="compare-tag is-gold">附件视频 2 · AI 超清化 + 松赞暮色云海暖灯滤镜</span>
+                        </div>
+                        <figcaption>消除暗部噪点与模糊，超清还原飞檐花窗木构与山谷暮色云海，冷靛蓝天空与檐下暖琥珀灯火交相辉映</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Script & Audio Specs -->
+        <section class="director-card" aria-label="画外音台词与制片参数">
             <div>
-                <h3 style="margin: 0 0 10px; color: var(--gold-soft); font-size: 16.5px;">当前章节 · Gemini Omni 1.2 Interactions API 导演分镜指令</h3>
+                <h3 class="panel-heading-gold">本段逐字同步画外音台词（丁天惠）</h3>
                 <div id="promptCodeBox" class="prompt-code-box"></div>
             </div>
             <div>
-                <h3 style="margin: 0 0 10px; color: #7dd3fc; font-size: 16.5px;">制片技术规格（Omni 1.2 &amp; Genie 4）</h3>
+                <h3 class="panel-heading-sub">先行预览版制作说明（可随时微调与续接下一段）</h3>
                 <ul class="meta-list">
-                    <li><strong>视频生成引擎</strong>：Google AI Studio <code>models/gemini-omni-1.2-flash</code>（Interactions API <code>v1beta/interactions</code>），单次原生同步输出 1280×720 24fps 视频画面、中文纪录片旁白人声与环境配乐。</li>
-                    <li><strong>实时世界引擎兼容</strong>：同源支持 <code>models/genie-4</code> 24fps 720p 交互式世界流生成规范，可随时在协作舱指定新的纪录片主题（如深海、宇宙、古文明、动物迁徙）扩拍新章节。</li>
-                    <li><strong>沉浸式环境光影院</strong>：内置实时 Canvas Ambilight 边缘光采样与双语人文纪录片字幕，桌面宽屏与手机全屏自适应。</li>
+                    <li><strong>开篇仪式感对齐</strong>：复刻《松赞23年｜一条回家的路》开篇归途题记，以 AI 重绘院落晨雾金光配宽字距宋刻主标题 <code>心回家的路</code> 及中式竹笛弦乐引子。</li>
+                    <li><strong>两段附件视频 AI 超清与滤镜统一</strong>：通过 <code>gemini-3.1-flash-image</code> 超清重绘 + <code>gemini-omni-1.2-flash</code> 极缓慢平滑环绕，彻底解决原素材不够清晰的问题，并统一为松赞高山冷蓝对比暖琥珀金的纪实电影滤镜。</li>
+                    <li><strong>人声与配乐混音</strong>：采用温润真诚的女性创始人音色演绎丁天惠 43 年致辞，人声进入时大气中式器乐自动平滑压低（Ducking），底部压印参考视频同款无底框纯净白字字幕。如需调整配音音色（如换男声/语速）或继续发后续段落，随时在右侧协作舱告知！</li>
                 </ul>
             </div>
         </section>

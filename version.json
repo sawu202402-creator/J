@@ -1,12 +1,19 @@
 {
-  "version": "1.8.4",
-  "build": 17,
+  "version": "1.8.5",
+  "build": 18,
   "activeAppId": "planet-lumina-doc",
   "silent": false,
-  "announcement": "项目已更名为「jm」v1.0.1 并同步更新放映厅主标题与下载文件名，点击即可刷新体验。",
-  "summary": "将 AI 纪录片项目名称更新为 jm（v1.0.1）",
-  "updatedAt": "2026-12-11T13:22:59+05:30",
+  "announcement": "「jm · 心回家的路」v2.0.0 先行预览成片已上线，已完成开篇与两段环绕镜头的 AI 超清松赞滤镜重制及丁天惠画外音混音，点击即可观影！",
+  "summary": "上线金鸣 43 年《心回家的路》先行预览版（v2.0.0）：开篇 AI 重绘片头 + 两段环绕视频 AI 超清松赞滤镜重制 + 丁天惠逐字画外音",
+  "updatedAt": "2026-12-11T14:00:27+05:30",
   "history": [
+    {
+      "version": "1.8.5",
+      "build": 18,
+      "appId": "planet-lumina-doc",
+      "summary": "上线金鸣 43 年《心回家的路》先行预览版（v2.0.0）：开篇 AI 重绘片头 + 两段环绕视频 AI 超清松赞滤镜重制 + 丁天惠逐字画外音",
+      "updatedAt": "2026-12-11T14:00:27+05:30"
+    },
     {
       "version": "1.8.4",
       "build": 17,
