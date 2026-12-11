@@ -558,26 +558,19 @@ class CozyForestQuestApp {
         }
         this.switchYardBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            if (this.currentScene !== "yard") this.sfx.playDoorOpen();
-            else this.sfx.playUiClick();
-            const fromHome = this.currentScene === "home";
-            this.setScene("yard", { spawnAtDoor: false, spawnFromBridge: fromHome });
+            this.sfx.playUiClick();
+            this.setScene("yard", { walkSmooth: true });
         });
         this.switchCabinBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            this.sfx.playDoorOpen();
-            this.setScene("cabin", { spawnAtDoor: false });
+            this.sfx.playUiClick();
+            this.setScene("cabin", { walkSmooth: true });
         });
         if (this.switchHomeBtn) {
             this.switchHomeBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
-                if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
-                    this.sfx.playUiClick();
-                    this.world3d.walkToSouthBankHomeDoorAndEnter();
-                } else {
-                    this.sfx.playDoorOpen();
-                    this.setScene("home");
-                }
+                this.sfx.playUiClick();
+                this.setScene("home", { walkSmooth: true });
             });
         }
         if (this.bridgePortalBtn) {
@@ -860,15 +853,16 @@ class CozyForestQuestApp {
             bridgePortalBtnEl: this.bridgePortalBtn,
             homeDoorPortalBtnEl: this.homeDoorPortalBtn,
             onSelectNpc: (npcId) => this.openNpcInteraction(npcId),
+            onZoneChange: (zone) => {
+                const mapped = zone === "inn" ? "cabin" : (zone === "home" ? "home" : "yard");
+                this.currentScene = mapped;
+                this.campStage.dataset.scene = mapped;
+                this.sfx.setZoneMusic(zone === "inn" ? "tavern" : "nature");
+                this._renderAudioButtons();
+                this.renderCamp();
+            },
             onTriggerPortal: (targetScene) => {
-                this.sfx.playDoorOpen();
-                if (targetScene === "yard_from_bridge") {
-                    this.setScene("yard", { spawnFromBridge: true });
-                } else if (targetScene === "home") {
-                    this.setScene("home");
-                } else {
-                    this.setScene(targetScene, { spawnAtDoor: true });
-                }
+                this.setScene(targetScene === "yard_from_bridge" ? "yard" : targetScene, { walkSmooth: true });
             },
             onHomeAction: (action, payload) => this._handleHomeAction(action, payload),
             onFootstep: ({ surface, isMounted }) => this.sfx.playFootstep(surface, isMounted),
@@ -956,7 +950,7 @@ class CozyForestQuestApp {
 
     _renderAudioButtons() {
         const musicOn = !this.sfx.muted && (this.sfx.bgmPlaying || this.sfx.wantBgm);
-        const label = musicOn ? "闪金酒馆: 开" : "闪金酒馆: 停";
+        const label = this.sfx.getActiveMusicLabel();
         this.bgmToggleBtn.textContent = label;
         this.bgmToggleBtn.classList.toggle("is-music-on", musicOn);
         if (this.stageBgmQuickBtn) {
@@ -966,13 +960,20 @@ class CozyForestQuestApp {
         this.muteToggleBtn.textContent = this.sfx.muted ? "音效: 关" : "音效: 开";
     }
 
-    setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false } = {}) {
+    setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false, walkSmooth = false } = {}) {
         const nextScene = (sceneName === "cabin" || sceneName === "home") ? sceneName : "yard";
+        if (walkSmooth && this.world3d && this.world3d.webglReady) {
+            const walked = this.world3d.setScene(nextScene, { spawnAtDoor, spawnFromBridge, walkSmooth: true });
+            if (walked === "walking") {
+                return;
+            }
+        }
         this.currentScene = nextScene;
         this.campStage.dataset.scene = nextScene;
-        this.sfx.setSceneAmbience(nextScene);
+        this.sfx.setZoneMusic(nextScene === "cabin" ? "tavern" : "nature");
+        this._renderAudioButtons();
         if (this.world3d) {
-            this.world3d.setScene(nextScene, { spawnAtDoor, spawnFromBridge });
+            this.world3d.setScene(nextScene, { spawnAtDoor, spawnFromBridge, walkSmooth: false });
         }
         this.renderCamp();
     }
@@ -1524,9 +1525,6 @@ class CozyForestQuestApp {
         if (!npc) return;
         if (this.activeTab !== "camp") {
             this.switchTab("camp");
-        }
-        if (this.currentScene !== npc.scene) {
-            this.setScene(npc.scene, { spawnAtDoor: true });
         }
         if (this.world3d && this.world3d.webglReady) {
             const entry = this.world3d.npcEntries.get(npc.id);

@@ -95,7 +95,7 @@
                             <span>✦ 给 NPC 派发任务</span>
                         </button>
                         <button id="hudManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">冒险手册</button>
-                        <button id="bgmToggleBtn" class="wow-btn-stone wow-btn-sm is-music-on" type="button">闪金酒馆: 开</button>
+                        <button id="bgmToggleBtn" class="wow-btn-stone wow-btn-sm is-music-on" type="button">艾尔文森林: 开</button>
                         <button id="muteToggleBtn" class="wow-btn-stone wow-btn-sm" type="button">音效: 开</button>
                         <button id="backupMenuBtn" class="wow-btn-stone wow-btn-sm" type="button">存档备份</button>
                     </div>
@@ -139,7 +139,7 @@
                     <div class="stage-utility-group">
                         <button id="stageMentorDispatchBtn" class="wow-btn-crimson wow-btn-sm is-hidden" type="button">✦ 派发任务</button>
                         <button id="openLQuestLogBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">任务 (L)</button>
-                        <button id="stageBgmQuickBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill is-music-on" type="button">闪金酒馆: 开</button>
+                        <button id="stageBgmQuickBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill is-music-on" type="button">艾尔文森林: 开</button>
                         <button id="openManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">
                             <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
                             <span>冒险手册</span>
@@ -157,8 +157,8 @@
                     </div>
                 </div>
 
-                <!-- Interactive Tavern / Exit Door Portal Hotspot -->
-                <button id="scenePortalBtn" class="scene-portal-hotspot" type="button" style="left: 26%; top: 34%;">
+                <!-- Unified Open-World Walk-In Buildings: Separate Portal Switching Removed per User Request (zv61u) -->
+                <button id="scenePortalBtn" class="scene-portal-hotspot is-hidden" type="button" style="display: none;" aria-hidden="true">
                     <span id="scenePortalLabel">狮王之傲旅店</span>
                     <span id="scenePortalBadge" class="portal-badge">1</span>
                 </button>
@@ -168,8 +168,8 @@
                     <span></span>
                 </button>
 
-                <!-- Interactive South-Bank Homestead House Front Door Hotspot -->
-                <button id="homeDoorPortalBtn" class="scene-portal-hotspot bridge-portal-hotspot" type="button" style="left: 36%; top: 76%; display: none;">
+                <!-- Walk-In South-Bank Manor Home: Separate Door Portal Hidden -->
+                <button id="homeDoorPortalBtn" class="scene-portal-hotspot bridge-portal-hotspot is-hidden" type="button" style="display: none;" aria-hidden="true">
                     <span>进入我的家</span>
                 </button>
 

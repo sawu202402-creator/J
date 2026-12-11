@@ -29,8 +29,8 @@
       "icon": "悟",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "5.4.0",
-      "updatedAt": "2026-12-11T16:30:52+05:30",
+      "version": "5.5.0",
+      "updatedAt": "2026-12-11T17:26:53+05:30",
       "versions": [
         {
           "version": "4.7.0",

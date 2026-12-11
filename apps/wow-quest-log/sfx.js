@@ -10,6 +10,8 @@
  *   - 角色实时走路脚步声（按地形自动切换）：草地 (`mFootSmallGrass`)、土路 (`mFootSmallDirt`)、石板广场与石拱桥 (`mFootMediumLargeStone`)、酒馆与家园橡木地板 (`mFootSmallWood`) 及骑乘装甲战虎奔跑虎爪声 (`CatStep`)
  */
 const GOLDSHIRE_TAVERN_BGM_URL = "/apps/wow-quest-log/assets/goldshire-tavern-bgm.mp3";
+const ELWYNN_FOREST_BGM_URL = "/apps/wow-quest-log/assets/elwynn-forest-bgm.mp3";
+const ELWYNN_NATURE_AMBIENCE_URL = "/apps/wow-quest-log/assets/elwynn-nature-ambience.mp3";
 const WOW_SFX_BASE = "/apps/wow-quest-log/assets/sfx";
 
 const WOW_SFX_FILES = {
@@ -53,6 +55,7 @@ export class CozyForestAudioEngine {
         this.bgmPlaying = false;
         this.wantBgm = true;
         this.currentScene = "yard";
+        this.currentZone = "nature"; // "nature" (艾尔文森林原版户外配乐 + 鸟鸣风声环境音) | "tavern" (闪金镇狮王之傲酒馆原版配乐)
         this._bgmTimer = null;
         this._stepIndex = 0;
         this._nextStepTime = 0;
@@ -60,12 +63,24 @@ export class CozyForestAudioEngine {
         this._ambienceNode = null;
         this._ambienceGain = null;
 
-        // Authentic WoW Goldshire Lion's Pride Inn Tavern BGM state
+        // Dual-Zone Seamless Crossfade WebAudio Decks (Elwynn Forest Nature vs Lion's Pride Tavern)
         this._rawBgmPromise = null;
+        this._rawForestBgmPromise = null;
+        this._rawNatureAmbPromise = null;
         this._decodedTavernBuffer = null;
+        this._decodedForestBuffer = null;
+        this._decodedNatureAmbBuffer = null;
+
         this._bgmSourceNode = null;
         this._bgmGainNode = null;
+        this._forestSourceNode = null;
+        this._forestGainNode = null;
+        this._natureAmbSourceNode = null;
+        this._natureAmbGainNode = null;
+
         this._fallbackAudioEl = null;
+        this._fallbackForestEl = null;
+        this._fallbackNatureAmbEl = null;
         this._startingBgm = false;
 
         // Authentic WoW SFX preloaded raw bytes & decoded WebAudio AudioBuffers
@@ -160,10 +175,22 @@ export class CozyForestAudioEngine {
     }
 
     _preloadTavernBgmBytes() {
-        if (this._rawBgmPromise || typeof fetch !== "function") return this._rawBgmPromise;
-        this._rawBgmPromise = fetch(GOLDSHIRE_TAVERN_BGM_URL)
-            .then((r) => (r.ok ? r.arrayBuffer() : null))
-            .catch(() => null);
+        if (typeof fetch !== "function") return null;
+        if (!this._rawBgmPromise) {
+            this._rawBgmPromise = fetch(GOLDSHIRE_TAVERN_BGM_URL)
+                .then((r) => (r.ok ? r.arrayBuffer() : null))
+                .catch(() => null);
+        }
+        if (!this._rawForestBgmPromise) {
+            this._rawForestBgmPromise = fetch(ELWYNN_FOREST_BGM_URL)
+                .then((r) => (r.ok ? r.arrayBuffer() : null))
+                .catch(() => null);
+        }
+        if (!this._rawNatureAmbPromise) {
+            this._rawNatureAmbPromise = fetch(ELWYNN_NATURE_AMBIENCE_URL)
+                .then((r) => (r.ok ? r.arrayBuffer() : null))
+                .catch(() => null);
+        }
         return this._rawBgmPromise;
     }
 
@@ -267,15 +294,38 @@ export class CozyForestAudioEngine {
         };
     }
 
+    getActiveMusicLabel() {
+        const musicOn = !this.muted && (this.bgmPlaying || this.wantBgm);
+        const zoneName = this.currentZone === "tavern" ? "闪金酒馆" : "艾尔文森林";
+        return `${zoneName}: ${musicOn ? "开" : "停"}`;
+    }
+
+    setZoneMusic(zoneName) {
+        const isTavern = zoneName === "tavern" || zoneName === "inn" || zoneName === "cabin";
+        const nextZone = isTavern ? "tavern" : "nature";
+        this.currentZone = nextZone;
+        this.currentScene = isTavern ? "cabin" : "yard";
+
+        const tavernVol = isTavern ? 0.38 : 0.0001;
+        const forestVol = isTavern ? 0.0001 : 0.36;
+        const ambVol = isTavern ? 0.0001 : 0.20;
+
+        if (this.ctx && this.bgmPlaying && !this.muted) {
+            const now = this.ctx.currentTime;
+            if (this._bgmGainNode) this._bgmGainNode.gain.setTargetAtTime(tavernVol, now, 0.55);
+            if (this._forestGainNode) this._forestGainNode.gain.setTargetAtTime(forestVol, now, 0.55);
+            if (this._natureAmbGainNode) this._natureAmbGainNode.gain.setTargetAtTime(ambVol, now, 0.55);
+        }
+        if (this.bgmPlaying && !this.muted) {
+            if (this._fallbackAudioEl) this._fallbackAudioEl.volume = isTavern ? 0.38 : 0.0;
+            if (this._fallbackForestEl) this._fallbackForestEl.volume = isTavern ? 0.0 : 0.36;
+            if (this._fallbackNatureAmbEl) this._fallbackNatureAmbEl.volume = isTavern ? 0.0 : 0.20;
+        }
+        return nextZone;
+    }
+
     setSceneAmbience(scene) {
-        this.currentScene = (scene === "cabin" || scene === "home") ? scene : "yard";
-        const targetBgmVol = this.currentScene === "cabin" ? 0.74 : 0.62;
-        if (this._bgmGainNode && this.ctx && this.bgmPlaying && !this.muted) {
-            this._bgmGainNode.gain.setTargetAtTime(targetBgmVol, this.ctx.currentTime, 0.35);
-        }
-        if (this._fallbackAudioEl && this.bgmPlaying && !this.muted) {
-            this._fallbackAudioEl.volume = targetBgmVol;
-        }
+        return this.setZoneMusic(scene);
     }
 
     toggleBgm() {
@@ -307,15 +357,15 @@ export class CozyForestAudioEngine {
         return this.muted;
     }
 
-    /* ================= Authentic World of Warcraft Goldshire Lion's Pride Inn Tavern BGM ================= */
+    /* ================= Dual-Zone Seamless Crossfade: Elwynn Forest Nature vs Lion's Pride Inn Tavern ================= */
 
     async startBgm() {
         if (this.muted || this.bgmPlaying || this._startingBgm) return;
         const ctx = this._ensureCtx();
-        const targetVol = this.currentScene === "cabin" ? 0.74 : 0.62;
+        const isTavern = this.currentZone === "tavern";
 
         if (!ctx) {
-            this._startHtmlAudioFallback(targetVol);
+            this._startHtmlAudioFallback();
             return;
         }
 
@@ -324,49 +374,108 @@ export class CozyForestAudioEngine {
             if (ctx.state === "suspended") {
                 await ctx.resume().catch(() => {});
             }
-            if (!this._decodedTavernBuffer) {
-                const rawBuf = await (this._rawBgmPromise || this._preloadTavernBgmBytes());
-                if (rawBuf) {
-                    const cloned = rawBuf.slice(0);
-                    this._decodedTavernBuffer = await ctx.decodeAudioData(cloned);
-                }
-            }
+            this._preloadTavernBgmBytes();
+
+            const decodeOnce = async (existing, rawPromise) => {
+                if (existing) return existing;
+                const raw = await rawPromise;
+                if (!raw) return null;
+                return ctx.decodeAudioData(raw.slice(0)).catch(() => null);
+            };
+
+            const [tavBuf, forBuf, ambBuf] = await Promise.all([
+                decodeOnce(this._decodedTavernBuffer, this._rawBgmPromise),
+                decodeOnce(this._decodedForestBuffer, this._rawForestBgmPromise),
+                decodeOnce(this._decodedNatureAmbBuffer, this._rawNatureAmbPromise)
+            ]);
+            this._decodedTavernBuffer = tavBuf;
+            this._decodedForestBuffer = forBuf;
+            this._decodedNatureAmbBuffer = ambBuf;
+
             if (this.muted || !this.wantBgm) {
                 this._startingBgm = false;
                 return;
             }
-            if (this._decodedTavernBuffer) {
-                if (this._bgmSourceNode) {
-                    try { this._bgmSourceNode.stop(); } catch (_) {}
-                    this._bgmSourceNode = null;
+
+            if (tavBuf || forBuf) {
+                this._stopWebAudioDeckNodes();
+                const now = ctx.currentTime;
+
+                if (tavBuf) {
+                    const src = ctx.createBufferSource();
+                    src.buffer = tavBuf;
+                    src.loop = true;
+                    const g = ctx.createGain();
+                    const tv = isTavern ? 0.38 : 0.0001;
+                    g.gain.setValueAtTime(0.0001, now);
+                    g.gain.linearRampToValueAtTime(tv, now + 0.85);
+                    src.connect(g);
+                    g.connect(ctx.destination);
+                    src.start(0);
+                    this._bgmSourceNode = src;
+                    this._bgmGainNode = g;
                 }
-                const src = ctx.createBufferSource();
-                src.buffer = this._decodedTavernBuffer;
-                src.loop = true;
 
-                const gainNode = ctx.createGain();
-                gainNode.gain.setValueAtTime(0.001, ctx.currentTime);
-                gainNode.gain.linearRampToValueAtTime(targetVol, ctx.currentTime + 0.65);
+                if (forBuf) {
+                    const src = ctx.createBufferSource();
+                    src.buffer = forBuf;
+                    src.loop = true;
+                    const g = ctx.createGain();
+                    const fv = isTavern ? 0.0001 : 0.36;
+                    g.gain.setValueAtTime(0.0001, now);
+                    g.gain.linearRampToValueAtTime(fv, now + 0.85);
+                    src.connect(g);
+                    g.connect(ctx.destination);
+                    src.start(0);
+                    this._forestSourceNode = src;
+                    this._forestGainNode = g;
+                }
 
-                src.connect(gainNode);
-                gainNode.connect(ctx.destination);
-                src.start(0);
+                if (ambBuf) {
+                    const src = ctx.createBufferSource();
+                    src.buffer = ambBuf;
+                    src.loop = true;
+                    const g = ctx.createGain();
+                    const av = isTavern ? 0.0001 : 0.20;
+                    g.gain.setValueAtTime(0.0001, now);
+                    g.gain.linearRampToValueAtTime(av, now + 0.85);
+                    src.connect(g);
+                    g.connect(ctx.destination);
+                    src.start(0);
+                    this._natureAmbSourceNode = src;
+                    this._natureAmbGainNode = g;
+                }
 
-                this._bgmSourceNode = src;
-                this._bgmGainNode = gainNode;
                 this.bgmPlaying = true;
             } else {
-                this._startHtmlAudioFallback(targetVol);
+                this._startHtmlAudioFallback();
             }
         } catch (_) {
-            this._startHtmlAudioFallback(targetVol);
+            this._startHtmlAudioFallback();
         } finally {
             this._startingBgm = false;
         }
     }
 
-    _startHtmlAudioFallback(targetVol = 0.65) {
+    _stopWebAudioDeckNodes() {
+        for (const key of ["_bgmSourceNode", "_forestSourceNode", "_natureAmbSourceNode"]) {
+            if (this[key]) {
+                try { this[key].stop(); } catch (_) {}
+                try { this[key].disconnect(); } catch (_) {}
+                this[key] = null;
+            }
+        }
+        for (const gKey of ["_bgmGainNode", "_forestGainNode", "_natureAmbGainNode"]) {
+            if (this[gKey]) {
+                try { this[gKey].disconnect(); } catch (_) {}
+                this[gKey] = null;
+            }
+        }
+    }
+
+    _startHtmlAudioFallback() {
         if (this.muted || !this.wantBgm) return;
+        const isTavern = this.currentZone === "tavern";
         try {
             if (!this._fallbackAudioEl) {
                 const a = new Audio(GOLDSHIRE_TAVERN_BGM_URL);
@@ -374,13 +483,27 @@ export class CozyForestAudioEngine {
                 a.preload = "auto";
                 this._fallbackAudioEl = a;
             }
-            this._fallbackAudioEl.volume = targetVol;
-            const p = this._fallbackAudioEl.play();
+            if (!this._fallbackForestEl) {
+                const f = new Audio(ELWYNN_FOREST_BGM_URL);
+                f.loop = true;
+                f.preload = "auto";
+                this._fallbackForestEl = f;
+            }
+            if (!this._fallbackNatureAmbEl) {
+                const n = new Audio(ELWYNN_NATURE_AMBIENCE_URL);
+                n.loop = true;
+                n.preload = "auto";
+                this._fallbackNatureAmbEl = n;
+            }
+            this._fallbackAudioEl.volume = isTavern ? 0.38 : 0.0;
+            this._fallbackForestEl.volume = isTavern ? 0.0 : 0.36;
+            this._fallbackNatureAmbEl.volume = isTavern ? 0.0 : 0.20;
             this.bgmPlaying = true;
-            if (p && typeof p.catch === "function") {
-                p.catch(() => {
-                    this.bgmPlaying = false;
-                });
+            for (const el of [this._fallbackAudioEl, this._fallbackForestEl, this._fallbackNatureAmbEl]) {
+                const p = el.play();
+                if (p && typeof p.catch === "function") {
+                    p.catch(() => { this.bgmPlaying = false; });
+                }
             }
         } catch (_) {}
     }
@@ -388,17 +511,11 @@ export class CozyForestAudioEngine {
     stopBgm() {
         this.bgmPlaying = false;
         this._startingBgm = false;
-        if (this._bgmSourceNode) {
-            try { this._bgmSourceNode.stop(); } catch (_) {}
-            try { this._bgmSourceNode.disconnect(); } catch (_) {}
-            this._bgmSourceNode = null;
-        }
-        if (this._bgmGainNode) {
-            try { this._bgmGainNode.disconnect(); } catch (_) {}
-            this._bgmGainNode = null;
-        }
-        if (this._fallbackAudioEl) {
-            try { this._fallbackAudioEl.pause(); } catch (_) {}
+        this._stopWebAudioDeckNodes();
+        for (const el of [this._fallbackAudioEl, this._fallbackForestEl, this._fallbackNatureAmbEl]) {
+            if (el) {
+                try { el.pause(); } catch (_) {}
+            }
         }
         if (this._bgmTimer) {
             clearInterval(this._bgmTimer);
