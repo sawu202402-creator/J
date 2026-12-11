@@ -27,10 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.6.0";
+} from "/apps/wow-quest-log/wow_models.js?v=6.7.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.6.0";
+const WOW_ASSET_VER = "6.7.0";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
@@ -353,6 +353,12 @@ export class CozyForestWorld3D {
         this.pressedMoveKeys = new Set();
         this.virtualJoyX = 0;
         this.virtualJoyY = 0;
+        // Walk vs 2x Run Speed State (s95te: 跑的速度是走的2倍):
+        // Base Walk = 5.2 m/s, Run = 10.4 m/s (exact 2.0x Walk speed!)
+        this.isRunToggled = false;
+        this.isRunHeld = false;
+        this.isShiftSprint = false;
+        this.walkBaseSpeed = 5.2;
         this.keyVelX = 0;
         this.keyVelZ = 0;
         this.heroJumpY = 0;
@@ -2513,6 +2519,29 @@ export class CozyForestWorld3D {
         }
     }
 
+    isRunModeActive() {
+        return Boolean(this.isRunToggled || this.isRunHeld || this.isShiftSprint);
+    }
+
+    setRunModeState({ toggled = null, held = null, shift = null } = {}) {
+        if (toggled !== null) this.isRunToggled = Boolean(toggled);
+        if (held !== null) this.isRunHeld = Boolean(held);
+        if (shift !== null) this.isShiftSprint = Boolean(shift);
+        return this.isRunModeActive();
+    }
+
+    getActiveMoveSpeed() {
+        // Exact 2.0x speed when Run ("跑") is active vs Walk ("走")! (s95te)
+        const mult = this.isRunModeActive() ? 2.0 : 1.0;
+        if (this.isHeroSwimming) {
+            return 3.8 * mult; // Walk-swim 3.8 m/s -> Run-swim 7.6 m/s (2.0x)
+        }
+        if (this.isHeroMountedOnTiger) {
+            return 8.5 * mult; // Mounted trot 8.5 m/s -> Gallop 17.0 m/s (2.0x)
+        }
+        return this.walkBaseSpeed * mult; // Walk 5.2 m/s -> Run 10.4 m/s (exact 2.0x!)
+    }
+
     triggerHeroJump() {
         if (this.isHeroLyingOnChair) this.standUpFromChair();
         if (this.isHeroSwimming) {
@@ -2578,7 +2607,11 @@ export class CozyForestWorld3D {
             lastX = ev.clientX;
             lastY = ev.clientY;
             this.cameraYaw -= dx * 0.0068;
-            this.cameraPitch = Math.max(0.06, Math.min(1.08, this.cameraPitch + dy * 0.0052));
+            // Full Unbounded 360° Vertical Camera Pitch Freedom (e91q2: 镜头俯仰角度为360度)!
+            let nextPitch = this.cameraPitch + dy * 0.0056;
+            while (nextPitch > Math.PI) nextPitch -= Math.PI * 2;
+            while (nextPitch <= -Math.PI) nextPitch += Math.PI * 2;
+            this.cameraPitch = nextPitch;
         });
 
         const endCameraDrag = (ev) => {
@@ -3219,7 +3252,7 @@ export class CozyForestWorld3D {
             const len = Math.hypot(dirX, dirZ) || 1;
             dirX /= len;
             dirZ /= len;
-            const maxSpeed = this.isHeroSwimming ? 6.8 : (this.isHeroMountedOnTiger ? 15.5 : 9.4);
+            const maxSpeed = this.getActiveMoveSpeed();
             targetVx = dirX * maxSpeed * mag;
             targetVz = dirZ * maxSpeed * mag;
         }
@@ -3270,7 +3303,7 @@ export class CozyForestWorld3D {
                     }
                 } else {
                     isRunning = true;
-                    const moveSpeed = this.isHeroSwimming ? 7.2 : (this.isHeroMountedOnTiger ? 16.5 : 10.6);
+                    const moveSpeed = this.getActiveMoveSpeed();
                     actualMoveSpeed = moveSpeed;
                     const step = Math.min(dist, moveSpeed * dt);
                     const ux = dx / dist;
@@ -3646,17 +3679,26 @@ export class CozyForestWorld3D {
         const aspect = this.camera.aspect || 1.5;
         const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.5 : 0;
         const isIndoors = zone === "inn" || zone === "home";
-        const effPitch = isIndoors ? Math.min(0.24, Math.max(0.10, this.cameraPitch * 0.85)) : this.cameraPitch;
+        // Full 360° Vertical Camera Pitch Orbit (-PI .. +PI) without gimbal lock (e91q2: 镜头俯仰角度为360度)!
+        const effPitch = this.cameraPitch;
         let effDist = isIndoors ? Math.min(5.2, this.cameraDist * 0.50 + portraitBoost * 0.25) : (this.cameraDist + portraitBoost);
 
         const sinY = Math.sin(this.cameraYaw);
         const cosY = Math.cos(this.cameraYaw);
-        let horizDist = Math.cos(effPitch) * effDist;
+        const cosP = Math.cos(effPitch);
+        const sinP = Math.sin(effPitch);
+        this.camera.up.set(0, cosP >= 0 ? 1 : -1, 0);
+
+        let horizDist = cosP * effDist;
         let camX = focusX + sinY * horizDist;
         let camZ = focusZ + cosY * horizDist;
-        const minSurfaceY = Math.max(WATER_SURFACE_Y + 0.55, getElwynnTerrainHeight(camX, camZ) + 0.65);
-        const groundAtCam = zone === "yard" ? minSurfaceY : (baseY + 0.55);
-        let camY = Math.max(groundAtCam, focusY + Math.sin(effPitch) * effDist);
+        const minSurfaceY = Math.max(WATER_SURFACE_Y + 0.38, getElwynnTerrainHeight(camX, camZ) + 0.42);
+        const groundAtCam = zone === "yard" ? minSurfaceY : (baseY + 0.42);
+        const rawCamY = focusY + sinP * effDist;
+        let camY = Math.max(groundAtCam, rawCamY);
+        // When the lower half of the 360° vertical pitch sphere dips below terrain/floor, keep camera safely above ground
+        // while elevating lookY continuously so the player's view angle rotates smoothly through all 360° (sky zenith & full loop)!
+        const groundLiftOffset = camY - rawCamY;
 
         // Authentic World of Warcraft 3D Spring-Arm Camera Collision (8rgu1):
         // Raycasts from hero head/shoulders OUTWARD against ALL intact building walls & ceilings (tested double-sided)
@@ -3681,7 +3723,7 @@ export class CozyForestWorld3D {
                     for (let i = 0; i < allMeshes.length; i++) allMeshes[i].material.side = prevSides[i];
 
                     if (hits.length > 0 && hits[0].distance < fullDist) {
-                        const safeDist = Math.max(1.45, hits[0].distance - 0.36);
+                        const safeDist = Math.max(1.35, hits[0].distance - 0.34);
                         camX = focusX + dirToCam.x * safeDist;
                         camY = Math.max(groundAtCam, focusY + 0.14 + dirToCam.y * safeDist);
                         camZ = focusZ + dirToCam.z * safeDist;
@@ -3690,8 +3732,17 @@ export class CozyForestWorld3D {
             }
         }
 
-        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * (isIndoors ? 22.0 : 12.0)));
-        this.camera.lookAt(focusX, focusY, focusZ);
+        this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * (isIndoors ? 22.0 : 14.0)));
+        if (groundLiftOffset > 0.001) {
+            // Preserve exact 360° pitch direction (-sinY*cosP, -sinP, -cosY*cosP) from the ground-clamped camera!
+            this.camera.lookAt(
+                this.camera.position.x - sinY * cosP * effDist,
+                this.camera.position.y - sinP * effDist,
+                this.camera.position.z - cosY * cosP * effDist
+            );
+        } else {
+            this.camera.lookAt(focusX, focusY, focusZ);
+        }
         if (this.skyDome) {
             this.skyDome.position.set(focusX, 0, focusZ);
         }

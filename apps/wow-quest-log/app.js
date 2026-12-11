@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.6.0";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.6.0";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.7.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.7.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.6.0";
+} from "/apps/wow-quest-log/db.js?v=6.7.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -183,15 +183,32 @@ class CozyForestQuestApp {
         this.wowMinimapCanvas = document.getElementById("wowMinimapCanvas");
         this.wowMinimapZoomInBtn = document.getElementById("wowMinimapZoomInBtn");
         this.wowMinimapZoomOutBtn = document.getElementById("wowMinimapZoomOutBtn");
+        this.wowMinimapBagBtn = document.getElementById("wowMinimapBagBtn");
         this.wowMinimapQuestBtn = document.getElementById("wowMinimapQuestBtn");
         this.wowMinimapMusicBtn = document.getElementById("wowMinimapMusicBtn");
         this.wowSkyWeatherBadge = document.getElementById("wowSkyWeatherBadge");
         this.virtualJoyZone = document.getElementById("virtualJoyZone");
         this.virtualJoyKnob = document.getElementById("virtualJoyKnob");
+        this.virtualRunBtn = document.getElementById("virtualRunBtn");
         this.virtualJumpBtn = document.getElementById("virtualJumpBtn");
         this.virtualMountBtn = document.getElementById("virtualMountBtn");
         this._minimapZoomSteps = [54, 125, 320, 820];
         this._minimapZoomIdx = 1;
+
+        // Classic WoW 16-Slot Backpack Panel (Hotkey "B" Toggle — a3ktc)
+        this.wowBackpackModal = document.getElementById("wowBackpackModal");
+        this.closeWowBackpackBtn = document.getElementById("closeWowBackpackBtn");
+        this.wowBackpackSlotCount = document.getElementById("wowBackpackSlotCount");
+        this.wowBackpackGrid = document.getElementById("wowBackpackGrid");
+        this.wowBpInspIcon = document.getElementById("wowBpInspIcon");
+        this.wowBpInspTitle = document.getElementById("wowBpInspTitle");
+        this.wowBpInspTag = document.getElementById("wowBpInspTag");
+        this.wowBpInspDesc = document.getElementById("wowBpInspDesc");
+        this.wowBpUseItemBtn = document.getElementById("wowBpUseItemBtn");
+        this.wowBackpackSortBtn = document.getElementById("wowBackpackSortBtn");
+        this.wowBackpackGoldText = document.getElementById("wowBackpackGoldText");
+        this.selectedBackpackKey = "item_hearthstone";
+        this.backpackSortByRarity = false;
 
         // Classic WoW "L" Key Quest Log Panel
         this.openLQuestLogBtn = document.getElementById("openLQuestLogBtn");
@@ -499,6 +516,31 @@ class CozyForestQuestApp {
                 this.wowCalendarModal.classList.add("is-hidden");
             });
         }
+
+        // Classic WoW 16-Slot Backpack Events (Hotkey "B" & Minimap Bag Button — a3ktc)
+        if (this.wowMinimapBagBtn) {
+            this.wowMinimapBagBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.toggleClassicBackpack();
+            });
+        }
+        if (this.closeWowBackpackBtn) {
+            this.closeWowBackpackBtn.addEventListener("click", () => {
+                this.toggleClassicBackpack(false);
+            });
+        }
+        if (this.wowBackpackSortBtn) {
+            this.wowBackpackSortBtn.addEventListener("click", () => {
+                this.sfx.playPageTurn();
+                this.backpackSortByRarity = !this.backpackSortByRarity;
+                this.renderClassicBackpack();
+                this.showLootToast(
+                    this.backpackSortByRarity
+                        ? "✦ 行囊已按传说 → 史诗 → 精良品质自动整理！"
+                        : "✦ 行囊已恢复默认入手顺序排列！"
+                );
+            });
+        }
         if (this.calPrevMonthBtn) {
             this.calPrevMonthBtn.addEventListener("click", () => {
                 this.sfx.playPageTurn();
@@ -745,6 +787,16 @@ class CozyForestQuestApp {
             const tag = (document.activeElement?.tagName || "").toLowerCase();
             if (["input", "textarea", "select"].includes(tag)) return;
 
+            // Classic World of Warcraft "B" Hotkey to Open or Close Backpack! (a3ktc)
+            if ((ev.key === "b" || ev.key === "B" || ev.code === "KeyB") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+                ev.preventDefault();
+                if (!ev.repeat) {
+                    this.world3d?.clearMoveKeys();
+                    this.toggleClassicBackpack();
+                }
+                return;
+            }
+
             // Classic World of Warcraft "L" Hotkey to Toggle Quest Log!
             if ((ev.key === "l" || ev.key === "L") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
                 ev.preventDefault();
@@ -756,6 +808,13 @@ class CozyForestQuestApp {
             }
 
             if (this.activeTab !== "camp" || !this._isNoModalOpen() || !this.world3d) return;
+
+            // Shift Key 2x Run Sprint Hold Support (s95te)
+            if (ev.key === "Shift" || ev.code === "ShiftLeft" || ev.code === "ShiftRight") {
+                this.world3d.setRunModeState({ shift: true });
+                this._syncRunButtonUi();
+                return;
+            }
 
             // Spacebar Jump!
             if (ev.code === "Space" || ev.key === " ") {
@@ -774,6 +833,10 @@ class CozyForestQuestApp {
         });
 
         window.addEventListener("keyup", (ev) => {
+            if (this.world3d && (ev.key === "Shift" || ev.code === "ShiftLeft" || ev.code === "ShiftRight")) {
+                this.world3d.setRunModeState({ shift: false });
+                this._syncRunButtonUi();
+            }
             if (this.world3d && isMoveOrRotateKey(ev.code, ev.key)) {
                 this.world3d.setMoveKeyState(ev.code || ev.key, false);
             }
@@ -839,7 +902,8 @@ class CozyForestQuestApp {
             this.homeAttrMirrorModal,
             this.manualBookModal,
             this.wowQuestLogModal,
-            this.wowCalendarModal
+            this.wowCalendarModal,
+            this.wowBackpackModal
         ]) {
             if (!modalEl) continue;
             let downTarget = null;
@@ -1056,6 +1120,72 @@ class CozyForestQuestApp {
         bindInstantMultiTouchButton(this.virtualMountBtn, () => {
             this.toggleHeroTigerMount();
         });
+
+        // 3. Virtual "跑" (Run = 2x Walk Speed) Button Next to Jump — Hybrid Tap-Toggle & Hold-Sprint (s95te)
+        if (this.virtualRunBtn) {
+            let lastRunPressMs = 0;
+            let wasActiveBeforePress = false;
+            const onRunDown = (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const now = performance.now();
+                if (now - lastRunPressMs < 85) return;
+                lastRunPressMs = now;
+                this.virtualRunBtn.classList.add("is-pressed");
+                this.sfx.playUiClick();
+                wasActiveBeforePress = Boolean(this.world3d?.isRunModeActive());
+                if (!wasActiveBeforePress) {
+                    this.world3d?.setRunModeState({ toggled: true, held: true });
+                } else {
+                    this.world3d?.setRunModeState({ toggled: false, held: false });
+                }
+                this._syncRunButtonUi();
+            };
+            const onRunUp = () => {
+                this.virtualRunBtn.classList.remove("is-pressed");
+                const heldDuration = performance.now() - lastRunPressMs;
+                if (!wasActiveBeforePress) {
+                    if (heldDuration > 300) {
+                        // Long hold-to-run: release returns cleanly to Walk speed
+                        this.world3d?.setRunModeState({ toggled: false, held: false });
+                    } else {
+                        // Short tap: lock 2x Run toggle ON until tapped again
+                        this.world3d?.setRunModeState({ toggled: true, held: false });
+                    }
+                }
+                this._syncRunButtonUi();
+            };
+            this.virtualRunBtn.addEventListener("touchstart", onRunDown, { passive: false });
+            this.virtualRunBtn.addEventListener("touchend", onRunUp);
+            this.virtualRunBtn.addEventListener("touchcancel", onRunUp);
+            this.virtualRunBtn.addEventListener("pointerdown", (ev) => {
+                if (ev.pointerType === "touch") return;
+                onRunDown(ev);
+            });
+            this.virtualRunBtn.addEventListener("pointerup", (ev) => {
+                if (ev.pointerType === "touch") return;
+                onRunUp();
+            });
+            this.virtualRunBtn.addEventListener("pointercancel", onRunUp);
+            this.virtualRunBtn.addEventListener("click", (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                const now = performance.now();
+                if (now - lastRunPressMs >= 160) {
+                    lastRunPressMs = now;
+                    const next = !this.world3d?.isRunModeActive();
+                    this.world3d?.setRunModeState({ toggled: next, held: false });
+                    this._syncRunButtonUi();
+                }
+            });
+        }
+    }
+
+    _syncRunButtonUi() {
+        if (!this.virtualRunBtn) return;
+        const active = Boolean(this.world3d?.isRunModeActive());
+        this.virtualRunBtn.classList.toggle("is-run-active", active);
+        this.virtualRunBtn.setAttribute("aria-pressed", active ? "true" : "false");
     }
 
     _initWowMinimap() {
@@ -1407,6 +1537,7 @@ class CozyForestQuestApp {
             (!this.manualBookModal || this.manualBookModal.classList.contains("is-hidden")) &&
             (!this.wowQuestLogModal || this.wowQuestLogModal.classList.contains("is-hidden")) &&
             (!this.wowCalendarModal || this.wowCalendarModal.classList.contains("is-hidden")) &&
+            (!this.wowBackpackModal || this.wowBackpackModal.classList.contains("is-hidden")) &&
             this.filePreviewModal.classList.contains("is-hidden") &&
             this.celebrationOverlay.classList.contains("is-hidden")
         );
@@ -1422,6 +1553,7 @@ class CozyForestQuestApp {
         if (this.manualBookModal) this.manualBookModal.classList.add("is-hidden");
         if (this.wowQuestLogModal) this.wowQuestLogModal.classList.add("is-hidden");
         if (this.wowCalendarModal) this.wowCalendarModal.classList.add("is-hidden");
+        if (this.wowBackpackModal) this.wowBackpackModal.classList.add("is-hidden");
         this.closeFilePreview();
         this.closeCelebration();
     }
@@ -1529,6 +1661,10 @@ class CozyForestQuestApp {
         if (this.wowCalendarModal && !this.wowCalendarModal.classList.contains("is-hidden")) {
             this.renderWowCalendar();
         }
+        if (this.wowBackpackModal && !this.wowBackpackModal.classList.contains("is-hidden")) {
+            this.renderClassicBackpack();
+        }
+        this._syncRunButtonUi();
     }
 
     renderHud() {
@@ -1701,9 +1837,9 @@ class CozyForestQuestApp {
                     (r) => (r.stock === -1 || r.stock > 0) && this.state.hero.points >= r.cost
                 ).length;
                 if (isMentor) {
-                    markerMode = "excl";
-                    subStatus = npcQuests.length > 0 ? `已派 ${npcQuests.length} · 可派发` : "可派发任务";
-                    cardDesc = "点击可向铜须派发任务或管理军需";
+                    markerMode = "gift";
+                    subStatus = "点击上架礼物奖赏";
+                    cardDesc = "云端导师点击可在军需官处上架新的礼物奖赏";
                 } else if (readyQuests.length > 0) {
                     markerMode = "turnin";
                     subStatus = `待交付 ${readyQuests.length}`;
@@ -2098,9 +2234,17 @@ class CozyForestQuestApp {
 
         this.world3d?.clearMoveKeys();
 
-        // STRICT RULE (es7o2 + hltcl: 云端导师和谁对话就是派发给谁！直接锁定为当前对话的 NPC！):
+        // STRICT RULE (336qv + hltcl):
+        // - 云端导师与军需官对话为上架新的礼物奖赏 (336qv)
+        // - 云端导师与其他任何 NPC 对话就是直接派发任务给谁 (hltcl)
         if (this.isMentorMode()) {
             this.npcDialogModal.classList.add("is-hidden");
+            if (npc.id === "quartermaster") {
+                if (!skipOpenSfx) this.sfx.playQuestOpen();
+                this.openRewardForm();
+                return true;
+            }
+            if (!skipOpenSfx) this.sfx.playQuestOpen();
             this.openQuestForm({ defaultNpcId: npc.id, lockedToTalkedNpc: true });
             return true;
         }
@@ -2255,16 +2399,8 @@ class CozyForestQuestApp {
             opts.appendChild(row);
         }
 
-        const addGiftOpt = document.createElement("button");
-        addGiftOpt.type = "button";
-        addGiftOpt.className = "wow-gossip-option-btn";
-        addGiftOpt.style.marginTop = "8px";
-        addGiftOpt.innerHTML = `<span class="wow-gossip-sym is-bag">礼</span><span>上架新的礼物奖赏...</span>`;
-        addGiftOpt.addEventListener("click", () => {
-            this.npcDialogModal.classList.add("is-hidden");
-            this.openRewardForm();
-        });
-        opts.appendChild(addGiftOpt);
+        // aa27m ("使用主角与军需官对话不再显示上架新的礼物奖赏功能"):
+        // Hero Quartermaster dialog strictly displays active quests & redeemable gifts ONLY — never "上架新的礼物奖赏"!
 
         this.npcDialogBody.appendChild(opts);
 
@@ -3759,7 +3895,6 @@ class CozyForestQuestApp {
         const idField = document.getElementById("qFormId");
         const titleField = document.getElementById("qFormTitle");
         const npcField = document.getElementById("qFormNpc");
-        const npcSelectGroup = document.getElementById("qFormNpcSelectGroup");
         const lockedBanner = document.getElementById("qFormLockedNpcBanner");
         const lockedAvatar = document.getElementById("qFormLockedNpcAvatar");
         const lockedText = document.getElementById("qFormLockedNpcText");
@@ -3770,30 +3905,21 @@ class CozyForestQuestApp {
         const objField = document.getElementById("qFormObjectives");
         const descField = document.getElementById("qFormDesc");
 
-        // Dynamically sync all 8 world NPCs into #qFormNpc so names & IDs always match 100%!
-        const validNpcIds = NPCS.map((n) => n.id);
-        npcField.innerHTML = "";
-        for (const n of NPCS) {
-            const opt = document.createElement("option");
-            opt.value = n.id;
-            opt.textContent = `【${n.locationBadge}】${n.name}`;
-            npcField.appendChild(opt);
-        }
-
-        const resolvedNpcId = quest?.npcId && validNpcIds.includes(quest.npcId)
+        // hltcl + pnd6m ("去掉派发任务面板的任务npc选择"):
+        // Quest target NPC is strictly locked to the talked/default NPC via hidden input #qFormNpc (zero NPC <select> chooser).
+        const validNpcIds = NPCS.map((n) => n.id).filter((id) => id !== "quartermaster");
+        const allNpcIds = NPCS.map((n) => n.id);
+        const resolvedNpcId = quest?.npcId && allNpcIds.includes(quest.npcId)
             ? quest.npcId
             : (validNpcIds.includes(defaultNpcId) ? defaultNpcId : NPCS[0].id);
         const targetNpcObj = NPCS.find((n) => n.id === resolvedNpcId) || NPCS[0];
-
-        // hltcl ("导师和谁对话就是派发给谁"): lock recipient directly to the NPC the Mentor talked to!
-        const shouldLockNpc = Boolean(lockedToTalkedNpc && !quest);
+        if (npcField) {
+            npcField.value = resolvedNpcId;
+        }
         if (lockedBanner) {
-            lockedBanner.classList.toggle("is-hidden", !shouldLockNpc);
+            lockedBanner.classList.remove("is-hidden");
             if (lockedAvatar) lockedAvatar.src = targetNpcObj.avatar;
             if (lockedText) lockedText.textContent = `【${targetNpcObj.name}】 · ${targetNpcObj.locationBadge}`;
-        }
-        if (npcSelectGroup) {
-            npcSelectGroup.classList.toggle("is-hidden", shouldLockNpc);
         }
 
         const primaryDimByNpc = {
@@ -4298,7 +4424,7 @@ class CozyForestQuestApp {
         const descEl = document.getElementById("rFormDesc");
 
         if (reward) {
-            this.rewardFormTitle.textContent = "编辑树屋现实礼物";
+            this.rewardFormTitle.textContent = "✦ 编辑军需官礼物奖赏";
             idEl.value = reward.id;
             titleEl.value = reward.title || "";
             costEl.value = String(reward.cost || 100);
@@ -4307,7 +4433,7 @@ class CozyForestQuestApp {
             rarityEl.value = reward.rarity || "epic";
             descEl.value = reward.description || "";
         } else {
-            this.rewardFormTitle.textContent = "添加现实心愿礼物";
+            this.rewardFormTitle.textContent = "✦ 云端导师 · 上架新的礼物奖赏";
             idEl.value = "";
             titleEl.value = "";
             costEl.value = "200";
@@ -4336,6 +4462,8 @@ class CozyForestQuestApp {
         if (id) {
             const target = this.state.rewards.find((x) => x.id === id);
             if (target) Object.assign(target, { title, cost, stock, iconUrl, rarity, description });
+            this.sfx.playUiClick();
+            this.showLootToast(`✦ 已更新军需官礼物奖赏：【${title}】（${cost} 金）`);
         } else {
             this.state.rewards.unshift({
                 id: `rw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -4346,10 +4474,295 @@ class CozyForestQuestApp {
                 rarity,
                 description
             });
+            this.sfx.playQuestAccept();
+            this.showLootToast(`✦ 已在【铁匠阿古斯 · 军需官】处上架新礼物奖赏：【${title}】（${cost} 金）！`);
         }
         this.rewardFormModal.classList.add("is-hidden");
         this.renderAll();
         await saveGameState(this.state);
+    }
+
+    /* ================= Classic WoW 16-Slot Backpack System (Hotkey "B" Toggle — a3ktc) ================= */
+
+    toggleClassicBackpack(forceOpen = null) {
+        if (!this.wowBackpackModal) return;
+        const currentlyOpen = !this.wowBackpackModal.classList.contains("is-hidden");
+        const shouldOpen = forceOpen === null ? !currentlyOpen : Boolean(forceOpen);
+        if (shouldOpen) {
+            this.world3d?.clearMoveKeys();
+            this.sfx.playQuestOpen();
+            this.renderClassicBackpack();
+            this.wowBackpackModal.classList.remove("is-hidden");
+        } else {
+            this.sfx.playQuestClose();
+            this.wowBackpackModal.classList.add("is-hidden");
+        }
+    }
+
+    _buildBackpackItems() {
+        const items = [
+            {
+                key: "item_hearthstone",
+                title: "炉石",
+                rarity: "rare",
+                tag: "灵魂绑定 · 传送物品",
+                iconUrl: ASSET_ICONS.skills.family,
+                count: 1,
+                actionLabel: "使用炉石",
+                desc: "绑定至【闪金镇·十字路口】。点击使用立即传送回闪金镇中心十字路口！",
+                kind: "hearthstone"
+            },
+            {
+                key: "item_arcane_tome",
+                title: "奥术大法师秘典",
+                rarity: "epic",
+                tag: "灵魂绑定 · 角色修为",
+                iconUrl: ASSET_ICONS.skills.vision,
+                count: 1,
+                actionLabel: "翻阅属性",
+                desc: "记载着你的多维属性熟练度与星界奥术星盘。点击立即打开【角色属性】面板。",
+                kind: "attributes"
+            },
+            {
+                key: "item_chronicle_watch",
+                title: "每日记事怀表",
+                rarity: "rare",
+                tag: "灵魂绑定 · 随身日历",
+                iconUrl: ASSET_ICONS.questScroll,
+                count: 1,
+                actionLabel: "打开日历",
+                desc: "与管家博丁同步的随身记事怀表。点击随时翻阅并记录【每日记事日历】。",
+                kind: "calendar"
+            }
+        ];
+
+        if (this.state?.hero?.ownsTigerMount) {
+            const isMounted = Boolean(this.world3d?.isHeroMountedOnTiger && this.currentScene === "yard");
+            items.push({
+                key: "item_tiger_reins",
+                title: "迅捷暗夜装甲战虎缰绳",
+                rarity: "legendary",
+                tag: "传说坐骑 · 灵魂绑定",
+                iconUrl: ASSET_ICONS.rewards.rw_tiger_mount,
+                count: 1,
+                actionLabel: isMounted ? "解散战虎" : "召唤战虎",
+                desc: "魔兽世界经典暗夜精灵装甲剑齿虎坐骑！在户外点击使用即可随时召唤或解散战虎飞驰。",
+                kind: "mount"
+            });
+        }
+
+        // Stack redeemed real-life gifts from Quartermaster Argus (excluding virtual tiger mount already represented by reins)
+        const grouped = new Map();
+        for (const red of this.state?.redemptions || []) {
+            if (red.rewardId === "rw_tiger_mount") continue;
+            const rwMeta = (this.state?.rewards || []).find((r) => r.id === red.rewardId);
+            const rarity = rwMeta?.rarity || "epic";
+            const statusKey = `${red.rewardId || red.title}__${red.fulfilledInRealLife ? "done" : "ready"}`;
+            if (!grouped.has(statusKey)) {
+                grouped.set(statusKey, {
+                    key: `red_group_${statusKey}`,
+                    title: red.title,
+                    rarity,
+                    tag: red.fulfilledInRealLife ? "军需官奖赏 · 现实已兑现" : "军需官奖赏 · 待现实兑现",
+                    iconUrl: red.iconUrl || rwMeta?.iconUrl || ASSET_ICONS.rewards.default,
+                    count: 0,
+                    fulfilled: Boolean(red.fulfilledInRealLife),
+                    firstRecordId: red.id,
+                    actionLabel: red.fulfilledInRealLife ? "设为待兑现" : "标记已兑现",
+                    desc: rwMeta?.description
+                        ? `${rwMeta.description}（购于 ${formatDateTime(red.redeemedAt)}，单价 ${red.cost} 金）`
+                        : `在军需官阿古斯处消耗 ${red.cost} 金兑换的礼物奖赏（${formatDateTime(red.redeemedAt)}）。`,
+                    kind: "redemption"
+                });
+            }
+            grouped.get(statusKey).count += 1;
+        }
+
+        for (const g of grouped.values()) {
+            items.push(g);
+        }
+
+        if (this.backpackSortByRarity) {
+            const rank = { legendary: 4, epic: 3, rare: 2, common: 1 };
+            items.sort((a, b) => (rank[b.rarity] || 0) - (rank[a.rarity] || 0));
+        }
+
+        return items.slice(0, 16);
+    }
+
+    renderClassicBackpack() {
+        if (!this.wowBackpackGrid) return;
+        const items = this._buildBackpackItems();
+        const totalSlots = 16;
+
+        if (this.wowBackpackSlotCount) {
+            this.wowBackpackSlotCount.textContent = `已装 ${items.length} / ${totalSlots} 格`;
+        }
+        if (this.wowBackpackGoldText) {
+            this.wowBackpackGoldText.textContent = String(this.state?.hero?.points || 0);
+        }
+
+        let selectedItem = items.find((it) => it.key === this.selectedBackpackKey) || items[0] || null;
+        if (selectedItem && this.selectedBackpackKey !== "empty") {
+            this.selectedBackpackKey = selectedItem.key;
+        }
+
+        this.wowBackpackGrid.innerHTML = "";
+        for (let i = 0; i < totalSlots; i++) {
+            const item = items[i] || null;
+            const slotBtn = document.createElement("button");
+            slotBtn.type = "button";
+            slotBtn.className = "wow-bp-slot";
+            slotBtn.setAttribute("role", "gridcell");
+
+            if (item) {
+                slotBtn.classList.add(`rarity-${item.rarity || "common"}`);
+                if (selectedItem && selectedItem.key === item.key && this.selectedBackpackKey !== "empty") {
+                    slotBtn.classList.add("is-selected");
+                }
+                slotBtn.title = `${item.title} (${item.tag})`;
+                const img = document.createElement("img");
+                img.src = item.iconUrl;
+                img.alt = item.title;
+                slotBtn.appendChild(img);
+
+                if (item.fulfilled) {
+                    const doneTag = document.createElement("span");
+                    doneTag.className = "wow-bp-done-tag";
+                    doneTag.textContent = "已兑";
+                    slotBtn.appendChild(doneTag);
+                }
+                if (item.count > 1) {
+                    const badge = document.createElement("span");
+                    badge.className = "wow-bp-stack-badge";
+                    badge.textContent = `×${item.count}`;
+                    slotBtn.appendChild(badge);
+                }
+
+                slotBtn.addEventListener("click", () => {
+                    this.sfx.playUiClick();
+                    this.selectedBackpackKey = item.key;
+                    this.renderClassicBackpack();
+                });
+                slotBtn.addEventListener("dblclick", () => {
+                    this._useBackpackItem(item);
+                });
+            } else {
+                const emptyKey = `empty_${i}`;
+                if (this.selectedBackpackKey === emptyKey) {
+                    slotBtn.classList.add("is-selected");
+                }
+                slotBtn.title = `空行囊槽位 #${i + 1}`;
+                const dot = document.createElement("span");
+                dot.className = "wow-bp-slot-empty-dot";
+                slotBtn.appendChild(dot);
+                slotBtn.addEventListener("click", () => {
+                    this.sfx.playUiClick();
+                    this.selectedBackpackKey = emptyKey;
+                    this._renderBackpackInspector(null, i + 1);
+                    this.wowBackpackGrid.querySelectorAll(".wow-bp-slot").forEach((el, idx) => {
+                        el.classList.toggle("is-selected", idx === i);
+                    });
+                });
+            }
+            this.wowBackpackGrid.appendChild(slotBtn);
+        }
+
+        if (String(this.selectedBackpackKey).startsWith("empty_")) {
+            const slotNum = Number(String(this.selectedBackpackKey).split("_")[1] || 0) + 1;
+            this._renderBackpackInspector(null, slotNum);
+        } else {
+            this._renderBackpackInspector(selectedItem, 1);
+        }
+    }
+
+    _renderBackpackInspector(item, slotNum = 1) {
+        if (!this.wowBpInspTitle) return;
+        const rarityColors = {
+            legendary: "#fb923c",
+            epic: "#d8b4fe",
+            rare: "#7dd3fc",
+            common: "#86efac"
+        };
+        if (!item) {
+            this.wowBpInspIcon.src = ASSET_ICONS.goldCoin;
+            this.wowBpInspTitle.textContent = `空行囊槽位（第 ${slotNum} 格）`;
+            this.wowBpInspTitle.style.color = "#94a3b8";
+            this.wowBpInspTag.textContent = "可存放军需官兑换的心愿礼物与战利品";
+            this.wowBpInspDesc.textContent = "前往闪金镇西北铁匠铺与【铁匠阿古斯 · 军需官】对话，用任务赚取的金币兑换战虎坐骑或现实礼物后会自动收入此行囊。";
+            if (this.wowBpUseItemBtn) {
+                this.wowBpUseItemBtn.classList.add("is-hidden");
+                this.wowBpUseItemBtn.onclick = null;
+            }
+            return;
+        }
+
+        this.wowBpInspIcon.src = item.iconUrl;
+        this.wowBpInspTitle.textContent = item.count > 1 ? `${item.title} ×${item.count}` : item.title;
+        this.wowBpInspTitle.style.color = rarityColors[item.rarity] || "#fde047";
+        this.wowBpInspTag.textContent = item.tag;
+        this.wowBpInspDesc.textContent = item.desc;
+        if (this.wowBpUseItemBtn) {
+            this.wowBpUseItemBtn.classList.remove("is-hidden");
+            this.wowBpUseItemBtn.textContent = item.actionLabel || "使用物品";
+            this.wowBpUseItemBtn.onclick = () => this._useBackpackItem(item);
+        }
+    }
+
+    async _useBackpackItem(item) {
+        if (!item) return;
+        if (item.kind === "hearthstone") {
+            this.toggleClassicBackpack(false);
+            this.sfx.playQuestAccept();
+            if (this.activeTab !== "camp") {
+                await this.switchTab("camp");
+            }
+            if (this.world3d && this.world3d.webglReady) {
+                const w = this.world3d;
+                w.heroTarget = null;
+                w.heroWaypointQueue = [];
+                w.isHeroLyingOnChair = false;
+                w.isHeroSwimming = false;
+                w.heroPos.set(0.5, w._getWalkSurfaceElevation(0.5, -9.8, false), -9.8);
+                w._updateProtagonistMovementAndDeform(0.016, 1.0);
+                w._updateCameraAndZones(1.0);
+            } else {
+                this.setScene("yard");
+            }
+            this.showLootToast("✦ 炉石圣光闪耀！你已回到【闪金镇·中心十字路口】！");
+            return;
+        }
+        if (item.kind === "attributes") {
+            this.toggleClassicBackpack(false);
+            this.sfx.playQuestOpen();
+            this.openHomeAttributesMirror();
+            return;
+        }
+        if (item.kind === "calendar") {
+            this.toggleClassicBackpack(false);
+            this.sfx.playQuestOpen();
+            this.openWowCalendarModal();
+            return;
+        }
+        if (item.kind === "mount") {
+            this.toggleClassicBackpack(false);
+            this.toggleHeroTigerMount();
+            return;
+        }
+        if (item.kind === "redemption") {
+            const rec = (this.state?.redemptions || []).find((r) => r.id === item.firstRecordId);
+            if (rec) {
+                rec.fulfilledInRealLife = !rec.fulfilledInRealLife;
+                this.sfx.playRedeemLoot();
+                this.showLootToast(
+                    rec.fulfilledInRealLife
+                        ? `✦ 已使用并标记奖赏【${rec.title}】为现实已兑现！`
+                        : `已将奖赏【${rec.title}】恢复为待现实兑现状态。`
+                );
+                this.renderAll();
+                await saveGameState(this.state);
+            }
+        }
     }
 
     /* ================= Toast & Backup ================= */

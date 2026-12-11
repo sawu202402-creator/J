@@ -27,7 +27,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.6.0" />
+    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.7.0" />
 </head>
 <body>
     <div class="ios-safe-top-shield" aria-hidden="true"></div>
@@ -166,6 +166,7 @@
                     <div class="wow-minimap-bezel">
                         <span class="wow-minimap-north" aria-hidden="true">N</span>
                         <canvas id="wowMinimapCanvas" class="wow-minimap-canvas" width="164" height="164" title="点击小地图任意位置即可自动寻路或下水畅游"></canvas>
+                        <button id="wowMinimapBagBtn" class="wow-minimap-zoom-btn is-bag" type="button" title="打开/关闭背包 (快捷键 B)" aria-label="打开或关闭背包">包</button>
                         <button id="wowMinimapQuestBtn" class="wow-minimap-zoom-btn is-quest" type="button" title="任务日志 (L) / 派发任务" aria-label="任务日志">任</button>
                         <button id="wowMinimapMusicBtn" class="wow-minimap-zoom-btn is-music" type="button" title="背景音乐开关" aria-label="背景音乐开关">♪</button>
                         <button id="wowMinimapZoomInBtn" class="wow-minimap-zoom-btn is-plus" type="button" title="放大小地图" aria-label="放大小地图">+</button>
@@ -185,6 +186,7 @@
                     </div>
                     <div class="virtual-action-cluster">
                         <button id="virtualMountBtn" class="virtual-act-btn is-mount is-hidden" type="button" title="召唤/解散战虎坐骑">骑</button>
+                        <button id="virtualRunBtn" class="virtual-act-btn is-run" type="button" aria-pressed="false" title="点击切换或按住奔跑（跑的速度是走的 2 倍）">跑</button>
                         <button id="virtualJumpBtn" class="virtual-act-btn is-jump" type="button" title="跳跃 / 水面跃起 (空格)">跳</button>
                     </div>
                 </div>
@@ -360,7 +362,8 @@
                     <input id="qFormTitle" class="wow-input" type="text" required maxlength="80" placeholder="例如：完成项目方案终稿 / 晨跑 5 公里 / 深度阅读 45 分钟" />
                 </div>
 
-                <div id="qFormLockedNpcBanner" class="is-hidden" style="display:flex;align-items:center;gap:10px;padding:9px 13px;margin-bottom:12px;border-radius:12px;background:rgba(245, 158, 11, 0.14);border:1.5px solid #d4af37;">
+                <input id="qFormNpc" type="hidden" value="commander" />
+                <div id="qFormLockedNpcBanner" style="display:flex;align-items:center;gap:10px;padding:9px 13px;margin-bottom:12px;border-radius:12px;background:rgba(245, 158, 11, 0.14);border:1.5px solid #d4af37;">
                     <img id="qFormLockedNpcAvatar" src="/apps/wow-quest-log/assets/npc-yard.webp" alt="" style="width:38px;height:38px;border-radius:50%;border:1.5px solid #facc15;object-fit:cover;flex-shrink:0;" />
                     <div style="min-width:0;">
                         <div style="font-size:11.5px;color:#fde68a;font-weight:800;">当前对话派发对象（和谁对话即派发给谁）</div>
@@ -368,20 +371,14 @@
                     </div>
                 </div>
 
-                <div class="form-row-2">
-                    <div id="qFormNpcSelectGroup" class="form-group">
-                        <label for="qFormNpc">派发给哪位驻地 3D NPC（主角将前往该 NPC 处交付）</label>
-                        <select id="qFormNpc" class="wow-select"></select>
-                    </div>
-                    <div class="form-group">
-                        <label for="qFormRarity">委托品质阶级</label>
-                        <select id="qFormRarity" class="wow-select">
-                            <option value="common">普通委托 [白色]</option>
-                            <option value="rare">精良要务 [蓝色]</option>
-                            <option value="epic" selected>史诗攻坚 [紫色]</option>
-                            <option value="legendary">传说战役 [橙色]</option>
-                        </select>
-                    </div>
+                <div class="form-group">
+                    <label for="qFormRarity">委托品质阶级</label>
+                    <select id="qFormRarity" class="wow-select">
+                        <option value="common">普通委托 [白色]</option>
+                        <option value="rare">精良要务 [蓝色]</option>
+                        <option value="epic" selected>史诗攻坚 [紫色]</option>
+                        <option value="legendary">传说战役 [橙色]</option>
+                    </select>
                 </div>
 
                 <div class="form-row-2">
@@ -726,6 +723,45 @@
         </div>
     </div>
 
+    <!-- Classic World of Warcraft 16-Slot Backpack System (Hotkey "B" Toggle — a3ktc) -->
+    <div id="wowBackpackModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="行囊背包 (B)">
+        <div class="wow-backpack-frame">
+            <div class="wow-backpack-header">
+                <div class="wow-backpack-title-row">
+                    <img src="/apps/wow-quest-log/assets/icon-gold-coin.webp" alt="" class="wow-backpack-bag-icon" />
+                    <div>
+                        <strong class="wow-backpack-title">旅者行囊 (B)</strong>
+                        <span id="wowBackpackSlotCount" class="wow-backpack-sub">已装 3 / 16 格</span>
+                    </div>
+                </div>
+                <button id="closeWowBackpackBtn" class="wow-classic-close-x" type="button" aria-label="关闭背包 (B)">✕</button>
+            </div>
+
+            <div id="wowBackpackGrid" class="wow-backpack-grid" role="grid" aria-label="16格背包物品栏"></div>
+
+            <div id="wowBackpackInspector" class="wow-backpack-inspector">
+                <div class="wow-bp-insp-top">
+                    <img id="wowBpInspIcon" src="/apps/wow-quest-log/assets/skill-family.webp" alt="" class="wow-bp-insp-icon" />
+                    <div class="wow-bp-insp-meta">
+                        <strong id="wowBpInspTitle" class="wow-bp-insp-title">炉石</strong>
+                        <span id="wowBpInspTag" class="wow-bp-insp-tag">绑定物品 · 随时可用</span>
+                    </div>
+                    <button id="wowBpUseItemBtn" class="wow-btn-gold wow-btn-sm" type="button">使用物品</button>
+                </div>
+                <p id="wowBpInspDesc" class="wow-bp-insp-desc">绑定至【闪金镇·狮王之傲旅馆】。点击使用立即回到闪金镇中心十字路口。</p>
+            </div>
+
+            <div class="wow-backpack-footer">
+                <button id="wowBackpackSortBtn" class="wow-btn-stone wow-btn-sm" type="button">整理行囊</button>
+                <div class="wow-backpack-gold-bar" title="当前持有金币">
+                    <img src="/apps/wow-quest-log/assets/icon-gold-coin.webp" alt="" class="ai-icon-inline" />
+                    <strong id="wowBackpackGoldText">0</strong>
+                    <span>金</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Fullscreen Proof File Preview Modal -->
     <div id="filePreviewModal" class="img-lightbox is-hidden" role="dialog" aria-modal="true">
         <div class="preview-modal-header">
@@ -760,6 +796,6 @@
     <!-- Toast Notification -->
     <div id="lootToast" class="loot-toast is-hidden" role="status"></div>
 
-    <script type="module" src="/apps/wow-quest-log/app.js?v=6.6.0"></script>
+    <script type="module" src="/apps/wow-quest-log/app.js?v=6.7.0"></script>
 </body>
 </html>

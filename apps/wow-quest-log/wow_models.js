@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "6.6.0";
+const ASSET_CACHE_VER = "6.7.0";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -373,11 +373,11 @@ export class WowSkeletalAnimator {
         } else {
             if (isRunning) {
                 this._landingTimer = 0;
-                if (moveSpeed > 0.15 && moveSpeed < 3.4 && this.actions.has("walk")) {
-                    const walkRate = Math.max(0.95, Math.min(1.42, moveSpeed / 2.3));
+                if (moveSpeed > 0.15 && moveSpeed < 6.8 && this.actions.has("walk")) {
+                    const walkRate = Math.max(0.95, Math.min(1.45, moveSpeed / 4.2));
                     this.play("walk", 0.14, { timeScale: walkRate });
                 } else {
-                    const runRate = moveSpeed > 0.2 ? Math.max(1.08, Math.min(1.48, moveSpeed / (baseRunSpeed * 0.82))) : 1.24;
+                    const runRate = moveSpeed > 0.2 ? Math.max(1.08, Math.min(1.52, moveSpeed / (baseRunSpeed * 0.80))) : 1.24;
                     this.play("run", 0.12, { timeScale: runRate });
                 }
             } else if (this._landingTimer > 0) {

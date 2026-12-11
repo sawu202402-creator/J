@@ -3770,6 +3770,17 @@ body {
     transform: scale(0.91);
     border-color: #fde047;
 }
+.virtual-act-btn.is-run {
+    width: 56px;
+    height: 56px;
+    font-size: 15px;
+}
+.virtual-act-btn.is-run.is-run-active {
+    background: radial-gradient(circle at 35% 30%, rgba(217, 119, 6, 0.92) 0%, rgba(120, 53, 15, 0.96) 100%);
+    border-color: #fef08a;
+    color: #ffffff;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
 .virtual-act-btn.is-mount {
     width: 50px;
     height: 50px;
@@ -3802,6 +3813,11 @@ body {
         height: 44px;
         font-size: 13px;
     }
+    .wow-minimap-zoom-btn.is-bag {
+        left: -5px;
+        bottom: 40px;
+        font-size: 10px;
+    }
     .wow-minimap-zoom-btn.is-quest {
         left: -3px;
         bottom: 18px;
@@ -3812,4 +3828,232 @@ body {
         bottom: -2px;
         font-size: 11px;
     }
+}
+
+/* Minimap Bag Button (Desktop) & Classic World of Warcraft 16-Slot Backpack Frame (Hotkey B — a3ktc) */
+.wow-minimap-zoom-btn.is-bag {
+    left: -7px;
+    bottom: 54px;
+    font-size: 11px;
+    font-weight: 900;
+}
+
+.wow-backpack-frame {
+    width: min(410px, calc(100vw - 24px));
+    background: linear-gradient(180deg, #23180e 0%, #150e08 55%, #0e0a06 100%);
+    border: 2.5px solid #c59b47;
+    border-radius: 14px;
+    box-shadow: 0 22px 54px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(254, 240, 138, 0.28);
+    padding: 12px;
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.wow-backpack-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, #352110 0%, #1d1208 100%);
+    border: 1.5px solid #856226;
+}
+
+.wow-backpack-title-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.wow-backpack-bag-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 2px solid #eab308;
+    object-fit: cover;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+}
+
+.wow-backpack-title {
+    display: block;
+    font-size: 15px;
+    font-weight: 900;
+    color: #fde047;
+    letter-spacing: 0.4px;
+}
+
+.wow-backpack-sub {
+    display: block;
+    font-size: 11.5px;
+    color: #cbd5e1;
+}
+
+.wow-backpack-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 35%, rgba(44, 30, 16, 0.9) 0%, rgba(16, 11, 7, 0.96) 100%);
+    border: 1.5px solid #5c401c;
+    box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.72);
+}
+
+.wow-bp-slot {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    border-radius: 8px;
+    background: linear-gradient(145deg, #120d09 0%, #241a11 100%);
+    border: 2px solid #473623;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.82);
+    padding: 3px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.1s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+.wow-bp-slot:hover {
+    border-color: #eab308;
+}
+
+.wow-bp-slot.is-selected {
+    border-color: #fef08a !important;
+    box-shadow: 0 0 12px rgba(250, 204, 21, 0.7), inset 0 0 6px rgba(254, 240, 138, 0.4);
+    transform: translateY(-1px);
+}
+
+.wow-bp-slot.rarity-common {
+    border-color: #4ade80;
+}
+.wow-bp-slot.rarity-rare {
+    border-color: #38bdf8;
+}
+.wow-bp-slot.rarity-epic {
+    border-color: #c084fc;
+}
+.wow-bp-slot.rarity-legendary {
+    border-color: #fb923c;
+    box-shadow: 0 0 10px rgba(251, 146, 60, 0.38), inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+.wow-bp-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 5px;
+    display: block;
+}
+
+.wow-bp-slot-empty-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.14);
+}
+
+.wow-bp-stack-badge {
+    position: absolute;
+    right: 4px;
+    bottom: 3px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: rgba(9, 12, 18, 0.88);
+    border: 1px solid rgba(250, 204, 21, 0.55);
+    color: #fef9c3;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 15px;
+    text-shadow: 0 1px 2px #000000;
+}
+
+.wow-bp-done-tag {
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: rgba(21, 128, 61, 0.9);
+    color: #dcfce7;
+    font-size: 9.5px;
+    font-weight: 800;
+    line-height: 14px;
+}
+
+.wow-backpack-inspector {
+    padding: 10px 11px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(9, 13, 24, 0.97) 100%);
+    border: 1.5px solid #9a7632;
+    min-height: 88px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.wow-bp-insp-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.wow-bp-insp-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 7px;
+    border: 1.5px solid #eab308;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.wow-bp-insp-meta {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.wow-bp-insp-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 900;
+    color: #fde047;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wow-bp-insp-tag {
+    display: block;
+    font-size: 11.5px;
+    color: #93c5fd;
+}
+
+.wow-bp-insp-desc {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: #e2e8f0;
+}
+
+.wow-backpack-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(15, 10, 6, 0.85);
+    border: 1px solid #5c401c;
+}
+
+.wow-backpack-gold-bar {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #fde047;
+    font-size: 13.5px;
+    font-weight: 900;
 }
