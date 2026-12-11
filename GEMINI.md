@@ -127,4 +127,8 @@ git remote -v
 - 全量自动化无头自检：`npm run check`（即 `python3 scripts/self_check.py`）
 - 拉取待处理需求并下载图片/视频：`npm run mailbox:pull`
 - 启动零 Token 实时哨兵：`npm run mailbox:watch`
+- 双开角色绑定（主窗口 `general` / 视频专职窗口 `video`）：
+  - 主窗口 `/home/better/IdeaProjects/J`：`node scripts/mailbox_cli.mjs set-role general`
+  - 视频专职窗口 `/home/better/IdeaProjects/J-video`（`git worktree`）：`node scripts/mailbox_cli.mjs set-role video`
+  - 双开防冲突原子推送（自动拉取最新 `origin/main` 合并 `manifest.json` 与递增 `build`）：`node scripts/role_publish.mjs --app <app-id> --summary "<更新摘要>" --announcement "<横幅文案>"`
 - 创建线上 R2 媒体桶（首次部署前执行一次）：`npx wrangler r2 bucket create j-studio-media`

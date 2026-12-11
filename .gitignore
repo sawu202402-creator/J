@@ -14,6 +14,7 @@ scratch/
 .ai-studio.env
 .dev.vars
 .agents/rules/video-gen-local.md
+.agents/rules/*-window-role.md
 
 # System & IDE files
 .DS_Store

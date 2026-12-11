@@ -81,6 +81,96 @@ function getAdminToken(args) {
     return String(args.token || process.env.STUDIO_ADMIN_TOKEN || cfg.adminToken || "").trim();
 }
 
+function getEffectiveRole(args) {
+    const cfg = loadConfig();
+    const r = String(args.role || process.env.MAILBOX_ROLE || cfg.role || "all").trim().toLowerCase();
+    if (["video", "general", "all"].includes(r)) return r;
+    return "all";
+}
+
+function loadKnownVideoAppIds() {
+    const ids = new Set(["planet-lumina-doc"]);
+    try {
+        const mfPath = path.join(ROOT, "apps", "manifest.json");
+        if (fs.existsSync(mfPath)) {
+            const mf = JSON.parse(fs.readFileSync(mfPath, "utf8"));
+            for (const app of mf.apps || []) {
+                const cat = String(app.category || "").toLowerCase();
+                const id = String(app.id || "").toLowerCase();
+                const title = String(app.title || "");
+                if (
+                    cat.includes("video") ||
+                    cat.includes("doc") ||
+                    cat.includes("film") ||
+                    /(-doc|-video|-film|-cinema|-mv)$/.test(id) ||
+                    /(纪录片|视频影院|短片)/.test(title)
+                ) {
+                    ids.add(app.id);
+                }
+            }
+        }
+    } catch (_) {}
+    return ids;
+}
+
+const VIDEO_INTENT_RE = /(纪录片|做个?视频|生成视频|给你做视频|拍个?视频|视频短片|宣传片|微电影|动画短片|\bmv\b|genie\s*4|omni\s*1\.2|\bveo\b|文生视频|图生视频|ai\s*视频|视频生成)/i;
+const GENERAL_GAME_HINT_RE = /(wasd|npc|闪金镇|旅店|狮王|过桥|菜单|地图|建筑|几何化|老虎|坐骑|猫咪|任务日志|委托|铃钱|暴风城|杜汉)/i;
+
+function classifyPendingMessagesByRole(pendingMessages) {
+    const videoAppIds = loadKnownVideoAppIds();
+    const roleById = new Map();
+
+    // Pass 1: Direct classification by explicit appId or strong text keywords
+    for (const m of pendingMessages) {
+        const appId = String(m.appId || "").trim();
+        const appTitle = String(m.appTitle || "").trim();
+        const text = String(m.text || "").trim();
+
+        if (appId) {
+            roleById.set(m.id, videoAppIds.has(appId) ? "video" : "general");
+            continue;
+        }
+        if (appTitle && /(闪金镇|委托录)/.test(appTitle)) {
+            roleById.set(m.id, "general");
+            continue;
+        }
+        if (appTitle && /(纪录片|视频|微光)/.test(appTitle)) {
+            roleById.set(m.id, "video");
+            continue;
+        }
+        if (VIDEO_INTENT_RE.test(text) && !GENERAL_GAME_HINT_RE.test(text)) {
+            roleById.set(m.id, "video");
+        } else if (GENERAL_GAME_HINT_RE.test(text) && !VIDEO_INTENT_RE.test(text)) {
+            roleById.set(m.id, "general");
+        } else if (VIDEO_INTENT_RE.test(text)) {
+            roleById.set(m.id, "video");
+        } else {
+            roleById.set(m.id, "undecided");
+        }
+    }
+
+    // Pass 2: Inherit nearby (< 4 min) video context for global follow-up lines (e.g. "时长1分钟，讲海洋的")
+    const sorted = [...pendingMessages].sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
+    for (let i = 0; i < sorted.length; i++) {
+        const cur = sorted[i];
+        if (roleById.get(cur.id) !== "undecided") continue;
+        const prev = sorted[i - 1];
+        const next = sorted[i + 1];
+        const curTs = Number(cur.createdAt) || 0;
+        const nearPrevVideo = prev && roleById.get(prev.id) === "video" && Math.abs(curTs - (Number(prev.createdAt) || 0)) <= 240_000;
+        const nearNextVideo = next && roleById.get(next.id) === "video" && Math.abs((Number(next.createdAt) || 0) - curTs) <= 240_000;
+        roleById.set(cur.id, (nearPrevVideo || nearNextVideo) ? "video" : "general");
+    }
+
+    return roleById;
+}
+
+function filterMessagesForRole(messages, role) {
+    if (!role || role === "all") return messages;
+    const roleMap = classifyPendingMessagesByRole(messages);
+    return messages.filter((m) => roleMap.get(m.id) === role);
+}
+
 function buildAuthHeaders(args, extra = {}) {
     const token = getAdminToken(args);
     const headers = { ...extra };
@@ -181,6 +271,7 @@ function formatMessagesOutput(messages, localMap = new Map()) {
 }
 
 async function fetchMailboxSnapshot(baseUrl, args = {}) {
+    const role = getEffectiveRole(args);
     const res = await fetch(`${baseUrl}/api/mailbox?t=${Date.now()}`, {
         headers: buildAuthHeaders(args, { Accept: "application/json", "Cache-Control": "no-store" })
     });
@@ -189,13 +280,18 @@ async function fetchMailboxSnapshot(baseUrl, args = {}) {
     }
     const data = await res.json();
     const allMessages = Array.isArray(data.messages) ? data.messages : [];
-    const pendingMessages = allMessages.filter((m) => !m.status || m.status === "pending");
+    const rawPendingMessages = allMessages.filter((m) => !m.status || m.status === "pending");
+    const pendingMessages = filterMessagesForRole(rawPendingMessages, role);
     const dispatchedCount = pendingMessages.filter((m) => m.dispatched).length;
     const latestPendingAt = pendingMessages.reduce((mx, m) => Math.max(mx, Number(m.createdAt) || 0), 0);
+    const rawLatestPendingAt = rawPendingMessages.reduce((mx, m) => Math.max(mx, Number(m.createdAt) || 0), 0);
     const replies = Array.isArray(data.replies) ? data.replies : [];
 
     return {
+        role,
         allMessages,
+        rawPendingCount: rawPendingMessages.length,
+        rawLatestPendingAt,
         pendingMessages,
         pendingCount: pendingMessages.length,
         dispatchedCount,
@@ -211,13 +307,16 @@ async function fetchMailboxSnapshot(baseUrl, args = {}) {
 
 async function cmdPull(args) {
     const baseUrl = requireBaseUrl(args);
+    const role = getEffectiveRole(args);
     const snap = await fetchMailboxSnapshot(baseUrl, args);
     const onlyPending = Boolean(args.pending);
-    const targetList = onlyPending ? snap.pendingMessages : snap.allMessages;
+    const targetList = onlyPending ? snap.pendingMessages : filterMessagesForRole(snap.allMessages, role);
     const shouldDownload = Boolean(args.download || args.pending);
 
+    const roleTag = role === "all" ? "全部 (all)" : (role === "video" ? "🎬 视频专职窗口 (video)" : "🛠️ 常规主窗口 (general)");
     console.log(`\n📡 J Studio 云端协作舱同步成功 (${baseUrl})`);
-    console.log(`   总消息 ${snap.allMessages.length} 条 · 待处理 ${snap.pendingCount} 条 · 已交付回信 ${snap.replies.length} 封`);
+    console.log(`   当前窗口角色: ${roleTag}`);
+    console.log(`   总消息 ${snap.allMessages.length} 条 · 本角色待处理 ${snap.pendingCount} 条 (全站总待处理 ${snap.rawPendingCount} 条) · 已交付回信 ${snap.replies.length} 封`);
     if (snap.guard) {
         console.log(`   协作值守: ${snap.guard.enabled ? "🟢 开启" : "🌙 休眠"} (来源: ${snap.guard.updatedBy || "default"})`);
     }
@@ -376,6 +475,8 @@ async function cmdWatch(args) {
     let clientOnline = false;
     let backoffMs = 5000;
     let finished = false;
+    const role = getEffectiveRole(args);
+    let lastIgnoredWsSignature = "";
 
     function clearTimers() {
         if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
@@ -393,32 +494,57 @@ async function cmdWatch(args) {
         process.exit(code);
     }
 
-    async function evaluateSnapshotAndMaybeWake(snap) {
-        if (finished || !snap) return;
-        if (snap.guard && typeof snap.guard.enabled === "boolean") {
-            guardEnabled = snap.guard.enabled;
+    async function evaluateSnapshotAndMaybeWake(incomingSnap) {
+        if (finished || !incomingSnap) return;
+        if (incomingSnap.guard && typeof incomingSnap.guard.enabled === "boolean") {
+            guardEnabled = incomingSnap.guard.enabled;
             if (exitOnGuardOff && !guardEnabled) {
                 console.log("🌙 [GUARD_OFF] 协作值守已关闭，本地哨兵自动退出。");
                 shutdownAndExit(0);
                 return;
             }
         }
-        if (snap.presence) {
-            clientOnline = Boolean(snap.presence.isOnline);
+        if (incomingSnap.presence) {
+            clientOnline = Boolean(incomingSnap.presence.isOnline);
         }
         refreshOnlineSafetyPoll();
 
+        // If role filtering is active and incomingSnap came from WS summary (without messages array), fetch full filtered snapshot once per signature change
+        let snap = incomingSnap;
+        if (role !== "all" && !Array.isArray(incomingSnap.pendingMessages)) {
+            if ((Number(incomingSnap.pendingCount) || 0) <= 0) {
+                lastIgnoredWsSignature = "";
+                return;
+            }
+            const sig = `${incomingSnap.pendingCount}:${incomingSnap.latestPendingAt}:${incomingSnap.dispatchRequestedAt}:${incomingSnap.presence?.isUploading ? 1 : 0}`;
+            if (sig === lastIgnoredWsSignature) {
+                return;
+            }
+            try {
+                snap = await fetchMailboxSnapshot(baseUrl, args);
+            } catch (_) {
+                return;
+            }
+            if (snap.pendingCount <= 0) {
+                lastIgnoredWsSignature = sig;
+                return;
+            }
+        }
+
         const check = isSnapReadyToWake(snap, debounceSec);
         if (check.ready) {
-            finished = true;
-            clearTimers();
-            try { if (ws) ws.close(1000, "wake"); } catch (_) {}
             let freshPending = snap.pendingMessages;
             try {
                 const latest = await fetchMailboxSnapshot(baseUrl, args);
-                if (latest.pendingCount > 0) freshPending = latest.pendingMessages;
+                freshPending = latest.pendingMessages;
             } catch (_) {}
-            await wakeAntigravityWithPending(freshPending, baseUrl, args, check.reason);
+            if (!Array.isArray(freshPending) || freshPending.length === 0) {
+                return;
+            }
+            finished = true;
+            clearTimers();
+            try { if (ws) ws.close(1000, "wake"); } catch (_) {}
+            await wakeAntigravityWithPending(freshPending, baseUrl, args, `${check.reason} · role=${role}`);
             return;
         }
 
@@ -556,10 +682,25 @@ async function cmdReply(args) {
         process.exit(1);
     }
     const baseUrl = requireBaseUrl(args);
+    const role = getEffectiveRole(args);
+    let replyToId = String(args.to || "").trim();
+    let fulfillAllPending = Boolean(args["all-pending"]);
+
+    // Prevent dual-window collision: if --all-pending is used under a specific role, only fulfill that role's pending IDs!
+    if (fulfillAllPending && role !== "all" && !replyToId) {
+        const snap = await fetchMailboxSnapshot(baseUrl, args);
+        replyToId = snap.pendingMessages.map((m) => m.id).join(",");
+        fulfillAllPending = false;
+        if (!replyToId) {
+            console.error(`❌ 当前角色 (${role}) 没有待回信的消息，已取消发送以防误操作其他窗口消息。`);
+            process.exit(1);
+        }
+    }
+
     const payload = {
-        replyToId: String(args.to || "").trim(),
-        fulfillAllPending: Boolean(args["all-pending"]),
-        senderName: String(args.sender || "J Studio AI").trim(),
+        replyToId,
+        fulfillAllPending,
+        senderName: String(args.sender || (role === "video" ? "J Studio 视频制片 AI" : "J Studio AI")).trim(),
         badgeTitle: String(args.badge || "已交付上线").trim(),
         appId: String(args.app || "").trim(),
         appUrl: String(args["app-url"] || "").trim(),
@@ -623,6 +764,18 @@ async function main() {
             saveConfig({ ...cfg, adminToken: t });
             console.log("🔑 已保存 STUDIO_ADMIN_TOKEN 到 .mailbox-config.json");
         }
+        return;
+    }
+
+    if (cmd === "set-role") {
+        const r = String(args._[1] || args.role || "all").trim().toLowerCase();
+        if (!["video", "general", "all"].includes(r)) {
+            console.error("❌ 角色仅支持: video | general | all");
+            process.exit(1);
+        }
+        const cfg = loadConfig();
+        saveConfig({ ...cfg, role: r });
+        console.log(`✅ 已将当前工作目录默认信箱角色设为: ${r}`);
         return;
     }
 
