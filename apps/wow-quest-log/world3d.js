@@ -21,6 +21,7 @@ import {
     getElwynnTerrainHeight,
     getCrystalbrookCenterZ,
     getRiverHalfWidth,
+    getWetlandsCoastlineX,
     buildRollingElwynnTerrainMesh,
     animateWowHumanoidDeform,
     animateWowQuadrupedDeform,
@@ -54,16 +55,18 @@ const BRIDGE_SCALE_Z = 1.18;
 const BRIDGE_END_Y = 0.36;
 const BRIDGE_ARCH_RISE = 0.775 * BRIDGE_SCALE_Y; // +0.8525m exact 3D mesh arch crown rise!
 
+let _defaultTerrainAniso = 4;
 function loadWowTex(filename, repeatX = 1, repeatY = 1) {
     const tex = _texLoader.load(`${WOW_TEX_BASE}/${filename}`, (t) => {
         t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = _defaultTerrainAniso;
         t.needsUpdate = true;
     });
     tex.wrapS = THREE.RepeatWrapping;
     tex.wrapT = THREE.RepeatWrapping;
     tex.repeat.set(repeatX, repeatY);
     tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 8;
+    tex.anisotropy = _defaultTerrainAniso;
     return tex;
 }
 
@@ -206,7 +209,8 @@ export class CozyForestWorld3D {
         onFootstep,
         onSwimSplash,
         onShapeshift,
-        onToggleTigerMount
+        onToggleTigerMount,
+        isNpcInteractLocked
     }) {
         this.container = container;
         this.labelsLayer = labelsLayer;
@@ -221,6 +225,7 @@ export class CozyForestWorld3D {
         this.onSwimSplash = onSwimSplash;
         this.onShapeshift = onShapeshift;
         this.onToggleTigerMount = onToggleTigerMount;
+        this.isNpcInteractLocked = isNpcInteractLocked;
 
         this.webglReady = false;
         this.isSoftwareWebGL = false;
@@ -293,10 +298,10 @@ export class CozyForestWorld3D {
 
         this.scene = new THREE.Scene();
         this.scene.background = new THREE.Color(0x74b0e8);
-        // Clear coastal alpine air so distant Wetlands Great Sea & Snow-Capped Peaks gleam crisply!
-        this.scene.fog = new THREE.FogExp2(0xb2d7f2, 0.00165);
+        // Clear 10x continental air so distant Wetlands Great Sea & Snow-Capped Peaks gleam crisply across kilometers!
+        this.scene.fog = new THREE.FogExp2(0xb2d7f2, 0.00042);
 
-        this.camera = new THREE.PerspectiveCamera(42, W / H, 0.4, 720);
+        this.camera = new THREE.PerspectiveCamera(42, W / H, 0.4, 4500);
 
         try {
             this.renderer = new THREE.WebGLRenderer({
@@ -323,7 +328,8 @@ export class CozyForestWorld3D {
             return;
         }
 
-        this.modelRegistry = new WowBinaryModelRegistry(this.renderer);
+        _defaultTerrainAniso = this.isSoftwareWebGL ? 1 : 4;
+        this.modelRegistry = new WowBinaryModelRegistry(this.renderer, { isSoftwareWebGL: this.isSoftwareWebGL });
 
         if (!this.isSoftwareWebGL) {
             this._setupEnvironmentMap();
@@ -403,40 +409,40 @@ export class CozyForestWorld3D {
         this.yardGroup = new THREE.Group();
         this.scene.add(this.yardGroup);
 
-        // 1. Sky Dome & Sun
-        const skyDome = new THREE.Mesh(
-            new THREE.SphereGeometry(560, 32, 20),
+        // 1. 10x Continental Sky Dome (radius 3400m) & Sun
+        this.skyDome = new THREE.Mesh(
+            new THREE.SphereGeometry(3400, 32, 20),
             new THREE.MeshBasicMaterial({ map: makeWetlandsSkyDomeTexture(), side: THREE.BackSide, fog: false })
         );
         const sunDisc = new THREE.Mesh(
-            new THREE.SphereGeometry(14.0, 18, 14),
+            new THREE.SphereGeometry(68.0, 18, 14),
             new THREE.MeshBasicMaterial({ color: 0xfff9d6, fog: false })
         );
-        sunDisc.position.set(-180, 175, -240);
-        this.yardGroup.add(skyDome, sunDisc);
+        sunDisc.position.set(-920, 880, -1220);
+        this.yardGroup.add(this.skyDome, sunDisc);
 
-        // 2. 340m x 340m 3D Rolling Elwynn & Wetlands-Coast Terrain Heightfield
-        const grassTex = loadWowTex("elwynn-grass.webp", 82, 82);
-        this.terrainMesh = buildRollingElwynnTerrainMesh(grassTex, { segs: this.isSoftwareWebGL ? 96 : 196 });
+        // 2. 10x Expanded (3200m x 3200m mesh, 3000m x 2900m walkable/swimmable) Seamless 3D Rolling Continent
+        const grassTex = loadWowTex("elwynn-grass.webp", 1, 1);
+        this.terrainMesh = buildRollingElwynnTerrainMesh(grassTex, { segs: this.isSoftwareWebGL ? 88 : 216 });
         this.yardGroup.add(this.terrainMesh);
 
-        // Western/Northern/Southern outer woodland lawn beyond 170m (leaving East x > 95m open for the Great Sea!)
+        // Outer western woodland horizon skirt beyond -1600m
         const outerGrassMat = new THREE.MeshStandardMaterial({ color: 0x3a6a2b, roughness: 0.95 });
-        const westSkirt = new THREE.Mesh(new THREE.PlaneGeometry(360, 680), outerGrassMat);
+        const westSkirt = new THREE.Mesh(new THREE.PlaneGeometry(1200, 3800), outerGrassMat);
         westSkirt.rotation.x = -Math.PI / 2;
-        westSkirt.position.set(-340, 1.6, 0);
+        westSkirt.position.set(-2150, 5.2, 0);
         this.yardGroup.add(westSkirt);
 
-        // 3. 5x Wider Navigable & Swimmable Crystalbrook River + Vast East Wetlands Great Sea Bay (无尽之海)!
-        this.waterTex = loadWowTex("wow-river-water.webp", 32, 10);
-        const riverSegsX = 110;
-        const riverGeo = new THREE.PlaneGeometry(290, 32.0, riverSegsX, 6);
+        // 3. 5x Wider Navigable & Swimmable Crystalbrook River spanning 1930m across the 10x Continent (-1650m .. +280m)!
+        this.waterTex = loadWowTex("wow-river-water.webp", 180, 10);
+        const riverSegsX = this.isSoftwareWebGL ? 84 : 240;
+        const riverGeo = new THREE.PlaneGeometry(1930, 36.0, riverSegsX, 6);
         riverGeo.rotateX(-Math.PI / 2);
         const rPos = riverGeo.attributes.position;
         for (let i = 0; i < rPos.count; i++) {
-            const localX = rPos.getX(i) - 35.0; // spans x = -180 .. +110
-            const zFrac = rPos.getZ(i) / 16.0; // -1 .. +1
-            const hw = getRiverHalfWidth(localX) + 1.2;
+            const localX = rPos.getX(i) - 685.0; // spans x = -1650 .. +280
+            const zFrac = rPos.getZ(i) / 18.0; // -1 .. +1
+            const hw = getRiverHalfWidth(localX) + 1.4;
             rPos.setX(i, localX);
             rPos.setZ(i, getCrystalbrookCenterZ(localX) + zFrac * hw);
             rPos.setY(i, WATER_SURFACE_Y);
@@ -456,9 +462,9 @@ export class CozyForestWorld3D {
         this.waterMesh = new THREE.Mesh(riverGeo, waterMat);
         this.yardGroup.add(this.waterMesh);
 
-        // Vast Wetlands Coastal Great Sea Ocean Plane (x = +92m .. +520m, z = -480m .. +480m)
-        this.seaTex = loadWowTex("wow-river-water.webp", 48, 48);
-        const seaGeo = new THREE.PlaneGeometry(430, 960, 24, 32);
+        // Vast 10x Wetlands Coastal Great Sea Ocean Plane (x = +170m .. +2450m, z = -1900m .. +1900m)
+        this.seaTex = loadWowTex("wow-river-water.webp", 180, 260);
+        const seaGeo = new THREE.PlaneGeometry(2280, 3800, 32, 48);
         seaGeo.rotateX(-Math.PI / 2);
         this.seaMesh = new THREE.Mesh(
             seaGeo,
@@ -473,25 +479,25 @@ export class CozyForestWorld3D {
                 metalness: 0.32
             })
         );
-        this.seaMesh.position.set(305.0, WATER_SURFACE_Y - 0.01, 0.0);
+        this.seaMesh.position.set(1310.0, WATER_SURFACE_Y - 0.01, 0.0);
         this.yardGroup.add(this.seaMesh);
 
-        // Animated White Wetlands Coastal Surf Foam Strips lapping along the beach (x ~ 104m)
+        // Animated White Wetlands Coastal Surf Foam Strips lapping along the 3km beach (x ~ 240m)
         const foamMat = new THREE.MeshBasicMaterial({
             color: 0xf0f9ff,
             transparent: true,
             opacity: 0.55,
             depthWrite: false
         });
-        for (let fi = 0; fi < 10; fi++) {
-            const fz = -135 + fi * 30;
-            if (Math.abs(fz - 16.0) < 26.0) continue; // River estuary mouth stays open!
-            const foam = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 26.0), foamMat.clone());
+        for (let fi = 0; fi < 24; fi++) {
+            const fz = -1150 + fi * 100;
+            if (Math.abs(fz - getCrystalbrookCenterZ(240.0)) < 36.0) continue; // River estuary mouth stays open!
+            const foam = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 78.0), foamMat.clone());
             foam.rotation.x = -Math.PI / 2;
-            const baseCoastX = 103.5 + Math.sin(fz * 0.038) * 5.5;
+            const baseCoastX = getWetlandsCoastlineX(fz);
             foam.position.set(baseCoastX, WATER_SURFACE_Y + 0.04, fz);
             this.yardGroup.add(foam);
-            this.surfFoamStrips.push({ mesh: foam, baseX: baseCoastX, phase: fi * 0.9 });
+            this.surfFoamStrips.push({ mesh: foam, baseX: baseCoastX, phase: fi * 0.8 });
         }
 
         // 4. Majestic Wetlands Coastal & Dun Morogh Snow-Capped Alpine Mountain Ranges (靠海湿地 + 皑皑雪山远景)!
@@ -554,23 +560,23 @@ export class CozyForestWorld3D {
         // Sized & placed so the open shimmering Great Sea bay (x = 104..260m) and snow-white alpine summits
         // are both clearly visible in the horizon from Goldshire Bridge and the 5x River!
         const snowPeaks = [
-            // East Great Sea Bay Snow-Capped Peninsula & Distant Island Range
-            [215, -108, 56, 68, 0.52],
-            [255, -52, 54, 74, 0.48],
-            [330, 14, 68, 82, 0.46],
-            [260, 74, 56, 72, 0.49],
-            [210, 128, 54, 66, 0.52],
-            // Northern Dun Morogh / Alterac Snow Wall
-            [140, -195, 68, 88, 0.48],
-            [50, -215, 76, 96, 0.46],
-            [-48, -220, 74, 90, 0.50],
-            [-140, -198, 66, 80, 0.54],
-            // Southern & Western Alpine Ridges
-            [115, 205, 68, 84, 0.50],
-            [10, 220, 74, 90, 0.48],
-            [-95, 208, 66, 78, 0.54],
-            [-215, -80, 64, 74, 0.58],
-            [-220, 62, 66, 76, 0.56]
+            // East Great Sea Bay Snow-Capped Peninsula & Distant Island Range (rising across the 1.3km swimmable sea!)
+            [1180, -680, 290, 285, 0.50],
+            [1380, -290, 280, 315, 0.47],
+            [1680, 25, 340, 355, 0.45],
+            [1400, 360, 290, 310, 0.48],
+            [1150, 720, 280, 275, 0.51],
+            // Northern Dun Morogh / Alterac Snow Wall (beyond -1600m)
+            [820, -1720, 340, 360, 0.47],
+            [240, -1820, 380, 395, 0.45],
+            [-360, -1840, 370, 380, 0.48],
+            [-980, -1740, 340, 340, 0.52],
+            // Southern & Western Alpine Ridges (beyond +-1600m)
+            [760, 1740, 340, 345, 0.49],
+            [120, 1840, 380, 380, 0.47],
+            [-580, 1780, 350, 340, 0.52],
+            [-1780, -620, 340, 320, 0.55],
+            [-1820, 480, 350, 330, 0.54]
         ];
 
         snowPeaks.forEach(([mx, mz, mr, mh, snowLine], idx) => {
@@ -619,18 +625,20 @@ export class CozyForestWorld3D {
 
     _buildTerrainRoads(dirtRoadMat) {
         const roadDefs = [
-            // 1. King's North Road -> Meets Bridge North Plank Deck 100% FLUSH at (2.0, 0.58) (does NOT run under bridge!)
-            { halfW: 2.2, pts: [[1.2, -58.0], [1.2, -26.0], [1.2, -9.5], [1.6, -4.0], [2.0, 0.58]] },
-            // 2. Crossroads -> 2x Goldshire Lion's Pride Inn Grand Front Porch (-22.0, -11.2)
+            // 1. King's North Highway (1380m Northshire Great Road -> Meets Bridge North Plank Deck 100% FLUSH at (2.0, 0.58)!)
+            { halfW: 2.3, pts: [[16.0, -1380.0], [-24.0, -960.0], [18.0, -560.0], [4.0, -220.0], [1.2, -58.0], [1.2, -26.0], [1.2, -9.5], [1.6, -4.0], [2.0, 0.58]] },
+            // 2. Crossroads -> 2x Goldshire Lion's Pride Inn Grand Front Porch & 1380m Westfall Great Highway!
             { halfW: 2.3, pts: [[1.2, -5.5], [-6.5, -7.2], [-14.8, -9.2], [-20.5, -10.5], [-22.0, -12.0]] },
+            { halfW: 2.4, pts: [[-22.0, -10.5], [-55.0, -5.5], [-160.0, -8.0], [-480.0, -22.0], [-920.0, -12.0], [-1380.0, -28.0]] },
             // 3. Crossroads -> 2x Northeast Watchtower Hilltop (34.5, -26.5)
             { halfW: 2.0, pts: [[1.8, -5.8], [11.0, -11.5], [22.5, -18.5], [34.0, -26.0]] },
-            // 4. Crossroads -> 2x East Blacksmith Knoll (42.0, -6.0) & East Wetlands Sandy Sea Beach (98.0, -6.0)!
-            { halfW: 2.1, pts: [[2.0, -4.8], [16.0, -5.4], [32.0, -5.8], [43.0, -6.0], [72.0, -5.5], [96.0, -4.5]] },
+            // 4. Crossroads -> 2x East Blacksmith Knoll (42.0, -6.0) & East Wetlands Golden Sandy Beach (232.0, -6.0)!
+            { halfW: 2.2, pts: [[2.0, -4.8], [16.0, -5.4], [32.0, -5.8], [43.0, -6.0], [115.0, -5.5], [178.0, -5.0], [232.0, -4.5]] },
             // 5. Bridge South Plank Exit (2.0, 31.42) -> Past Front-Door Farmland -> 2x Manor Home Grand Front Door (-20.0, 46.8)
             { halfW: 2.2, pts: [[2.0, 31.42], [-3.5, 35.5], [-11.5, 39.8], [-17.5, 43.8], [-20.0, 46.8]] },
-            // 6. South-Bank Fork -> Frostsaber Knoll (18.0, 40.0) & South Wetlands Coastal Overlook (94.0, 44.0)
-            { halfW: 1.9, pts: [[2.4, 32.2], [10.0, 36.8], [18.0, 40.0], [45.0, 43.0], [92.0, 44.0]] }
+            // 6. South-Bank Fork -> Frostsaber Knoll, Wetlands Coastal Overlook & 1380m Duskwood Southern Highway!
+            { halfW: 2.1, pts: [[2.4, 32.2], [10.0, 36.8], [18.0, 40.0], [85.0, 46.0], [175.0, 50.0], [230.0, 52.0]] },
+            { halfW: 2.4, pts: [[10.0, 36.8], [14.0, 145.0], [-18.0, 420.0], [26.0, 860.0], [-12.0, 1380.0]] }
         ];
 
         this._roadSamplePoints = [];
@@ -638,7 +646,7 @@ export class CozyForestWorld3D {
             const pts3 = rd.pts.map(([x, z]) => new THREE.Vector3(x, 0, z));
             const curve = new THREE.CatmullRomCurve3(pts3);
             const totalLen = curve.getLength();
-            const segs = Math.max(32, Math.ceil(totalLen * 1.8));
+            const segs = Math.min(this.isSoftwareWebGL ? 110 : 320, Math.max(28, Math.ceil(totalLen * 0.55)));
 
             const pos = [];
             const norm = [];
@@ -1002,6 +1010,7 @@ export class CozyForestWorld3D {
 
         wrap.addEventListener("click", (ev) => {
             ev.stopPropagation();
+            if (this.isNpcInteractLocked?.()) return;
             this.walkToAndInteractNpc(id);
         });
         this.labelsLayer.appendChild(wrap);
@@ -1430,7 +1439,8 @@ export class CozyForestWorld3D {
 
         const rockSpots = [
             [-14.5, 2.2, 0.28], [16.5, 2.0, 0.26], [-16.5, 31.0, 0.28], [19.5, 31.2, 0.26],
-            [92.0, -24.0, 0.36], [96.0, 38.0, 0.38], [27.0, -32.0, 0.32], [62.0, -4.0, 0.30]
+            [215.0, -24.0, 0.38], [220.0, 38.0, 0.40], [27.0, -32.0, 0.32], [62.0, -4.0, 0.30],
+            [505.0, 28.0, 0.44], [538.0, 55.0, 0.42]
         ];
         for (const [rx, rz, sc] of rockSpots) {
             try {
@@ -1441,6 +1451,47 @@ export class CozyForestWorld3D {
                 this.yardGroup.add(rock);
             } catch (_) {}
         }
+
+        // 10x Continental Woodland Groves & Wetlands Emerald Isle Trees (fast cloned instances across +-1350m!)
+        try {
+            const [oakProtoA, oakProtoB, firProto] = await Promise.all([
+                reg.instantiate("elwynn-tree-01"),
+                reg.instantiate("elwynn-tree-02"),
+                reg.instantiate("elwynn-fir-01")
+            ]);
+            // Walkable Wetlands Emerald Isle Grove at (520, 42)
+            for (const [ix, iz, sc, isFir] of [
+                [512, 36, 0.38, false], [528, 48, 0.40, false], [522, 26, 0.46, true], [506, 54, 0.44, true]
+            ]) {
+                const t = (isFir ? firProto : oakProtoA).clone();
+                t.scale.setScalar(sc);
+                t.position.set(ix, getElwynnTerrainHeight(ix, iz) - 0.18, iz);
+                t.rotation.y = ix * 0.5;
+                this.yardGroup.add(t);
+            }
+            // Scenic Woodland Clusters across Westfall, Northshire & Duskwood 10x Expanse
+            const rings = this.isSoftwareWebGL ? [360, 920] : [240, 440, 720, 1050, 1340];
+            let seed = 1;
+            for (const rad of rings) {
+                const count = this.isSoftwareWebGL ? 4 : 18;
+                for (let k = 0; k < count; k++) {
+                    seed = (seed * 48271) % 2147483647;
+                    const ang = (k / count) * Math.PI * 2 + (seed % 100) * 0.004;
+                    const wx = Math.cos(ang) * rad;
+                    const wz = Math.sin(ang) * rad;
+                    if (wx > getWetlandsCoastlineX(wz) - 32.0) continue; // Keep beach & ocean vista open!
+                    if (Math.abs(wz - getCrystalbrookCenterZ(wx)) < getRiverHalfWidth(wx) + 14.0) continue;
+                    if (Math.abs(wx) < 18.0 || Math.abs(wz + 12.0) < 18.0) continue; // Keep grand highways clear!
+                    const proto = k % 3 === 0 ? firProto : (k % 2 === 0 ? oakProtoA : oakProtoB);
+                    const t = proto.clone();
+                    const sc = (k % 3 === 0 ? 0.52 : 0.42) + (k % 4) * 0.05;
+                    t.scale.setScalar(sc);
+                    t.position.set(wx, getElwynnTerrainHeight(wx, wz) - 0.20, wz);
+                    t.rotation.y = (k * 1.7 + rad * 0.1) % (Math.PI * 2);
+                    this.yardGroup.add(t);
+                }
+            }
+        } catch (_) {}
     }
 
     _buildClickIndicator() {
@@ -1673,9 +1724,9 @@ export class CozyForestWorld3D {
     }
 
     _clampHeroPosition(x, z, fromClick = false) {
-        // Expanded 340m world bounds, allowing swimming far out into the East Wetlands Great Sea (x up to +155m)!
-        let nx = Math.max(-145.0, Math.min(155.0, x));
-        let nz = Math.max(-145.0, Math.min(145.0, z));
+        // 10x Expanded Walkable & Swimmable Continent Bounds: 3000m x 2900m (-1450..+1550m, 10x linear / 100x area)!
+        let nx = Math.max(-1450.0, Math.min(1550.0, x));
+        let nz = Math.max(-1450.0, Math.min(1450.0, z));
 
         const innRects = [
             [-26.0, -17.8, -14.4, -10.3], // 2x Front Porch Open Doorway
@@ -1895,8 +1946,11 @@ export class CozyForestWorld3D {
                     });
                     return;
                 }
-                // ONLY explicit click on NPC opens the Quest Panel (svo16: 点击NPC才可以开启任务面板，不是触碰就开启)!
+                // ONLY explicit click on NPC opens the Quest Panel (svo16), with 3-second anti-misfire lock (veacp)!
                 if (obj.userData?.npcId) {
+                    if (this.isNpcInteractLocked?.()) {
+                        return;
+                    }
                     this.walkToAndInteractNpc(obj.userData.npcId);
                     return;
                 }
@@ -2052,9 +2106,11 @@ export class CozyForestWorld3D {
     }
 
     walkToAndInteractNpc(npcId) {
+        if (this.isNpcInteractLocked?.()) return;
         const entry = this.npcEntries.get(npcId);
         if (!entry) return;
         const finish = () => {
+            if (this.isNpcInteractLocked?.()) return;
             this.heroFacingYaw = Math.atan2(
                 entry.group.position.x - this.heroPos.x,
                 entry.group.position.z - this.heroPos.z
@@ -2303,8 +2359,12 @@ export class CozyForestWorld3D {
         let zoneLabel = "艾尔文森林";
         if (this.activeBuildingZone === "inn") zoneLabel = "狮王之傲旅店";
         else if (this.activeBuildingZone === "home") zoneLabel = "桥南庄园";
-        else if (this.isHeroSwimming) zoneLabel = this.heroPos.x > 88 ? "湿地海岸·无尽之海" : "晶溪大河";
-        else if (this.heroPos.x > 78) zoneLabel = "湿地海岸";
+        else if (Math.hypot(this.heroPos.x - 520.0, this.heroPos.z - 42.0) < 88.0) zoneLabel = "湿地海湾仙岛";
+        else if (this.isHeroSwimming) zoneLabel = this.heroPos.x > 220 ? "湿地海岸·无尽之海" : "晶溪大河";
+        else if (this.heroPos.x > 195) zoneLabel = "湿地海岸";
+        else if (this.heroPos.x < -180) zoneLabel = "艾尔文西境旷野";
+        else if (this.heroPos.z < -180) zoneLabel = "北郡山谷原野";
+        else if (this.heroPos.z > 180) zoneLabel = "暮色南境原野";
 
         return {
             heroX: this.heroPos.x,
@@ -2873,6 +2933,9 @@ export class CozyForestWorld3D {
 
         this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 12.0));
         this.camera.lookAt(focusX, focusY, focusZ);
+        if (this.skyDome) {
+            this.skyDome.position.set(focusX, 0, focusZ);
+        }
         this._updateDynamicWallCutaway(zone, focusX, focusY, focusZ);
 
         if (this.heroKeyLight) {

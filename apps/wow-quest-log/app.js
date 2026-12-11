@@ -112,6 +112,7 @@ class CozyForestQuestApp {
 
         this.activeNpcModalId = "";
         this.activeTurnInQuestId = "";
+        this._npcClickLockUntil = 0; // 3-second anti-misfire lock after clicking an NPC opens a panel (veacp)
         this.stagedProofs = [];
         this._stagingInFlight = 0;
 
@@ -182,7 +183,7 @@ class CozyForestQuestApp {
         this.wowMinimapCanvas = document.getElementById("wowMinimapCanvas");
         this.wowMinimapZoomInBtn = document.getElementById("wowMinimapZoomInBtn");
         this.wowMinimapZoomOutBtn = document.getElementById("wowMinimapZoomOutBtn");
-        this._minimapZoomSteps = [54, 84, 126];
+        this._minimapZoomSteps = [54, 125, 320, 820];
         this._minimapZoomIdx = 1;
 
         // Classic WoW "L" Key Quest Log Panel
@@ -340,6 +341,15 @@ class CozyForestQuestApp {
 
     isMentorMode() {
         return this.state?.activeRole === "mentor";
+    }
+
+    isNpcClickLocked() {
+        const npcModalOpen = this.npcDialogModal && !this.npcDialogModal.classList.contains("is-hidden");
+        const mentorFormOpen = this.isMentorMode() && this.questFormModal && !this.questFormModal.classList.contains("is-hidden");
+        if (npcModalOpen || mentorFormOpen) {
+            return true;
+        }
+        return Date.now() < (this._npcClickLockUntil || 0);
     }
 
     async switchProtagonistRole(nextRole) {
@@ -783,7 +793,10 @@ class CozyForestQuestApp {
             }
         });
 
-        this.closeNpcModalBtn.addEventListener("click", () => this.npcDialogModal.classList.add("is-hidden"));
+        this.closeNpcModalBtn.addEventListener("click", () => {
+            this._npcClickLockUntil = Math.max(this._npcClickLockUntil || 0, Date.now() + 800);
+            this.npcDialogModal.classList.add("is-hidden");
+        });
         this.closeQuestFormBtn.addEventListener("click", () => this.questFormModal.classList.add("is-hidden"));
         this.cancelQuestFormBtn.addEventListener("click", () => this.questFormModal.classList.add("is-hidden"));
         this.closeDimFormBtn.addEventListener("click", () => this.dimensionFormModal.classList.add("is-hidden"));
@@ -877,6 +890,7 @@ class CozyForestQuestApp {
             onFootstep: ({ surface, isMounted }) => this.sfx.playFootstep(surface, isMounted),
             onSwimSplash: () => this.sfx.playSwimSplash(),
             onShapeshift: () => this.sfx.playDruidShapeshift(),
+            isNpcInteractLocked: () => this.isNpcClickLocked(),
             onToggleTigerMount: (mounted) => {
                 if (mounted) {
                     this.sfx.playTigerRoar();
@@ -979,15 +993,15 @@ class CozyForestQuestApp {
             ctx.fill();
         }
 
-        // 2. East Wetlands Sandy Coast (x > 90) & Great Sea (x > 103)
-        const sandX = toX(90);
+        // 2. East Wetlands Winding 3km Sandy Coast (x ~ 240) & Vast Swimmable Great Sea + Emerald Isle (520, 42)
+        const sandX = toX(218);
         if (sandX < W) {
             ctx.fillStyle = "#bfa46f";
             ctx.fillRect(sandX, 0, W - sandX + 4, H);
         }
-        const seaX = toX(103);
+        const seaX = toX(240);
         if (seaX < W) {
-            const seaGrad = ctx.createLinearGradient(seaX, 0, seaX + 44, 0);
+            const seaGrad = ctx.createLinearGradient(seaX, 0, seaX + 56, 0);
             seaGrad.addColorStop(0, "#247ba0");
             seaGrad.addColorStop(0.35, "#155e8a");
             seaGrad.addColorStop(1, "#0c3c60");
@@ -1000,19 +1014,33 @@ class CozyForestQuestApp {
             ctx.moveTo(seaX + 1, 0);
             ctx.lineTo(seaX + 1, H);
             ctx.stroke();
+
+            // Walkable Wetlands Emerald Isle at (520, 42)
+            const isleX = toX(520);
+            const isleY = toY(42);
+            const isleR = Math.max(3.5, 68 * scale);
+            ctx.beginPath();
+            ctx.arc(isleX, isleY, isleR * 1.15, 0, Math.PI * 2);
+            ctx.fillStyle = "#d4b47c";
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(isleX, isleY, isleR * 0.85, 0, Math.PI * 2);
+            ctx.fillStyle = "#3b6c2b";
+            ctx.fill();
         }
 
-        // 3. 5x Wide Swimmable Crystalbrook River (z ≈ 16 ± 13.5)
+        // 3. 5x Wide Swimmable Crystalbrook River across the 10x Continent (-1650 .. +255m)
+        const riverStep = halfSpan > 260 ? 36 : 12;
         ctx.beginPath();
-        for (let wx = -170; wx <= 112; wx += 8) {
-            const rz = 16.0 + Math.sin(wx * 0.045) * 1.35 - 13.4;
+        for (let wx = -1650; wx <= 255; wx += riverStep) {
+            const rz = 16.0 + Math.sin(wx * 0.018) * 9.5 - 13.5;
             const px = toX(wx);
             const py = toY(rz);
-            if (wx === -170) ctx.moveTo(px, py);
+            if (wx === -1650) ctx.moveTo(px, py);
             else ctx.lineTo(px, py);
         }
-        for (let wx = 112; wx >= -170; wx -= 8) {
-            const rz = 16.0 + Math.sin(wx * 0.045) * 1.35 + 13.4;
+        for (let wx = 255; wx >= -1650; wx -= riverStep) {
+            const rz = 16.0 + Math.sin(wx * 0.018) * 9.5 + 13.5;
             ctx.lineTo(toX(wx), toY(rz));
         }
         ctx.closePath();
@@ -1022,11 +1050,11 @@ class CozyForestQuestApp {
         ctx.lineWidth = 1.1;
         ctx.stroke();
 
-        // 4. Goldshire Cobblestone & Dirt Roads (stopping cleanly at bridge ends)
+        // 4. 10x Continental Highways & Goldshire Roads (stopping cleanly at bridge ends)
         ctx.strokeStyle = "#b8965a";
         ctx.lineCap = "round";
         ctx.lineJoin = "round";
-        ctx.lineWidth = Math.max(2.5, 4.6 * scale);
+        ctx.lineWidth = Math.max(2.0, 4.4 * scale);
         const drawRoad = (pts) => {
             ctx.beginPath();
             pts.forEach(([rx, rz], idx) => {
@@ -1035,9 +1063,10 @@ class CozyForestQuestApp {
             });
             ctx.stroke();
         };
-        drawRoad([[1.5, -30], [1.6, -5.5], [2.0, 0.58]]);
-        drawRoad([[-22.0, -11.5], [-10.0, -7.2], [1.2, -5.5], [26.0, -5.8], [48.5, -6.0]]);
+        drawRoad([[16.0, -1380], [-24.0, -960], [18.0, -560], [4.0, -220], [1.5, -30], [1.6, -5.5], [2.0, 0.58]]);
+        drawRoad([[-1380, -28], [-920, -12], [-480, -22], [-160, -8], [-22.0, -11.5], [1.2, -5.5], [48.5, -6.0], [232.0, -4.5]]);
         drawRoad([[2.0, 31.42], [1.8, 39.0], [-10.0, 44.0], [-20.0, 47.0]]);
+        drawRoad([[10.0, 36.8], [14.0, 145.0], [-18.0, 420.0], [26.0, 860.0], [-12.0, 1380.0]]);
 
         // 5. Coplanar Elwynn Stone-Wood Bridge (x = -2.2..6.2, z = 0.58..31.42)
         const bx = toX(-2.3);
@@ -1797,8 +1826,11 @@ class CozyForestQuestApp {
     }
 
     approachAndInteractNpc(npcId, preselectQuestId = "") {
+        if (!preselectQuestId && this.isNpcClickLocked()) {
+            return false;
+        }
         const npc = NPCS.find((n) => n.id === npcId);
-        if (!npc) return;
+        if (!npc) return false;
         if (this.activeTab !== "camp") {
             this.switchTab("camp");
         }
@@ -1808,15 +1840,23 @@ class CozyForestQuestApp {
                 this.world3d.walkHeroToPoint(entry.approachPos, () => {
                     this.openNpcInteraction(npc.id, preselectQuestId);
                 });
-                return;
+                return true;
             }
         }
-        this.openNpcInteraction(npc.id, preselectQuestId);
+        return this.openNpcInteraction(npc.id, preselectQuestId);
     }
 
     openNpcInteraction(npcId, preselectQuestId = "", { openedFromQuestLog = false, skipOpenSfx = false } = {}) {
         const npc = NPCS.find((n) => n.id === npcId);
-        if (!npc) return;
+        if (!npc) return false;
+
+        // STRICT 3-SECOND ANTI-MISFIRE LOCK (tcebt + veacp: 点击npc打开面板后，在3秒内无法再次打开，避免误触)
+        if (!openedFromQuestLog) {
+            if (this.isNpcClickLocked()) {
+                return false;
+            }
+            this._npcClickLockUntil = Date.now() + 3000;
+        }
 
         this.world3d?.clearMoveKeys();
 

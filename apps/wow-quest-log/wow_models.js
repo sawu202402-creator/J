@@ -29,123 +29,148 @@ function circleFlatWeight(x, z, cx, cz, innerR, outerR) {
 
 export function getCrystalbrookCenterZ(x) {
     if (Math.abs(x - 2.0) < 11.0) return 16.0;
-    const blend = smoothstep(11.0, 22.0, Math.abs(x - 2.0));
-    return 16.0 + Math.sin(x * 0.042) * 2.4 * blend;
+    const blend = smoothstep(11.0, 24.0, Math.abs(x - 2.0));
+    return 16.0 + (Math.sin(x * 0.018) * 9.5 + Math.sin(x * 0.045) * 2.4) * blend;
 }
 
 export function getRiverHalfWidth(x) {
-    // 5x wider navigable river (26.0m total width = 13.0m half-width), widening smoothly into an estuary at the East Great Sea Coast!
-    const estuaryBoost = x > 72.0 ? smoothstep(72.0, 108.0, x) * 14.0 : 0.0;
-    return 13.0 + estuaryBoost;
+    // 5x wider navigable river (26.0m+ total width = 13.0m+ half-width), widening into a grand estuary at the East Wetlands Coast!
+    const westMeander = x < -120.0 ? Math.sin(x * 0.011) * 2.2 : 0.0;
+    const estuaryBoost = x > 175.0 ? smoothstep(175.0, 255.0, x) * 22.0 : 0.0;
+    return 13.0 + westMeander + estuaryBoost;
+}
+
+export function getWetlandsCoastlineX(z) {
+    return 240.0 + Math.sin(z * 0.0065) * 44.0 + Math.cos(z * 0.019) * 14.0;
 }
 
 /**
- * 340m x 340m Continuous 3D Rolling Elwynn & Wetlands-Coast Terrain Heightfield:
- * - Supports 2x-scaled WoW WMO buildings (Lion's Pride Inn, Manor Home, Blacksmith, Watchtower, Coplanar Bridge)
- * - 5x wider (26m+) navigable & swimmable Crystalbrook River flowing east into the Great Sea coastal bay
+ * 10x Expanded (3200m x 3200m mesh, 3000m x 2900m walkable/swimmable) Continuous 3D Rolling Elwynn,
+ * Westfall Highlands, Northshire Valley, Duskwood Meadows & East Wetlands Great Sea Terrain Heightfield:
+ * - Preserves 1.3m sub-meter precision around Goldshire's 2x buildings, coplanar bridge & 5x river;
+ * - Extends walkable meadows, rolling hills, grand highways, 1850m river & swimmable Great Sea + Coastal Island 10x!
  */
 export function getElwynnTerrainHeight(x, z) {
-    // 1. Multi-octave rolling hills
+    // 1. Local & 10x Continental Multi-Octave Rolling Hills (bounded smoothly across +-1600m!)
     const wave1 = Math.sin(x * 0.045 + 0.55) * Math.cos(z * 0.042 - 0.35) * 1.75;
     const wave2 = Math.sin((x * 0.8 + z * 1.1) * 0.032 + 1.15) * 1.20;
-    const wave3 = Math.cos(x * 0.095 - z * 0.085) * 0.45;
-    // Rise gently toward West/North/South woodland ridges while staying open toward the East Wetlands sea coast!
-    const westNorthRim = x < 85.0
-        ? Math.pow(Math.max(0, (Math.hypot(Math.min(x, 40) - 5.0, z - 16.0) - 68.0) / 58.0), 1.38) * 3.8
-        : 0.0;
+    const wave3 = Math.cos(x * 0.095 - z * 0.085) * 0.42;
+
+    // Smooth bounded macro rolling hills across the 10x outer continent (West/North/South meadows & highlands)
+    const distFromHub = Math.hypot(Math.min(x, 150.0) - 5.0, z - 16.0);
+    const outerBlend = x < 210.0 ? smoothstep(75.0, 420.0, distFromHub) : 0.0;
+    const macroContinentHills = outerBlend * (
+        5.8 +
+        4.6 * Math.sin(x * 0.0062 + 0.4) * Math.cos(z * 0.0058 - 0.3) +
+        2.8 * Math.sin((x * 0.7 - z * 0.9) * 0.011 + 0.8)
+    );
 
     // Scenic hill landmarks for 2x buildings
     const watchtowerHill = 2.85 * Math.exp(-((x - 39.0) ** 2 + (z + 31.0) ** 2) / 280.0);
     const smithyKnoll = 0.95 * Math.exp(-((x - 45.0) ** 2 + (z + 6.0) ** 2) / 210.0);
     const frostsaberKnoll = 1.15 * Math.exp(-((x - 18.0) ** 2 + (z - 40.0) ** 2) / 180.0);
 
-    let h = 0.48 + wave1 * 0.62 + wave2 * 0.52 + wave3 * 0.40 + westNorthRim + watchtowerHill + smithyKnoll + frostsaberKnoll;
+    let h = 0.48 + wave1 * 0.62 + wave2 * 0.52 + wave3 * 0.40 + macroContinentHills + watchtowerHill + smithyKnoll + frostsaberKnoll;
 
     // 2. Smooth architectural terraces for 2x Buildings & Coplanar Bridge Abutments
-    // Crossroads Wishing Well Plaza around (1.2, -5.5) -> y = 0.36m
     const wPlaza = circleFlatWeight(x, z, 1.2, -5.5, 6.5, 14.0);
     h = h * (1 - wPlaza) + 0.36 * wPlaza;
 
-    // 2x Lion's Pride Inn pad: Inn root at (-27.24, 0.0, -54.88), front porch at (-22.0, -14.0)
     const wInn = rectFlatWeight(x, z, -66.0, 1.0, -132.0, -10.0, 8.0);
     h = h * (1 - wInn) + 0.00 * wInn;
     const wInnSub = rectFlatWeight(x, z, -64.0, -1.5, -129.0, -14.2, 1.6);
     h = h * (1 - wInnSub) + (-0.65) * wInnSub;
 
-    // 2x Watchtower hilltop crown pad around (39.0, -31.0) -> y = 3.20m
     const wTower = circleFlatWeight(x, z, 39.0, -31.0, 8.5, 16.5);
     h = h * (1 - wTower) + 3.20 * wTower;
 
-    // 2x Blacksmith forge pad around (45.0, -6.0) -> y = 1.15m
     const wSmith = circleFlatWeight(x, z, 45.0, -6.0, 9.0, 16.0);
     h = h * (1 - wSmith) + 1.15 * wSmith;
 
-    // 2x South-Bank Two-Story Manor Home & Front-Door Farmland pad: front door at (-20.0, 48.0) -> y = 0.72m outside!
     const wHome = rectFlatWeight(x, z, -68.0, -3.0, 34.0, 96.0, 6.5);
     h = h * (1 - wHome) + 0.72 * wHome;
     const wHomeSub = rectFlatWeight(x, z, -64.0, -7.5, 48.2, 92.0, 1.4);
     h = h * (1 - wHomeSub) + 0.22 * wHomeSub;
 
-    // North & South Bridge Abutment Terraces at (2.0, 0.58) and (2.0, 31.42) -> y = 0.36m (100% flush with 3D bridge deck ends!)
     const wBridgeN = circleFlatWeight(x, z, 2.0, -0.4, 4.8, 10.5);
     h = h * (1 - wBridgeN) + 0.36 * wBridgeN;
     const wBridgeS = circleFlatWeight(x, z, 2.0, 32.4, 4.8, 10.5);
     h = h * (1 - wBridgeS) + 0.36 * wBridgeS;
 
-    // 3. Carve 5x Wider Navigable & Swimmable Crystalbrook River Channel (26m+ wide, depth -2.85m!)
-    const riverCenterZ = getCrystalbrookCenterZ(x);
-    const halfW = getRiverHalfWidth(x);
-    const distRiver = Math.abs(z - riverCenterZ);
-    if (distRiver < halfW + 2.4) {
-        const wRiver = 1.0 - smoothstep(halfW - 3.6, halfW + 2.4, distRiver);
-        h = h * (1 - wRiver) + (-2.85) * wRiver;
+    // 3. Carve 5x Wider Navigable & Swimmable Crystalbrook River Channel across the entire 10x Continent!
+    const coastLineX = getWetlandsCoastlineX(z);
+    if (x < coastLineX + 25.0) {
+        const riverCenterZ = getCrystalbrookCenterZ(x);
+        const halfW = getRiverHalfWidth(x);
+        const distRiver = Math.abs(z - riverCenterZ);
+        if (distRiver < halfW + 3.2) {
+            const wRiver = 1.0 - smoothstep(halfW - 3.6, halfW + 3.2, distRiver);
+            h = h * (1 - wRiver) + (-2.85) * wRiver;
+        }
     }
 
-    // 4. Carve East Wetlands Coastal Beach & Great Sea Bay (x > 96m slopes smoothly into the open sea!)
-    const coastLineX = 104.0 + Math.sin(z * 0.038) * 5.5;
-    if (x > coastLineX - 11.0) {
-        const wSea = smoothstep(coastLineX - 11.0, coastLineX + 12.0, x);
-        h = h * (1 - wSea) + (-3.15) * wSea;
+    // 4. Carve 3km Winding East Wetlands Sandy Beach & Vast Swimmable Great Sea + Walkable Coastal Emerald Island!
+    if (x > coastLineX - 18.0) {
+        const wSea = smoothstep(coastLineX - 18.0, coastLineX + 20.0, x);
+        h = h * (1 - wSea) + (-3.25) * wSea;
+    }
+
+    // Scenic Walkable Wetlands Emerald Isle out in the Great Sea at (520, 42), radius ~72m!
+    const distIsle = Math.hypot(x - 520.0, z - 42.0);
+    if (distIsle < 92.0) {
+        const wIsle = 1.0 - smoothstep(46.0, 92.0, distIsle);
+        const isleCrown = 4.2 * Math.cos(Math.min(1, distIsle / 76.0) * Math.PI * 0.5);
+        h = h * (1 - wIsle) + isleCrown * wIsle;
     }
 
     return h;
 }
 
-export function buildRollingElwynnTerrainMesh(grassTex, { segs = 192 } = {}) {
-    const size = 340;
-    const geo = new THREE.PlaneGeometry(size, size, segs, segs);
+export function buildRollingElwynnTerrainMesh(grassTex, { segs = 216 } = {}) {
+    // Nonlinear single-mesh coordinate warper spanning 3200m x 3200m (-1600m .. +1600m):
+    // Concentrates ~1.35m high vertex density around Goldshire/River/Buildings while seamlessly covering 10x continent!
+    const halfWorld = 1600.0;
+    const geo = new THREE.PlaneGeometry(2.0, 2.0, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
     const pos = geo.attributes.position;
+    const uv = geo.attributes.uv;
     const colors = new Float32Array(pos.count * 3);
 
+    const warpCoord = (u) => halfWorld * (0.095 * u + 0.905 * u * u * u);
+
     for (let i = 0; i < pos.count; i++) {
-        const vx = pos.getX(i);
-        const vz = pos.getZ(i);
+        const ux = Math.max(-1, Math.min(1, pos.getX(i)));
+        const uz = Math.max(-1, Math.min(1, pos.getZ(i)));
+        const vx = warpCoord(ux);
+        const vz = warpCoord(uz);
         const vy = getElwynnTerrainHeight(vx, vz);
-        pos.setY(i, vy);
+        pos.setXYZ(i, vx, vy, vz);
+
+        // Constant world-meter grass UV density (1 tile every 7.5m across all 3200m x 3200m — zero outer stretching & zero horizon moire!)
+        uv.setXY(i, vx / 7.5, vz / 7.5);
 
         let r = 0.95;
         let g = 1.00;
         let b = 0.91;
-        if (vy < 0.12) {
-            // Sandy Wetlands shoreline & mossy underwater riverbed/seabed
-            const t = Math.min(1, (0.12 - vy) / 1.45);
-            if (vx > 88.0) {
-                // Warm coastal beach sand along the Great Sea
-                r = 0.95 * (1 - t) + 0.92 * t;
-                g = 1.00 * (1 - t) + 0.84 * t;
-                b = 0.91 * (1 - t) + 0.64 * t;
+        const coastX = getWetlandsCoastlineX(vz);
+        if (vy < 0.28) {
+            const t = Math.min(1, (0.28 - vy) / 1.55);
+            if (vx > coastX - 24.0) {
+                // Warm golden Wetlands coastal & island beach sand
+                r = 0.95 * (1 - t) + 0.94 * t;
+                g = 1.00 * (1 - t) + 0.85 * t;
+                b = 0.91 * (1 - t) + 0.63 * t;
             } else {
                 r = 0.95 * (1 - t) + 0.62 * t;
                 g = 1.00 * (1 - t) + 0.66 * t;
                 b = 0.91 * (1 - t) + 0.50 * t;
             }
-        } else if (vy > 1.2) {
-            const t = Math.min(1, (vy - 1.2) / 3.6);
-            r = 0.95 + t * 0.10;
-            g = 1.00 + t * 0.05;
-            b = 0.91 - t * 0.04;
+        } else if (vy > 1.5) {
+            const t = Math.min(1, (vy - 1.5) / 9.5);
+            r = 0.95 + t * 0.08;
+            g = 1.00 + t * 0.03;
+            b = 0.91 - t * 0.05;
         }
         colors[i * 3] = r;
         colors[i * 3 + 1] = g;
@@ -157,7 +182,7 @@ export function buildRollingElwynnTerrainMesh(grassTex, { segs = 192 } = {}) {
 
     grassTex.wrapS = THREE.RepeatWrapping;
     grassTex.wrapT = THREE.RepeatWrapping;
-    grassTex.repeat.set(82, 82);
+    grassTex.repeat.set(1, 1);
 
     const mat = new THREE.MeshStandardMaterial({
         map: grassTex,
@@ -505,12 +530,14 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
 }
 
 export class WowBinaryModelRegistry {
-    constructor(renderer) {
+    constructor(renderer, { isSoftwareWebGL = false } = {}) {
         this.renderer = renderer;
         this.texLoader = new THREE.TextureLoader();
         this.texCache = new Map();
         this.modelPromiseCache = new Map();
-        this.maxAniso = renderer ? Math.min(16, renderer.capabilities.getMaxAnisotropy() || 8) : 8;
+        this.maxAniso = isSoftwareWebGL
+            ? 1
+            : (renderer ? Math.min(8, renderer.capabilities.getMaxAnisotropy() || 4) : 4);
     }
 
     getTexture(texFilename) {
