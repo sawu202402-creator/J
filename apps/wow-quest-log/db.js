@@ -57,7 +57,7 @@ export const NPCS = [
         posX: 0.49,
         posY: 0.41,
         greetingIdle: "愿圣光护佑你，奎尔萨拉斯的精灵勇士！狮王之傲旅馆的炉火正旺，今日有哪些现实主线战役要立下军令状？",
-        greetingTurnIn: "干得漂亮，勇士！快在作战长桌前呈上你的完工战报截图或任意格式档案，亲自核算本次斩获的战功金币、经验与属性成长吧！"
+        greetingTurnIn: "干得漂亮，勇士！立约卷轴上的目标与战功奖赏均已锁定，无需繁琐凭证，点击下方「快捷交付」即可立即领赏凯旋！"
     },
     {
         id: "loremaster",
@@ -70,7 +70,7 @@ export const NPCS = [
         posX: 0.46,
         posY: 0.60,
         greetingIdle: "辛多雷的荣耀与你同在！闪金镇外的艾尔文林地阳光正好，要开启一项今日的体魄锻炼或日常进修试炼吗？",
-        greetingTurnIn: "身手愈发矫健了！快上传你的训练或日常打卡凭证，为自己的角色与现实体魄同步加点吧！"
+        greetingTurnIn: "身手愈发矫健了！本次试炼的约定金币、经验与属性加点已只读锁定，点击「快捷交付」即可一键完成晋升！"
     },
     {
         id: "quartermaster",
@@ -112,7 +112,7 @@ export function createDefaultState() {
             {
                 id: "q_seed_1",
                 title: "推进今日核心主线工作并进狮王之傲旅馆交差",
-                description: "完成现实中最重要的主线工作后，推门进入闪金镇【狮王之傲旅馆】大厅向治安官·杜汉提交任意格式成果文件或截图，自主核算战功金币、经验与专项技能属性！",
+                description: "完成现实中最重要的主线工作后，推门进入闪金镇【狮王之傲旅馆】向治安官·杜汉一键快捷交付，直接按立约锁定的战功金币、经验与属性结算！",
                 rarity: "epic",
                 isDaily: false,
                 npcId: "commander",
@@ -121,7 +121,7 @@ export function createDefaultState() {
                 skillPlan: { specialty: 5, vision: 2 },
                 objectives: [
                     { id: "obj_1", text: "完成今日核心主线工作产出", done: true },
-                    { id: "obj_2", text: "带上成果截图或文档进入旅馆向治安官·杜汉交任务", done: true }
+                    { id: "obj_2", text: "向旅馆大厅治安官·杜汉快捷交付任务", done: true }
                 ],
                 status: "active",
                 createdAt: now - 3600_000,
@@ -136,7 +136,7 @@ export function createDefaultState() {
             {
                 id: "q_seed_2",
                 title: "艾尔文游侠试炼：运动锻炼或专注进修 30 分钟",
-                description: "完成现实运动或学习后，在闪金镇旅馆外庭院找精灵游侠导师·塞林提交打卡，永久提升你的角色属性面板！",
+                description: "完成现实运动或学习后，在闪金镇旅馆外庭院找精灵游侠导师·塞林一键快捷交付，免传照片直接提升角色属性面板！",
                 rarity: "rare",
                 isDaily: true,
                 npcId: "loremaster",

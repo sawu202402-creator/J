@@ -686,18 +686,47 @@ class CozyForestQuestApp {
             cDesc.textContent = subStatus;
             cInfo.append(locChip, cTitle, cDesc);
 
-            const cBtn = document.createElement("button");
-            cBtn.type = "button";
-            cBtn.className = readyQuests.length > 0 ? "wow-btn-gold wow-btn-sm" : "wow-btn-crimson wow-btn-sm";
+            const actWrap = document.createElement("div");
+            actWrap.className = "npc-card-actions";
+
             if (npc.id === "quartermaster") {
+                const cBtn = document.createElement("button");
+                cBtn.type = "button";
                 cBtn.className = "wow-btn-gold wow-btn-sm";
                 cBtn.textContent = "登哨塔兑宝物";
-            } else {
-                cBtn.textContent = npcQuests.length > 0 ? `走过去交任务 (${npcQuests.length})` : "立下委托";
-            }
-            cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+                cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+                actWrap.appendChild(cBtn);
+            } else if (npcQuests.length > 0) {
+                const walkBtn = document.createElement("button");
+                walkBtn.type = "button";
+                walkBtn.className = "wow-btn-stone wow-btn-sm";
+                walkBtn.textContent = `走过去交付 (${npcQuests.length})`;
+                walkBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
 
-            card.append(cImg, cInfo, cBtn);
+                const quickBtn = document.createElement("button");
+                quickBtn.type = "button";
+                quickBtn.className = "wow-btn-gold wow-btn-sm";
+                quickBtn.textContent = npcQuests.length === 1 ? "快捷交付" : "选任务快捷交付";
+                quickBtn.title = "免传照片、截图或文件，直接按创建时锁定的奖励一键交付";
+                quickBtn.addEventListener("click", () => {
+                    if (npcQuests.length === 1) {
+                        this.stagedProofs = [];
+                        this._completeQuestTurnIn(npcQuests[0]);
+                    } else {
+                        this.openNpcInteraction(npc.id);
+                    }
+                });
+                actWrap.append(walkBtn, quickBtn);
+            } else {
+                const cBtn = document.createElement("button");
+                cBtn.type = "button";
+                cBtn.className = "wow-btn-crimson wow-btn-sm";
+                cBtn.textContent = "立下委托";
+                cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+                actWrap.appendChild(cBtn);
+            }
+
+            card.append(cImg, cInfo, actWrap);
             this.npcQuickGrid.appendChild(card);
         }
 
@@ -842,7 +871,7 @@ class CozyForestQuestApp {
             const emptyBox = document.createElement("div");
             emptyBox.innerHTML = `
                 <p style="margin: 8px 0 16px; font-size: 14px; color: var(--ink-main);">
-                    当前你在 <strong>${npc.locationBadge} · ${npc.name}</strong> 处暂无待交差的进行中委托（职责：${npc.roleTag}）。立即记下一项新目标吧！
+                    当前你在 <strong>${npc.locationBadge} · ${npc.name}</strong> 处暂无待交付的进行中委托（职责：${npc.roleTag}）。立即记下一项新目标吧！
                 </p>
             `;
             const createBtn = document.createElement("button");
@@ -865,7 +894,7 @@ class CozyForestQuestApp {
             lbl.style.fontWeight = "800";
             lbl.style.fontSize = "12.5px";
             lbl.style.marginBottom = "5px";
-            lbl.textContent = "选择要向 NPC 打卡提交的委托：";
+            lbl.textContent = `选择要向 ${npc.name} 交付的委托（共 ${npcActiveQuests.length} 项进行中）：`;
             const sel = document.createElement("select");
             sel.id = "npcQuestSelect";
             sel.className = "wow-select";
@@ -873,8 +902,7 @@ class CozyForestQuestApp {
             for (const q of npcActiveQuests) {
                 const opt = document.createElement("option");
                 opt.value = q.id;
-                const readyTag = isQuestObjectivesAllDone(q) ? "[已完成目标] " : "[进行中] ";
-                opt.textContent = `${readyTag}${q.title} (预设 ${q.basePoints} 金币)`;
+                opt.textContent = `${q.title}（+${q.basePoints} 金币 / +${q.baseXp || Math.round((Number(q.basePoints) || 50) * 1.2)} XP）`;
                 if (q.id === this.activeTurnInQuestId) opt.selected = true;
                 sel.appendChild(opt);
             }
@@ -888,52 +916,111 @@ class CozyForestQuestApp {
         }
 
         const quest = npcActiveQuests.find((q) => q.id === this.activeTurnInQuestId) || npcActiveQuests[0];
+        const basePts = Math.max(1, Math.floor(Number(quest.basePoints) || 50));
+        const baseXp = Math.max(10, Math.floor(Number(quest.baseXp) || Math.round(basePts * 1.2)));
+        const plan = quest.skillPlan || {};
+
+        // Simplified Read-Only Creation Options Summary Card (All creation options are strictly read-only!)
+        const roCard = document.createElement("div");
+        roCard.className = "turnin-readonly-card";
+
+        const metaRow = document.createElement("div");
+        metaRow.className = "turnin-meta-row";
+
+        const rarityTag = document.createElement("span");
+        rarityTag.className = "turnin-readonly-tag";
+        rarityTag.textContent = RARITY_LABELS[quest.rarity] || "普通委托";
+
+        const cycleTag = document.createElement("span");
+        cycleTag.className = "turnin-readonly-tag";
+        cycleTag.textContent = quest.isDaily ? "日常试炼委托" : "单次战役委托";
+
+        const npcTag = document.createElement("span");
+        npcTag.className = "turnin-readonly-tag";
+        npcTag.textContent = `${npc.locationBadge} · ${npc.name}`;
+
+        const lockNote = document.createElement("span");
+        lockNote.className = "turnin-readonly-lock";
+        lockNote.textContent = "创建参数已锁定 · 只读显示";
+
+        metaRow.append(rarityTag, cycleTag, npcTag, lockNote);
+        roCard.appendChild(metaRow);
 
         const titleEl = document.createElement("h4");
-        titleEl.style.margin = "0 0 8px";
+        titleEl.style.margin = "0 0 6px";
         titleEl.style.fontSize = "17px";
         titleEl.style.color = "var(--wood-dark)";
         titleEl.style.display = "flex";
         titleEl.style.alignItems = "center";
         titleEl.style.gap = "8px";
-        titleEl.innerHTML = `<img src="${ASSET_ICONS.markerTurnIn}" alt="" style="width:24px;height:24px;object-fit:contain;" /><span>${quest.title}</span>`;
-        this.npcDialogBody.appendChild(titleEl);
+        titleEl.innerHTML = `<img src="${ASSET_ICONS.markerTurnIn}" alt="" style="width:22px;height:22px;object-fit:contain;flex-shrink:0;" /><span></span>`;
+        titleEl.querySelector("span").textContent = quest.title;
+        roCard.appendChild(titleEl);
 
-        if (Array.isArray(quest.objectives) && quest.objectives.length > 0) {
-            const objWrap = document.createElement("div");
-            objWrap.className = "objectives-list";
-            objWrap.style.marginBottom = "12px";
-            for (const obj of quest.objectives) {
-                const row = document.createElement("label");
-                row.className = "objective-item" + (obj.done ? " is-done" : "");
-                const cb = document.createElement("input");
-                cb.type = "checkbox";
-                cb.checked = Boolean(obj.done);
-                cb.addEventListener("change", async () => {
-                    obj.done = cb.checked;
-                    this.sfx.playObjectiveTick();
-                    await saveGameState(this.state);
-                    this.renderHud();
-                    this.renderCamp();
-                    row.classList.toggle("is-done", obj.done);
-                });
-                const span = document.createElement("span");
-                span.textContent = obj.text;
-                row.append(cb, span);
-                objWrap.appendChild(row);
-            }
-            this.npcDialogBody.appendChild(objWrap);
+        if (quest.description) {
+            const descEl = document.createElement("p");
+            descEl.style.margin = "0 0 8px";
+            descEl.style.fontSize = "13px";
+            descEl.style.color = "var(--ink-sub)";
+            descEl.style.lineHeight = "1.5";
+            descEl.textContent = quest.description;
+            roCard.appendChild(descEl);
         }
 
-        // Step 1: Any-format Proof File Upload / Paste Zone
-        const step1Title = document.createElement("div");
-        step1Title.className = "parchment-section-title";
-        step1Title.textContent = "第一步 · 上传打卡凭证（支持截图或任意类型文档/文件，自动存入打卡资料库）";
-        this.npcDialogBody.appendChild(step1Title);
+        if (Array.isArray(quest.objectives) && quest.objectives.length > 0) {
+            const objBox = document.createElement("div");
+            objBox.className = "turnin-objectives-readonly";
+            for (const obj of quest.objectives) {
+                const line = document.createElement("div");
+                line.className = "turnin-obj-line";
+                const bullet = document.createElement("span");
+                bullet.className = "turnin-obj-bullet";
+                bullet.textContent = "◆";
+                const txt = document.createElement("span");
+                txt.textContent = obj.text;
+                line.append(bullet, txt);
+                objBox.appendChild(line);
+            }
+            roCard.appendChild(objBox);
+        }
+
+        const rewardRow = document.createElement("div");
+        rewardRow.className = "turnin-reward-badges";
+
+        const goldPill = document.createElement("span");
+        goldPill.className = "turnin-reward-pill";
+        goldPill.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" style="width:18px;height:18px;" /><span>战功金币 +${basePts}</span>`;
+
+        const xpPill = document.createElement("span");
+        xpPill.className = "turnin-reward-pill is-xp";
+        xpPill.textContent = `升级经验 +${baseXp} XP`;
+
+        rewardRow.append(goldPill, xpPill);
+
+        for (const dim of this.state.dimensions || []) {
+            const val = Math.max(0, Math.floor(Number(plan[dim.id]) || 0));
+            if (val <= 0) continue;
+            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+            const sPill = document.createElement("span");
+            sPill.className = "turnin-reward-pill is-skill";
+            sPill.innerHTML = `<img src="${iconSrc}" alt="" class="ai-icon-inline" style="width:18px;height:18px;" /><span></span>`;
+            sPill.querySelector("span").textContent = `${dim.name} +${val}`;
+            rewardRow.appendChild(sPill);
+        }
+
+        roCard.appendChild(rewardRow);
+        this.npcDialogBody.appendChild(roCard);
+
+        // Collapsed optional attachment drawer (0 upload needed for Quick Turn-In, keeps vault functional if ever needed)
+        const optFold = document.createElement("details");
+        optFold.className = "turnin-optional-fold";
+        const optSum = document.createElement("summary");
+        optSum.textContent = "可选：顺便附加文件归档至打卡资料库（无需上传照片/截图/文件，可直接快捷交付）";
 
         const uploadZone = document.createElement("div");
         uploadZone.id = "proofUploadZone";
         uploadZone.className = "proof-upload-zone";
+        uploadZone.style.padding = "10px 12px";
 
         const fileInput = document.createElement("input");
         fileInput.id = "proofFileInput";
@@ -943,11 +1030,11 @@ class CozyForestQuestApp {
 
         const uploadPrompt = document.createElement("div");
         uploadPrompt.innerHTML = `
-            <div style="font-weight: 800; font-size: 13.5px; color: var(--leaf-dark); margin-bottom: 3px;">
-                点击上传截图或任意打卡文件（PDF/Word/表格/代码/音视频等） · 支持拖拽或 Ctrl+V 粘贴截图
+            <div style="font-weight: 800; font-size: 12.5px; color: var(--leaf-dark);">
+                点击或拖拽任意文档/截图（可选） · 也支持 Ctrl+V 粘贴
             </div>
-            <div id="proofValidationStatus" style="font-size: 12px; color: #b45309;">
-                需至少附上 1 份完工截图或打卡文件，方可向 NPC 交任务领赏
+            <div id="proofValidationStatus" style="font-size: 11.5px; color: var(--ink-sub); margin-top: 2px;">
+                未附加文件也可直接点击下方「快捷交付」一键完成
             </div>
         `;
         uploadZone.append(fileInput, uploadPrompt);
@@ -964,80 +1051,13 @@ class CozyForestQuestApp {
                 fileInput.value = "";
             }
         });
-        this.npcDialogBody.appendChild(uploadZone);
 
         const stagedRow = document.createElement("div");
         stagedRow.id = "stagedProofsRow";
         stagedRow.className = "staged-proofs-row";
-        this.npcDialogBody.appendChild(stagedRow);
 
-        // Step 2: Player Self Accounting for Bells + XP + Personal Attributes
-        const settleBox = document.createElement("div");
-        settleBox.className = "settle-box";
-
-        const basePts = Math.max(1, Number(quest.basePoints) || 50);
-        const baseXp = Math.max(10, Number(quest.baseXp) || Math.round(basePts * 1.2));
-
-        settleBox.innerHTML = `
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px;">
-                <strong style="font-size: 14px; color: var(--wood-dark);">第二步 · 自主核算战功金币、经验与个人属性成长</strong>
-                <span style="font-size: 12px; color: var(--ink-sub);">预设参考：${basePts} 金币 / ${baseXp} XP</span>
-            </div>
-            <div class="multiplier-chips">
-                <button type="button" class="mult-chip" data-mult="0.8">80% 达成</button>
-                <button type="button" class="mult-chip" data-mult="1">100% 标准</button>
-                <button type="button" class="mult-chip" data-mult="1.25">125% 精良</button>
-                <button type="button" class="mult-chip" data-mult="1.5">150% 史诗超额</button>
-            </div>
-            <div style="display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 10px;">
-                <div class="settle-input-row">
-                    <img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" />
-                    <span style="font-weight: 800; color: var(--wood-dark);">获得金币：</span>
-                    <input type="number" id="settlePointsInput" class="settle-points-input" min="1" max="999999" value="${basePts}" />
-                </div>
-                <div class="settle-input-row">
-                    <span style="font-weight: 800; color: #c084fc;">升级经验 XP：</span>
-                    <input type="number" id="settleXpInput" class="settle-points-input" min="1" max="999999" value="${baseXp}" style="color: #e9d5ff; border-color: #a855f7;" />
-                </div>
-            </div>
-            <div style="font-size: 12.5px; font-weight: 800; color: var(--wood-dark); margin-bottom: 6px;">
-                本次增加的个人属性点数（同步记入「查看我的属性」面板）：
-            </div>
-            <div id="turnInSkillsGrid" class="skill-plan-grid"></div>
-            <div style="margin-top: 10px;">
-                <input type="text" id="settleNoteInput" class="wow-input" placeholder="可选：记录一句今日心得或收获备注..." />
-            </div>
-        `;
-        this.npcDialogBody.appendChild(settleBox);
-
-        const turnInSkillsGrid = settleBox.querySelector("#turnInSkillsGrid");
-        const plan = quest.skillPlan || {};
-        for (const dim of this.state.dimensions || []) {
-            const chip = document.createElement("label");
-            chip.className = "skill-plan-chip";
-            const defVal = Number(plan[dim.id] ?? 0);
-            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
-            chip.innerHTML = `
-                <span style="display:inline-flex;align-items:center;gap:5px;">
-                    <img src="${iconSrc}" alt="" class="ai-icon-inline" />
-                    <span>${dim.name}</span>
-                </span>
-                <input type="number" min="0" max="999" value="${defVal}" data-turnin-dim="${dim.id}" />
-            `;
-            turnInSkillsGrid.appendChild(chip);
-        }
-
-        const ptsInput = settleBox.querySelector("#settlePointsInput");
-        const xpInput = settleBox.querySelector("#settleXpInput");
-        settleBox.querySelectorAll("[data-mult]").forEach((chip) => {
-            chip.addEventListener("click", () => {
-                const m = Number(chip.dataset.mult) || 1;
-                ptsInput.value = String(Math.max(1, Math.round(basePts * m)));
-                xpInput.value = String(Math.max(10, Math.round(baseXp * m)));
-                this._updateConfirmTurnInBtnText();
-            });
-        });
-        ptsInput.addEventListener("input", () => this._updateConfirmTurnInBtnText());
+        optFold.append(optSum, uploadZone, stagedRow);
+        this.npcDialogBody.appendChild(optFold);
 
         const footer = document.createElement("div");
         footer.style.display = "flex";
@@ -1045,12 +1065,12 @@ class CozyForestQuestApp {
         footer.style.alignItems = "center";
         footer.style.justifyContent = "space-between";
         footer.style.gap = "10px";
-        footer.style.marginTop = "16px";
+        footer.style.marginTop = "14px";
 
         const newQuestHereBtn = document.createElement("button");
         newQuestHereBtn.type = "button";
         newQuestHereBtn.className = "wow-btn-stone wow-btn-sm";
-        newQuestHereBtn.textContent = `+ 向${npc.name.split("·")[1] || npc.name}新建任务`;
+        newQuestHereBtn.textContent = `+ 向${npc.name.split("·")[1] || npc.name}新建委托`;
         newQuestHereBtn.addEventListener("click", () => {
             this.npcDialogModal.classList.add("is-hidden");
             this.openQuestForm({ defaultNpcId: npc.id });
@@ -1059,15 +1079,17 @@ class CozyForestQuestApp {
         const submitBtn = document.createElement("button");
         submitBtn.type = "button";
         submitBtn.id = "confirmTurnInBtn";
-        submitBtn.className = "wow-btn-crimson";
-        submitBtn.disabled = true;
+        submitBtn.className = "wow-btn-gold";
+        submitBtn.style.flex = "1 1 220px";
+        submitBtn.style.justifyContent = "center";
+        submitBtn.style.fontSize = "14.5px";
         submitBtn.addEventListener("click", () => this._completeQuestTurnIn(quest));
 
         footer.append(newQuestHereBtn, submitBtn);
         this.npcDialogBody.appendChild(footer);
 
         this._refreshStagedProofsDom();
-        this._updateConfirmTurnInBtnText();
+        this._updateConfirmTurnInBtnText(quest);
     }
 
     async _stageProofFiles(files) {
@@ -1121,7 +1143,7 @@ class CozyForestQuestApp {
                 rm.type = "button";
                 rm.style.border = "none";
                 rm.style.background = "transparent";
-                rm.style.color = "#c94e2c";
+                rm.style.color = "#ef4444";
                 rm.style.fontWeight = "900";
                 rm.textContent = "✕";
                 rm.addEventListener("click", () => {
@@ -1136,49 +1158,44 @@ class CozyForestQuestApp {
 
         if (statusEl) {
             if (this.stagedProofs.length > 0) {
-                statusEl.style.color = "#27794b";
+                statusEl.style.color = "#4ade80";
                 statusEl.style.fontWeight = "800";
-                statusEl.textContent = `已附上 ${this.stagedProofs.length} 份完工打卡凭证（提交后自动归档至「打卡资料库」）`;
+                statusEl.textContent = `已附带 ${this.stagedProofs.length} 份可选文件（交付后同步归档至「打卡资料库」）`;
             } else {
-                statusEl.style.color = "#b45309";
+                statusEl.style.color = "var(--ink-sub)";
                 statusEl.style.fontWeight = "700";
-                statusEl.textContent = "需至少附上 1 份完工截图或任意打卡文件，方可向 NPC 交任务领赏";
+                statusEl.textContent = "未附加文件也可直接点击下方「快捷交付」一键完成";
             }
         }
     }
 
-    _updateConfirmTurnInBtnText() {
+    _updateConfirmTurnInBtnText(questArg = null) {
         const btn = document.getElementById("confirmTurnInBtn");
-        const ptsInput = document.getElementById("settlePointsInput");
-        if (!btn || !ptsInput) return;
+        if (!btn) return;
         if (this._stagingInFlight > 0) {
             btn.disabled = true;
-            btn.textContent = "正在读取打卡文件...";
+            btn.textContent = "正在读取附件...";
             return;
         }
-        const pts = Math.max(1, Math.floor(Number(ptsInput.value) || 0));
-        btn.disabled = this.stagedProofs.length === 0 || pts <= 0;
-        btn.textContent = this.stagedProofs.length === 0
-            ? "请先上传打卡截图或文件"
-            : `提交战报并领取 ${pts} 金币`;
+        const quest = questArg || this.state.quests.find((q) => q.id === this.activeTurnInQuestId);
+        const pts = Math.max(1, Math.floor(Number(quest?.basePoints) || 50));
+        btn.disabled = false;
+        btn.textContent = this.stagedProofs.length > 0
+            ? `交付任务并归档附件（领取 +${pts} 金币）`
+            : `快捷交付 · 立即领赏（+${pts} 金币）`;
     }
 
     async _completeQuestTurnIn(quest) {
-        if (this.stagedProofs.length === 0) return;
-        const ptsInput = document.getElementById("settlePointsInput");
-        const xpInput = document.getElementById("settleXpInput");
-        const noteInput = document.getElementById("settleNoteInput");
+        if (!quest || quest.status === "completed") return;
 
-        const settledPoints = Math.max(1, Math.floor(Number(ptsInput?.value) || quest.basePoints || 50));
-        const settledXp = Math.max(1, Math.floor(Number(xpInput?.value) || quest.baseXp || 80));
-        const settleNote = (noteInput?.value || "").trim();
-
+        // Strictly settle using locked creation-time options (no tampering or overrides!)
+        const settledPoints = Math.max(1, Math.floor(Number(quest.basePoints) || 50));
+        const settledXp = Math.max(10, Math.floor(Number(quest.baseXp) || Math.round(settledPoints * 1.2)));
         const settledSkills = {};
-        document.querySelectorAll("[data-turnin-dim]").forEach((inp) => {
-            const dimId = inp.dataset.turninDim;
-            const val = Math.max(0, Math.floor(Number(inp.value) || 0));
+        for (const [dimId, rawVal] of Object.entries(quest.skillPlan || {})) {
+            const val = Math.max(0, Math.floor(Number(rawVal) || 0));
             if (val > 0) settledSkills[dimId] = val;
-        });
+        }
 
         const now = Date.now();
         const monthKey = toMonthKey(now);
@@ -1204,7 +1221,7 @@ class CozyForestQuestApp {
         quest.settledPoints = settledPoints;
         quest.settledXp = settledXp;
         quest.settledSkills = settledSkills;
-        quest.settleNote = settleNote;
+        quest.settleNote = "";
         quest.proofIds = savedIds;
 
         const hero = this.state.hero;
@@ -1766,10 +1783,13 @@ class CozyForestQuestApp {
         const rTag = document.createElement("span");
         rTag.className = "parchment-tag";
         rTag.textContent = RARITY_LABELS[q.rarity] || "轻松日常";
+        const cTag = document.createElement("span");
+        cTag.className = "parchment-tag";
+        cTag.textContent = q.isDaily ? "日常试炼委托" : "单次战役委托";
         const nTag = document.createElement("span");
         nTag.className = "parchment-tag";
         nTag.textContent = `${npc.locationBadge} · ${npc.name}`;
-        tags.append(rTag, nTag);
+        tags.append(rTag, cTag, nTag);
 
         if (q.completedMonth) {
             const mTag = document.createElement("span");
@@ -1796,33 +1816,26 @@ class CozyForestQuestApp {
 
         const oTitle = document.createElement("div");
         oTitle.className = "parchment-section-title";
-        oTitle.textContent = "执行步骤";
+        oTitle.textContent = "执行目标（创建时锁定 · 只读）";
         const oList = document.createElement("div");
-        oList.className = "objectives-list";
+        oList.className = "turnin-objectives-readonly";
 
         for (const obj of q.objectives || []) {
-            const row = document.createElement("label");
-            row.className = "objective-item" + (obj.done ? " is-done" : "");
-            const cb = document.createElement("input");
-            cb.type = "checkbox";
-            cb.checked = Boolean(obj.done);
-            cb.disabled = q.status === "completed";
-            cb.addEventListener("change", async () => {
-                obj.done = cb.checked;
-                this.sfx.playObjectiveTick();
-                await saveGameState(this.state);
-                this.renderAll();
-            });
+            const row = document.createElement("div");
+            row.className = "turnin-obj-line";
+            const bullet = document.createElement("span");
+            bullet.className = "turnin-obj-bullet";
+            bullet.textContent = q.status === "completed" ? "✓" : "◆";
             const txt = document.createElement("span");
             txt.textContent = obj.text;
-            row.append(cb, txt);
+            row.append(bullet, txt);
             oList.appendChild(row);
         }
         this.questDetailPane.append(oTitle, oList);
 
         const rTitle = document.createElement("div");
         rTitle.className = "parchment-section-title";
-        rTitle.textContent = q.status === "completed" ? "实际结算奖励与个人属性成长" : "预设奖励与属性成长（交任务时由你最终核算）";
+        rTitle.textContent = q.status === "completed" ? "结算奖励与个人属性成长" : "约定奖励与属性成长（创建时锁定 · 不可更改）";
 
         const skillsMap = q.status === "completed" ? (q.settledSkills || {}) : (q.skillPlan || {});
         const skillLabels = Object.entries(skillsMap)
@@ -1849,37 +1862,45 @@ class CozyForestQuestApp {
                 this.questDetailPane.appendChild(noteP);
             }
 
-            const pTitle = document.createElement("div");
-            pTitle.className = "parchment-section-title";
-            pTitle.textContent = "本次提交的打卡文件（已同步存入打卡资料库）";
-            const grid = document.createElement("div");
-            grid.style.display = "flex";
-            grid.style.flexWrap = "wrap";
-            grid.style.gap = "10px";
-            grid.style.marginTop = "8px";
-            this.questDetailPane.append(pTitle, grid);
-
             const proofs = await getProofFilesByIds(q.proofIds || []);
-            for (const pf of proofs) {
-                if (pf.category === "image") {
-                    const btn = document.createElement("button");
-                    btn.type = "button";
-                    btn.className = "proof-thumb-card";
-                    btn.style.width = "130px";
-                    const img = document.createElement("img");
-                    img.src = pf.dataUrl;
-                    img.alt = pf.name;
-                    btn.appendChild(img);
-                    btn.addEventListener("click", () => this.openFilePreview(pf));
-                    grid.appendChild(btn);
-                } else {
-                    const fBtn = document.createElement("button");
-                    fBtn.type = "button";
-                    fBtn.className = "staged-file-pill";
-                    fBtn.innerHTML = `<img src="${ASSET_ICONS.questScroll}" alt="" class="ai-icon-inline" /><span>${pf.name} (${formatBytes(pf.size)})</span>`;
-                    fBtn.addEventListener("click", () => this.openFilePreview(pf));
-                    grid.appendChild(fBtn);
+            if (proofs.length > 0) {
+                const pTitle = document.createElement("div");
+                pTitle.className = "parchment-section-title";
+                pTitle.textContent = "归档的打卡文件（已存入打卡资料库）";
+                const grid = document.createElement("div");
+                grid.style.display = "flex";
+                grid.style.flexWrap = "wrap";
+                grid.style.gap = "10px";
+                grid.style.marginTop = "8px";
+                this.questDetailPane.append(pTitle, grid);
+
+                for (const pf of proofs) {
+                    if (pf.category === "image") {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "proof-thumb-card";
+                        btn.style.width = "130px";
+                        const img = document.createElement("img");
+                        img.src = pf.dataUrl;
+                        img.alt = pf.name;
+                        btn.appendChild(img);
+                        btn.addEventListener("click", () => this.openFilePreview(pf));
+                        grid.appendChild(btn);
+                    } else {
+                        const fBtn = document.createElement("button");
+                        fBtn.type = "button";
+                        fBtn.className = "staged-file-pill";
+                        fBtn.innerHTML = `<img src="${ASSET_ICONS.questScroll}" alt="" class="ai-icon-inline" /><span>${pf.name} (${formatBytes(pf.size)})</span>`;
+                        fBtn.addEventListener("click", () => this.openFilePreview(pf));
+                        grid.appendChild(fBtn);
+                    }
                 }
+            } else {
+                const modeNote = document.createElement("p");
+                modeNote.className = "parchment-desc";
+                modeNote.style.marginTop = "10px";
+                modeNote.textContent = "交付方式：快捷交付（免传照片/截图/文件，按立约奖励直接结算）";
+                this.questDetailPane.appendChild(modeNote);
             }
 
             const actBar = document.createElement("div");
@@ -1895,31 +1916,34 @@ class CozyForestQuestApp {
             const actBar = document.createElement("div");
             actBar.className = "parchment-actions";
 
+            const quickTurnInBtn = document.createElement("button");
+            quickTurnInBtn.type = "button";
+            quickTurnInBtn.className = "wow-btn-gold";
+            quickTurnInBtn.textContent = `快捷交付 · 立即领赏 (+${q.basePoints} 金币)`;
+            quickTurnInBtn.addEventListener("click", () => {
+                this.stagedProofs = [];
+                this._completeQuestTurnIn(q);
+            });
+
             const goTurnInBtn = document.createElement("button");
             goTurnInBtn.type = "button";
-            goTurnInBtn.className = "wow-btn-crimson";
-            goTurnInBtn.textContent = `去${npc.locationBadge}找 ${npc.name} 打卡交差`;
+            goTurnInBtn.className = "wow-btn-crimson wow-btn-sm";
+            goTurnInBtn.textContent = `去${npc.locationBadge}找 ${npc.name} 交付`;
             goTurnInBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id, q.id));
-
-            const editBtn = document.createElement("button");
-            editBtn.type = "button";
-            editBtn.className = "wow-btn-stone wow-btn-sm";
-            editBtn.textContent = "编辑委托";
-            editBtn.addEventListener("click", () => this.openQuestForm({ quest: q }));
 
             const delBtn = document.createElement("button");
             delBtn.type = "button";
             delBtn.className = "wow-btn-stone wow-btn-sm";
-            delBtn.textContent = "删除委托";
+            delBtn.textContent = "放弃委托";
             delBtn.addEventListener("click", async () => {
-                if (confirm(`确定要删除委托「${q.title}」吗？`)) {
+                if (confirm(`确定要放弃并删除委托「${q.title}」吗？`)) {
                     this.state.quests = this.state.quests.filter((x) => x.id !== q.id);
                     await saveGameState(this.state);
                     this.renderAll();
                 }
             });
 
-            actBar.append(goTurnInBtn, editBtn, delBtn);
+            actBar.append(quickTurnInBtn, goTurnInBtn, delBtn);
             this.questDetailPane.appendChild(actBar);
         }
     }

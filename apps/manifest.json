@@ -3,14 +3,14 @@
     {
       "id": "wow-quest-log",
       "title": "艾泽拉斯 · 闪金镇委托录",
-      "description": "魔兽世界风格实时 Three.js 真 3D 现实任务成长 RPG：主角为 3D 精灵男英雄（持符文长剑、披风金红肩甲），建筑为经典 3D 闪金镇【狮王之傲旅馆】（蓝石板陡坡顶、木桁架白墙、门廊酒桶与大厅壁炉），与旅馆内 3D 治安官杜汉、庭院 3D 精灵游侠塞林及古树哨塔 3D 矮人军需官铜须立体互动，完美适配 PC 与 iPhone 17 Pro 灵动岛独立 App 模式。",
+      "description": "魔兽世界风格实时 Three.js 真 3D 现实任务成长 RPG：主角为 3D 精灵男英雄，建筑为经典 3D 闪金镇【狮王之傲旅馆】，支持创建参数只读锁定的一键【快捷交付】（免传照片/截图/文件即可直接领赏晋升），完美适配 PC 与 iPhone 17 Pro 灵动岛独立 App 模式。",
       "category": "gamified-productivity",
       "categoryLabel": "魔兽成长 RPG",
       "icon": "剑",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "4.0.0",
-      "updatedAt": "2026-12-11T07:15:00+05:30",
+      "version": "4.1.0",
+      "updatedAt": "2026-12-11T07:30:00+05:30",
       "versions": [
         {
           "version": "3.0.2",

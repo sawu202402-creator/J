@@ -323,23 +323,23 @@
 
                 <div class="form-row-2">
                     <div class="form-group">
-                        <label for="qFormPoints">预设战功金币（交任务时由你最终核算）*</label>
+                        <label for="qFormPoints">约定战功金币（创建后锁定 · 交付时不可更改）*</label>
                         <input id="qFormPoints" class="wow-input" type="number" min="1" max="99999" value="100" required />
                     </div>
                     <div class="form-group">
-                        <label for="qFormXp">预设角色升级经验 XP *</label>
+                        <label for="qFormXp">约定角色升级经验 XP（创建后锁定）*</label>
                         <input id="qFormXp" class="wow-input" type="number" min="10" max="99999" value="120" required />
                     </div>
                 </div>
 
                 <div class="form-group">
-                    <label>预设个人属性成长加点（可多选设置点数，交任务时也可自由调整）</label>
+                    <label>约定个人属性成长加点（创建后锁定 · 交付时只读发放）</label>
                     <div id="qFormSkillPlanGrid" class="skill-plan-grid"></div>
                 </div>
 
                 <div class="form-row-2">
                     <div class="form-group">
-                        <label for="qFormDaily">委托周期</label>
+                        <label for="qFormDaily">委托周期（创建后锁定）</label>
                         <select id="qFormDaily" class="wow-select">
                             <option value="0">单次战役委托（完成后归入月度历史）</option>
                             <option value="1">日常试炼委托 [日常]（可一键再次接取）</option>
@@ -352,8 +352,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="qFormObjectives">拆解子目标（每行一条，留空则自动以任务名为目标）</label>
-                    <textarea id="qFormObjectives" class="wow-textarea" rows="2" placeholder="完成核心工作产出&#10;整理成果文件或截图找对应 NPC 交任务"></textarea>
+                    <label for="qFormObjectives">拆解子目标（创建后锁定，每行一条，留空则自动以任务名为目标）</label>
+                    <textarea id="qFormObjectives" class="wow-textarea" rows="2" placeholder="完成核心工作产出&#10;向闪金镇对应统帅一键快捷交付领赏"></textarea>
                 </div>
 
                 <div class="modal-footer-btns">
