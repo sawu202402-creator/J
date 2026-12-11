@@ -136,6 +136,7 @@ class CozyForestQuestApp {
 
         this.openCreateQuestBtn = document.getElementById("openCreateQuestBtn");
         this.bgmToggleBtn = document.getElementById("bgmToggleBtn");
+        this.stageBgmQuickBtn = document.getElementById("stageBgmQuickBtn");
         this.muteToggleBtn = document.getElementById("muteToggleBtn");
         this.backupMenuBtn = document.getElementById("backupMenuBtn");
 
@@ -334,6 +335,13 @@ class CozyForestQuestApp {
             this.sfx.toggleBgm();
             this._renderAudioButtons();
         });
+        if (this.stageBgmQuickBtn) {
+            this.stageBgmQuickBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.sfx.toggleBgm();
+                this._renderAudioButtons();
+            });
+        }
 
         this.muteToggleBtn.addEventListener("click", () => {
             this.sfx.toggleMute();
@@ -851,8 +859,13 @@ class CozyForestQuestApp {
 
     _renderAudioButtons() {
         const musicOn = !this.sfx.muted && (this.sfx.bgmPlaying || this.sfx.wantBgm);
-        this.bgmToggleBtn.textContent = musicOn ? "酒馆音乐: 开" : "酒馆音乐: 停";
+        const label = musicOn ? "魔兽交响: 开" : "魔兽交响: 停";
+        this.bgmToggleBtn.textContent = label;
         this.bgmToggleBtn.classList.toggle("is-music-on", musicOn);
+        if (this.stageBgmQuickBtn) {
+            this.stageBgmQuickBtn.textContent = label;
+            this.stageBgmQuickBtn.classList.toggle("is-music-on", musicOn);
+        }
         this.muteToggleBtn.textContent = this.sfx.muted ? "音效: 关" : "音效: 开";
     }
 

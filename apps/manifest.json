@@ -16,14 +16,14 @@
     {
       "id": "wow-quest-log",
       "title": "艾泽拉斯 · 闪金镇委托录",
-      "description": "魔兽世界风格实时 Three.js 全屏 3D 现实任务成长 RPG：3 倍广阔艾尔文森林与建筑间距、繁花萦绕道路、60 帧丝滑 WASD 跑动与空格跳跃、360° 自由旋转视角、精细化角色与场景建模、同位置菜单开关、原版羊皮纸对话与 L 键日志及家园红篷记事日历。",
+      "description": "魔兽世界风格实时 Three.js 全屏 3D 现实任务成长 RPG：恢弘大气魔兽交响史诗背景配乐（圆号铜管、大教堂合唱团、低音弦乐群与战鼓定音鼓）、3 倍广阔艾尔文森林与繁花道路、60 帧丝滑 WASD 与空格跳跃、360° 自由旋转及精细化角色场景建模。",
       "category": "gamified-productivity",
       "categoryLabel": "魔兽成长 RPG",
       "icon": "杖",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "4.6.1",
-      "updatedAt": "2026-12-11T10:08:27+05:30",
+      "version": "4.7.0",
+      "updatedAt": "2026-12-11T11:19:18+05:30",
       "versions": [
         {
           "version": "3.0.2",
