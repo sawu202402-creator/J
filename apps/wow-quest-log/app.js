@@ -343,7 +343,7 @@ class CozyForestQuestApp {
             if (targetRole === "mentor") {
                 this.showLootToast("已切换为【云端导师】：可走向各个 NPC 驻地（或点「✦ 派发任务」）给各 NPC 派发新任务！");
             } else {
-                const heroName = this.state.hero?.name || "暗夜精灵法师";
+                const heroName = this.state.hero?.name || "奥术大法师";
                 this.showLootToast(`已切换为【主角 · ${heroName}】：负责前往各 NPC 处执行与交付任务（主角不可自建任务）`);
             }
         }
@@ -383,7 +383,7 @@ class CozyForestQuestApp {
                 }
                 return;
             }
-            const next = prompt("修改你的魔兽精灵主角名称：", this.state.hero.name || "暗夜精灵法师");
+            const next = prompt("修改你的魔兽法师主角名称：", this.state.hero.name || "奥术大法师");
             if (next && next.trim()) {
                 this.state.hero.name = next.trim().slice(0, 24);
                 this.renderAll();
@@ -1070,10 +1070,10 @@ class CozyForestQuestApp {
         } else {
             if (this.heroAvatarImg) {
                 this.heroAvatarImg.src = ASSET_ICONS.heroAvatar;
-                this.heroAvatarImg.alt = h.name || "暗夜精灵法师";
+                this.heroAvatarImg.alt = h.name || "奥术大法师";
             }
             this.heroLevelBadge.textContent = String(h.level || 1);
-            this.heroNameText.textContent = h.name || "暗夜精灵法师";
+            this.heroNameText.textContent = h.name || "奥术大法师";
             this.heroRankBadge.textContent = `${rankTitle} · 主角执行模式`;
             this.xpBarFill.style.width = `${pct}%`;
             this.xpBarLabel.textContent = `XP ${h.xp || 0} / ${neededXp}`;
@@ -1293,7 +1293,7 @@ class CozyForestQuestApp {
             const mountSuffix = (isYard && this.world3d.isHeroMountedOnTiger) ? " · 迅捷暗夜战虎" : "";
             const titleText = isMentor
                 ? `✦ ${mentorName} <任务派发统帅>${mountSuffix}${lyingSuffix}`
-                : `Lv.${h.level || 1} ${h.name || "暗夜精灵法师"}${mountSuffix}${lyingSuffix}`;
+                : `Lv.${h.level || 1} ${h.name || "奥术大法师"}${mountSuffix}${lyingSuffix}`;
             this.world3d.syncState({
                 heroTitleText: titleText,
                 activeRole: isMentor ? "mentor" : "hero",

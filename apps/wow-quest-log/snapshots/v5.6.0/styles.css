@@ -1,0 +1,3302 @@
+/* apps/wow-quest-log/styles.css - 《艾泽拉斯 · 闪金镇委托录》魔兽世界（World of Warcraft）暗黑石刻鎏金史诗 UI & iPhone 17 Pro 灵动岛自适应主题 */
+:root {
+    --meadow-bg: #0b0f19;
+    --cream-surface: #141b2b;
+    --cream-card: #1c2539;
+    --cream-hover: #25314a;
+    --wood-border: #8e6f36;
+    --wood-deep: #d4af37;
+    --wood-dark: #fde68a;
+    --leaf-green: #d97706;
+    --leaf-dark: #fbbf24;
+    --leaf-soft: rgba(245, 158, 11, 0.16);
+    --honey-gold: #f59e0b;
+    --honey-bright: #facc15;
+    --coral-warm: #dc2626;
+    --coral-dark: #991b1b;
+    --creek-blue: #38bdf8;
+    --ink-main: #f1f5f9;
+    --ink-sub: #94a3b8;
+    --ink-muted: #64748b;
+    --rarity-common: #e2e8f0;
+    --rarity-rare: #38bdf8;
+    --rarity-epic: #c084fc;
+    --rarity-legendary: #fb923c;
+    --xp-leaf: linear-gradient(90deg, #6b21a8 0%, #9333ea 55%, #c084fc 100%);
+    --shadow-cozy: 0 12px 32px rgba(0, 0, 0, 0.48);
+    --shadow-float: 0 20px 52px rgba(0, 0, 0, 0.68);
+    --font-ui: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    --app-safe-top: 0px;
+    --app-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --app-safe-left: env(safe-area-inset-left, 0px);
+    --app-safe-right: env(safe-area-inset-right, 0px);
+}
+
+/* When opened directly at top-level (/forest or /apps/wow-quest-log/), apply iPhone 17 Pro Dynamic Island safe-area clearance */
+html[data-top-window="1"] {
+    --app-safe-top: env(safe-area-inset-top, 0px);
+}
+
+html[data-top-window="1"][data-ios-standalone="1"] {
+    --app-safe-top: max(env(safe-area-inset-top, 0px), 59px);
+    --app-safe-bottom: max(env(safe-area-inset-bottom, 0px), 24px);
+}
+
+.ios-safe-top-shield {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: var(--app-safe-top);
+    background: rgba(11, 15, 25, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    z-index: 88;
+    pointer-events: none;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% 0%, #1a2338 0%, var(--meadow-bg) 62%, #070a12 100%);
+    color: var(--ink-main);
+    font-family: var(--font-ui);
+    font-size: 14px;
+    line-height: 1.55;
+    overflow-x: hidden;
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+button, input, select, textarea, a, label {
+    font-family: inherit;
+    font-size: inherit;
+    touch-action: manipulation;
+}
+
+button {
+    cursor: pointer;
+}
+
+/* Main PC & iPhone 17 Pro Safe-Area Adaptive Shell */
+.wow-shell {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: calc(12px + var(--app-safe-top)) max(16px, var(--app-safe-right)) calc(24px + var(--app-safe-bottom)) max(16px, var(--app-safe-left));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] {
+    max-width: 100vw;
+    width: 100vw;
+    padding: var(--app-safe-top) 0 var(--app-safe-bottom) 0;
+    gap: 0;
+}
+
+.top-chrome-frame {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 56px;
+}
+
+.top-chrome-frame.is-collapsed {
+    display: none !important;
+}
+
+.npc-quick-grid.is-collapsed {
+    display: none !important;
+}
+
+/* Top-Left Dual Protagonist Touch Avatar Switcher (主角 vs 云端导师) */
+.dual-role-switcher {
+    position: fixed;
+    top: calc(10px + var(--app-safe-top));
+    left: max(14px, var(--app-safe-left));
+    z-index: 120;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(9, 13, 24, 0.96) 100%);
+    border: 1.5px solid #c99e44;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.25),
+        0 8px 24px rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.role-avatar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 11px 3px 4px;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    background: rgba(30, 41, 59, 0.42);
+    color: #cbd5e1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.role-avatar-btn:active {
+    transform: scale(0.96);
+}
+
+.role-avatar-btn.is-active {
+    background: linear-gradient(135deg, rgba(153, 27, 27, 0.88) 0%, rgba(69, 10, 10, 0.94) 100%);
+    border-color: #facc15;
+    color: #fef08a;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.42), inset 0 1px 0 rgba(254, 240, 138, 0.3);
+}
+
+.role-avatar-btn.is-mentor-card.is-active {
+    background: linear-gradient(135deg, rgba(30, 64, 175, 0.92) 0%, rgba(17, 24, 39, 0.95) 100%);
+    border-color: #fde047;
+    color: #fef08a;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.48), 0 0 10px rgba(250, 204, 21, 0.36);
+}
+
+.role-avatar-ring {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid #94a3b8;
+    overflow: visible;
+    flex-shrink: 0;
+    background: #0f172a;
+}
+
+.role-avatar-btn.is-active .role-avatar-ring {
+    border-color: #fde047;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+}
+
+.role-avatar-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.role-mini-orb {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fef08a 0%, #d97706 100%);
+    border: 1.5px solid #1e1205;
+    color: #1e1205;
+    font-size: 9.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.role-mini-orb.is-mentor-orb {
+    background: linear-gradient(180deg, #e0f2fe 0%, #0284c7 100%);
+    color: #082f49;
+}
+
+.role-avatar-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+}
+
+.role-avatar-name {
+    font-size: 12.5px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.role-avatar-sub {
+    font-size: 10px;
+    font-weight: 700;
+    opacity: 0.84;
+    white-space: nowrap;
+}
+
+.role-lock-banner {
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.28), rgba(15, 23, 42, 0.72));
+    border: 1.5px dashed rgba(212, 175, 55, 0.55);
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
+/* Fixed Single-Position Expand/Collapse Menu Button (Identical coordinates in both states!) */
+.fixed-menu-toggle-btn {
+    position: fixed;
+    top: calc(18px + var(--app-safe-top));
+    left: calc(max(14px, var(--app-safe-left)) + 236px);
+    z-index: 118;
+    min-width: 102px;
+    height: 36px;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.94);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1.5px solid #d4af37;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
+}
+
+/* Top Warcraft Hero HUD (forged brass bevels, inset obsidian relief & segmented glass XP bar) */
+.hero-hud {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 13px 20px;
+    background:
+        radial-gradient(circle at 18% 15%, rgba(217, 119, 6, 0.14) 0%, transparent 48%),
+        linear-gradient(180deg, #1d263b 0%, #111726 100%);
+    border: 2.5px solid #b58d3d;
+    border-radius: 20px;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.28),
+        inset 0 0 0 2px rgba(10, 14, 24, 0.85),
+        0 14px 36px rgba(0, 0, 0, 0.62);
+}
+
+.hero-profile {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+}
+
+.hero-portrait-ring {
+    position: relative;
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 3px solid #eab308;
+    outline: 2px solid #451a03;
+    box-shadow: 0 0 16px rgba(234, 179, 8, 0.35), 0 6px 14px rgba(0, 0, 0, 0.65);
+    background: #1a120b;
+    flex-shrink: 0;
+}
+
+.hero-portrait-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+}
+
+.hero-level-orb {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fef08a 0%, #d97706 100%);
+    border: 2px solid #291303;
+    color: #291002;
+    font-size: 11.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+
+.hero-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.hero-name-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.hero-name {
+    font-weight: 900;
+    font-size: 16.5px;
+    color: #fef08a;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+    cursor: pointer;
+}
+
+.hero-rank-badge {
+    font-size: 12px;
+    font-weight: 800;
+    color: #fde68a;
+    background: linear-gradient(180deg, rgba(180, 83, 9, 0.35), rgba(69, 26, 3, 0.55));
+    border: 1.5px solid #d4af37;
+    padding: 1px 11px;
+    border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.25);
+}
+
+.xp-bar-wrap {
+    width: 238px;
+    max-width: 56vw;
+    height: 17px;
+    background: #070a12;
+    border: 1.5px solid #b58d3d;
+    border-radius: 999px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+.xp-bar-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, transparent 48%),
+        repeating-linear-gradient(
+            90deg,
+            transparent 0%,
+            transparent calc(10% - 1.5px),
+            rgba(7, 10, 18, 0.65) calc(10% - 1.5px),
+            rgba(7, 10, 18, 0.65) 10%
+        );
+    pointer-events: none;
+}
+
+.xp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #581c87 0%, #9333ea 52%, #d8b4fe 100%);
+    border-radius: 999px;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.65);
+    transition: width 0.35s ease;
+}
+
+.xp-bar-label {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+.hud-currencies {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.points-vault {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 15px;
+    background: rgba(245, 158, 11, 0.12);
+    border: 1.5px solid #d4af37;
+    border-radius: 14px;
+}
+
+.points-num {
+    font-size: 20px;
+    font-weight: 900;
+    color: #facc15;
+    line-height: 1.15;
+}
+
+.points-unit {
+    font-size: 12px;
+    color: var(--ink-sub);
+}
+
+.hud-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+/* World of Warcraft Crimson / Burnished Gold / Obsidian Stone Beveled Buttons */
+.wow-btn-crimson, .wow-btn-gold, .wow-btn-stone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 16px;
+    border-radius: 10px;
+    font-weight: 800;
+    font-size: 13.5px;
+    transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    white-space: nowrap;
+}
+
+.wow-btn-crimson {
+    background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+    color: #fef08a;
+    border: 1.5px solid #f59e0b;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.wow-btn-crimson:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.1);
+}
+
+.wow-btn-gold {
+    background: linear-gradient(180deg, #fde047 0%, #d97706 100%);
+    color: #261002;
+    border: 1.5px solid #fef08a;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+
+.wow-btn-gold:hover:not(:disabled) {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+}
+
+.wow-btn-stone {
+    background: linear-gradient(180deg, #243047 0%, #172033 100%);
+    color: #fde68a;
+    border: 1.5px solid var(--wood-border);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4);
+}
+
+.wow-btn-stone:hover:not(:disabled) {
+    background: var(--cream-hover);
+    border-color: var(--wood-deep);
+}
+
+.wow-btn-stone.is-music-on {
+    background: linear-gradient(180deg, #1e3a8a 0%, #172554 100%);
+    border-color: #60a5fa;
+    color: #e0f2fe;
+}
+
+.wow-btn-sm {
+    padding: 6px 13px;
+    font-size: 12.5px;
+}
+
+button:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    transform: none !important;
+}
+
+/* 5-Directory Navigation Tabs */
+.wow-nav {
+    display: flex;
+    gap: 9px;
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.wow-tab {
+    flex: 1 1 auto;
+    min-width: 140px;
+    padding: 11px 15px;
+    background: var(--cream-surface);
+    color: var(--ink-sub);
+    border: 1.5px solid var(--wood-border);
+    border-radius: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.16s ease;
+    white-space: nowrap;
+}
+
+.wow-tab:hover {
+    background: var(--cream-card);
+    color: var(--wood-dark);
+}
+
+.wow-tab.is-active {
+    background: linear-gradient(180deg, #991b1b 0%, #650f0f 100%);
+    color: #fef08a;
+    border-color: #facc15;
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.32);
+}
+
+.tab-pill-count {
+    min-width: 22px;
+    height: 22px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: rgba(250, 204, 21, 0.16);
+    color: #facc15;
+    font-size: 12px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wow-tab.is-active .tab-pill-count {
+    background: #facc15;
+    color: #291002;
+}
+
+/* View 1: Dual-Scene Cozy Creek Courtyard & Cabin Interior Stage */
+.camp-section {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.camp-stage {
+    position: relative;
+    width: 100%;
+    height: clamp(410px, 58dvh, 580px);
+    border-radius: 18px;
+    border: 3px solid #d4af37;
+    outline: 2px solid #3f2e14;
+    overflow: hidden;
+    background: #141b2b center center / cover no-repeat;
+    box-shadow: var(--shadow-float);
+    cursor: grab;
+    user-select: none;
+    transition: height 0.22s ease;
+}
+
+/* Spotlight 3D Game World when Top and/or Bottom frames are collapsed! */
+.wow-shell[data-top-collapsed="1"]:not([data-bottom-collapsed="1"]) .camp-stage {
+    height: clamp(460px, 74dvh, 760px);
+}
+
+.wow-shell[data-bottom-collapsed="1"]:not([data-top-collapsed="1"]) .camp-stage {
+    height: clamp(440px, 71dvh, 730px);
+}
+
+.wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] .camp-stage {
+    width: 100vw;
+    height: calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom));
+    min-height: 440px;
+    border-radius: 0;
+    border-width: 0;
+    outline: none;
+}
+
+.stage-utility-group {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.stage-chrome-pill {
+    background: rgba(15, 23, 42, 0.90);
+    backdrop-filter: blur(6px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+}
+
+.stage-bottom-dock {
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 10;
+    pointer-events: auto;
+}
+
+/* Adventure Manual Booklet Styles */
+.manual-chapters-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 14px;
+}
+
+.manual-chap-tab {
+    flex: 1 1 auto;
+    padding: 7px 11px;
+    border-radius: 10px;
+    border: 1.5px solid var(--wood-border);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--ink-sub);
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.manual-chap-tab.is-active {
+    background: linear-gradient(135deg, #7f1d1d, #450a0a);
+    border-color: #facc15;
+    color: #fef08a;
+}
+
+.manual-book-pages {
+    background: rgba(2, 6, 23, 0.58);
+    border: 1.5px solid rgba(202, 138, 4, 0.45);
+    border-radius: 16px;
+    padding: 15px 18px;
+}
+
+.manual-page h4 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    color: #fde047;
+}
+
+.manual-page h4 + ul + h4 {
+    margin-top: 14px;
+}
+
+.manual-page ul {
+    margin: 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    color: var(--ink-main);
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.camp-stage:active {
+    cursor: grabbing;
+}
+
+.camp-stage:not([data-webgl="1"])[data-scene="yard"] {
+    background-image: url("/apps/wow-quest-log/assets/yard-bg.webp");
+}
+
+.camp-stage:not([data-webgl="1"])[data-scene="cabin"] {
+    background-image: url("/apps/wow-quest-log/assets/cabin-bg.webp");
+}
+
+.world3d-webgl-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    display: block;
+    z-index: 2;
+    touch-action: pan-y;
+}
+
+.world3d-labels-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 7;
+    overflow: hidden;
+}
+
+.char3d-floating-label {
+    position: absolute;
+    transform: translate(-50%, 2px);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    background: none;
+    border: none;
+    padding: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    transition: transform 0.14s ease;
+}
+
+.char3d-floating-label.is-hero {
+    pointer-events: none;
+    padding: 3px 13px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(153, 27, 27, 0.94) 0%, rgba(76, 11, 11, 0.96) 100%);
+    border: 1.5px solid #facc15;
+    color: #fef08a;
+    font-size: 11.5px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35), 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.char3d-floating-label.is-hero.is-mentor {
+    background: linear-gradient(180deg, rgba(30, 64, 175, 0.95) 0%, rgba(15, 23, 42, 0.97) 100%);
+    border-color: #fde047;
+    color: #fef08a;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(254, 240, 138, 0.4), 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.char3d-floating-label.is-npc:hover {
+    transform: translate(-50%, -2px) scale(1.05);
+}
+
+.char3d-floating-label .char3d-name {
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(24, 33, 52, 0.95) 0%, rgba(11, 16, 28, 0.96) 100%);
+    border: 1.5px solid #d4af37;
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.25), 0 4px 12px rgba(0, 0, 0, 0.6);
+}
+
+.char3d-floating-label.has-turnin .char3d-name {
+    border-color: #facc15;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.9), 0 3px 10px rgba(0, 0, 0, 0.5);
+}
+
+.char3d-floating-label .char3d-sub {
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: rgba(30, 58, 138, 0.92);
+    border: 1px solid rgba(147, 197, 253, 0.45);
+    color: #e0f2fe;
+    font-size: 10.5px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.camp-hint-bar {
+    position: absolute;
+    top: 16px;
+    left: 364px;
+    right: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 10;
+    pointer-events: none;
+}
+
+.wow-shell[data-top-collapsed="0"] .camp-hint-bar {
+    top: 12px;
+    left: 14px;
+    right: 14px;
+}
+
+.camp-hint-pill {
+    background: rgba(15, 23, 42, 0.88);
+    border: 1.5px solid var(--wood-border);
+    color: #fde68a;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 700;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.scene-switch-group {
+    pointer-events: auto;
+    display: flex;
+    gap: 8px;
+}
+
+/* Interactive Door Hotspot (Enter Lion's Pride Inn / Exit to Goldshire) */
+.scene-portal-hotspot {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    z-index: 8;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid #facc15;
+    color: #fef08a;
+    font-weight: 900;
+    font-size: 12.5px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.16s ease, background 0.15s ease;
+}
+
+.scene-portal-hotspot:hover {
+    transform: translate(-50%, -54%) scale(1.05);
+    background: #1e293b;
+}
+
+.portal-badge {
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--coral-warm);
+    color: #ffffff;
+    font-size: 11.5px;
+}
+
+.bridge-portal-hotspot {
+    background: linear-gradient(135deg, rgba(120, 53, 15, 0.94), rgba(15, 23, 42, 0.94));
+    border-color: #38bdf8;
+    color: #e0f2fe;
+}
+
+.cat3d-speech-bubble {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    z-index: 12;
+    pointer-events: none;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.95);
+    border: 2px solid #f472b6;
+    color: #fce7f3;
+    font-size: 13px;
+    font-weight: 900;
+    white-space: nowrap;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+    animation: floatMarker 0.9s ease-in-out infinite;
+}
+
+.cat3d-speech-bubble.is-rare {
+    background: linear-gradient(135deg, #422006, #1e1b4b);
+    border-color: #facc15;
+    color: #fef08a;
+    font-size: 13.5px;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.85), 0 8px 24px rgba(0, 0, 0, 0.75);
+}
+
+.home-mirror-grid {
+    display: grid;
+    grid-template-columns: 250px 1fr;
+    gap: 16px;
+    align-items: center;
+}
+
+@media (max-width: 680px) {
+    .home-mirror-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* NPC & Hero Tokens on Scene */
+.camp-npc {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 8;
+    cursor: pointer;
+    background: none;
+    border: none;
+    padding: 0;
+    transition: transform 0.16s ease;
+}
+
+.camp-npc:hover {
+    transform: translate(-50%, -54%) scale(1.06);
+}
+
+@keyframes floatMarker {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-7px); }
+}
+
+.npc-avatar-disc {
+    width: 74px;
+    height: 74px;
+    border-radius: 50%;
+    border: 3.5px solid #ffffff;
+    outline: 2.5px solid var(--honey-gold);
+    background: var(--cream-surface);
+    overflow: hidden;
+    box-shadow: 0 8px 20px rgba(61, 44, 30, 0.35);
+}
+
+.camp-npc.has-turnin .npc-avatar-disc {
+    outline-color: #eab308;
+    box-shadow: 0 0 24px rgba(250, 204, 21, 0.9), 0 8px 20px rgba(61, 44, 30, 0.35);
+}
+
+.npc-avatar-disc img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.npc-nameplate {
+    margin-top: 6px;
+    padding: 3px 12px;
+    border-radius: 999px;
+    background: rgba(255, 253, 246, 0.96);
+    border: 2px solid var(--wood-border);
+    color: var(--wood-dark);
+    font-size: 12.5px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+}
+
+.npc-subplate {
+    margin-top: 2px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: rgba(56, 161, 105, 0.92);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* Player Hero Token */
+.camp-hero {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 9;
+    pointer-events: none;
+    transition: left 0.42s cubic-bezier(0.22, 1, 0.36, 1), top 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-token-disc {
+    width: 58px;
+    height: 58px;
+    border-radius: 50%;
+    border: 3px solid #ffffff;
+    outline: 2.5px solid var(--leaf-green);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+    background: #ffffff;
+    overflow: hidden;
+}
+
+.hero-token-disc img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.hero-token-tag {
+    margin-top: 4px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--leaf-dark);
+    border: 1.5px solid #ffffff;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.turnin-beam {
+    position: absolute;
+    width: 120px;
+    height: 280px;
+    transform: translate(-50%, -82%);
+    background: linear-gradient(180deg, rgba(254, 240, 138, 0) 0%, rgba(250, 204, 21, 0.62) 65%, rgba(255, 255, 255, 0.95) 100%);
+    filter: blur(6px);
+    border-radius: 60px;
+    pointer-events: none;
+    z-index: 10;
+    animation: beamBurst 1.3s ease-out forwards;
+}
+
+@keyframes beamBurst {
+    0% { opacity: 0; transform: translate(-50%, -75%) scaleX(0.3); }
+    25% { opacity: 1; transform: translate(-50%, -82%) scaleX(1.1); }
+    100% { opacity: 0; transform: translate(-50%, -92%) scaleX(0.6); }
+}
+
+.floating-gain {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    color: #b45309;
+    background: #fef08a;
+    border: 2px solid #f59e0b;
+    padding: 3px 12px;
+    border-radius: 999px;
+    font-weight: 900;
+    font-size: 16px;
+    pointer-events: none;
+    z-index: 12;
+    animation: floatGainUp 1.5s ease-out forwards;
+}
+
+@keyframes floatGainUp {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.8); }
+    20% { opacity: 1; transform: translate(-50%, -18px) scale(1.08); }
+    100% { opacity: 0; transform: translate(-50%, -68px) scale(1); }
+}
+
+/* 3 Quick NPC Directory Cards below Stage */
+.npc-quick-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.npc-quick-card {
+    background: var(--cream-surface);
+    border: 2px solid var(--wood-border);
+    border-radius: 20px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    box-shadow: var(--shadow-cozy);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.npc-quick-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--leaf-green);
+}
+
+.npc-quick-card img {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    border: 2.5px solid var(--honey-gold);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.npc-quick-info {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.npc-loc-chip {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: var(--leaf-soft);
+    color: var(--leaf-dark);
+    margin-bottom: 3px;
+}
+
+.npc-quick-info h3 {
+    margin: 0 0 2px;
+    font-size: 15px;
+    color: var(--wood-dark);
+}
+
+.npc-quick-info p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--ink-sub);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* View 2: My Personal Attributes Panel (我的属性面板) */
+.attr-hero-banner {
+    background: var(--cream-surface);
+    border: 2.5px solid var(--wood-border);
+    border-radius: 22px;
+    padding: 18px 22px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    box-shadow: var(--shadow-cozy);
+}
+
+.attr-stat-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.attr-stat-pill {
+    background: var(--cream-card);
+    border: 1.5px solid var(--wood-border);
+    border-radius: 16px;
+    padding: 10px 16px;
+    min-width: 125px;
+    text-align: center;
+}
+
+.attr-stat-pill .num {
+    font-size: 21px;
+    font-weight: 900;
+    color: var(--leaf-dark);
+}
+
+.attr-stat-pill .lbl {
+    font-size: 12px;
+    color: var(--ink-sub);
+    font-weight: 700;
+}
+
+.skills-layout {
+    display: grid;
+    grid-template-columns: 390px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.radar-card, .dimensions-pane {
+    background: var(--cream-surface);
+    border: 2.5px solid var(--wood-border);
+    border-radius: 22px;
+    padding: 20px;
+    box-shadow: var(--shadow-cozy);
+}
+
+.radar-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.astrolabe-canvas-box {
+    position: relative;
+    width: 100%;
+    max-width: 330px;
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    border: 3px solid #ca8a04;
+    outline: 2px solid rgba(250, 204, 21, 0.35);
+    overflow: hidden;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 0 18px rgba(0, 0, 0, 0.65);
+    background: #0b0f19 url("/apps/wow-quest-log/assets/talent-bg.webp") center center / cover no-repeat;
+}
+
+.astrolabe-canvas-box canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.dimensions-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.dim-row-card {
+    background: var(--cream-card);
+    border: 1.5px solid var(--wood-border);
+    border-radius: 16px;
+    padding: 13px 16px;
+}
+
+.dim-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.dim-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 15.5px;
+}
+
+.dim-icon-box {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    overflow: hidden;
+    border: 1.5px solid #ca8a04;
+    outline: 1px solid rgba(15, 23, 42, 0.85);
+    flex-shrink: 0;
+    background: #0b0f19;
+}
+
+.dim-icon-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.dim-lv-badge {
+    font-size: 12px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--leaf-soft);
+    color: var(--leaf-dark);
+    border: 1px solid rgba(134, 239, 172, 0.45);
+}
+
+.dim-prof-track {
+    width: 100%;
+    height: 13px;
+    border-radius: 999px;
+    background: rgba(2, 6, 23, 0.88);
+    border: 1px solid rgba(202, 138, 4, 0.45);
+    overflow: hidden;
+    box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7);
+}
+
+.dim-prof-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.35s ease;
+}
+
+/* View 3: Quest Notebook & Monthly Historical Retrieval */
+.monthly-summary-bar {
+    background: var(--cream-surface);
+    border: 2.5px solid var(--wood-border);
+    border-radius: 20px;
+    padding: 14px 18px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    box-shadow: var(--shadow-cozy);
+}
+
+.month-picker-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    color: var(--wood-dark);
+}
+
+.month-stats-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.month-stat-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--cream-card);
+    border: 1.5px solid var(--wood-border);
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--wood-dark);
+}
+
+.quest-log-layout {
+    display: grid;
+    grid-template-columns: 370px minmax(0, 1fr);
+    gap: 16px;
+    align-items: start;
+}
+
+.quest-list-pane {
+    background: var(--cream-surface);
+    border: 2.5px solid var(--wood-border);
+    border-radius: 22px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: var(--shadow-cozy);
+}
+
+.filter-pills {
+    display: flex;
+    gap: 6px;
+}
+
+.filter-pill {
+    flex: 1 1 auto;
+    padding: 7px 10px;
+    border-radius: 999px;
+    border: 1.5px solid var(--wood-border);
+    background: var(--cream-card);
+    color: var(--ink-sub);
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.filter-pill.is-active {
+    background: var(--leaf-green);
+    color: #ffffff;
+    border-color: var(--leaf-dark);
+}
+
+.quest-items-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 540px;
+    overflow-y: auto;
+}
+
+.quest-row-btn {
+    width: 100%;
+    text-align: left;
+    padding: 11px 13px;
+    border-radius: 14px;
+    background: var(--cream-card);
+    border: 2px solid transparent;
+    color: var(--ink-main);
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 9px;
+    transition: all 0.14s ease;
+}
+
+.quest-row-btn:hover {
+    background: var(--cream-hover);
+}
+
+.quest-row-btn.is-selected {
+    border-color: #facc15;
+    background: rgba(245, 158, 11, 0.14);
+}
+
+.q-row-main {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.q-row-title {
+    font-weight: 800;
+    font-size: 14px;
+    margin-bottom: 3px;
+    word-break: break-word;
+}
+
+.rarity-common { color: var(--rarity-common); }
+.rarity-rare { color: var(--rarity-rare); }
+.rarity-epic { color: var(--rarity-epic); }
+.rarity-legendary { color: var(--rarity-legendary); }
+
+.q-row-sub {
+    font-size: 11.5px;
+    color: var(--ink-sub);
+}
+
+.q-row-pts {
+    font-size: 13px;
+    font-weight: 900;
+    color: #b45309;
+    white-space: nowrap;
+}
+
+/* Cozy Handcrafted Paper Journal Detail Pane -> WoW Obsidian & Gold Scroll Pane */
+.parchment-pane {
+    background: var(--cream-surface);
+    color: var(--ink-main);
+    border: 2px solid var(--wood-border);
+    border-radius: 18px;
+    padding: 24px 26px;
+    box-shadow: var(--shadow-cozy);
+    min-height: 380px;
+}
+
+.parchment-head {
+    border-bottom: 2px dashed var(--wood-border);
+    padding-bottom: 13px;
+    margin-bottom: 14px;
+}
+
+.parchment-tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.parchment-tag {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--leaf-soft);
+    color: var(--leaf-dark);
+}
+
+.parchment-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 900;
+    color: var(--wood-dark);
+}
+
+.parchment-section-title {
+    margin: 16px 0 8px;
+    font-size: 13.5px;
+    font-weight: 900;
+    color: var(--wood-deep);
+}
+
+.parchment-desc {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-main);
+    white-space: pre-wrap;
+}
+
+.objectives-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.objective-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    background: var(--cream-card);
+    border: 1.5px solid var(--wood-border);
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.objective-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--leaf-green);
+    cursor: pointer;
+}
+
+.objective-item.is-done span {
+    text-decoration: line-through;
+    color: var(--ink-muted);
+}
+
+.parchment-reward-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: rgba(245, 158, 11, 0.14);
+    border: 1.5px solid #d4af37;
+    font-weight: 800;
+    color: #fde68a;
+}
+
+.parchment-actions {
+    margin-top: 20px;
+    padding-top: 14px;
+    border-top: 2px dashed var(--wood-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.proof-thumb-card {
+    border: 2px solid var(--wood-border);
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 16 / 11;
+    background: #0b0f19;
+    cursor: zoom-in;
+    padding: 0;
+}
+
+.proof-thumb-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* View 4: Standalone Proof File Vault */
+.vault-toolbar, .shop-header-card {
+    background: var(--cream-surface);
+    border: 2.5px solid var(--wood-border);
+    border-radius: 22px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: var(--shadow-cozy);
+}
+
+.vault-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.vault-grid, .rewards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+    gap: 14px;
+}
+
+.vault-file-card, .reward-card {
+    background: var(--cream-surface);
+    border: 2px solid var(--wood-border);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow-cozy);
+    transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.vault-file-card:hover, .reward-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--leaf-green);
+}
+
+.reward-card {
+    padding: 16px;
+    gap: 10px;
+}
+
+.vault-preview-box {
+    height: 155px;
+    background: var(--cream-card);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1.5px solid var(--wood-border);
+    cursor: pointer;
+    overflow: hidden;
+}
+
+.vault-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.vault-card-body {
+    padding: 13px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+}
+
+.vault-file-name {
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--wood-dark);
+    word-break: break-all;
+}
+
+.vault-file-meta {
+    font-size: 12px;
+    color: var(--ink-sub);
+}
+
+.vault-file-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 8px;
+}
+
+/* View 5: Treehouse Squirrel Gift Shop */
+.shop-npc-lead {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.shop-npc-lead img {
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    border: 3px solid var(--honey-gold);
+    object-fit: cover;
+}
+
+.shop-npc-lead h2 {
+    margin: 0 0 4px;
+    font-size: 17.5px;
+    color: var(--wood-dark);
+}
+
+.shop-npc-lead p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-sub);
+}
+
+.reward-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.reward-icon-slot {
+    width: 54px;
+    height: 54px;
+    border-radius: 14px;
+    background: var(--cream-card);
+    border: 2px solid var(--wood-border);
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.reward-icon-slot img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.reward-title {
+    margin: 0 0 3px;
+    font-size: 15.5px;
+    font-weight: 800;
+}
+
+.reward-desc {
+    margin: 0;
+    font-size: 12.5px;
+    color: var(--ink-sub);
+    flex: 1 1 auto;
+}
+
+.reward-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1.5px dashed var(--wood-border);
+}
+
+.reward-cost {
+    font-size: 15px;
+    font-weight: 900;
+    color: #b45309;
+}
+
+.redemption-log-box {
+    margin-top: 20px;
+    background: var(--cream-surface);
+    border: 2.5px solid var(--wood-border);
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: var(--shadow-cozy);
+}
+
+.redemption-log-box h3 {
+    margin: 0 0 12px;
+    color: var(--wood-dark);
+    font-size: 15.5px;
+}
+
+.redemption-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.redemption-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--cream-card);
+    border: 1.5px solid var(--wood-border);
+    font-size: 13px;
+}
+
+/* AI Icons & Markers */
+.ai-icon-inline {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    object-fit: cover;
+    vertical-align: middle;
+    flex-shrink: 0;
+}
+
+.ai-icon-coin-hud {
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.npc-marker-img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    margin-bottom: 4px;
+    filter: drop-shadow(0 4px 8px rgba(61, 44, 30, 0.45));
+    animation: floatMarker 1.6s ease-in-out infinite;
+}
+
+.npc-marker-img.is-silver {
+    filter: grayscale(0.8) opacity(0.88) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+}
+
+/* Modals & Inputs */
+.wow-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(54, 42, 28, 0.52);
+    backdrop-filter: blur(5px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(14px + var(--app-safe-top)) 14px calc(14px + var(--app-safe-bottom));
+    overflow-y: auto;
+    cursor: pointer;
+}
+
+.wow-modal-card {
+    cursor: default;
+    width: 100%;
+    max-width: 560px;
+    max-height: 92dvh;
+    overflow-y: auto;
+    background: var(--cream-surface);
+    color: var(--ink-main);
+    border: 3px solid var(--wood-border);
+    border-radius: 24px;
+    padding: 22px;
+    box-shadow: var(--shadow-float);
+}
+
+.npc-dialog-banner {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+    border-bottom: 2px dashed var(--wood-border);
+}
+
+.npc-dialog-banner img {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    border: 3px solid var(--leaf-green);
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.npc-dialog-quote {
+    font-size: 13px;
+    color: var(--ink-sub);
+    margin: 4px 0 0;
+    background: var(--cream-card);
+    padding: 7px 11px;
+    border-radius: 12px;
+}
+
+.turnin-readonly-card {
+    background: rgba(2, 6, 23, 0.56);
+    border: 1.5px solid rgba(202, 138, 4, 0.52);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 12px;
+}
+
+.turnin-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.turnin-readonly-tag {
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(30, 41, 59, 0.92);
+    border: 1px solid rgba(202, 138, 4, 0.45);
+    color: #fde68a;
+}
+
+.turnin-readonly-lock {
+    margin-left: auto;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-sub);
+}
+
+.turnin-objectives-readonly {
+    margin: 10px 0 12px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: rgba(15, 23, 42, 0.72);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.turnin-obj-line {
+    font-size: 13px;
+    color: var(--ink-main);
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    line-height: 1.45;
+}
+
+.turnin-obj-bullet {
+    color: #facc15;
+    font-weight: 900;
+    flex-shrink: 0;
+}
+
+.turnin-reward-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px dashed rgba(202, 138, 4, 0.35);
+}
+
+.turnin-reward-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.95);
+    border: 1.5px solid rgba(202, 138, 4, 0.55);
+    font-size: 13px;
+    font-weight: 800;
+    color: #fef08a;
+}
+
+.turnin-reward-pill.is-xp {
+    border-color: rgba(168, 85, 247, 0.55);
+    color: #e9d5ff;
+}
+
+.turnin-reward-pill.is-skill {
+    border-color: rgba(56, 189, 248, 0.45);
+    color: #bae6fd;
+}
+
+.turnin-optional-fold {
+    margin: 8px 0 4px;
+    border-radius: 12px;
+    border: 1px dashed rgba(148, 163, 184, 0.28);
+    background: rgba(15, 23, 42, 0.45);
+    padding: 7px 12px;
+}
+
+.turnin-optional-fold summary {
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-sub);
+    user-select: none;
+}
+
+.turnin-optional-fold[open] summary {
+    margin-bottom: 8px;
+    color: #fde68a;
+}
+
+.npc-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.proof-upload-zone {
+    border: 2px dashed #d4af37;
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    background: rgba(245, 158, 11, 0.08);
+    cursor: pointer;
+    transition: background 0.15s ease;
+}
+
+.proof-upload-zone:hover {
+    background: rgba(245, 158, 11, 0.16);
+}
+
+.staged-proofs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.staged-proof-item {
+    position: relative;
+    width: 88px;
+    height: 66px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--leaf-green);
+}
+
+.staged-proof-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.staged-proof-rm {
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(0, 0, 0, 0.72);
+    color: #fff;
+    font-size: 11px;
+}
+
+.staged-file-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 12px;
+    border-radius: 12px;
+    background: var(--cream-card);
+    border: 1.5px solid var(--wood-border);
+    color: var(--wood-dark);
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.settle-box {
+    margin-top: 14px;
+    padding: 15px;
+    border-radius: 18px;
+    background: var(--cream-card);
+    border: 2px solid var(--wood-border);
+}
+
+.multiplier-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 8px 0 10px;
+}
+
+.mult-chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1.5px solid var(--wood-border);
+    background: #0f172a;
+    color: var(--wood-dark);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.mult-chip:hover {
+    background: rgba(245, 158, 11, 0.25);
+    border-color: var(--honey-gold);
+}
+
+.settle-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.settle-points-input {
+    width: 112px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    border: 2px solid var(--honey-gold);
+    background: #0b101b;
+    color: #facc15;
+    font-size: 18px;
+    font-weight: 900;
+    text-align: center;
+}
+
+.skill-plan-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.skill-plan-chip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: #0f172a;
+    border: 1.5px solid var(--wood-border);
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--wood-dark);
+}
+
+.skill-plan-chip input[type="number"] {
+    width: 54px;
+    padding: 4px 6px;
+    border-radius: 8px;
+    border: 1.5px solid var(--wood-border);
+    background: var(--cream-card);
+    color: var(--leaf-dark);
+    font-weight: 900;
+    text-align: center;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 12px;
+}
+
+.form-group label {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--wood-dark);
+}
+
+.wow-input, .wow-select, .wow-textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--wood-border);
+    background: #0b101b;
+    color: var(--ink-main);
+    outline: none;
+}
+
+.wow-input:focus, .wow-select:focus, .wow-textarea:focus {
+    border-color: var(--leaf-green);
+}
+
+.form-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.modal-footer-btns {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 16px;
+}
+
+.icon-picker-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 6px;
+}
+
+.icon-pick-btn {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid var(--wood-border);
+    background: #0b0f19;
+}
+
+.icon-pick-btn.is-picked {
+    border-color: #facc15;
+    box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.45);
+}
+
+.icon-pick-btn img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+/* File Preview Modal */
+.img-lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(36, 28, 19, 0.85);
+    z-index: 150;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(18px + var(--app-safe-top)) 16px calc(18px + var(--app-safe-bottom));
+}
+
+.preview-modal-header {
+    width: min(960px, 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 12px;
+}
+
+.preview-modal-body {
+    width: min(960px, 100%);
+    max-height: 80dvh;
+    overflow: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cream-surface);
+    border: 3px solid var(--wood-border);
+    border-radius: 18px;
+    padding: 18px;
+}
+
+.preview-text-pre {
+    width: 100%;
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--ink-main);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+}
+
+/* Fullscreen Golden Flash & Level-Up Celebration */
+.celebration-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: radial-gradient(circle at 50% 45%, rgba(254, 240, 138, 0.55) 0%, rgba(45, 35, 20, 0.78) 72%);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    animation: goldenFlashIn 0.55s ease-out;
+}
+
+@keyframes goldenFlashIn {
+    0% { background: rgba(255, 253, 230, 0.96); }
+    100% { background: radial-gradient(circle at 50% 45%, rgba(254, 240, 138, 0.55) 0%, rgba(45, 35, 20, 0.78) 72%); }
+}
+
+.celebration-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+.celebration-banner-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 540px;
+    background: var(--cream-surface);
+    border: 4px solid var(--honey-bright);
+    border-radius: 28px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(250, 204, 21, 0.75), 0 24px 60px rgba(61, 44, 30, 0.45);
+    animation: bannerPop 0.48s cubic-bezier(0.18, 1.25, 0.4, 1);
+}
+
+@keyframes bannerPop {
+    0% { opacity: 0; transform: scale(0.72) translateY(24px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.celeb-eyebrow {
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    color: var(--leaf-dark);
+    background: var(--leaf-soft);
+    display: inline-block;
+    padding: 3px 14px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+}
+
+.celeb-headline {
+    margin: 0 0 6px;
+    font-size: clamp(26px, 4vw, 34px);
+    font-weight: 900;
+    color: #b45309;
+}
+
+.celeb-quest-name {
+    margin: 0 0 16px;
+    color: var(--ink-sub);
+    font-weight: 700;
+    font-size: 14.5px;
+}
+
+.celeb-levelup-box {
+    margin: 0 auto 16px;
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: #fef9c3;
+    border: 2px solid var(--honey-gold);
+    color: #92400e;
+    font-size: 16px;
+    font-weight: 900;
+}
+
+.celeb-rewards-row, .celeb-skills-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.celeb-gain-pill {
+    padding: 7px 14px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 2px solid #ca8a04;
+    font-weight: 900;
+    font-size: 14px;
+    color: #fde047;
+}
+
+.celeb-skill-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--leaf-soft);
+    border: 1.5px solid #86efac;
+    color: var(--leaf-dark);
+    font-weight: 800;
+    font-size: 13px;
+}
+
+.loot-toast {
+    position: fixed;
+    bottom: calc(20px + var(--app-safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--cream-surface);
+    border: 3px solid var(--leaf-green);
+    border-radius: 999px;
+    padding: 11px 22px;
+    color: var(--wood-dark);
+    box-shadow: var(--shadow-float);
+    z-index: 140;
+    font-weight: 800;
+    text-align: center;
+    max-width: calc(100vw - 28px);
+}
+
+@media (max-width: 920px) {
+    .npc-quick-grid, .quest-log-layout, .skills-layout, .form-row-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* iPhone 17 Pro (393px–402px) & Mobile Standalone App Ergonomics */
+/* Ornate Warcraft Forged Brass & Obsidian Surface Upgrades Across All 5 Directories & Item Sockets */
+.attr-hero-banner,
+.radar-card,
+.dimensions-pane,
+.monthly-summary-bar,
+.quest-list-pane,
+.parchment-pane,
+.vault-toolbar,
+.shop-header-card,
+.redemption-log-box,
+.npc-quick-card,
+.wow-modal-card {
+    background:
+        radial-gradient(circle at 12% 10%, rgba(212, 175, 55, 0.08) 0%, transparent 52%),
+        linear-gradient(180deg, #1b2438 0%, #111726 100%);
+    border-color: #a88238;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.22),
+        inset 0 0 0 1.5px rgba(8, 12, 22, 0.85),
+        0 16px 38px rgba(0, 0, 0, 0.62);
+}
+
+.attr-stat-pill,
+.dim-row-card,
+.objective-item,
+.redemption-row {
+    background: linear-gradient(180deg, #212c44 0%, #161e31 100%);
+    border-color: rgba(181, 141, 61, 0.68);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.quest-row-btn {
+    background: linear-gradient(180deg, #202b42 0%, #161e30 100%);
+    border: 1.5px solid rgba(142, 111, 54, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.quest-row-btn[data-rarity="legendary"] {
+    border-left: 4px solid #fb923c;
+}
+.quest-row-btn[data-rarity="epic"] {
+    border-left: 4px solid #c084fc;
+}
+.quest-row-btn[data-rarity="rare"] {
+    border-left: 4px solid #38bdf8;
+}
+
+.vault-file-card,
+.reward-card {
+    position: relative;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.10) 0%, transparent 58%),
+        linear-gradient(180deg, #1e283e 0%, #121828 100%);
+    border: 2px solid #9e7a34;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.22),
+        0 12px 30px rgba(0, 0, 0, 0.56);
+}
+
+.reward-card[data-rarity="legendary"] {
+    border-color: #f97316;
+    box-shadow: inset 0 0 18px rgba(249, 115, 22, 0.16), 0 12px 32px rgba(0, 0, 0, 0.62);
+}
+.reward-card[data-rarity="legendary"] .reward-icon-slot {
+    border-color: #fb923c;
+    box-shadow: 0 0 14px rgba(251, 146, 60, 0.55);
+}
+
+.reward-card[data-rarity="epic"] {
+    border-color: #a855f7;
+    box-shadow: inset 0 0 16px rgba(168, 85, 247, 0.14), 0 12px 30px rgba(0, 0, 0, 0.58);
+}
+.reward-card[data-rarity="epic"] .reward-icon-slot {
+    border-color: #c084fc;
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.48);
+}
+
+.reward-card[data-rarity="rare"] {
+    border-color: #0284c7;
+}
+.reward-card[data-rarity="rare"] .reward-icon-slot {
+    border-color: #38bdf8;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.42);
+}
+
+.reward-cost,
+.q-row-pts {
+    color: #facc15;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+@media (max-width: 640px) {
+    .wow-shell {
+        padding: calc(10px + var(--app-safe-top)) max(10px, var(--app-safe-right)) calc(32px + var(--app-safe-bottom)) max(10px, var(--app-safe-left));
+        gap: 11px;
+    }
+
+    .top-chrome-frame {
+        margin-top: 52px;
+    }
+
+    .dual-role-switcher {
+        top: calc(8px + var(--app-safe-top));
+        left: max(10px, var(--app-safe-left));
+        gap: 4px;
+        padding: 3px;
+    }
+
+    .role-avatar-btn {
+        gap: 5px;
+        padding: 2px 9px 2px 3px;
+    }
+
+    .role-avatar-ring {
+        width: 34px;
+        height: 34px;
+    }
+
+    .role-avatar-name {
+        font-size: 11.5px;
+    }
+
+    .role-avatar-sub {
+        font-size: 9.5px;
+    }
+
+    .fixed-menu-toggle-btn {
+        top: calc(13px + var(--app-safe-top));
+        left: auto;
+        right: max(10px, var(--app-safe-right));
+        min-width: 88px;
+        height: 34px;
+        padding: 5px 8px;
+        font-size: 11.5px;
+    }
+
+    .hero-hud {
+        padding: 12px;
+        gap: 10px;
+        border-radius: 18px;
+    }
+
+    .hero-profile {
+        width: 100%;
+    }
+
+    .xp-bar-wrap {
+        width: 100%;
+        max-width: none;
+    }
+
+    .hud-currencies {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .points-vault {
+        width: 100%;
+        padding: 6px 12px;
+    }
+
+    .hud-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1.35fr 1.15fr 0.85fr 0.85fr;
+        gap: 6px;
+    }
+
+    .hud-actions button {
+        width: 100%;
+        min-height: 38px;
+        padding: 6px 8px;
+        font-size: 12px;
+        gap: 4px;
+    }
+
+    .hud-actions .ai-icon-inline {
+        width: 18px;
+        height: 18px;
+    }
+
+    .wow-nav {
+        gap: 7px;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+    }
+
+    .wow-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .wow-tab {
+        min-width: auto;
+        padding: 9px 13px;
+        font-size: 13px;
+        min-height: 40px;
+    }
+
+    .camp-stage {
+        height: clamp(360px, 49dvh, 450px);
+        border-radius: 20px;
+    }
+
+    .camp-hint-bar {
+        top: 58px;
+        left: 10px;
+        right: 10px;
+        justify-content: center;
+    }
+
+    .wow-shell[data-top-collapsed="0"] .camp-hint-bar {
+        top: 10px;
+    }
+
+    .stage-utility-group {
+        width: 100%;
+        padding-left: 0;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .stage-utility-group button {
+        flex: 1 1 0;
+        justify-content: center;
+        min-height: 34px;
+        font-size: 11.5px;
+        padding: 5px 8px;
+    }
+
+    .wow-shell[data-top-collapsed="1"][data-bottom-collapsed="1"] .camp-stage {
+        width: 100vw;
+        height: calc(100dvh - var(--app-safe-top) - var(--app-safe-bottom));
+        min-height: 420px;
+        border-radius: 0;
+        border-width: 0;
+    }
+
+    .scene-switch-group {
+        width: 100%;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    .scene-switch-group button {
+        flex: 1 1 0;
+        min-height: 36px;
+        padding: 6px 8px;
+        font-size: 11.5px;
+    }
+
+    .camp-stage[data-scene="yard"] #scenePortalBtn {
+        left: 34% !important;
+        padding: 5px 10px;
+        font-size: 11px;
+    }
+
+    .camp-stage[data-scene="yard"] #bridgePortalBtn {
+        padding: 5px 10px;
+        font-size: 11px;
+    }
+
+    .world3d-title {
+        font-size: 11.5px;
+        padding: 2px 8px;
+    }
+
+    .world3d-sub {
+        font-size: 10px;
+        padding: 1px 6px;
+    }
+
+    /* Prevent iOS Safari / Standalone App auto-zoom on form input focus */
+    .wow-input, .wow-select, .wow-textarea {
+        font-size: 16px;
+    }
+
+    .wow-modal-card {
+        padding: 18px 15px;
+        border-radius: 20px;
+        max-height: calc(90dvh - var(--app-safe-top));
+    }
+}
+
+/* ============================================================================
+   1:1 AUTHENTIC WORLD OF WARCRAFT CLASSIC UI FRAMES (Zero SVG!)
+   1) Classic NPC Gossip & Quest Parchment Frame (m6ok3 & u3q2i)
+   2) Classic "L" Key Quest Log Dark Frame (fcryp & l03ky)
+   3) Classic Monthly Daily Chronicle Calendar Frame (o8qw0 & snn93)
+   ============================================================================ */
+
+/* Shared Classic WoW Top-Right Crimson Square Close [X] Button */
+.wow-classic-close-x {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #a81c1c 0%, #5c0b0b 100%);
+    border: 1.5px solid #c59b47;
+    color: #ffd100;
+    font-weight: 900;
+    font-size: 14px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.7);
+    flex-shrink: 0;
+}
+
+.wow-classic-close-x:hover {
+    filter: brightness(1.18);
+}
+
+/* Shared Classic WoW Bottom Beveled Dark-Crimson Button (再见 / 接受 / 拒绝 / 完成任务) */
+.wow-classic-red-btn {
+    min-width: 96px;
+    height: 28px;
+    padding: 0 16px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, #7c1313 0%, #460707 100%);
+    border: 1.5px solid #967844;
+    color: #ffd100;
+    font-weight: 800;
+    font-size: 13.5px;
+    letter-spacing: 1px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: inset 0 1px 0 rgba(255, 190, 150, 0.24), 0 2px 5px rgba(0, 0, 0, 0.75);
+}
+
+.wow-classic-red-btn:hover:not(:disabled) {
+    background: linear-gradient(180deg, #9b1919 0%, #5e0b0b 100%);
+    border-color: #e2b857;
+}
+
+/* 1. Classic WoW NPC Gossip & Specific Quest Detail Window */
+.wow-classic-npc-frame {
+    position: relative;
+    width: min(445px, 94vw);
+    max-height: min(690px, calc(90dvh - var(--app-safe-top)));
+    background: linear-gradient(180deg, #211912 0%, #15100b 100%);
+    border: 2.5px solid #7c6337;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85), inset 0 0 0 1.5px #2e2315;
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: visible;
+}
+
+.wow-classic-npc-portrait {
+    position: absolute;
+    top: -10px;
+    left: -10px;
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 3.5px solid #b89047;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.85), inset 0 0 0 2px #2b1d0c;
+    background: #1a120a;
+    object-fit: cover;
+    z-index: 4;
+}
+
+.wow-classic-npc-topbar {
+    height: 38px;
+    padding: 0 8px 0 66px;
+    background: linear-gradient(180deg, #1b130c 0%, #0e0a06 100%);
+    border-bottom: 2px solid #6b532c;
+    border-radius: 8px 8px 0 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wow-classic-npc-title {
+    flex: 1 1 auto;
+    text-align: center;
+    color: #ffd100;
+    font-weight: 800;
+    font-size: 15.5px;
+    letter-spacing: 0.5px;
+    text-shadow: 0 1px 3px #000000;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wow-classic-parchment-wrap {
+    margin: 18px 10px 8px 10px;
+    flex: 1 1 auto;
+    min-height: 370px;
+    max-height: 520px;
+    overflow-y: auto;
+    border-radius: 4px;
+    background:
+        radial-gradient(circle at 30% 25%, rgba(247, 224, 178, 0.55) 0%, transparent 55%),
+        radial-gradient(circle at 75% 75%, rgba(173, 128, 68, 0.45) 0%, transparent 60%),
+        linear-gradient(180deg, #dec08d 0%, #cfa96e 52%, #c2985a 100%);
+    border: 2px solid #3c2610;
+    box-shadow: inset 0 0 22px rgba(48, 25, 5, 0.72), inset 0 0 5px rgba(28, 14, 2, 0.85);
+    padding: 20px 20px 24px 22px;
+    color: #1f1306;
+}
+
+.wow-classic-parchment-wrap::-webkit-scrollbar {
+    width: 12px;
+}
+
+.wow-classic-parchment-wrap::-webkit-scrollbar-track {
+    background: #140e09;
+    border-left: 1.5px solid #4a371e;
+}
+
+.wow-classic-parchment-wrap::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, #7c6236, #4b391d);
+    border: 1px solid #a8884c;
+    border-radius: 3px;
+}
+
+.wow-gossip-greeting {
+    margin: 0 0 18px 0;
+    font-size: 15px;
+    line-height: 1.62;
+    color: #211407;
+    font-weight: 600;
+}
+
+.wow-gossip-options {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.wow-gossip-option-btn {
+    width: 100%;
+    text-align: left;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 3px;
+    background: transparent;
+    color: #1b0f03;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    transition: background 0.12s ease;
+}
+
+.wow-gossip-option-btn:hover,
+.wow-gossip-option-btn.is-highlighted {
+    background: linear-gradient(90deg, rgba(255, 232, 128, 0.78) 0%, rgba(255, 224, 102, 0.52) 68%, rgba(255, 224, 102, 0.05) 100%);
+}
+
+.wow-gossip-sym {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    font-size: 13.5px;
+    flex-shrink: 0;
+}
+
+.wow-gossip-sym.is-excl {
+    color: #eab308;
+    text-shadow: 0 1px 2px #3b2104, 0 0 4px rgba(120, 68, 8, 0.65);
+    font-size: 17px;
+}
+
+.wow-gossip-sym.is-turnin {
+    color: #d97706;
+    background: rgba(254, 240, 138, 0.55);
+    border: 1.5px solid #92400e;
+}
+
+.wow-gossip-sym.is-silver {
+    color: #475569;
+    background: rgba(226, 232, 240, 0.65);
+    border: 1.5px solid #475569;
+}
+
+.wow-gossip-sym.is-bag {
+    background: #443726;
+    color: #fde68a;
+    border: 1.5px solid #785c34;
+    font-size: 11px;
+}
+
+/* Specific Quest Detail Parchment Typography (u3q2i) */
+.wow-qdetail-title {
+    margin: 0 0 10px 0;
+    font-size: 19.5px;
+    font-weight: 900;
+    color: #180d03;
+}
+
+.wow-qdetail-desc {
+    margin: 0 0 16px 0;
+    font-size: 14.5px;
+    line-height: 1.62;
+    color: #241506;
+    font-weight: 600;
+    white-space: pre-line;
+}
+
+.wow-qdetail-h {
+    margin: 16px 0 8px 0;
+    font-size: 17.5px;
+    font-weight: 900;
+    color: #180d03;
+}
+
+.wow-qdetail-reward-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #211305;
+    margin: 5px 0;
+}
+
+.wow-qdetail-num {
+    font-weight: 900;
+    font-size: 16px;
+    color: #ffffff;
+    text-shadow:
+        -1.2px -1.2px 0 #1a1005,
+         1.2px -1.2px 0 #1a1005,
+        -1.2px  1.2px 0 #1a1005,
+         1.2px  1.2px 0 #1a1005,
+         0 1.5px 2px #000000;
+}
+
+.wow-classic-npc-bottombar {
+    height: 40px;
+    padding: 0 10px;
+    background: linear-gradient(180deg, #1a130c 0%, #0d0905 100%);
+    border-top: 1.5px solid #574323;
+    border-radius: 0 0 8px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.wow-classic-npc-bottombar.is-right-only {
+    justify-content: flex-end;
+}
+
+/* 2. Classic WoW "L" Key Quest Log Dark Frame (fcryp & l03ky) */
+.wow-llog-frame {
+    width: min(530px, 95vw);
+    max-height: min(640px, calc(88dvh - var(--app-safe-top)));
+    background: linear-gradient(180deg, #1b1611 0%, #100d0a 100%);
+    border: 2.5px solid #6e5a3a;
+    border-radius: 10px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88), inset 0 0 0 1.5px #2b2216;
+    display: flex;
+    flex-direction: column;
+    padding: 10px;
+    gap: 8px;
+}
+
+.wow-llog-toprow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.wow-llog-search-wrap {
+    flex: 1 1 auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 10px;
+    background: #0b0907;
+    border: 1.5px solid #594a33;
+    border-radius: 5px;
+}
+
+.wow-llog-search-icon {
+    color: #8f8270;
+    font-size: 13px;
+    font-weight: 900;
+}
+
+.wow-llog-search-input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #f3ead8;
+    font-size: 13.5px;
+}
+
+.wow-llog-search-input::placeholder {
+    color: #6f6558;
+}
+
+.wow-llog-count-box {
+    height: 32px;
+    padding: 0 12px;
+    background: #0b0907;
+    border: 1.5px solid #594a33;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 14px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.wow-llog-count-box .lbl {
+    color: #ffd100;
+}
+
+.wow-llog-count-box .val {
+    color: #ffffff;
+}
+
+.wow-llog-scroll {
+    flex: 1 1 auto;
+    min-height: 290px;
+    max-height: 490px;
+    overflow-y: auto;
+    background: radial-gradient(circle at 50% 40%, #211910 0%, #120e09 100%);
+    border: 1.5px solid #453723;
+    border-radius: 6px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.wow-llog-zone-header {
+    width: 100%;
+    height: 30px;
+    padding: 0 12px;
+    background: linear-gradient(180deg, #2b1d10 0%, #191008 100%);
+    border: 1.5px solid #574122;
+    border-radius: 4px;
+    color: #9e9180;
+    font-weight: 800;
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.wow-llog-zone-header .minus {
+    color: #eab308;
+    font-weight: 900;
+    font-size: 16px;
+}
+
+.wow-llog-item {
+    padding: 5px 8px;
+    border-radius: 4px;
+    transition: background 0.12s ease;
+}
+
+.wow-llog-item:hover,
+.wow-llog-item.is-selected {
+    background: linear-gradient(90deg, rgba(234, 179, 8, 0.28) 0%, rgba(234, 179, 8, 0.12) 65%, transparent 100%);
+}
+
+.wow-llog-item-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.wow-llog-title-btn {
+    flex: 1 1 auto;
+    border: none;
+    background: transparent;
+    padding: 0;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 800;
+}
+
+.wow-llog-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #a88844;
+    background: #2b190d;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 900;
+    flex-shrink: 0;
+}
+
+.wow-llog-circle.is-ready {
+    color: #ffd100;
+    font-size: 14px;
+    border-color: #eab308;
+    box-shadow: 0 0 8px rgba(234, 179, 8, 0.45);
+}
+
+.wow-llog-circle.is-prog {
+    color: #facc15;
+    letter-spacing: -1px;
+}
+
+.wow-llog-qcolor-common { color: #4ade80; }
+.wow-llog-qcolor-rare { color: #ffd100; }
+.wow-llog-qcolor-epic { color: #fb923c; }
+.wow-llog-qcolor-legendary { color: #f87171; }
+
+.wow-llog-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+    border: 1.5px solid #5b5247;
+    background: #0d0b09;
+    color: #ffd100;
+    font-size: 12px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.wow-llog-objs {
+    padding-left: 33px;
+    margin-top: 3px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.wow-llog-obj-line {
+    color: #f8fafc;
+    font-size: 13.5px;
+    line-height: 1.45;
+}
+
+/* 3. Classic WoW Monthly Daily Chronicle Calendar Frame (o8qw0 & snn93) */
+.wow-cal-frame {
+    width: min(920px, 96vw);
+    max-height: calc(92dvh - var(--app-safe-top));
+    overflow-y: auto;
+    background: linear-gradient(180deg, #1b150e 0%, #100c08 100%);
+    border: 2.5px solid #7d6236;
+    border-radius: 10px;
+    box-shadow: 0 26px 66px rgba(0, 0, 0, 0.9);
+    display: flex;
+    flex-direction: column;
+}
+
+.wow-cal-topbar {
+    padding: 8px 10px;
+    background: linear-gradient(180deg, #16110b 0%, #0b0805 100%);
+    border-bottom: 2px solid #6b5128;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.wow-cal-month-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 auto;
+}
+
+.wow-cal-arrow-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 4px;
+    border: 1.5px solid #8a6d3b;
+    background: linear-gradient(180deg, #253b6e 0%, #142042 100%);
+    color: #fde047;
+    font-weight: 900;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.wow-cal-month-box {
+    min-width: 156px;
+    padding: 2px 18px;
+    background: #090705;
+    border: 1.5px solid #6e5730;
+    border-radius: 5px;
+    text-align: center;
+    line-height: 1.18;
+}
+
+.wow-cal-month-box .m-name {
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 900;
+}
+
+.wow-cal-month-box .m-year {
+    color: #f59e0b;
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.wow-cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: linear-gradient(180deg, #8f4e1b 0%, #572b0a 100%);
+    border-bottom: 2px solid #301805;
+}
+
+.wow-cal-weekdays div {
+    padding: 6px 4px;
+    text-align: center;
+    color: #fde68a;
+    font-weight: 800;
+    font-size: 13px;
+    border-right: 1px solid rgba(43, 21, 5, 0.55);
+}
+
+.wow-cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: #1a140d;
+    border-bottom: 2px solid #6b5128;
+}
+
+.wow-cal-cell {
+    min-height: 76px;
+    padding: 5px 6px;
+    border: 1px solid #3c2b15;
+    background:
+        radial-gradient(circle at 40% 35%, rgba(235, 208, 155, 0.35), transparent 70%),
+        linear-gradient(180deg, #c6a66d 0%, #b18f54 100%);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: filter 0.12s ease;
+}
+
+.wow-cal-cell:hover {
+    filter: brightness(1.08);
+}
+
+.wow-cal-cell.is-other-month {
+    background: linear-gradient(180deg, #251e15 0%, #18130d 100%);
+    color: #6b6154;
+}
+
+.wow-cal-cell.has-records:not(.is-other-month) {
+    background:
+        linear-gradient(180deg, rgba(109, 40, 217, 0.48) 0%, rgba(30, 20, 12, 0.72) 100%),
+        linear-gradient(180deg, #b8985f 0%, #876a3b 100%);
+}
+
+.wow-cal-cell.is-today {
+    box-shadow: inset 0 0 0 2px #fde047;
+}
+
+.wow-cal-cell.is-selected {
+    box-shadow: inset 0 0 0 2.5px #38bdf8, 0 0 12px rgba(56, 189, 248, 0.45);
+}
+
+.wow-cal-daynum {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.92);
+}
+
+.wow-cal-cell.is-other-month .wow-cal-daynum {
+    color: #6a6052;
+    text-shadow: none;
+}
+
+.wow-cal-events {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.wow-cal-ev-line {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffffff;
+    text-shadow: 0 1px 3px #000000;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wow-cal-ev-line.is-quest {
+    color: #fde047;
+}
+
+.wow-cal-editor {
+    padding: 12px 14px;
+    background: #14100b;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.wow-cal-entry-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.wow-cal-entry-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 6px;
+    background: rgba(255, 236, 179, 0.08);
+    border: 1px solid rgba(197, 155, 71, 0.35);
+    font-size: 13px;
+    color: #fef3c7;
+}
+
+@media (max-width: 640px) {
+    .wow-cal-cell {
+        min-height: 56px;
+        padding: 3px 4px;
+    }
+    .wow-cal-daynum {
+        font-size: 11.5px;
+    }
+    .wow-cal-ev-line {
+        font-size: 10px;
+    }
+}

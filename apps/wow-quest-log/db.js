@@ -74,7 +74,7 @@ export const NPCS = [
         avatar: "/apps/wow-quest-log/assets/npc-yard.webp",
         posX: 0.46,
         posY: 0.60,
-        greetingIdle: "向你致敬，暗夜精灵法师！暴风城国王的旗帜在闪金镇飘扬，今天要立下一项日常训练或生活试炼吗？",
+        greetingIdle: "向你致敬，奥术大法师！暴风城国王的旗帜在闪金镇飘扬，今天要立下一项日常训练或生活试炼吗？",
         greetingTurnIn: "干得漂亮，盟友！立约卷轴的奖赏与属性已只读锁定，点击「快捷交付」即可立即领赏晋升！"
     },
     {
@@ -87,7 +87,7 @@ export const NPCS = [
         avatar: "/apps/wow-quest-log/assets/npc-tree.webp",
         posX: 0.82,
         posY: 0.29,
-        greetingIdle: "哈哈哈！暗夜精灵法师，老铜须在这古树哨塔顶上替你守着 1000 金的【迅捷暗夜装甲战虎】虚拟坐骑和满箱好礼呢！快用你挣来的金兑换犒劳自己吧！"
+        greetingIdle: "哈哈哈！奥术大法师，老铜须在这古树哨塔顶上替你守着 1000 金的【迅捷暗夜装甲战虎】虚拟坐骑和满箱好礼呢！快用你挣来的金兑换犒劳自己吧！"
     }
 ];
 
@@ -117,7 +117,7 @@ export function createDefaultState() {
     return {
         activeRole: "hero", // "hero" (主角：仅执行交付任务，不可创建任务) | "mentor" (云端导师：向各 NPC 派发任务)
         hero: {
-            name: "暗夜精灵法师",
+            name: "奥术大法师",
             level: 1,
             xp: 0,
             points: 0,
@@ -249,8 +249,8 @@ function normalizeLoadedState(state) {
         if (!state.mentor.name) state.mentor.name = "云端导师";
         if (!state.mentor.title) state.mentor.title = "星界任务统御导师";
     }
-    if (["艾泽拉斯执行官", "晴空小院主理人", "银渐层·喵主理人", "奎尔萨拉斯精灵领主", "奎尔萨拉斯精灵法师"].includes(state.hero.name)) {
-        state.hero.name = "暗夜精灵法师";
+    if (["艾泽拉斯执行官", "晴空小院主理人", "银渐层·喵主理人", "奎尔萨拉斯精灵领主", "奎尔萨拉斯精灵法师", "暗夜精灵法师"].includes(state.hero.name)) {
+        state.hero.name = "奥术大法师";
     }
     if (!Array.isArray(state.dimensions) || state.dimensions.length === 0) {
         state.dimensions = getDefaultDimensions();

@@ -23,7 +23,8 @@ import {
     getCrystalbrookCenterZ,
     buildRollingElwynnTerrainMesh,
     animateWowHumanoidDeform,
-    animateWowQuadrupedDeform
+    animateWowQuadrupedDeform,
+    attachGlowingMageBackStaff
 } from "/apps/wow-quest-log/wow_models.js";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
@@ -1033,27 +1034,62 @@ export class CozyForestWorld3D {
                 this.yardGroup.add(tower);
             }),
 
-            // 6. Authentic Ultra-HD WoW Protagonist: Half-Elf Blue-Silver Archmage (kalecgos2)
-            safeLoad("hero-elf-mage", { deformable: true }, (heroMesh) => {
-                this.elfHeroMesh = heroMesh;
-                this.elfHeroModel.add(heroMesh);
-            }),
+            // 6. Authentic Ultra-HD Rigged WoW Protagonist Archmage (medivh2.m2) + High-Luminosity Aluneth Greatstaff on Back!
+            (async () => {
+                try {
+                    const [heroMesh, heroStaff] = await Promise.all([
+                        reg.instantiate("hero-elf-mage", { deformable: true }),
+                        reg.instantiate("wow-aluneth-staff", { deformable: false, castShadow: true })
+                    ]);
+                    this.elfHeroMesh = heroMesh;
+                    this.elfHeroModel.add(heroMesh);
+                    this.heroBackStaff = attachGlowingMageBackStaff(heroMesh, heroStaff, {
+                        headOffsetZ: 1.22,
+                        scale: 0.72,
+                        tiltZ: -0.40,
+                        primaryHex: 0x38bdf8,
+                        accentHex: 0xe879f9,
+                        lightHex: 0x67e8f9,
+                        enablePointLight: true
+                    });
+                } catch (err) {
+                    console.warn("[wow-models] hero-elf-mage load error:", err);
+                }
+            })(),
 
-            // 7. Authentic Ultra-HD WoW Cloud Mentor: Archmage Khadgar (khadgar2)
-            safeLoad("mentor-archmage", { deformable: true }, (mentorMesh) => {
-                this.cloudMentorMesh = mentorMesh;
-                this.cloudMentorModel.add(mentorMesh);
-            }),
+            // 7. Authentic Ultra-HD Rigged WoW Cloud Mentor: Archmage Khadgar (khadgar2.m2) + Radiant Kirin Tor Crystal Staff on Back!
+            (async () => {
+                try {
+                    const [mentorMesh, mentorStaff] = await Promise.all([
+                        reg.instantiate("mentor-archmage", { deformable: true }),
+                        reg.instantiate("wow-mage-staff", { deformable: false, castShadow: true })
+                    ]);
+                    this.cloudMentorMesh = mentorMesh;
+                    this.cloudMentorModel.add(mentorMesh);
+                    this.mentorBackStaff = attachGlowingMageBackStaff(mentorMesh, mentorStaff, {
+                        headOffsetZ: 1.06,
+                        scale: 0.76,
+                        tiltZ: -0.38,
+                        primaryHex: 0x60a5fa,
+                        accentHex: 0xfacc15,
+                        lightHex: 0x93c5fd,
+                        enablePointLight: true
+                    });
+                } catch (err) {
+                    console.warn("[wow-models] mentor-archmage load error:", err);
+                }
+            })(),
 
-            // 8. Authentic Ultra-HD WoW Armored Frostsaber War Mount (rider + parked)
+            // 8. Authentic Ultra-HD Rigged WoW Armored Frostsaber War Mount (rider + parked)
             safeLoad("mount-nightsaber", { deformable: true }, (riderSaber) => {
                 this.riderTigerMesh = riderSaber;
                 this.riderTigerMount.add(riderSaber);
             }),
-            safeLoad("mount-nightsaber", { deformable: false }, (parkedSaber) => {
+            safeLoad("mount-nightsaber", { deformable: true }, (parkedSaber) => {
                 parkedSaber.traverse((c) => {
                     if (c.isMesh) c.userData.isTigerMount = true;
                 });
+                this.parkedTigerMesh = parkedSaber;
                 this.yardTigerProp.add(parkedSaber);
             }),
 
@@ -1581,8 +1617,9 @@ export class CozyForestWorld3D {
     triggerHeroJump() {
         if (this.isHeroLyingOnChair) this.standUpFromChair();
         if (this.heroJumpY > 0.08) return false;
-        this.heroJumpY = Math.max(0.01, this.heroJumpY);
-        this.heroJumpVel = this.isHeroMountedOnTiger ? 8.8 : 7.8;
+        this.heroJumpY = Math.max(0.015, this.heroJumpY);
+        this.heroJumpVel = this.isHeroMountedOnTiger ? 8.6 : 7.6;
+        this._jumpJustTriggered = true;
         if (this.clickRing) {
             this.clickRing.position.set(this.heroPos.x, this.heroPos.y + 0.05, this.heroPos.z);
             this._clickRingAge = 0;
@@ -2117,21 +2154,30 @@ export class CozyForestWorld3D {
             this.cameraYaw += rotInput * 2.15 * dt;
         }
 
-        const activeHumanMesh = this.activeProtagonistRole === "mentor" ? this.cloudMentorMesh : this.elfHeroMesh;
+        const isMentor = this.activeProtagonistRole === "mentor";
+        const activeHumanMesh = isMentor ? this.cloudMentorMesh : this.elfHeroMesh;
+        const activeHumanModel = isMentor ? this.cloudMentorModel : this.elfHeroModel;
+
+        if (this.heroBackStaff?.userData?.updateStaffGlow) {
+            this.heroBackStaff.userData.updateStaffGlow(elapsed, !isMentor);
+        }
+        if (this.mentorBackStaff?.userData?.updateStaffGlow) {
+            this.mentorBackStaff.userData.updateStaffGlow(elapsed, isMentor);
+        }
 
         // Lying on Lounge Chair inside My Home
         if (this.isHeroLyingOnChair) {
             const breath = Math.sin(elapsed * 1.85) * 0.015;
             this.heroCat.position.set(-10.8, 0.74 + 0.56 + breath, 30.2);
             this.heroCat.rotation.set(-1.32, -0.45, 0);
+            if (activeHumanModel) activeHumanModel.position.set(0, 0, 0);
             if (activeHumanMesh) {
-                animateWowHumanoidDeform(activeHumanMesh, { isRunning: false, isAirborne: false, isMounted: false, elapsed });
+                animateWowHumanoidDeform(activeHumanMesh, { isRunning: false, moveSpeed: 0, isAirborne: false, isMounted: false, dt });
             }
             return;
         }
 
         this.heroCat.rotation.x = 0;
-        this.heroCat.rotation.z = 0;
 
         // Continuous Camera-Relative WASD Movement
         const fwdInput = (this.pressedMoveKeys.has("w") ? 1 : 0) - (this.pressedMoveKeys.has("s") ? 1 : 0);
@@ -2158,9 +2204,11 @@ export class CozyForestWorld3D {
         const keySpeed = Math.hypot(this.keyVelX, this.keyVelZ);
 
         let isRunning = false;
+        let actualMoveSpeed = 0;
 
-        if (keySpeed > 0.12) {
+        if (keySpeed > 0.14) {
             isRunning = true;
+            actualMoveSpeed = keySpeed;
             const next = this._clampHeroPosition(
                 this.heroPos.x + this.keyVelX * dt,
                 this.heroPos.z + this.keyVelZ * dt,
@@ -2197,7 +2245,8 @@ export class CozyForestWorld3D {
                     }
                 } else {
                     isRunning = true;
-                    const moveSpeed = this.isHeroMountedOnTiger ? 16.0 : 11.2;
+                    const moveSpeed = this.isHeroMountedOnTiger ? 15.2 : 9.6;
+                    actualMoveSpeed = moveSpeed;
                     const step = Math.min(dist, moveSpeed * dt);
                     const ux = dx / dist;
                     const uz = dz / dist;
@@ -2208,20 +2257,23 @@ export class CozyForestWorld3D {
                 }
             } else if (this._manualWalkPulse > 0) {
                 isRunning = true;
+                actualMoveSpeed = this.isHeroMountedOnTiger ? 12.0 : 7.5;
                 this._manualWalkPulse -= dt;
             }
         }
 
-        // Spacebar Jump Physics
+        // Authentic World of Warcraft Spacebar Jump Physics (~0.79s hang time matching JumpStart -> Jump -> JumpEnd!)
+        const jumpTriggered = Boolean(this._jumpJustTriggered);
+        this._jumpJustTriggered = false;
         if (this.heroJumpY > 0 || this.heroJumpVel !== 0) {
             this.heroJumpY += this.heroJumpVel * dt;
-            this.heroJumpVel -= 21.0 * dt;
+            this.heroJumpVel -= 19.2 * dt;
             if (this.heroJumpY <= 0) {
                 this.heroJumpY = 0;
                 this.heroJumpVel = 0;
             }
         }
-        const isAirborne = this.heroJumpY > 0.05;
+        const isAirborne = this.heroJumpY > 0.035 || jumpTriggered;
         if (this._wasAirborne && !isAirborne) {
             this.onFootstep?.({
                 surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
@@ -2236,11 +2288,14 @@ export class CozyForestWorld3D {
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
         this.heroCat.rotation.y += angleDiff * Math.min(1, dt * 16);
+        // Subtle WoW athletic turn-banking during high-speed runs
+        const targetBankZ = isRunning ? Math.max(-0.048, Math.min(0.048, -angleDiff * 0.085)) : 0;
+        this.heroCat.rotation.z += (targetBankZ - this.heroCat.rotation.z) * Math.min(1, dt * 12);
 
-        // Sync Authentic WoW Footsteps & Biomechanical Stride Animation
+        // Sync Authentic WoW Footsteps & GPU M2 Skeletal Bone Animations
         if (this.isHeroMountedOnTiger && this.riderTigerMount.visible) {
             if (isRunning && !isAirborne) {
-                this._tigerWalkCycle += dt * 17.0;
+                this._tigerWalkCycle += dt * (actualMoveSpeed * 1.12);
                 const tigerStepIdx = Math.floor(this._tigerWalkCycle / Math.PI);
                 if (tigerStepIdx !== this._lastTigerStrideIdx) {
                     this._lastTigerStrideIdx = tigerStepIdx;
@@ -2252,25 +2307,40 @@ export class CozyForestWorld3D {
             }
             if (this.riderTigerMesh) {
                 animateWowQuadrupedDeform(this.riderTigerMesh, {
-                    walkPhase: this._tigerWalkCycle,
                     isRunning,
+                    moveSpeed: actualMoveSpeed,
                     isAirborne,
-                    legTopY: 0.85,
-                    elapsed
+                    jumpTriggered,
+                    dt
                 });
             }
             if (activeHumanMesh) {
                 animateWowHumanoidDeform(activeHumanMesh, {
-                    walkPhase: this._tigerWalkCycle,
                     isRunning,
+                    moveSpeed: actualMoveSpeed,
                     isAirborne,
                     isMounted: true,
-                    elapsed
+                    jumpTriggered,
+                    dt
                 });
             }
+            // Lock rider pelvis origin (0,0,0 in WoW animId=91 Mount) directly to Frostsaber's live saddle bone (attId=0)!
+            if (activeHumanModel && this.riderTigerMesh?.userData?.attachments?.mountSeat) {
+                this.heroCat.updateMatrixWorld(true);
+                const seatWorld = new THREE.Vector3();
+                this.riderTigerMesh.userData.attachments.mountSeat.getWorldPosition(seatWorld);
+                this.heroCat.worldToLocal(seatWorld);
+                activeHumanModel.position.copy(seatWorld);
+            } else if (activeHumanModel) {
+                activeHumanModel.position.set(0, 1.32, -0.44);
+            }
         } else {
+            if (activeHumanModel) {
+                activeHumanModel.position.set(0, 0, 0);
+            }
             if (isRunning && !isAirborne) {
-                this._walkCycle += dt * 13.8;
+                const cadence = Math.max(8.5, actualMoveSpeed * 1.55);
+                this._walkCycle += dt * cadence;
                 const strideIdx = Math.floor(this._walkCycle / Math.PI);
                 if (strideIdx !== this._lastStrideHalfIdx) {
                     this._lastStrideHalfIdx = strideIdx;
@@ -2282,11 +2352,12 @@ export class CozyForestWorld3D {
             }
             if (activeHumanMesh) {
                 animateWowHumanoidDeform(activeHumanMesh, {
-                    walkPhase: this._walkCycle,
                     isRunning,
+                    moveSpeed: actualMoveSpeed,
                     isAirborne,
                     isMounted: false,
-                    elapsed
+                    jumpTriggered,
+                    dt
                 });
             }
         }
@@ -2356,14 +2427,19 @@ export class CozyForestWorld3D {
                 this.kidScarecrowPivot.rotation.z = Math.sin(elapsed * 2.0) * 0.055;
             }
         }
+        if (this.parkedTigerMesh && this.yardTigerProp?.visible) {
+            animateWowQuadrupedDeform(this.parkedTigerMesh, { isRunning: false, isAirborne: false, dt });
+        }
         if (this.homeCatMesh) {
-            if (this._catPetAnimTimer > 0) {
+            const catJumping = this._catPetAnimTimer > 0;
+            animateWowQuadrupedDeform(this.homeCatMesh, { isRunning: false, isAirborne: catJumping, dt });
+            if (catJumping) {
                 this._catPetAnimTimer -= dt;
                 const boost = this._catPetIsRare ? 0.24 : 0.12;
-                this.homeCatMesh.position.y = 0.08 + Math.abs(Math.sin(elapsed * 16)) * boost;
+                this.homeCatMesh.position.y = 0.03 + Math.abs(Math.sin(elapsed * 16)) * boost;
                 this.homeCatMesh.rotation.y = Math.sin(elapsed * 12) * 0.28;
             } else {
-                this.homeCatMesh.position.y = 0.08 + Math.sin(elapsed * 2.4) * 0.01;
+                this.homeCatMesh.position.y = 0.03;
                 this.homeCatMesh.rotation.y *= 0.9;
             }
         }
