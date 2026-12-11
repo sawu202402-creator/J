@@ -439,6 +439,27 @@ class CozyForestQuestApp {
         this.closeRewardFormBtn.addEventListener("click", () => this.rewardFormModal.classList.add("is-hidden"));
         this.cancelRewardFormBtn.addEventListener("click", () => this.rewardFormModal.classList.add("is-hidden"));
 
+        // Click blank area outside any modal panel to close it cleanly (drag-safe from inputs)
+        for (const modalEl of [
+            this.npcDialogModal,
+            this.questFormModal,
+            this.dimensionFormModal,
+            this.rewardFormModal,
+            this.backupModal
+        ]) {
+            if (!modalEl) continue;
+            let downTarget = null;
+            modalEl.addEventListener("pointerdown", (ev) => {
+                downTarget = ev.target;
+            });
+            modalEl.addEventListener("click", (ev) => {
+                if (ev.target === modalEl && (downTarget === null || downTarget === modalEl)) {
+                    modalEl.classList.add("is-hidden");
+                }
+                downTarget = null;
+            });
+        }
+
         this.questForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveQuestForm(); });
         this.dimensionForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveDimensionForm(); });
         this.rewardForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveRewardForm(); });

@@ -1402,9 +1402,11 @@ button:disabled {
     justify-content: center;
     padding: 14px;
     overflow-y: auto;
+    cursor: pointer;
 }
 
 .wow-modal-card {
+    cursor: default;
     width: 100%;
     max-width: 560px;
     max-height: 92dvh;

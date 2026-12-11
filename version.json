@@ -1,17 +1,24 @@
 {
-  "version": "1.3.1",
-  "build": 5,
+  "version": "1.3.2",
+  "build": 6,
   "activeAppId": "wow-quest-log",
   "silent": false,
-  "announcement": "纯净作品观看专属网址 https://j.52shuxue.cc/view 已开通：无任何开发工具栏与 AI 对话框，纯粹全屏体验与展示你的作品！",
-  "summary": "开通纯净作品观看专属网址 /view 与单作品直达网址 /forest（无 AI 对话框与工作台顶栏）",
-  "updatedAt": "2026-12-11T06:13:00+05:30",
+  "announcement": "「森友晴空小屋 · 森活委托录」v3.0.1 体验优化已上线：现在打开 NPC 任务面板、新建任务面板或礼物/属性弹窗后，直接点击面板外的空白区域即可关闭！",
+  "summary": "支持点击任务面板及所有弹窗外部空白区域直接关闭面板",
+  "updatedAt": "2026-12-11T06:22:00+05:30",
   "history": [
+    {
+      "version": "1.3.2",
+      "build": 6,
+      "appId": "wow-quest-log",
+      "summary": "交互优化：NPC 任务面板、新建/编辑任务面板及属性/礼物/存档弹窗全面支持点击外部空白区域快速关闭",
+      "updatedAt": "2026-12-11T06:22:00+05:30"
+    },
     {
       "version": "1.3.1",
       "build": 5,
       "appId": "wow-quest-log",
-      "summary": "新增纯净作品观看专属网址 https://j.52shuxue.cc/view（及当前作品直达 https://j.52shuxue.cc/forest），无 AI 聊天面板与开发顶栏，仅用于观看与使用作品",
+      "summary": "新增纯净作品观看专属网址 https://j.52shuxue.cc/view（及当前作品直达 https://j.52shuxue.cc/forest），无 AI 聊天面板与开发顶栏",
       "updatedAt": "2026-12-11T06:13:00+05:30"
     },
     {
@@ -25,7 +32,7 @@
       "version": "1.2.0",
       "build": 3,
       "appId": "wow-quest-log",
-      "summary": "焕新升级为动森风「森友晴空小屋 · 森活委托录」v2.0.0：100% AI 3D 素材（零矢量图）、花溪小院与温馨小屋双场景、温馨音乐与独立个人属性面板",
+      "summary": "焕新升级为动森风「森友晴空小屋 · 森活委托录」v2.0.0",
       "updatedAt": "2026-12-10T21:30:00+05:30"
     },
     {
