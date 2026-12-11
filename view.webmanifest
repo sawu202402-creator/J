@@ -1,0 +1,24 @@
+{
+  "name": "森友晴空小屋 · 森活委托录",
+  "short_name": "晴空小屋",
+  "description": "动森风 3D 银渐层猫咪现实生活委托与成长小屋",
+  "start_url": "/view",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef4e5",
+  "theme_color": "#eef4e5",
+  "icons": [
+    {
+      "src": "/apps/wow-quest-log/assets/apple-touch-cat.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/apps/wow-quest-log/assets/cat-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -9,6 +9,17 @@
  */
 import { CollaboratorController } from "/shared/collaborator.js";
 
+(function detectIosStandaloneSafeArea() {
+    try {
+        const ua = navigator.userAgent || "";
+        const isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+        if (isIos && isStandalone) {
+            document.documentElement.dataset.iosStandalone = "1";
+        }
+    } catch (_) {}
+})();
+
 class JStudioApp {
     constructor() {
         this.versionData = null;

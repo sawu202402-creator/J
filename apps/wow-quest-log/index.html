@@ -2,11 +2,35 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="晴空小屋" />
+    <meta name="theme-color" content="#eef4e5" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apps/wow-quest-log/assets/apple-touch-cat.png" />
+    <link rel="manifest" href="/view.webmanifest" />
     <title>森友晴空小屋 · 森活委托录</title>
+    <script>
+        (function () {
+            try {
+                var isTop = window.self === window.top;
+                if (isTop) {
+                    document.documentElement.setAttribute("data-top-window", "1");
+                    var ua = navigator.userAgent || "";
+                    var isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+                    var isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+                    if (isIos && isStandalone) {
+                        document.documentElement.setAttribute("data-ios-standalone", "1");
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
     <link rel="stylesheet" href="/apps/wow-quest-log/styles.css" />
 </head>
 <body>
+    <div class="ios-safe-top-shield" aria-hidden="true"></div>
     <div class="wow-shell">
         <!-- Top Cozy Island Resident HUD -->
         <header class="hero-hud">

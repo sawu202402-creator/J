@@ -1868,9 +1868,14 @@ export class CozyForestWorld3D {
         const focusY = this.currentSceneName === "yard" ? 0.95 : 1.05;
         const focusZ = this.currentSceneName === "yard" ? (this.heroPos.z * 0.35 + 0.3) : (this.heroPos.z * 0.28 + 0.1);
 
-        const horizDist = Math.cos(this.cameraPitch) * this.cameraDist;
+        // Widen camera distance smoothly on portrait iPhone screens so Cabin, Cat, Shiba & Treehouse all fit cleanly
+        const aspect = this.camera.aspect || 1.5;
+        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 5.6 : 0;
+        const effDist = this.cameraDist + portraitBoost;
+
+        const horizDist = Math.cos(this.cameraPitch) * effDist;
         const camX = focusX + Math.sin(this.cameraYaw) * horizDist;
-        const camY = focusY + Math.sin(this.cameraPitch) * this.cameraDist;
+        const camY = focusY + Math.sin(this.cameraPitch) * effDist;
         const camZ = focusZ + Math.cos(this.cameraYaw) * horizDist;
 
         this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 7.5));
