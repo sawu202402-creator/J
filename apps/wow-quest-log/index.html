@@ -6,11 +6,11 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="闪金镇委托录" />
+    <meta name="apple-mobile-web-app-title" content="云端开悟" />
     <meta name="theme-color" content="#0b0f19" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apps/wow-quest-log/assets/apple-touch-cat.png" />
     <link rel="manifest" href="/view.webmanifest" />
-    <title>艾泽拉斯 · 闪金镇委托录</title>
+    <title>云端开悟</title>
     <script>
         (function () {
             try {
@@ -31,8 +31,32 @@
 </head>
 <body>
     <div class="ios-safe-top-shield" aria-hidden="true"></div>
-    <div id="wowShell" class="wow-shell" data-top-collapsed="1" data-bottom-collapsed="1">
-        <!-- Fixed Single-Position Expand/Collapse Menu Button (Never moves between collapsed & expanded states!) -->
+    <div id="wowShell" class="wow-shell" data-top-collapsed="1" data-bottom-collapsed="1" data-active-role="hero">
+        <!-- Top-Left Dual Protagonist Touch Avatar Switcher: 主角 vs 云端导师 (Tap/Click to Switch Anytime!) -->
+        <div id="dualRoleSwitcher" class="dual-role-switcher" role="group" aria-label="点击切换主角与云端导师">
+            <button id="roleBtnHero" class="role-avatar-btn is-active" type="button" data-role-switch="hero" title="点击切换至【主角】：执行与交付各 NPC 处的任务（主角不可创建任务）">
+                <span class="role-avatar-ring">
+                    <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="主角头像" />
+                    <span id="topLeftHeroLvOrb" class="role-mini-orb">1</span>
+                </span>
+                <span class="role-avatar-meta">
+                    <span class="role-avatar-name">主角</span>
+                    <span class="role-avatar-sub">执行任务</span>
+                </span>
+            </button>
+            <button id="roleBtnMentor" class="role-avatar-btn is-mentor-card" type="button" data-role-switch="mentor" title="点击切换至【云端导师】：专属能力为向各个 NPC 派发任务">
+                <span class="role-avatar-ring is-mentor-ring">
+                    <img src="/apps/wow-quest-log/assets/mentor-avatar.webp" alt="云端导师头像" />
+                    <span class="role-mini-orb is-mentor-orb">师</span>
+                </span>
+                <span class="role-avatar-meta">
+                    <span class="role-avatar-name">云端导师</span>
+                    <span class="role-avatar-sub">派发任务</span>
+                </span>
+            </button>
+        </div>
+
+        <!-- Fixed Single-Position Expand/Collapse Menu Button -->
         <button id="toggleTopFrameBtn" class="wow-btn-stone wow-btn-sm fixed-menu-toggle-btn" type="button">展开菜单 ▼</button>
 
         <!-- Collapsible Top Frame (Hidden by Default to Spotlight the 3D Game World!) -->
@@ -66,9 +90,9 @@
                     </div>
 
                     <div class="hud-actions">
-                        <button id="openCreateQuestBtn" class="wow-btn-crimson" type="button">
+                        <button id="openCreateQuestBtn" class="wow-btn-crimson is-hidden" type="button">
                             <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" />
-                            <span>新建委托</span>
+                            <span>✦ 给 NPC 派发任务</span>
                         </button>
                         <button id="hudManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">冒险手册</button>
                         <button id="bgmToggleBtn" class="wow-btn-stone wow-btn-sm is-music-on" type="button">魔兽交响: 开</button>
@@ -113,6 +137,7 @@
             <div id="campStage" class="camp-stage" data-scene="yard">
                 <div class="camp-hint-bar">
                     <div class="stage-utility-group">
+                        <button id="stageMentorDispatchBtn" class="wow-btn-crimson wow-btn-sm is-hidden" type="button">✦ 派发任务</button>
                         <button id="openLQuestLogBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">任务 (L)</button>
                         <button id="stageBgmQuickBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill is-music-on" type="button">魔兽交响: 开</button>
                         <button id="openManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">
@@ -229,7 +254,8 @@
                         <button class="filter-pill is-active" type="button" data-qfilter="active">进行中委托</button>
                         <button class="filter-pill" type="button" data-qfilter="completed">过往历史 (按月)</button>
                     </div>
-                    <button id="logNewQuestBtn" class="wow-btn-gold" type="button">+ 立下现实委托任务</button>
+                    <button id="logNewQuestBtn" class="wow-btn-gold is-hidden" type="button">✦ 云端导师：向 NPC 派发新任务</button>
+                    <div id="heroNoCreateHint" class="role-lock-banner">当前为【主角】视角（负责执行与交付任务）· 点击左上角【云端导师】头像即可向各 NPC 派发任务</div>
                     <div id="questListStack" class="quest-items-stack"></div>
                 </aside>
 
@@ -316,10 +342,11 @@
 
                 <div class="form-row-2">
                     <div class="form-group">
-                        <label for="qFormNpc">负责交接的 3D NPC 与驻地</label>
+                        <label for="qFormNpc">派发给哪位驻地 3D NPC（主角将前往该 NPC 处交付）</label>
                         <select id="qFormNpc" class="wow-select">
                             <option value="commander">【旅店内 · 主任务 NPC】治安官·杜汉（主线任务 / 核心工作）</option>
                             <option value="loremaster">【闪金镇外 · 日常 NPC】暴风城卫兵（日常委托 / 运动训练）</option>
+                            <option value="quartermaster">【古树哨塔 · 军需 NPC】皇家军需官·铜须（里程碑 / 装备挑战）</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -370,7 +397,7 @@
 
                 <div class="modal-footer-btns">
                     <button id="cancelQuestFormBtn" class="wow-btn-stone" type="button">取消</button>
-                    <button class="wow-btn-crimson" type="submit">接受并立下委托</button>
+                    <button class="wow-btn-crimson" type="submit">✦ 确认派发至该 NPC</button>
                 </div>
             </form>
         </div>
@@ -539,7 +566,7 @@
                 <div style="display: flex; align-items: center; gap: 10px;">
                     <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="冒险手册" style="width: 42px; height: 42px; border-radius: 10px; border: 1.5px solid #facc15; object-fit: cover;" />
                     <div>
-                        <h3 id="manualBookTitle" style="margin: 0; font-size: 18px; color: var(--wood-dark);">《艾泽拉斯 · 闪金镇冒险手册》</h3>
+                        <h3 id="manualBookTitle" style="margin: 0; font-size: 18px; color: var(--wood-dark);">《云端开悟 · 双主角冒险手册》</h3>
                     </div>
                 </div>
                 <button id="closeManualBookBtn" class="wow-btn-stone wow-btn-sm" type="button">合上手册</button>
@@ -560,7 +587,12 @@
                         <li><strong>过桥对岸（自家小院空地 & 3D 家园房子）</strong>：走过溪桥即抵达对岸开阔草地，可在房子四周空地自由散步或骑虎驰骋；推开对岸房子的前门即可进入「我的家」室内，走出家门也会回到对岸自家门前空地。</li>
                         <li><strong>狮王之傲旅店大厅</strong>：中世纪半木酒馆大厅，壁炉燃烧，治安官·杜汉驻守作战长桌前。</li>
                     </ul>
-                    <h4>2. 3D 暗夜精灵法师操控、跳跃与 360° 视角</h4>
+                    <h4>2. 左上角双主角点击切换：主角 vs 云端导师</h4>
+                    <ul>
+                        <li><strong>左上角双头像一键切换</strong>：页面左上角常驻<strong>【主角】</strong>与<strong>【云端导师】</strong>双头像，支持手指轻触或鼠标点击随时切换当前操控的 3D 角色。</li>
+                        <li><strong>云端导师（专属派发任务能力）</strong>：切换为【云端导师】后，可走向各个 3D NPC 驻地（或点击「✦ 派发任务」）给任意 NPC 派发任务；<strong>主角与普通 NPC 模式下均不可自建任务</strong>，主角专注于执行并向 NPC 交付导师派发的任务！</li>
+                    </ul>
+                    <h4>3. 丝滑移动、空格跳跃与 360° 视角</h4>
                     <ul>
                         <li><strong>丝滑移动与空格跳跃</strong>：按住键盘 <code>W / A / S / D</code> 或方向键可 60 帧丝滑连续奔跑（支持斜向跑动），按 <code>Space（空格键）</code>可随时起跳；也可点击 3D 地面自动寻路前往。</li>
                         <li><strong>360° 无死角旋转与缩放</strong>：按住画面拖拽（或按 <code>Q / E</code> 键）可 360° 全方位自由旋转视角；鼠标滚轮可远近缩放。</li>
@@ -618,7 +650,7 @@
                     <span class="lbl">任务：</span>
                     <span id="lLogCountText" class="val">0/40</span>
                 </div>
-                <button id="lLogNewQuestBtn" class="wow-classic-red-btn" type="button" style="min-width:66px;height:30px;padding:0 10px;font-size:12.5px;">+ 新建</button>
+                <button id="lLogNewQuestBtn" class="wow-classic-red-btn is-hidden" type="button" style="min-width:80px;height:30px;padding:0 10px;font-size:12.5px;">✦ 派发任务</button>
                 <button id="closeLQuestLogBtn" class="wow-classic-close-x" type="button" aria-label="关闭任务日志">✕</button>
             </div>
             <div id="wowLLogList" class="wow-llog-scroll"></div>

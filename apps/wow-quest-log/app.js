@@ -125,6 +125,14 @@ class CozyForestQuestApp {
     }
 
     _bindElements() {
+        this.dualRoleSwitcher = document.getElementById("dualRoleSwitcher");
+        this.roleBtnHero = document.getElementById("roleBtnHero");
+        this.roleBtnMentor = document.getElementById("roleBtnMentor");
+        this.topLeftHeroLvOrb = document.getElementById("topLeftHeroLvOrb");
+        this.heroAvatarImg = document.getElementById("heroAvatarImg");
+        this.stageMentorDispatchBtn = document.getElementById("stageMentorDispatchBtn");
+        this.heroNoCreateHint = document.getElementById("heroNoCreateHint");
+
         this.heroLevelBadge = document.getElementById("heroLevelBadge");
         this.heroNameText = document.getElementById("heroNameText");
         this.heroRankBadge = document.getElementById("heroRankBadge");
@@ -321,9 +329,61 @@ class CozyForestQuestApp {
         this.lootToast = document.getElementById("lootToast");
     }
 
+    isMentorMode() {
+        return this.state?.activeRole === "mentor";
+    }
+
+    async switchProtagonistRole(nextRole) {
+        const targetRole = nextRole === "mentor" ? "mentor" : "hero";
+        if (!this.state) return;
+        const prevRole = this.state.activeRole;
+        this.state.activeRole = targetRole;
+        if (prevRole !== targetRole) {
+            this.sfx.playQuestOpen();
+            if (targetRole === "mentor") {
+                this.showLootToast("已切换为【云端导师】：可走向各个 NPC 驻地（或点「✦ 派发任务」）给各 NPC 派发新任务！");
+            } else {
+                const heroName = this.state.hero?.name || "暗夜精灵法师";
+                this.showLootToast(`已切换为【主角 · ${heroName}】：负责前往各 NPC 处执行与交付任务（主角不可自建任务）`);
+            }
+        }
+        this.renderAll();
+        await saveGameState(this.state);
+    }
+
     _bindEvents() {
+        if (this.roleBtnHero) {
+            this.roleBtnHero.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.switchProtagonistRole("hero");
+            });
+        }
+        if (this.roleBtnMentor) {
+            this.roleBtnMentor.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.switchProtagonistRole("mentor");
+            });
+        }
+        if (this.stageMentorDispatchBtn) {
+            this.stageMentorDispatchBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                const defNpc = this.currentScene === "cabin" ? "commander" : "loremaster";
+                this.openQuestForm({ defaultNpcId: defNpc });
+            });
+        }
+
         this.heroNameText.addEventListener("click", async () => {
-            const next = prompt("修改你的魔兽精灵英雄名称：", this.state.hero.name || "奎尔萨拉斯精灵领主");
+            if (this.isMentorMode()) {
+                const curMentor = this.state.mentor?.name || "云端导师";
+                const nextM = prompt("修改云端导师称号：", curMentor);
+                if (nextM && nextM.trim()) {
+                    this.state.mentor.name = nextM.trim().slice(0, 24);
+                    this.renderAll();
+                    await saveGameState(this.state);
+                }
+                return;
+            }
+            const next = prompt("修改你的魔兽精灵主角名称：", this.state.hero.name || "暗夜精灵法师");
             if (next && next.trim()) {
                 this.state.hero.name = next.trim().slice(0, 24);
                 this.renderAll();
@@ -923,16 +983,64 @@ class CozyForestQuestApp {
 
     renderHud() {
         const h = this.state.hero;
+        const isMentor = this.isMentorMode();
+        const mentor = this.state.mentor || { name: "云端导师", title: "星界任务统御导师" };
         const neededXp = xpForNextLevel(h.level);
         const pct = Math.min(100, Math.round(((Number(h.xp) || 0) / neededXp) * 100));
         const totalSkillPts = (this.state.dimensions || []).reduce((acc, d) => acc + (Number(d.points) || 0), 0);
         const rankTitle = getHeroRankTitle(h.level);
 
-        this.heroLevelBadge.textContent = String(h.level || 1);
-        this.heroNameText.textContent = h.name || "奎尔萨拉斯精灵领主";
-        this.heroRankBadge.textContent = rankTitle;
-        this.xpBarFill.style.width = `${pct}%`;
-        this.xpBarLabel.textContent = `XP ${h.xp || 0} / ${neededXp}`;
+        // Sync Top-Left Dual Protagonist Touch Avatar Switcher & Exclusive Mentor Dispatch Controls!
+        if (this.wowShell) {
+            this.wowShell.dataset.activeRole = isMentor ? "mentor" : "hero";
+        }
+        if (this.roleBtnHero) {
+            this.roleBtnHero.classList.toggle("is-active", !isMentor);
+        }
+        if (this.roleBtnMentor) {
+            this.roleBtnMentor.classList.toggle("is-active", isMentor);
+        }
+        if (this.topLeftHeroLvOrb) {
+            this.topLeftHeroLvOrb.textContent = String(h.level || 1);
+        }
+        if (this.openCreateQuestBtn) {
+            this.openCreateQuestBtn.classList.toggle("is-hidden", !isMentor);
+        }
+        if (this.stageMentorDispatchBtn) {
+            this.stageMentorDispatchBtn.classList.toggle("is-hidden", !isMentor);
+        }
+        if (this.logNewQuestBtn) {
+            this.logNewQuestBtn.classList.toggle("is-hidden", !isMentor);
+        }
+        if (this.lLogNewQuestBtn) {
+            this.lLogNewQuestBtn.classList.toggle("is-hidden", !isMentor);
+        }
+        if (this.heroNoCreateHint) {
+            this.heroNoCreateHint.classList.toggle("is-hidden", isMentor);
+        }
+
+        if (isMentor) {
+            if (this.heroAvatarImg) {
+                this.heroAvatarImg.src = ASSET_ICONS.mentorAvatar;
+                this.heroAvatarImg.alt = mentor.name || "云端导师";
+            }
+            this.heroLevelBadge.textContent = "师";
+            this.heroNameText.textContent = mentor.name || "云端导师";
+            this.heroRankBadge.textContent = `${mentor.title || "星界任务统御导师"} · 可向各 NPC 派发任务`;
+            this.xpBarFill.style.width = "100%";
+            this.xpBarLabel.textContent = `专属能力：向各驻地 NPC 派发委托（共 ${this.state.quests.length} 项）`;
+        } else {
+            if (this.heroAvatarImg) {
+                this.heroAvatarImg.src = ASSET_ICONS.heroAvatar;
+                this.heroAvatarImg.alt = h.name || "暗夜精灵法师";
+            }
+            this.heroLevelBadge.textContent = String(h.level || 1);
+            this.heroNameText.textContent = h.name || "暗夜精灵法师";
+            this.heroRankBadge.textContent = `${rankTitle} · 主角执行模式`;
+            this.xpBarFill.style.width = `${pct}%`;
+            this.xpBarLabel.textContent = `XP ${h.xp || 0} / ${neededXp}`;
+        }
+
         this.pointsBalanceText.textContent = String(h.points || 0);
         this.totalSkillPtsText.textContent = String(totalSkillPts);
 
@@ -1009,22 +1117,41 @@ class CozyForestQuestApp {
         }
 
         const npcStatusList = [];
+        const isMentor = this.isMentorMode();
 
         for (const npc of NPCS) {
             const npcQuests = activeQuests.filter((q) => q.npcId === npc.id);
             const readyQuests = npcQuests.filter((q) => isQuestObjectivesAllDone(q));
 
-            let markerMode = "excl";
-            let subStatus = "";
+            let markerMode = isMentor ? "excl" : "none";
+            let subStatus = isMentor ? "可派发任务" : "";
             let cardDesc = npc.roleTag;
 
             if (npc.id === "quartermaster") {
                 const canBuy = this.state.rewards.filter(
                     (r) => (r.stock === -1 || r.stock > 0) && this.state.hero.points >= r.cost
                 ).length;
-                markerMode = "gift";
-                subStatus = canBuy > 0 ? `可兑 ${canBuy}` : "";
-                cardDesc = canBuy > 0 ? `可兑 ${canBuy} 项战利品` : "战利品军需官";
+                if (isMentor) {
+                    markerMode = "excl";
+                    subStatus = npcQuests.length > 0 ? `已派 ${npcQuests.length} · 可派发` : "可派发任务";
+                    cardDesc = "点击可向铜须派发任务或管理军需";
+                } else if (readyQuests.length > 0) {
+                    markerMode = "turnin";
+                    subStatus = `待交付 ${readyQuests.length}`;
+                    cardDesc = `${readyQuests.length} 项委托待交付`;
+                } else if (npcQuests.length > 0) {
+                    markerMode = "silver";
+                    subStatus = `进行中 ${npcQuests.length}`;
+                    cardDesc = `${npcQuests.length} 项委托进行中`;
+                } else {
+                    markerMode = "gift";
+                    subStatus = canBuy > 0 ? `可兑 ${canBuy}` : "";
+                    cardDesc = canBuy > 0 ? `可兑 ${canBuy} 项战利品` : "战利品军需官";
+                }
+            } else if (isMentor) {
+                markerMode = "excl";
+                subStatus = npcQuests.length > 0 ? `已派 ${npcQuests.length} · 可派发` : "可派发任务";
+                cardDesc = npcQuests.length > 0 ? `当前驻有 ${npcQuests.length} 项任务 · 可继续派发` : "云端导师可向此 NPC 派发新任务";
             } else if (readyQuests.length > 0) {
                 markerMode = "turnin";
                 subStatus = `待交付 ${readyQuests.length}`;
@@ -1033,6 +1160,10 @@ class CozyForestQuestApp {
                 markerMode = "silver";
                 subStatus = `进行中 ${npcQuests.length}`;
                 cardDesc = `${npcQuests.length} 项委托进行中`;
+            } else {
+                markerMode = "none";
+                subStatus = "";
+                cardDesc = "暂无任务（切换云端导师可派发）";
             }
 
             npcStatusList.push({
@@ -1065,7 +1196,14 @@ class CozyForestQuestApp {
             const actWrap = document.createElement("div");
             actWrap.className = "npc-card-actions";
 
-            if (npc.id === "quartermaster") {
+            if (isMentor) {
+                const dispatchBtn = document.createElement("button");
+                dispatchBtn.type = "button";
+                dispatchBtn.className = "wow-btn-crimson wow-btn-sm";
+                dispatchBtn.textContent = "✦ 走过去派发任务";
+                dispatchBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+                actWrap.appendChild(dispatchBtn);
+            } else if (npc.id === "quartermaster" && npcQuests.length === 0) {
                 const cBtn = document.createElement("button");
                 cBtn.type = "button";
                 cBtn.className = "wow-btn-gold wow-btn-sm";
@@ -1083,7 +1221,7 @@ class CozyForestQuestApp {
                 quickBtn.type = "button";
                 quickBtn.className = "wow-btn-gold wow-btn-sm";
                 quickBtn.textContent = npcQuests.length === 1 ? "快捷交付" : "选任务快捷交付";
-                quickBtn.title = "免传照片、截图或文件，直接按创建时锁定的奖励一键交付";
+                quickBtn.title = "免传照片、截图或文件，直接按派发时锁定的奖励一键交付";
                 quickBtn.addEventListener("click", () => {
                     if (npcQuests.length === 1) {
                         this.stagedProofs = [];
@@ -1094,12 +1232,12 @@ class CozyForestQuestApp {
                 });
                 actWrap.append(walkBtn, quickBtn);
             } else {
-                const cBtn = document.createElement("button");
-                cBtn.type = "button";
-                cBtn.className = "wow-btn-crimson wow-btn-sm";
-                cBtn.textContent = "立下委托";
-                cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
-                actWrap.appendChild(cBtn);
+                const visitBtn = document.createElement("button");
+                visitBtn.type = "button";
+                visitBtn.className = "wow-btn-stone wow-btn-sm";
+                visitBtn.textContent = "前往驻地";
+                visitBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+                actWrap.appendChild(visitBtn);
             }
 
             card.append(cImg, cInfo, actWrap);
@@ -1112,10 +1250,15 @@ class CozyForestQuestApp {
 
         if (this.world3d) {
             const h = this.state.hero;
+            const mentorName = this.state.mentor?.name || "云端导师";
             const lyingSuffix = (isHome && this.world3d.isHeroLyingOnChair) ? " · 惬意躺平中 Zzz" : "";
             const mountSuffix = (isYard && this.world3d.isHeroMountedOnTiger) ? " · 迅捷暗夜战虎" : "";
+            const titleText = isMentor
+                ? `✦ ${mentorName} <任务派发统帅>${mountSuffix}${lyingSuffix}`
+                : `Lv.${h.level || 1} ${h.name || "暗夜精灵法师"}${mountSuffix}${lyingSuffix}`;
             this.world3d.syncState({
-                heroTitleText: `Lv.${h.level || 1} ${h.name || "暗夜精灵法师"}${mountSuffix}${lyingSuffix}`,
+                heroTitleText: titleText,
+                activeRole: isMentor ? "mentor" : "hero",
                 npcStatusList,
                 ownsTigerMount: Boolean(h.ownsTigerMount)
             });
@@ -1376,6 +1519,17 @@ class CozyForestQuestApp {
             this.npcModalLocBadge.textContent = npc.locationBadge;
         }
 
+        const directQuest = preselectQuestId
+            ? this.state.quests.find((q) => q.id === preselectQuestId)
+            : null;
+
+        if (directQuest) {
+            this.activeTurnInQuestId = directQuest.id;
+            this._renderClassicQuestDetailParchment(npc, directQuest);
+            this.npcDialogModal.classList.remove("is-hidden");
+            return;
+        }
+
         if (npc.id === "quartermaster") {
             this.npcModalQuote.textContent = npc.greetingIdle;
             this._renderTreeSquirrelGiftDialog(npc);
@@ -1387,18 +1541,8 @@ class CozyForestQuestApp {
             (q) => q.status === "active" && q.npcId === npc.id
         );
 
-        // If a specific quest ID was clicked (e.g. from L Quest Log or specific turn-in action), show State B: Specific Quest Detail Page!
-        const directQuest = preselectQuestId
-            ? this.state.quests.find((q) => q.id === preselectQuestId)
-            : null;
-
-        if (directQuest) {
-            this.activeTurnInQuestId = directQuest.id;
-            this._renderClassicQuestDetailParchment(npc, directQuest);
-        } else {
-            this.activeTurnInQuestId = npcActiveQuests[0]?.id || "";
-            this._renderClassicNpcGossipParchment(npc, npcActiveQuests);
-        }
+        this.activeTurnInQuestId = npcActiveQuests[0]?.id || "";
+        this._renderClassicNpcGossipParchment(npc, npcActiveQuests);
         this.npcDialogModal.classList.remove("is-hidden");
     }
 
@@ -1421,14 +1565,53 @@ class CozyForestQuestApp {
     _renderTreeSquirrelGiftDialog(npc) {
         this.npcDialogBody.innerHTML = "";
         const curPoints = Number(this.state.hero.points) || 0;
+        const isMentor = this.isMentorMode();
+        const npcActiveQuests = this.state.quests.filter((q) => q.status === "active" && q.npcId === npc.id);
 
         const greetP = document.createElement("p");
         greetP.className = "wow-gossip-greeting";
-        greetP.textContent = `${npc.greetingIdle}（当前持有：${curPoints} 金）`;
+        greetP.textContent = isMentor
+            ? `恭迎${this.state.mentor?.name || "云端导师"}！您可向老铜须驻守的古树哨塔派发里程碑委托，或检视军需宝库（主角当前持有：${curPoints} 金）。`
+            : `${npc.greetingIdle}（当前持有：${curPoints} 金）`;
         this.npcDialogBody.appendChild(greetP);
 
         const opts = document.createElement("div");
         opts.className = "wow-gossip-options";
+
+        // Active quests dispatched by Cloud Mentor to Quartermaster Bronzebeard
+        npcActiveQuests.forEach((q, idx) => {
+            const ready = isQuestObjectivesAllDone(q);
+            const rowBtn = document.createElement("button");
+            rowBtn.type = "button";
+            rowBtn.className = "wow-gossip-option-btn" + (idx === 0 ? " is-highlighted" : "");
+            const sym = document.createElement("span");
+            sym.className = "wow-gossip-sym " + (ready ? "is-turnin" : "is-silver");
+            sym.textContent = "?";
+            const txt = document.createElement("span");
+            txt.textContent = `${q.title} （${RARITY_LABELS[q.rarity] || "委托"}）`;
+            rowBtn.append(sym, txt);
+            rowBtn.addEventListener("click", () => {
+                this.sfx.playQuestOpen();
+                this.activeTurnInQuestId = q.id;
+                this.stagedProofs = [];
+                this._renderClassicQuestDetailParchment(npc, q);
+            });
+            opts.appendChild(rowBtn);
+        });
+
+        // ONLY Cloud Mentor can dispatch a quest to this NPC!
+        if (isMentor) {
+            const dispatchOpt = document.createElement("button");
+            dispatchOpt.type = "button";
+            dispatchOpt.className = "wow-gossip-option-btn is-highlighted";
+            dispatchOpt.style.marginBottom = "6px";
+            dispatchOpt.innerHTML = `<span class="wow-gossip-sym is-excl">!</span><span>✦ 云端导师：向【${npc.name}】派发新任务...</span>`;
+            dispatchOpt.addEventListener("click", () => {
+                this.npcDialogModal.classList.add("is-hidden");
+                this.openQuestForm({ defaultNpcId: npc.id });
+            });
+            opts.appendChild(dispatchOpt);
+        }
 
         for (const rw of this.state.rewards) {
             const isOwnedTiger = rw.id === "rw_tiger_mount" && Boolean(this.state.hero.ownsTigerMount);
@@ -1501,25 +1684,32 @@ class CozyForestQuestApp {
         ], false);
     }
 
-    /* State A: 1:1 Classic WoW NPC Gossip Parchment Page (m6ok3 - 01_截屏2026-12-11_11.30.53.png) */
+    /* State A: 1:1 Classic WoW NPC Gossip Parchment Page (Strict Role Separation: Only Cloud Mentor Dispatches Quests!) */
     _renderClassicNpcGossipParchment(npc, npcActiveQuests) {
         this.npcDialogBody.innerHTML = "";
         this._openedNpcFromQuestLog = false;
+        const isMentor = this.isMentorMode();
 
         const greetP = document.createElement("p");
         greetP.className = "wow-gossip-greeting";
-        greetP.textContent = npcActiveQuests.length > 0 ? npc.greetingTurnIn : npc.greetingIdle;
+        if (isMentor) {
+            greetP.textContent = `恭迎${this.state.mentor?.name || "云端导师"}莅临【${npc.locationBadge}】！请指示要派发至本驻地的新任务（派发后主角即可前来执行并交付领赏）。`;
+        } else if (npcActiveQuests.length > 0) {
+            greetP.textContent = npc.greetingTurnIn;
+        } else {
+            greetP.textContent = `勇士你好！【${npc.name}】处当前暂无待交付任务。NPC 处与主角均不可自建任务——点击页面左上角切换为【云端导师】即可向各 NPC 派发新任务！`;
+        }
         this.npcDialogBody.appendChild(greetP);
 
         const opts = document.createElement("div");
         opts.className = "wow-gossip-options";
 
-        // List every active quest at this NPC as a golden-highlighted clickable WoW quest row!
+        // List every active quest dispatched to this NPC!
         npcActiveQuests.forEach((q, idx) => {
             const ready = isQuestObjectivesAllDone(q);
             const rowBtn = document.createElement("button");
             rowBtn.type = "button";
-            rowBtn.className = "wow-gossip-option-btn" + (idx === 0 ? " is-highlighted" : "");
+            rowBtn.className = "wow-gossip-option-btn" + (idx === 0 && !isMentor ? " is-highlighted" : "");
             const sym = document.createElement("span");
             sym.className = "wow-gossip-sym " + (ready ? "is-turnin" : "is-silver");
             sym.textContent = "?";
@@ -1535,22 +1725,24 @@ class CozyForestQuestApp {
             opts.appendChild(rowBtn);
         });
 
-        // Classic WoW "!" Option to Create a New Quest at This NPC
-        const newQuestRow = document.createElement("button");
-        newQuestRow.type = "button";
-        newQuestRow.className = "wow-gossip-option-btn" + (npcActiveQuests.length === 0 ? " is-highlighted" : "");
-        newQuestRow.innerHTML = `<span class="wow-gossip-sym is-excl">!</span><span>立下新的现实委托任务...</span>`;
-        newQuestRow.addEventListener("click", () => {
-            this.npcDialogModal.classList.add("is-hidden");
-            this.openQuestForm({ defaultNpcId: npc.id });
-        });
-        opts.appendChild(newQuestRow);
+        // STRICT RULE (5u8pm): ONLY Cloud Mentor ("云端导师") can dispatch quests to NPCs; Original Protagonist CANNOT create quests at NPCs!
+        if (isMentor) {
+            const newQuestRow = document.createElement("button");
+            newQuestRow.type = "button";
+            newQuestRow.className = "wow-gossip-option-btn is-highlighted";
+            newQuestRow.innerHTML = `<span class="wow-gossip-sym is-excl">!</span><span>✦ 云端导师：向【${npc.name}】派发新任务...</span>`;
+            newQuestRow.addEventListener("click", () => {
+                this.npcDialogModal.classList.add("is-hidden");
+                this.openQuestForm({ defaultNpcId: npc.id });
+            });
+            opts.appendChild(newQuestRow);
+        }
 
         // Classic WoW Gossip Option to Open "L" Quest Log
         const openLogRow = document.createElement("button");
         openLogRow.type = "button";
         openLogRow.className = "wow-gossip-option-btn";
-        openLogRow.innerHTML = `<span class="wow-gossip-sym is-bag">志</span><span>翻阅我的全部任务日志 (L)。</span>`;
+        openLogRow.innerHTML = `<span class="wow-gossip-sym is-bag">志</span><span>翻阅全部任务日志 (L)。</span>`;
         openLogRow.addEventListener("click", () => {
             this.npcDialogModal.classList.add("is-hidden");
             this.toggleClassicQuestLog(true);
@@ -1690,24 +1882,26 @@ class CozyForestQuestApp {
             this._refreshStagedProofsDom();
             this._updateConfirmTurnInBtnText(quest);
         } else {
-            this._setNpcFooterButtons([
-                {
-                    label: "再次接取",
+            const footerBtns = [];
+            if (this.isMentorMode()) {
+                footerBtns.push({
+                    label: "再次派发",
                     onClick: async () => {
                         await this._cloneQuestAsActive(quest);
                         this.npcDialogModal.classList.add("is-hidden");
                     }
-                },
-                {
-                    label: "返回",
-                    onClick: () => {
-                        this.npcDialogModal.classList.add("is-hidden");
-                        if (this._openedNpcFromQuestLog) {
-                            this.toggleClassicQuestLog(true);
-                        }
+                });
+            }
+            footerBtns.push({
+                label: "返回",
+                onClick: () => {
+                    this.npcDialogModal.classList.add("is-hidden");
+                    if (this._openedNpcFromQuestLog) {
+                        this.toggleClassicQuestLog(true);
                     }
                 }
-            ], false);
+            });
+            this._setNpcFooterButtons(footerBtns, footerBtns.length === 1);
         }
     }
 
@@ -1744,13 +1938,18 @@ class CozyForestQuestApp {
         const zones = [
             {
                 id: "zone_inn",
-                title: "狮王之傲旅店",
+                title: "狮王之傲旅店 · 治安官杜汉",
                 quests: activeQuests.filter((q) => q.npcId === "commander" && qMatch(q))
             },
             {
                 id: "zone_goldshire",
-                title: "闪金镇",
-                quests: activeQuests.filter((q) => q.npcId !== "commander" && qMatch(q))
+                title: "闪金镇广场 · 暴风城卫兵",
+                quests: activeQuests.filter((q) => q.npcId === "loremaster" && qMatch(q))
+            },
+            {
+                id: "zone_watchtower",
+                title: "古树哨塔 · 皇家军需官铜须",
+                quests: activeQuests.filter((q) => q.npcId === "quartermaster" && qMatch(q))
             }
         ];
         const matchedCompleted = completedQuests.filter(qMatch);
@@ -1847,7 +2046,11 @@ class CozyForestQuestApp {
         if (totalRendered === 0) {
             const empty = document.createElement("div");
             empty.style.cssText = "padding:32px 16px;text-align:center;color:#9e9180;font-size:13.5px;";
-            empty.textContent = this.lLogSearchQuery ? "未找到匹配的任务日志。" : "当前暂无任务，点击右上角「+ 新建」立下一项新委托吧！";
+            empty.textContent = this.lLogSearchQuery
+                ? "未找到匹配的任务日志。"
+                : (this.isMentorMode()
+                    ? "当前暂无任务，点击右上角「✦ 派发任务」或前往各 NPC 驻地派发新任务吧！"
+                    : "当前暂无待执行任务，请点击左上角头像切换为【云端导师】向各 NPC 派发新任务！");
             this.wowLLogList.appendChild(empty);
         }
     }
@@ -2438,14 +2641,46 @@ class CozyForestQuestApp {
         const maxR = customMaxR;
 
         ctx.clearRect(0, 0, W, H);
-        ctx.fillStyle = "rgba(8, 12, 22, 0.34)";
+        const bgGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, maxR * 1.42);
+        bgGrad.addColorStop(0, "rgba(30, 58, 138, 0.42)");
+        bgGrad.addColorStop(0.55, "rgba(15, 23, 42, 0.56)");
+        bgGrad.addColorStop(1, "rgba(6, 9, 18, 0.82)");
+        ctx.fillStyle = bgGrad;
         ctx.fillRect(0, 0, W, H);
+
+        // Outer Celestial Degree Tick Marks (36 engraved golden astrolabe ticks)
+        const outerRingR = maxR + 10;
+        ctx.save();
+        ctx.strokeStyle = "rgba(212, 175, 55, 0.42)";
+        for (let t = 0; t < 36; t++) {
+            const ang = (t / 36) * Math.PI * 2;
+            const innerTick = t % 3 === 0 ? outerRingR - 6 : outerRingR - 3;
+            ctx.lineWidth = t % 3 === 0 ? 1.5 : 0.9;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * innerTick, cy + Math.sin(ang) * innerTick);
+            ctx.lineTo(cx + Math.cos(ang) * outerRingR, cy + Math.sin(ang) * outerRingR);
+            ctx.stroke();
+        }
+        ctx.restore();
+
+        // 4 Concentric Engraved Arcane Rings (25%, 50%, 75%, 100%)
+        for (const ringFrac of [0.25, 0.5, 0.75, 1.0]) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, maxR * ringFrac, 0, Math.PI * 2);
+            ctx.strokeStyle = ringFrac === 1.0 ? "rgba(250, 204, 21, 0.48)" : "rgba(148, 163, 184, 0.20)";
+            ctx.lineWidth = ringFrac === 1.0 ? 1.6 : 1.0;
+            if (ringFrac !== 1.0 && ringFrac !== 0.5) ctx.setLineDash([3, 4]);
+            else ctx.setLineDash([]);
+            ctx.stroke();
+        }
+        ctx.setLineDash([]);
 
         const N = Math.max(3, dims.length);
         const maxVal = Math.max(20, ...dims.map((d) => Number(d.points) || 0));
         const angleAt = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
 
-        ctx.strokeStyle = "rgba(250, 204, 21, 0.25)";
+        // Spokes from center sunwell core
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.30)";
         ctx.lineWidth = 1.2;
         dims.forEach((_, i) => {
             const a = angleAt(i);
@@ -2455,7 +2690,7 @@ class CozyForestQuestApp {
             ctx.stroke();
         });
 
-        // Glowing Golden Azerothian Constellation Polygon
+        // Glowing Golden-Arcane Azerothian Constellation Polygon
         ctx.beginPath();
         dims.forEach((d, i) => {
             const a = angleAt(i);
@@ -2466,40 +2701,61 @@ class CozyForestQuestApp {
             else ctx.lineTo(px, py);
         });
         ctx.closePath();
-        ctx.fillStyle = "rgba(250, 204, 21, 0.30)";
+        const polyGrad = ctx.createRadialGradient(cx, cy, 4, cx, cy, maxR);
+        polyGrad.addColorStop(0, "rgba(56, 189, 248, 0.44)");
+        polyGrad.addColorStop(0.65, "rgba(250, 204, 21, 0.34)");
+        polyGrad.addColorStop(1, "rgba(245, 158, 11, 0.22)");
+        ctx.fillStyle = polyGrad;
         ctx.fill();
-        ctx.lineWidth = 2.8;
+        ctx.save();
+        ctx.shadowColor = "rgba(250, 204, 21, 0.75)";
+        ctx.shadowBlur = 10;
+        ctx.lineWidth = 2.6;
         ctx.strokeStyle = "#fde047";
         ctx.stroke();
+        ctx.restore();
 
-        ctx.font = "bold 13px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        // Center Sunwell Core Star
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = "#fef08a";
+        ctx.fill();
+
+        ctx.font = "bold 12.5px 'PingFang SC', 'Microsoft YaHei', sans-serif";
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
 
         dims.forEach((d, i) => {
             const a = angleAt(i);
-            const ratio = Math.max(0.18, Math.min(1, (Number(d.points) || 0) / maxVal));
+            const pts = Number(d.points) || 0;
+            const ratio = Math.max(0.18, Math.min(1, pts / maxVal));
             const px = cx + Math.cos(a) * maxR * ratio;
             const py = cy + Math.sin(a) * maxR * ratio;
 
+            // Dual-halo socketed gem node
             ctx.beginPath();
-            ctx.arc(px, py, 5.5, 0, Math.PI * 2);
-            ctx.fillStyle = "#38bdf8";
+            ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(250, 204, 21, 0.24)";
             ctx.fill();
-            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.arc(px, py, 5.0, 0, Math.PI * 2);
+            ctx.fillStyle = d.color || "#38bdf8";
+            ctx.fill();
+            ctx.lineWidth = 1.8;
             ctx.strokeStyle = "#fef08a";
             ctx.stroke();
 
             const lx = cx + Math.cos(a) * (maxR + 34);
             const ly = cy + Math.sin(a) * (maxR + 30);
-            const label = `${d.name}`;
+            const label = `${d.name} ${pts}`;
             const tw = ctx.measureText(label).width + 14;
-            ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+            ctx.fillStyle = "rgba(13, 18, 30, 0.94)";
             ctx.beginPath();
-            ctx.roundRect(lx - tw / 2, ly - 11, tw, 22, 10);
+            ctx.roundRect(lx - tw / 2, ly - 11, tw, 22, 9);
             ctx.fill();
             ctx.strokeStyle = "#d4af37";
-            ctx.lineWidth = 1.2;
+            ctx.lineWidth = 1.3;
             ctx.stroke();
 
             ctx.fillStyle = "#fde68a";
@@ -2631,6 +2887,7 @@ class CozyForestQuestApp {
             const row = document.createElement("button");
             row.type = "button";
             row.className = "quest-row-btn" + (q.id === this.selectedQuestId ? " is-selected" : "");
+            row.dataset.rarity = q.rarity || "common";
 
             const iconImg = document.createElement("img");
             iconImg.className = "ai-icon-inline";
@@ -2709,8 +2966,8 @@ class CozyForestQuestApp {
         if (!q) {
             this.questDetailPane.innerHTML = `
                 <div style="padding: 40px 12px; text-align: center; color: var(--ink-sub);">
-                    <h3 style="margin: 0 0 8px; color: var(--wood-dark);">艾泽拉斯 · 闪金镇委托卷轴</h3>
-                    <p style="margin: 0;">在左侧选择一项委托查看详情，或新建一项现实主线工作与训练试炼。</p>
+                    <h3 style="margin: 0 0 8px; color: var(--wood-dark);">云端开悟 · 委托卷轴</h3>
+                    <p style="margin: 0;">在左侧选择一项委托查看详情；如需向各 NPC 派发新任务，请点击左上角切换至【云端导师】。</p>
                 </div>
             `;
             return;
@@ -2846,15 +3103,17 @@ class CozyForestQuestApp {
                 this.questDetailPane.appendChild(modeNote);
             }
 
-            const actBar = document.createElement("div");
-            actBar.className = "parchment-actions";
-            const repeatBtn = document.createElement("button");
-            repeatBtn.type = "button";
-            repeatBtn.className = "wow-btn-crimson";
-            repeatBtn.textContent = "再次接取同款委托";
-            repeatBtn.addEventListener("click", () => this._cloneQuestAsActive(q));
-            actBar.appendChild(repeatBtn);
-            this.questDetailPane.appendChild(actBar);
+            if (this.isMentorMode()) {
+                const actBar = document.createElement("div");
+                actBar.className = "parchment-actions";
+                const repeatBtn = document.createElement("button");
+                repeatBtn.type = "button";
+                repeatBtn.className = "wow-btn-crimson";
+                repeatBtn.textContent = "✦ 云端导师：再次向该 NPC 派发同款任务";
+                repeatBtn.addEventListener("click", () => this._cloneQuestAsActive(q));
+                actBar.appendChild(repeatBtn);
+                this.questDetailPane.appendChild(actBar);
+            }
         } else {
             const actBar = document.createElement("div");
             actBar.className = "parchment-actions";
@@ -2892,6 +3151,10 @@ class CozyForestQuestApp {
     }
 
     async _cloneQuestAsActive(sourceQuest) {
+        if (!this.isMentorMode()) {
+            this.showLootToast("主角模式不可建立任务，请点击左上角切换为【云端导师】后再派发任务！");
+            return;
+        }
         const cloned = {
             id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
             title: sourceQuest.title,
@@ -2930,6 +3193,10 @@ class CozyForestQuestApp {
 
     openQuestForm({ quest = null, defaultNpcId = "commander" } = {}) {
         this.world3d?.clearMoveKeys();
+        if (!this.isMentorMode()) {
+            this.showLootToast("当前为【主角】模式，无法创建任务；请点击左上角头像切换【云端导师】向各 NPC 派发任务！");
+            return;
+        }
         const idField = document.getElementById("qFormId");
         const titleField = document.getElementById("qFormTitle");
         const npcField = document.getElementById("qFormNpc");
@@ -2940,7 +3207,8 @@ class CozyForestQuestApp {
         const objField = document.getElementById("qFormObjectives");
         const descField = document.getElementById("qFormDesc");
 
-        const targetDefaultNpc = defaultNpcId === "loremaster" ? "loremaster" : "commander";
+        const validNpcIds = ["commander", "loremaster", "quartermaster"];
+        const targetDefaultNpc = validNpcIds.includes(defaultNpcId) ? defaultNpcId : "commander";
         const plan = quest?.skillPlan || {};
         this.qFormSkillPlanGrid.innerHTML = "";
         for (const dim of this.state.dimensions || []) {
@@ -2962,7 +3230,7 @@ class CozyForestQuestApp {
         }
 
         if (quest) {
-            this.questFormTitle.textContent = "编辑现实委托任务";
+            this.questFormTitle.textContent = "✦ 云端导师 · 编辑派发任务";
             idField.value = quest.id;
             titleField.value = quest.title || "";
             npcField.value = quest.npcId || "commander";
@@ -2973,13 +3241,14 @@ class CozyForestQuestApp {
             objField.value = (quest.objectives || []).map((o) => o.text).join("\n");
             descField.value = quest.description || "";
         } else {
-            this.questFormTitle.textContent = "新建现实委托任务";
+            const targetNpcObj = NPCS.find((n) => n.id === targetDefaultNpc) || NPCS[0];
+            this.questFormTitle.textContent = `✦ 云端导师 · 向【${targetNpcObj.name}】派发任务`;
             idField.value = "";
             titleField.value = "";
             npcField.value = targetDefaultNpc;
-            rarityField.value = targetDefaultNpc === "loremaster" ? "rare" : "epic";
-            ptsField.value = targetDefaultNpc === "loremaster" ? "60" : "100";
-            xpField.value = targetDefaultNpc === "loremaster" ? "80" : "120";
+            rarityField.value = targetDefaultNpc === "loremaster" ? "rare" : (targetDefaultNpc === "quartermaster" ? "legendary" : "epic");
+            ptsField.value = targetDefaultNpc === "loremaster" ? "60" : (targetDefaultNpc === "quartermaster" ? "180" : "100");
+            xpField.value = targetDefaultNpc === "loremaster" ? "80" : (targetDefaultNpc === "quartermaster" ? "200" : "120");
             dailyField.value = targetDefaultNpc === "loremaster" ? "1" : "0";
             objField.value = "";
             descField.value = "";
@@ -2990,6 +3259,7 @@ class CozyForestQuestApp {
     }
 
     async _handleSaveQuestForm() {
+        if (!this.isMentorMode()) return;
         const qId = document.getElementById("qFormId").value.trim();
         const title = document.getElementById("qFormTitle").value.trim();
         if (!title) return;
@@ -3063,9 +3333,12 @@ class CozyForestQuestApp {
         }
 
         const assignedNpc = NPCS.find((n) => n.id === npcId) || NPCS[0];
+        if (this.state.mentor) {
+            this.state.mentor.dispatchedCount = (Number(this.state.mentor.dispatchedCount) || 0) + (qId ? 0 : 1);
+        }
         this.sfx.playQuestAccept();
         this.questFormModal.classList.add("is-hidden");
-        this.showLootToast(`已记入委托手账：【${title}】（完成后去${assignedNpc.locationBadge}找${assignedNpc.name}打卡）`);
+        this.showLootToast(`✦ 云端导师已向【${assignedNpc.name}】派发任务：【${title}】（切换主角即可前往执行交付！）`);
         this.renderAll();
         await saveGameState(this.state);
     }
@@ -3241,6 +3514,7 @@ class CozyForestQuestApp {
 
             const card = document.createElement("div");
             card.className = "reward-card";
+            card.dataset.rarity = rw.rarity || "epic";
 
             const top = document.createElement("div");
             top.className = "reward-top";

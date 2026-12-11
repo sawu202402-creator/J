@@ -108,6 +108,7 @@ button {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    margin-top: 56px;
 }
 
 .top-chrome-frame.is-collapsed {
@@ -118,14 +119,145 @@ button {
     display: none !important;
 }
 
+/* Top-Left Dual Protagonist Touch Avatar Switcher (主角 vs 云端导师) */
+.dual-role-switcher {
+    position: fixed;
+    top: calc(10px + var(--app-safe-top));
+    left: max(14px, var(--app-safe-left));
+    z-index: 120;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.95) 0%, rgba(9, 13, 24, 0.96) 100%);
+    border: 1.5px solid #c99e44;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.25),
+        0 8px 24px rgba(0, 0, 0, 0.68);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.role-avatar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 3px 11px 3px 4px;
+    border-radius: 999px;
+    border: 1.5px solid transparent;
+    background: rgba(30, 41, 59, 0.42);
+    color: #cbd5e1;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.role-avatar-btn:active {
+    transform: scale(0.96);
+}
+
+.role-avatar-btn.is-active {
+    background: linear-gradient(135deg, rgba(153, 27, 27, 0.88) 0%, rgba(69, 10, 10, 0.94) 100%);
+    border-color: #facc15;
+    color: #fef08a;
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.42), inset 0 1px 0 rgba(254, 240, 138, 0.3);
+}
+
+.role-avatar-btn.is-mentor-card.is-active {
+    background: linear-gradient(135deg, rgba(30, 64, 175, 0.92) 0%, rgba(17, 24, 39, 0.95) 100%);
+    border-color: #fde047;
+    color: #fef08a;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.48), 0 0 10px rgba(250, 204, 21, 0.36);
+}
+
+.role-avatar-ring {
+    position: relative;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 2px solid #94a3b8;
+    overflow: visible;
+    flex-shrink: 0;
+    background: #0f172a;
+}
+
+.role-avatar-btn.is-active .role-avatar-ring {
+    border-color: #fde047;
+    box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+}
+
+.role-avatar-ring img {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+}
+
+.role-mini-orb {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fef08a 0%, #d97706 100%);
+    border: 1.5px solid #1e1205;
+    color: #1e1205;
+    font-size: 9.5px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.role-mini-orb.is-mentor-orb {
+    background: linear-gradient(180deg, #e0f2fe 0%, #0284c7 100%);
+    color: #082f49;
+}
+
+.role-avatar-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+}
+
+.role-avatar-name {
+    font-size: 12.5px;
+    font-weight: 900;
+    white-space: nowrap;
+}
+
+.role-avatar-sub {
+    font-size: 10px;
+    font-weight: 700;
+    opacity: 0.84;
+    white-space: nowrap;
+}
+
+.role-lock-banner {
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.28), rgba(15, 23, 42, 0.72));
+    border: 1.5px dashed rgba(212, 175, 55, 0.55);
+    color: #fde68a;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.45;
+}
+
 /* Fixed Single-Position Expand/Collapse Menu Button (Identical coordinates in both states!) */
 .fixed-menu-toggle-btn {
     position: fixed;
-    top: calc(14px + var(--app-safe-top));
-    left: max(14px, var(--app-safe-left));
+    top: calc(18px + var(--app-safe-top));
+    left: calc(max(14px, var(--app-safe-left)) + 236px);
     z-index: 118;
     min-width: 102px;
-    height: 34px;
+    height: 36px;
     justify-content: center;
     background: rgba(15, 23, 42, 0.94);
     backdrop-filter: blur(8px);
@@ -134,18 +266,24 @@ button {
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.65);
 }
 
-/* Top Island Resident HUD (leaves clean top-left room for fixed menu button) */
+/* Top Warcraft Hero HUD (forged brass bevels, inset obsidian relief & segmented glass XP bar) */
 .hero-hud {
+    position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 14px;
-    padding: 12px 18px 12px 118px;
-    background: var(--cream-surface);
-    border: 2.5px solid var(--wood-border);
-    border-radius: 22px;
-    box-shadow: var(--shadow-cozy);
+    padding: 13px 20px;
+    background:
+        radial-gradient(circle at 18% 15%, rgba(217, 119, 6, 0.14) 0%, transparent 48%),
+        linear-gradient(180deg, #1d263b 0%, #111726 100%);
+    border: 2.5px solid #b58d3d;
+    border-radius: 20px;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.28),
+        inset 0 0 0 2px rgba(10, 14, 24, 0.85),
+        0 14px 36px rgba(0, 0, 0, 0.62);
 }
 
 .hero-profile {
@@ -157,12 +295,13 @@ button {
 
 .hero-portrait-ring {
     position: relative;
-    width: 56px;
-    height: 56px;
+    width: 58px;
+    height: 58px;
     border-radius: 50%;
-    border: 3px solid var(--leaf-green);
-    box-shadow: 0 4px 12px rgba(56, 161, 105, 0.25);
-    background: #e8f5e9;
+    border: 3px solid #eab308;
+    outline: 2px solid #451a03;
+    box-shadow: 0 0 16px rgba(234, 179, 8, 0.35), 0 6px 14px rgba(0, 0, 0, 0.65);
+    background: #1a120b;
     flex-shrink: 0;
 }
 
@@ -181,15 +320,15 @@ button {
     height: 24px;
     padding: 0 6px;
     border-radius: 999px;
-    background: var(--honey-bright);
-    border: 2px solid #ffffff;
-    color: #422006;
+    background: linear-gradient(180deg, #fef08a 0%, #d97706 100%);
+    border: 2px solid #291303;
+    color: #291002;
     font-size: 11.5px;
     font-weight: 900;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
 }
 
 .hero-meta {
@@ -207,37 +346,57 @@ button {
 }
 
 .hero-name {
-    font-weight: 800;
+    font-weight: 900;
     font-size: 16.5px;
-    color: var(--wood-dark);
+    color: #fef08a;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
     cursor: pointer;
 }
 
 .hero-rank-badge {
     font-size: 12px;
-    font-weight: 700;
-    color: var(--leaf-dark);
-    background: var(--leaf-soft);
-    border: 1.5px solid #a7f3d0;
-    padding: 1px 10px;
+    font-weight: 800;
+    color: #fde68a;
+    background: linear-gradient(180deg, rgba(180, 83, 9, 0.35), rgba(69, 26, 3, 0.55));
+    border: 1.5px solid #d4af37;
+    padding: 1px 11px;
     border-radius: 999px;
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.25);
 }
 
 .xp-bar-wrap {
-    width: 230px;
+    width: 238px;
     max-width: 56vw;
-    height: 16px;
-    background: #090d16;
-    border: 1.5px solid #8e6f36;
+    height: 17px;
+    background: #070a12;
+    border: 1.5px solid #b58d3d;
     border-radius: 999px;
     position: relative;
     overflow: hidden;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+.xp-bar-wrap::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.20) 0%, transparent 48%),
+        repeating-linear-gradient(
+            90deg,
+            transparent 0%,
+            transparent calc(10% - 1.5px),
+            rgba(7, 10, 18, 0.65) calc(10% - 1.5px),
+            rgba(7, 10, 18, 0.65) 10%
+        );
+    pointer-events: none;
 }
 
 .xp-bar-fill {
     height: 100%;
-    background: var(--xp-leaf);
+    background: linear-gradient(90deg, #581c87 0%, #9333ea 52%, #d8b4fe 100%);
     border-radius: 999px;
+    box-shadow: 0 0 12px rgba(168, 85, 247, 0.65);
     transition: width 0.35s ease;
 }
 
@@ -574,15 +733,23 @@ button:disabled {
 
 .char3d-floating-label.is-hero {
     pointer-events: none;
-    padding: 2px 11px;
+    padding: 3px 13px;
     border-radius: 999px;
-    background: rgba(127, 29, 29, 0.92);
+    background: linear-gradient(180deg, rgba(153, 27, 27, 0.94) 0%, rgba(76, 11, 11, 0.96) 100%);
     border: 1.5px solid #facc15;
     color: #fef08a;
     font-size: 11.5px;
-    font-weight: 800;
+    font-weight: 900;
+    letter-spacing: 0.3px;
     white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.55);
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.35), 0 4px 12px rgba(0, 0, 0, 0.65);
+}
+
+.char3d-floating-label.is-hero.is-mentor {
+    background: linear-gradient(180deg, rgba(30, 64, 175, 0.95) 0%, rgba(15, 23, 42, 0.97) 100%);
+    border-color: #fde047;
+    color: #fef08a;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.45), inset 0 1px 0 rgba(254, 240, 138, 0.4), 0 4px 12px rgba(0, 0, 0, 0.65);
 }
 
 .char3d-floating-label.is-npc:hover {
@@ -590,15 +757,16 @@ button:disabled {
 }
 
 .char3d-floating-label .char3d-name {
-    padding: 2px 11px;
+    padding: 3px 12px;
     border-radius: 999px;
-    background: rgba(15, 23, 42, 0.92);
+    background: linear-gradient(180deg, rgba(24, 33, 52, 0.95) 0%, rgba(11, 16, 28, 0.96) 100%);
     border: 1.5px solid #d4af37;
     color: #fde68a;
     font-size: 12px;
     font-weight: 900;
+    letter-spacing: 0.3px;
     white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5);
+    box-shadow: inset 0 1px 0 rgba(254, 240, 138, 0.25), 0 4px 12px rgba(0, 0, 0, 0.6);
 }
 
 .char3d-floating-label.has-turnin .char3d-name {
@@ -619,8 +787,8 @@ button:disabled {
 
 .camp-hint-bar {
     position: absolute;
-    top: 14px;
-    left: 126px;
+    top: 16px;
+    left: 364px;
     right: 14px;
     display: flex;
     flex-wrap: wrap;
@@ -629,6 +797,12 @@ button:disabled {
     gap: 10px;
     z-index: 10;
     pointer-events: none;
+}
+
+.wow-shell[data-top-collapsed="0"] .camp-hint-bar {
+    top: 12px;
+    left: 14px;
+    right: 14px;
 }
 
 .camp-hint-pill {
@@ -2164,23 +2338,144 @@ button:disabled {
 }
 
 /* iPhone 17 Pro (393px–402px) & Mobile Standalone App Ergonomics */
+/* Ornate Warcraft Forged Brass & Obsidian Surface Upgrades Across All 5 Directories & Item Sockets */
+.attr-hero-banner,
+.radar-card,
+.dimensions-pane,
+.monthly-summary-bar,
+.quest-list-pane,
+.parchment-pane,
+.vault-toolbar,
+.shop-header-card,
+.redemption-log-box,
+.npc-quick-card,
+.wow-modal-card {
+    background:
+        radial-gradient(circle at 12% 10%, rgba(212, 175, 55, 0.08) 0%, transparent 52%),
+        linear-gradient(180deg, #1b2438 0%, #111726 100%);
+    border-color: #a88238;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.22),
+        inset 0 0 0 1.5px rgba(8, 12, 22, 0.85),
+        0 16px 38px rgba(0, 0, 0, 0.62);
+}
+
+.attr-stat-pill,
+.dim-row-card,
+.objective-item,
+.redemption-row {
+    background: linear-gradient(180deg, #212c44 0%, #161e31 100%);
+    border-color: rgba(181, 141, 61, 0.68);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+
+.quest-row-btn {
+    background: linear-gradient(180deg, #202b42 0%, #161e30 100%);
+    border: 1.5px solid rgba(142, 111, 54, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.quest-row-btn[data-rarity="legendary"] {
+    border-left: 4px solid #fb923c;
+}
+.quest-row-btn[data-rarity="epic"] {
+    border-left: 4px solid #c084fc;
+}
+.quest-row-btn[data-rarity="rare"] {
+    border-left: 4px solid #38bdf8;
+}
+
+.vault-file-card,
+.reward-card {
+    position: relative;
+    background:
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.10) 0%, transparent 58%),
+        linear-gradient(180deg, #1e283e 0%, #121828 100%);
+    border: 2px solid #9e7a34;
+    box-shadow:
+        inset 0 1px 0 rgba(254, 240, 138, 0.22),
+        0 12px 30px rgba(0, 0, 0, 0.56);
+}
+
+.reward-card[data-rarity="legendary"] {
+    border-color: #f97316;
+    box-shadow: inset 0 0 18px rgba(249, 115, 22, 0.16), 0 12px 32px rgba(0, 0, 0, 0.62);
+}
+.reward-card[data-rarity="legendary"] .reward-icon-slot {
+    border-color: #fb923c;
+    box-shadow: 0 0 14px rgba(251, 146, 60, 0.55);
+}
+
+.reward-card[data-rarity="epic"] {
+    border-color: #a855f7;
+    box-shadow: inset 0 0 16px rgba(168, 85, 247, 0.14), 0 12px 30px rgba(0, 0, 0, 0.58);
+}
+.reward-card[data-rarity="epic"] .reward-icon-slot {
+    border-color: #c084fc;
+    box-shadow: 0 0 12px rgba(192, 132, 252, 0.48);
+}
+
+.reward-card[data-rarity="rare"] {
+    border-color: #0284c7;
+}
+.reward-card[data-rarity="rare"] .reward-icon-slot {
+    border-color: #38bdf8;
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.42);
+}
+
+.reward-cost,
+.q-row-pts {
+    color: #facc15;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
 @media (max-width: 640px) {
     .wow-shell {
         padding: calc(10px + var(--app-safe-top)) max(10px, var(--app-safe-right)) calc(32px + var(--app-safe-bottom)) max(10px, var(--app-safe-left));
         gap: 11px;
     }
 
-    .fixed-menu-toggle-btn {
-        top: calc(10px + var(--app-safe-top));
+    .top-chrome-frame {
+        margin-top: 52px;
+    }
+
+    .dual-role-switcher {
+        top: calc(8px + var(--app-safe-top));
         left: max(10px, var(--app-safe-left));
-        min-width: 92px;
+        gap: 4px;
+        padding: 3px;
+    }
+
+    .role-avatar-btn {
+        gap: 5px;
+        padding: 2px 9px 2px 3px;
+    }
+
+    .role-avatar-ring {
+        width: 34px;
+        height: 34px;
+    }
+
+    .role-avatar-name {
+        font-size: 11.5px;
+    }
+
+    .role-avatar-sub {
+        font-size: 9.5px;
+    }
+
+    .fixed-menu-toggle-btn {
+        top: calc(13px + var(--app-safe-top));
+        left: auto;
+        right: max(10px, var(--app-safe-right));
+        min-width: 88px;
         height: 34px;
         padding: 5px 8px;
         font-size: 11.5px;
     }
 
     .hero-hud {
-        padding: 46px 12px 11px 12px;
+        padding: 12px;
         gap: 10px;
         border-radius: 18px;
     }
@@ -2249,16 +2544,19 @@ button:disabled {
     }
 
     .camp-hint-bar {
-        top: 10px;
+        top: 58px;
         left: 10px;
         right: 10px;
         justify-content: center;
     }
 
-    /* Leave clean left slot on top row for the fixed-position toggleTopFrameBtn! */
+    .wow-shell[data-top-collapsed="0"] .camp-hint-bar {
+        top: 10px;
+    }
+
     .stage-utility-group {
         width: 100%;
-        padding-left: 98px;
+        padding-left: 0;
         justify-content: space-between;
         gap: 6px;
     }

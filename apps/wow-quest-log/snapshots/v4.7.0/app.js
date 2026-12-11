@@ -1,0 +1,3529 @@
+/**
+ * app.js - 《艾泽拉斯 · 闪金镇委托录》魔兽世界风 3D 沙盘主控制器（零矢量图 / 零 SVG）
+ *
+ * 核心场景与交互：
+ * 1. 闪金镇庭院 (yard) ⇄ 狮王之傲旅馆 (cabin) 双场景无缝联动 + Three.js 3D 精灵男主角与三位 3D NPC；
+ * 2. 闪金镇狮王之傲旅馆中世纪鲁特琴 + 木笛旋律与铜管胜利号角背景音乐（CozyForestAudioEngine），顶部一键开关；
+ * 3. 三位专属位置 3D NPC：
+ *    - 旅馆内 NPC【治安官·杜汉】：负责主线任务与工作交付打卡；
+ *    - 闪金镇庭院 NPC【精灵游侠导师·塞林】：负责运动锻炼与其他日常委托打卡；
+ *    - 古树哨塔 NPC【皇家军需官·铜须】：负责在哨塔查看与兑换现实心愿战利品；
+ * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
+ * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
+ */
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js";
+import {
+    ASSET_ICONS,
+    PRESET_GALLERY_ICONS,
+    NPCS,
+    loadGameState,
+    saveGameState,
+    prepareProofFileForStaging,
+    saveProofFileRecord,
+    getProofFilesByIds,
+    getAllProofFiles,
+    generateCustomWowIconDataUrl,
+    exportFullBackupJson,
+    importFullBackupJson
+} from "/apps/wow-quest-log/db.js";
+
+const RARITY_LABELS = {
+    common: "轻松日常",
+    rare: "重要事项",
+    epic: "核心主线",
+    legendary: "里程碑突破"
+};
+
+const FILE_CAT_LABELS = {
+    image: "图片截图",
+    document: "文档资料",
+    text: "文本/代码",
+    media: "音视频",
+    other: "附件档案"
+};
+
+function xpForNextLevel(level) {
+    return 150 + (Math.max(1, Number(level) || 1) - 1) * 100;
+}
+
+function getHeroRankTitle(level) {
+    const lv = Number(level) || 1;
+    if (lv >= 20) return "艾泽拉斯传奇大法师";
+    if (lv >= 12) return "太阳之井高阶魔导师";
+    if (lv >= 7) return "肯瑞托秘法统帅";
+    if (lv >= 3) return "达拉然奥术导师";
+    return "闪金镇奥术法师";
+}
+
+function formatDateTime(ts) {
+    if (!ts) return "";
+    const d = new Date(ts);
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${yyyy}-${mm}-${dd} ${hh}:${mi}`;
+}
+
+function toMonthKey(ts) {
+    const d = ts ? new Date(ts) : new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function formatMonthLabel(monthKey) {
+    if (!monthKey || monthKey === "all") return "全部月份";
+    const [y, m] = monthKey.split("-");
+    return `${y}年${m}月`;
+}
+
+function formatBytes(bytes) {
+    const b = Number(bytes) || 0;
+    if (b < 1024) return `${b} B`;
+    if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`;
+    return `${(b / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+function isQuestObjectivesAllDone(q) {
+    if (!Array.isArray(q.objectives) || q.objectives.length === 0) return true;
+    return q.objectives.every((o) => Boolean(o.done));
+}
+
+class CozyForestQuestApp {
+    constructor() {
+        this.sfx = new CozyForestAudioEngine();
+        this.state = null;
+        this.allVaultFiles = [];
+
+        this.activeTab = "camp";
+        this.currentScene = "yard"; // "yard" (花溪小院) | "cabin" (温馨小屋内)
+
+        this.questFilter = "active";
+        this.selectedHistoryMonth = "all";
+        this.historySearchQuery = "";
+        this.selectedQuestId = "";
+
+        this.vaultFilterType = "all";
+        this.vaultFilterMonth = "all";
+        this.vaultSearchQuery = "";
+
+        this.heroPos = { x: 0.52, y: 0.74 };
+
+        this.activeNpcModalId = "";
+        this.activeTurnInQuestId = "";
+        this.stagedProofs = [];
+        this._stagingInFlight = 0;
+
+        this._toastTimer = null;
+        this._celebAnimId = null;
+        this._ambientAnimId = null;
+        this._ambientEntities = null;
+
+        this._bindElements();
+        this._bindEvents();
+    }
+
+    _bindElements() {
+        this.heroLevelBadge = document.getElementById("heroLevelBadge");
+        this.heroNameText = document.getElementById("heroNameText");
+        this.heroRankBadge = document.getElementById("heroRankBadge");
+        this.xpBarFill = document.getElementById("xpBarFill");
+        this.xpBarLabel = document.getElementById("xpBarLabel");
+        this.pointsBalanceText = document.getElementById("pointsBalanceText");
+        this.totalSkillPtsText = document.getElementById("totalSkillPtsText");
+        this.completedTotalText = document.getElementById("completedTotalText");
+
+        this.openCreateQuestBtn = document.getElementById("openCreateQuestBtn");
+        this.bgmToggleBtn = document.getElementById("bgmToggleBtn");
+        this.stageBgmQuickBtn = document.getElementById("stageBgmQuickBtn");
+        this.muteToggleBtn = document.getElementById("muteToggleBtn");
+        this.backupMenuBtn = document.getElementById("backupMenuBtn");
+
+        this.campTurnInBadge = document.getElementById("campTurnInBadge");
+        this.activeQuestCountBadge = document.getElementById("activeQuestCountBadge");
+        this.dimensionsCountBadge = document.getElementById("dimensionsCountBadge");
+        this.vaultFilesCountBadge = document.getElementById("vaultFilesCountBadge");
+        this.affordableCountBadge = document.getElementById("affordableCountBadge");
+
+        this.tabViews = {
+            camp: document.getElementById("tabViewCamp"),
+            skills: document.getElementById("tabViewSkills"),
+            log: document.getElementById("tabViewLog"),
+            vault: document.getElementById("tabViewVault"),
+            shop: document.getElementById("tabViewShop")
+        };
+
+        // Collapsible Top & Bottom Chrome Frames + Adventure Manual Booklet
+        this.wowShell = document.getElementById("wowShell") || document.querySelector(".wow-shell");
+        this.topChromeFrame = document.getElementById("topChromeFrame");
+        this.toggleTopFrameBtn = document.getElementById("toggleTopFrameBtn");
+        this.hudCollapseTopBtn = document.getElementById("hudCollapseTopBtn");
+        this.toggleBottomFrameBtn = document.getElementById("toggleBottomFrameBtn");
+        this.topCollapsed = true;
+        this.bottomCollapsed = true;
+
+        this.openManualBookBtn = document.getElementById("openManualBookBtn");
+        this.hudManualBookBtn = document.getElementById("hudManualBookBtn");
+        this.manualBookModal = document.getElementById("manualBookModal");
+        this.closeManualBookBtn = document.getElementById("closeManualBookBtn");
+
+        // Classic WoW "L" Key Quest Log Panel
+        this.openLQuestLogBtn = document.getElementById("openLQuestLogBtn");
+        this.wowQuestLogModal = document.getElementById("wowQuestLogModal");
+        this.lLogSearchInput = document.getElementById("lLogSearchInput");
+        this.lLogCountText = document.getElementById("lLogCountText");
+        this.lLogNewQuestBtn = document.getElementById("lLogNewQuestBtn");
+        this.closeLQuestLogBtn = document.getElementById("closeLQuestLogBtn");
+        this.wowLLogList = document.getElementById("wowLLogList");
+        this.lLogSearchQuery = "";
+        this.lLogCollapsedZones = new Set();
+
+        // Classic WoW Monthly Daily Chronicle Calendar Panel (Home Stall NPC 博丁)
+        this.wowCalendarModal = document.getElementById("wowCalendarModal");
+        this.calPrevMonthBtn = document.getElementById("calPrevMonthBtn");
+        this.calNextMonthBtn = document.getElementById("calNextMonthBtn");
+        this.calMonthNameText = document.getElementById("calMonthNameText");
+        this.calYearText = document.getElementById("calYearText");
+        this.calTodayBtn = document.getElementById("calTodayBtn");
+        this.calFilterBtn = document.getElementById("calFilterBtn");
+        this.closeWowCalendarBtn = document.getElementById("closeWowCalendarBtn");
+        this.wowCalGrid = document.getElementById("wowCalGrid");
+        this.calSelectedDateHeading = document.getElementById("calSelectedDateHeading");
+        this.wowCalAddForm = document.getElementById("wowCalAddForm");
+        this.wowCalNoteInput = document.getElementById("wowCalNoteInput");
+        this.wowCalEntryList = document.getElementById("wowCalEntryList");
+        const initNow = new Date();
+        this.calViewYear = initNow.getFullYear();
+        this.calViewMonth = initNow.getMonth(); // 0..11
+        this.calSelectedDateKey = `${initNow.getFullYear()}-${String(initNow.getMonth() + 1).padStart(2, "0")}-${String(initNow.getDate()).padStart(2, "0")}`;
+        this.calFilterMode = "all"; // "all" | "notes" | "quests"
+
+        // Dual-scene 3D World elements
+        this.campStage = document.getElementById("campStage");
+        this.world3dLabelsLayer = document.getElementById("world3dLabelsLayer");
+        this.sceneHintPill = document.getElementById("sceneHintPill");
+        this.toggleTigerMountBtn = document.getElementById("toggleTigerMountBtn");
+        this.switchYardBtn = document.getElementById("switchYardBtn");
+        this.switchCabinBtn = document.getElementById("switchCabinBtn");
+        this.switchHomeBtn = document.getElementById("switchHomeBtn");
+        this.scenePortalBtn = document.getElementById("scenePortalBtn");
+        this.scenePortalLabel = document.getElementById("scenePortalLabel");
+        this.scenePortalBadge = document.getElementById("scenePortalBadge");
+        this.bridgePortalBtn = document.getElementById("bridgePortalBtn");
+        this.homeDoorPortalBtn = document.getElementById("homeDoorPortalBtn");
+        this.campEffectsLayer = document.getElementById("campEffectsLayer");
+        this.npcQuickGrid = document.getElementById("npcQuickGrid");
+        this.world3d = null;
+
+        // In-Home Arcane Attributes Mirror Modal
+        this.homeAttrMirrorModal = document.getElementById("homeAttrMirrorModal");
+        this.homeMirrorHeroName = document.getElementById("homeMirrorHeroName");
+        this.homeMirrorHeroRank = document.getElementById("homeMirrorHeroRank");
+        this.homeMirrorStatsRow = document.getElementById("homeMirrorStatsRow");
+        this.homeAstrolabeCanvas = document.getElementById("homeAstrolabeCanvas");
+        this.homeMirrorDimsList = document.getElementById("homeMirrorDimsList");
+        this.closeHomeAttrMirrorBtn = document.getElementById("closeHomeAttrMirrorBtn");
+        this.homeMirrorFullTabBtn = document.getElementById("homeMirrorFullTabBtn");
+        this.homeMirrorDoneBtn = document.getElementById("homeMirrorDoneBtn");
+
+        // Personal Attributes Directory ("查看我的属性")
+        this.attrHeroName = document.getElementById("attrHeroName");
+        this.attrHeroTitle = document.getElementById("attrHeroTitle");
+        this.attrCardLevel = document.getElementById("attrCardLevel");
+        this.attrCardBells = document.getElementById("attrCardBells");
+        this.attrCardQuests = document.getElementById("attrCardQuests");
+        this.attrCardTotalSkill = document.getElementById("attrCardTotalSkill");
+        this.astrolabeCanvas = document.getElementById("astrolabeCanvas");
+        this.dimensionsList = document.getElementById("dimensionsList");
+        this.addDimensionBtn = document.getElementById("addDimensionBtn");
+        this.demoFanfareBtn = document.getElementById("demoFanfareBtn");
+
+        // Quest Log & Monthly History
+        this.monthlySummaryBar = document.getElementById("monthlySummaryBar");
+        this.historyMonthSelect = document.getElementById("historyMonthSelect");
+        this.historySearchInput = document.getElementById("historySearchInput");
+        this.monthlyStatsBadges = document.getElementById("monthlyStatsBadges");
+        this.logNewQuestBtn = document.getElementById("logNewQuestBtn");
+        this.questListStack = document.getElementById("questListStack");
+        this.questDetailPane = document.getElementById("questDetailPane");
+
+        // File Vault
+        this.vaultTypeSelect = document.getElementById("vaultTypeSelect");
+        this.vaultMonthSelect = document.getElementById("vaultMonthSelect");
+        this.vaultSearchInput = document.getElementById("vaultSearchInput");
+        this.vaultFilesGrid = document.getElementById("vaultFilesGrid");
+
+        // Treehouse Gift Shop
+        this.openCreateRewardBtn = document.getElementById("openCreateRewardBtn");
+        this.rewardsGrid = document.getElementById("rewardsGrid");
+        this.redemptionList = document.getElementById("redemptionList");
+
+        // Modals
+        this.npcDialogModal = document.getElementById("npcDialogModal");
+        this.npcModalAvatar = document.getElementById("npcModalAvatar");
+        this.npcModalName = document.getElementById("npcModalName");
+        this.npcModalLocBadge = document.getElementById("npcModalLocBadge");
+        this.npcModalQuote = document.getElementById("npcModalQuote");
+        this.npcDialogBody = document.getElementById("npcDialogBody");
+        this.npcClassicFooter = document.getElementById("npcClassicFooter");
+        this.closeNpcModalBtn = document.getElementById("closeNpcModalBtn");
+
+        this.questFormModal = document.getElementById("questFormModal");
+        this.questFormTitle = document.getElementById("questFormModalTitle");
+        this.questForm = document.getElementById("questForm");
+        this.qFormSkillPlanGrid = document.getElementById("qFormSkillPlanGrid");
+        this.closeQuestFormBtn = document.getElementById("closeQuestFormBtn");
+        this.cancelQuestFormBtn = document.getElementById("cancelQuestFormBtn");
+
+        this.dimensionFormModal = document.getElementById("dimensionFormModal");
+        this.dimFormModalTitle = document.getElementById("dimFormModalTitle");
+        this.dimensionForm = document.getElementById("dimensionForm");
+        this.dimFormIconUrl = document.getElementById("dimFormIconUrl");
+        this.dimFormIconPreview = document.getElementById("dimFormIconPreview");
+        this.dimAiGenIconBtn = document.getElementById("dimAiGenIconBtn");
+        this.dimIconPickerStrip = document.getElementById("dimIconPickerStrip");
+        this.closeDimFormBtn = document.getElementById("closeDimFormBtn");
+        this.cancelDimFormBtn = document.getElementById("cancelDimFormBtn");
+
+        this.rewardFormModal = document.getElementById("rewardFormModal");
+        this.rewardFormTitle = document.getElementById("rewardFormTitle");
+        this.rewardForm = document.getElementById("rewardForm");
+        this.rFormIconUrl = document.getElementById("rFormIconUrl");
+        this.rFormIconPreview = document.getElementById("rFormIconPreview");
+        this.rAiGenIconBtn = document.getElementById("rAiGenIconBtn");
+        this.rIconPickerStrip = document.getElementById("rIconPickerStrip");
+        this.closeRewardFormBtn = document.getElementById("closeRewardFormBtn");
+        this.cancelRewardFormBtn = document.getElementById("cancelRewardFormBtn");
+
+        this.backupModal = document.getElementById("backupModal");
+        this.closeBackupModalBtn = document.getElementById("closeBackupModalBtn");
+        this.exportBackupBtn = document.getElementById("exportBackupBtn");
+        this.importBackupInput = document.getElementById("importBackupInput");
+
+        this.filePreviewModal = document.getElementById("filePreviewModal");
+        this.previewFileTitle = document.getElementById("previewFileTitle");
+        this.previewDownloadBtn = document.getElementById("previewDownloadBtn");
+        this.closePreviewModalBtn = document.getElementById("closePreviewModalBtn");
+        this.previewFileBody = document.getElementById("previewFileBody");
+
+        // Celebration Overlay
+        this.celebrationOverlay = document.getElementById("celebrationOverlay");
+        this.celebrationCanvas = document.getElementById("celebrationCanvas");
+        this.celebEyebrow = document.getElementById("celebEyebrow");
+        this.celebHeadline = document.getElementById("celebHeadline");
+        this.celebQuestName = document.getElementById("celebQuestName");
+        this.celebLevelUpBox = document.getElementById("celebLevelUpBox");
+        this.celebRewardsRow = document.getElementById("celebRewardsRow");
+        this.celebSkillsRow = document.getElementById("celebSkillsRow");
+        this.dismissCelebBtn = document.getElementById("dismissCelebBtn");
+
+        this.lootToast = document.getElementById("lootToast");
+    }
+
+    _bindEvents() {
+        this.heroNameText.addEventListener("click", async () => {
+            const next = prompt("修改你的魔兽精灵英雄名称：", this.state.hero.name || "奎尔萨拉斯精灵领主");
+            if (next && next.trim()) {
+                this.state.hero.name = next.trim().slice(0, 24);
+                this.renderAll();
+                await saveGameState(this.state);
+            }
+        });
+
+        this.bgmToggleBtn.addEventListener("click", () => {
+            this.sfx.toggleBgm();
+            this._renderAudioButtons();
+        });
+        if (this.stageBgmQuickBtn) {
+            this.stageBgmQuickBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.sfx.toggleBgm();
+                this._renderAudioButtons();
+            });
+        }
+
+        this.muteToggleBtn.addEventListener("click", () => {
+            this.sfx.toggleMute();
+            this._renderAudioButtons();
+        });
+
+        // Sync music indicator once browser auto-unlocks BGM on first pointer interaction
+        window.addEventListener("pointerdown", () => {
+            setTimeout(() => this._renderAudioButtons(), 60);
+        }, { passive: true });
+
+        if (this.toggleTopFrameBtn) {
+            this.toggleTopFrameBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                const nextCollapsed = !this.topCollapsed;
+                if (nextCollapsed && this.activeTab !== "camp") {
+                    this.switchTab("camp");
+                }
+                this.setTopFrameCollapsed(nextCollapsed);
+                this.setBottomFrameCollapsed(nextCollapsed);
+            });
+        }
+        if (this.toggleBottomFrameBtn) {
+            this.toggleBottomFrameBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.setBottomFrameCollapsed(!this.bottomCollapsed);
+            });
+        }
+
+        const openManual = (ev) => {
+            if (ev) ev.stopPropagation();
+            this.world3d?.clearMoveKeys();
+            this.sfx.playQuestOpen();
+            if (this.manualBookModal) {
+                this.manualBookModal.classList.remove("is-hidden");
+            }
+        };
+        if (this.openLQuestLogBtn) {
+            this.openLQuestLogBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.toggleClassicQuestLog(true);
+            });
+        }
+        if (this.closeLQuestLogBtn) {
+            this.closeLQuestLogBtn.addEventListener("click", () => this.wowQuestLogModal.classList.add("is-hidden"));
+        }
+        if (this.lLogNewQuestBtn) {
+            this.lLogNewQuestBtn.addEventListener("click", () => {
+                this.wowQuestLogModal.classList.add("is-hidden");
+                const defNpc = this.currentScene === "cabin" ? "commander" : "loremaster";
+                this.openQuestForm({ defaultNpcId: defNpc });
+            });
+        }
+        if (this.lLogSearchInput) {
+            this.lLogSearchInput.addEventListener("input", () => {
+                this.lLogSearchQuery = (this.lLogSearchInput.value || "").trim().toLowerCase();
+                this.renderClassicLQuestLog();
+            });
+        }
+
+        // Classic WoW Calendar Events
+        if (this.closeWowCalendarBtn) {
+            this.closeWowCalendarBtn.addEventListener("click", () => this.wowCalendarModal.classList.add("is-hidden"));
+        }
+        if (this.calPrevMonthBtn) {
+            this.calPrevMonthBtn.addEventListener("click", () => {
+                this.calViewMonth -= 1;
+                if (this.calViewMonth < 0) {
+                    this.calViewMonth = 11;
+                    this.calViewYear -= 1;
+                }
+                this.renderWowCalendar();
+            });
+        }
+        if (this.calNextMonthBtn) {
+            this.calNextMonthBtn.addEventListener("click", () => {
+                this.calViewMonth += 1;
+                if (this.calViewMonth > 11) {
+                    this.calViewMonth = 0;
+                    this.calViewYear += 1;
+                }
+                this.renderWowCalendar();
+            });
+        }
+        if (this.calTodayBtn) {
+            this.calTodayBtn.addEventListener("click", () => {
+                const t = new Date();
+                this.calViewYear = t.getFullYear();
+                this.calViewMonth = t.getMonth();
+                this.calSelectedDateKey = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+                this.renderWowCalendar();
+            });
+        }
+        if (this.calFilterBtn) {
+            this.calFilterBtn.addEventListener("click", () => {
+                const order = ["all", "notes", "quests"];
+                const labels = { all: "过滤: 全部 ▸", notes: "过滤: 仅记事 ▸", quests: "过滤: 仅任务 ▸" };
+                this.calFilterMode = order[(order.indexOf(this.calFilterMode) + 1) % order.length];
+                this.calFilterBtn.textContent = labels[this.calFilterMode];
+                this.renderWowCalendar();
+            });
+        }
+        if (this.wowCalAddForm) {
+            this.wowCalAddForm.addEventListener("submit", async (ev) => {
+                ev.preventDefault();
+                await this._handleAddDailyCalendarNote();
+            });
+        }
+        if (this.openManualBookBtn) this.openManualBookBtn.addEventListener("click", openManual);
+        if (this.hudManualBookBtn) this.hudManualBookBtn.addEventListener("click", openManual);
+        if (this.closeManualBookBtn) {
+            this.closeManualBookBtn.addEventListener("click", () => this.manualBookModal.classList.add("is-hidden"));
+        }
+        document.querySelectorAll("[data-mchap]").forEach((tabBtn) => {
+            tabBtn.addEventListener("click", () => {
+                const chap = tabBtn.dataset.mchap;
+                document.querySelectorAll("[data-mchap]").forEach((b) => b.classList.toggle("is-active", b === tabBtn));
+                document.querySelectorAll("[data-mpage]").forEach((p) => p.classList.toggle("is-hidden", p.dataset.mpage !== chap));
+            });
+        });
+
+        if (this.toggleTigerMountBtn) {
+            this.toggleTigerMountBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.toggleHeroTigerMount();
+            });
+        }
+        this.switchYardBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            const fromHome = this.currentScene === "home";
+            this.setScene("yard", { spawnAtDoor: false, spawnFromBridge: fromHome });
+        });
+        this.switchCabinBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.setScene("cabin", { spawnAtDoor: false });
+        });
+        if (this.switchHomeBtn) {
+            this.switchHomeBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkToSouthBankHomeDoorAndEnter();
+                } else {
+                    this.sfx.playQuestOpen();
+                    this.setScene("home");
+                }
+            });
+        }
+        if (this.bridgePortalBtn) {
+            this.bridgePortalBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkAcrossBridgeToggle();
+                } else {
+                    this.sfx.playQuestOpen();
+                    this.setScene("yard", { spawnFromBridge: true });
+                }
+            });
+        }
+        if (this.homeDoorPortalBtn) {
+            this.homeDoorPortalBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                if (this.currentScene === "yard" && this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkToSouthBankHomeDoorAndEnter();
+                } else {
+                    this.sfx.playQuestOpen();
+                    this.setScene("home");
+                }
+            });
+        }
+        this.scenePortalBtn.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.sfx.playQuestOpen();
+            if (this.currentScene === "yard") {
+                this.setScene("cabin", { spawnAtDoor: true });
+            } else if (this.currentScene === "home") {
+                this.setScene("yard", { spawnFromBridge: true });
+            } else {
+                this.setScene("yard", { spawnAtDoor: true });
+            }
+        });
+
+        this.openCreateQuestBtn.addEventListener("click", () => {
+            const defNpc = this.currentScene === "cabin" ? "commander" : "loremaster";
+            this.openQuestForm({ defaultNpcId: defNpc });
+        });
+        this.logNewQuestBtn.addEventListener("click", () => this.openQuestForm());
+        this.openCreateRewardBtn.addEventListener("click", () => this.openRewardForm());
+        this.addDimensionBtn.addEventListener("click", () => this.openDimensionForm());
+
+        // Live AI 3D Icon Generators
+        this.dimAiGenIconBtn.addEventListener("click", async () => {
+            const name = document.getElementById("dimFormName").value.trim() || "starry clover badge";
+            this.dimAiGenIconBtn.disabled = true;
+            this.dimAiGenIconBtn.textContent = "AI 生成中 (约3秒)...";
+            try {
+                const dataUrl = await generateCustomWowIconDataUrl(`cozy island skill charm representing ${name}`);
+                this.dimFormIconUrl.value = dataUrl;
+                this.dimFormIconPreview.src = dataUrl;
+            } catch (err) {
+                alert("AI 实时绘图今日免费额度暂满，可直接从下方 12 款 AI 精绘 3D 图标中点选使用。");
+            } finally {
+                this.dimAiGenIconBtn.disabled = false;
+                this.dimAiGenIconBtn.textContent = "AI 实时生成魔兽风图标";
+            }
+        });
+
+        this.rAiGenIconBtn.addEventListener("click", async () => {
+            const title = document.getElementById("rFormTitle").value.trim() || "golden alliance treasure chest";
+            this.rAiGenIconBtn.disabled = true;
+            this.rAiGenIconBtn.textContent = "AI 生成中 (约3秒)...";
+            try {
+                const dataUrl = await generateCustomWowIconDataUrl(`epic treasure loot representing ${title}`);
+                this.rFormIconUrl.value = dataUrl;
+                this.rFormIconPreview.src = dataUrl;
+            } catch (err) {
+                alert("AI 实时绘图今日免费额度暂满，可直接从下方 12 款 AI 精绘魔兽图标中点选使用。");
+            } finally {
+                this.rAiGenIconBtn.disabled = false;
+                this.rAiGenIconBtn.textContent = "AI 实时生成战利品图标";
+            }
+        });
+
+        this.demoFanfareBtn.addEventListener("click", () => {
+            this.sfx.playLevelUp();
+            this.launchGoldenCelebration({
+                questTitle: "艾泽拉斯英雄晋升 · 升级圣光号角仪式预览",
+                pointsGained: 150,
+                xpGained: 200,
+                leveledUp: true,
+                newLevel: this.state.hero.level,
+                skillGains: { specialty: 5, physique: 4 }
+            });
+        });
+
+        document.querySelectorAll(".wow-tab").forEach((btn) => {
+            btn.addEventListener("click", () => this.switchTab(btn.dataset.tab));
+        });
+
+        document.querySelectorAll(".filter-pill").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                this.questFilter = btn.dataset.qfilter;
+                document.querySelectorAll(".filter-pill").forEach((b) => b.classList.toggle("is-active", b === btn));
+                this.selectedQuestId = "";
+                this.renderQuestLog();
+            });
+        });
+
+        this.historyMonthSelect.addEventListener("change", () => {
+            this.selectedHistoryMonth = this.historyMonthSelect.value;
+            this.selectedQuestId = "";
+            this.renderQuestLog();
+        });
+
+        this.historySearchInput.addEventListener("input", () => {
+            this.historySearchQuery = (this.historySearchInput.value || "").trim().toLowerCase();
+            this.renderQuestLog();
+        });
+
+        this.vaultTypeSelect.addEventListener("change", () => {
+            this.vaultFilterType = this.vaultTypeSelect.value;
+            this.renderVault();
+        });
+        this.vaultMonthSelect.addEventListener("change", () => {
+            this.vaultFilterMonth = this.vaultMonthSelect.value;
+            this.renderVault();
+        });
+        this.vaultSearchInput.addEventListener("input", () => {
+            this.vaultSearchQuery = (this.vaultSearchInput.value || "").trim().toLowerCase();
+            this.renderVault();
+        });
+
+        const isMoveOrRotateKey = (code, key) => {
+            if (["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) {
+                return true;
+            }
+            const k = (key || "").toLowerCase();
+            return ["w", "a", "s", "d", "q", "e", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k);
+        };
+
+        window.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape") {
+                this.closeAllModals();
+                this.world3d?.clearMoveKeys();
+                return;
+            }
+            const tag = (document.activeElement?.tagName || "").toLowerCase();
+            if (["input", "textarea", "select"].includes(tag)) return;
+
+            // Classic World of Warcraft "L" Hotkey to Toggle Quest Log!
+            if ((ev.key === "l" || ev.key === "L") && !ev.ctrlKey && !ev.metaKey && !ev.altKey) {
+                ev.preventDefault();
+                if (!ev.repeat) {
+                    this.world3d?.clearMoveKeys();
+                    this.toggleClassicQuestLog();
+                }
+                return;
+            }
+
+            if (this.activeTab !== "camp" || !this._isNoModalOpen() || !this.world3d) return;
+
+            // Spacebar Jump!
+            if (ev.code === "Space" || ev.key === " ") {
+                ev.preventDefault();
+                if (!ev.repeat && this.world3d.triggerHeroJump()) {
+                    this.sfx.playHeroJump();
+                }
+                return;
+            }
+
+            // Continuous 60fps WASD / Arrow Movement + Q/E 360° Smooth Camera Rotation (Zero Auto-Repeat Stutter!)
+            if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && isMoveOrRotateKey(ev.code, ev.key)) {
+                ev.preventDefault();
+                this.world3d.setMoveKeyState(ev.code || ev.key, true);
+            }
+        });
+
+        window.addEventListener("keyup", (ev) => {
+            if (this.world3d && isMoveOrRotateKey(ev.code, ev.key)) {
+                this.world3d.setMoveKeyState(ev.code || ev.key, false);
+            }
+        });
+
+        window.addEventListener("blur", () => {
+            this.world3d?.clearMoveKeys();
+        });
+
+        window.addEventListener("paste", (ev) => {
+            if (this.npcDialogModal.classList.contains("is-hidden")) return;
+            const items = ev.clipboardData?.items;
+            if (!items) return;
+            const files = [];
+            for (const it of items) {
+                if (it.kind === "file") {
+                    const f = it.getAsFile();
+                    if (f) files.push(f);
+                }
+            }
+            if (files.length > 0) {
+                ev.preventDefault();
+                this._stageProofFiles(files);
+            }
+        });
+
+        this.closeNpcModalBtn.addEventListener("click", () => this.npcDialogModal.classList.add("is-hidden"));
+        this.closeQuestFormBtn.addEventListener("click", () => this.questFormModal.classList.add("is-hidden"));
+        this.cancelQuestFormBtn.addEventListener("click", () => this.questFormModal.classList.add("is-hidden"));
+        this.closeDimFormBtn.addEventListener("click", () => this.dimensionFormModal.classList.add("is-hidden"));
+        this.cancelDimFormBtn.addEventListener("click", () => this.dimensionFormModal.classList.add("is-hidden"));
+        this.closeRewardFormBtn.addEventListener("click", () => this.rewardFormModal.classList.add("is-hidden"));
+        this.cancelRewardFormBtn.addEventListener("click", () => this.rewardFormModal.classList.add("is-hidden"));
+        if (this.closeHomeAttrMirrorBtn) {
+            this.closeHomeAttrMirrorBtn.addEventListener("click", () => this.homeAttrMirrorModal.classList.add("is-hidden"));
+        }
+        if (this.homeMirrorDoneBtn) {
+            this.homeMirrorDoneBtn.addEventListener("click", () => this.homeAttrMirrorModal.classList.add("is-hidden"));
+        }
+        if (this.homeMirrorFullTabBtn) {
+            this.homeMirrorFullTabBtn.addEventListener("click", () => {
+                this.homeAttrMirrorModal.classList.add("is-hidden");
+                this.switchTab("skills");
+            });
+        }
+
+        // Click blank area outside any modal panel to close it cleanly (drag-safe from inputs)
+        for (const modalEl of [
+            this.npcDialogModal,
+            this.questFormModal,
+            this.dimensionFormModal,
+            this.rewardFormModal,
+            this.backupModal,
+            this.homeAttrMirrorModal,
+            this.manualBookModal,
+            this.wowQuestLogModal,
+            this.wowCalendarModal
+        ]) {
+            if (!modalEl) continue;
+            let downTarget = null;
+            modalEl.addEventListener("pointerdown", (ev) => {
+                downTarget = ev.target;
+            });
+            modalEl.addEventListener("click", (ev) => {
+                if (ev.target === modalEl && (downTarget === null || downTarget === modalEl)) {
+                    modalEl.classList.add("is-hidden");
+                }
+                downTarget = null;
+            });
+        }
+
+        this.questForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveQuestForm(); });
+        this.dimensionForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveDimensionForm(); });
+        this.rewardForm.addEventListener("submit", (ev) => { ev.preventDefault(); this._handleSaveRewardForm(); });
+
+        this.backupMenuBtn.addEventListener("click", () => {
+            this.world3d?.clearMoveKeys();
+            this.backupModal.classList.remove("is-hidden");
+        });
+        this.closeBackupModalBtn.addEventListener("click", () => this.backupModal.classList.add("is-hidden"));
+        this.exportBackupBtn.addEventListener("click", () => this._handleExportBackup());
+        this.importBackupInput.addEventListener("change", () => this._handleImportBackup());
+
+        this.closePreviewModalBtn.addEventListener("click", () => this.closeFilePreview());
+        this.filePreviewModal.addEventListener("click", (ev) => {
+            if (ev.target === this.filePreviewModal) this.closeFilePreview();
+        });
+
+        this.dismissCelebBtn.addEventListener("click", () => this.closeCelebration());
+        this.celebrationOverlay.addEventListener("click", (ev) => {
+            if (ev.target === this.celebrationOverlay) this.closeCelebration();
+        });
+    }
+
+    async init() {
+        this.state = await loadGameState();
+        this.allVaultFiles = await getAllProofFiles();
+
+        this.world3d = new CozyForestWorld3D({
+            container: this.campStage,
+            labelsLayer: this.world3dLabelsLayer,
+            portalBtnEl: this.scenePortalBtn,
+            bridgePortalBtnEl: this.bridgePortalBtn,
+            homeDoorPortalBtnEl: this.homeDoorPortalBtn,
+            onSelectNpc: (npcId) => this.openNpcInteraction(npcId),
+            onTriggerPortal: (targetScene) => {
+                this.sfx.playQuestOpen();
+                if (targetScene === "yard_from_bridge") {
+                    this.setScene("yard", { spawnFromBridge: true });
+                } else if (targetScene === "home") {
+                    this.setScene("home");
+                } else {
+                    this.setScene(targetScene, { spawnAtDoor: true });
+                }
+            },
+            onHomeAction: (action, payload) => this._handleHomeAction(action, payload),
+            onToggleTigerMount: (mounted) => {
+                if (mounted) {
+                    this.sfx.playTigerRoar();
+                    this.showLootToast("已骑上【迅捷暗夜装甲战虎】！移动速度大幅提升，可飞驰过桥巡游对岸空地与闪金镇！");
+                } else {
+                    this.showLootToast("已从【迅捷暗夜装甲战虎】下坐骑，战虎已停驻在过桥对岸自家空地。");
+                }
+                this.renderCamp();
+            }
+        });
+        if (this.world3d.webglReady) {
+            this.campStage.dataset.webgl = "1";
+        }
+
+        this._renderAudioButtons();
+        this.renderAll();
+    }
+
+    _isNoModalOpen() {
+        return (
+            this.npcDialogModal.classList.contains("is-hidden") &&
+            this.questFormModal.classList.contains("is-hidden") &&
+            this.dimensionFormModal.classList.contains("is-hidden") &&
+            this.rewardFormModal.classList.contains("is-hidden") &&
+            this.backupModal.classList.contains("is-hidden") &&
+            (!this.homeAttrMirrorModal || this.homeAttrMirrorModal.classList.contains("is-hidden")) &&
+            (!this.manualBookModal || this.manualBookModal.classList.contains("is-hidden")) &&
+            (!this.wowQuestLogModal || this.wowQuestLogModal.classList.contains("is-hidden")) &&
+            (!this.wowCalendarModal || this.wowCalendarModal.classList.contains("is-hidden")) &&
+            this.filePreviewModal.classList.contains("is-hidden") &&
+            this.celebrationOverlay.classList.contains("is-hidden")
+        );
+    }
+
+    closeAllModals() {
+        this.npcDialogModal.classList.add("is-hidden");
+        this.questFormModal.classList.add("is-hidden");
+        this.dimensionFormModal.classList.add("is-hidden");
+        this.rewardFormModal.classList.add("is-hidden");
+        this.backupModal.classList.add("is-hidden");
+        if (this.homeAttrMirrorModal) this.homeAttrMirrorModal.classList.add("is-hidden");
+        if (this.manualBookModal) this.manualBookModal.classList.add("is-hidden");
+        if (this.wowQuestLogModal) this.wowQuestLogModal.classList.add("is-hidden");
+        if (this.wowCalendarModal) this.wowCalendarModal.classList.add("is-hidden");
+        this.closeFilePreview();
+        this.closeCelebration();
+    }
+
+    setTopFrameCollapsed(collapsed) {
+        this.topCollapsed = Boolean(collapsed);
+        if (this.topChromeFrame) {
+            this.topChromeFrame.classList.toggle("is-collapsed", this.topCollapsed);
+        }
+        if (this.wowShell) {
+            this.wowShell.dataset.topCollapsed = this.topCollapsed ? "1" : "0";
+        }
+        if (this.toggleTopFrameBtn) {
+            this.toggleTopFrameBtn.textContent = this.topCollapsed ? "展开菜单 ▼" : "收起菜单 ▲";
+        }
+        this._scheduleStageResize();
+    }
+
+    setBottomFrameCollapsed(collapsed) {
+        this.bottomCollapsed = Boolean(collapsed);
+        if (this.npcQuickGrid) {
+            this.npcQuickGrid.classList.toggle("is-collapsed", this.bottomCollapsed);
+        }
+        if (this.wowShell) {
+            this.wowShell.dataset.bottomCollapsed = this.bottomCollapsed ? "1" : "0";
+        }
+        if (this.toggleBottomFrameBtn) {
+            this.toggleBottomFrameBtn.textContent = this.bottomCollapsed ? "展开底部栏 ▲" : "收起底部栏 ▼";
+        }
+        this._scheduleStageResize();
+    }
+
+    _scheduleStageResize() {
+        if (!this.world3d) return;
+        requestAnimationFrame(() => this.world3d?.resize());
+        setTimeout(() => this.world3d?.resize(), 250);
+    }
+
+    _renderAudioButtons() {
+        const musicOn = !this.sfx.muted && (this.sfx.bgmPlaying || this.sfx.wantBgm);
+        const label = musicOn ? "魔兽交响: 开" : "魔兽交响: 停";
+        this.bgmToggleBtn.textContent = label;
+        this.bgmToggleBtn.classList.toggle("is-music-on", musicOn);
+        if (this.stageBgmQuickBtn) {
+            this.stageBgmQuickBtn.textContent = label;
+            this.stageBgmQuickBtn.classList.toggle("is-music-on", musicOn);
+        }
+        this.muteToggleBtn.textContent = this.sfx.muted ? "音效: 关" : "音效: 开";
+    }
+
+    setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false } = {}) {
+        const nextScene = (sceneName === "cabin" || sceneName === "home") ? sceneName : "yard";
+        this.currentScene = nextScene;
+        this.campStage.dataset.scene = nextScene;
+        this.sfx.setSceneAmbience(nextScene);
+        if (this.world3d) {
+            this.world3d.setScene(nextScene, { spawnAtDoor, spawnFromBridge });
+        }
+        this.renderCamp();
+    }
+
+    async switchTab(tabName) {
+        if (!this.tabViews[tabName]) return;
+        this.world3d?.clearMoveKeys();
+        this.activeTab = tabName;
+        document.querySelectorAll(".wow-tab").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.tab === tabName);
+        });
+        for (const [k, el] of Object.entries(this.tabViews)) {
+            el.classList.toggle("is-hidden", k !== tabName);
+        }
+        if (tabName !== "camp" && this.topCollapsed) {
+            // Keep top navigation visible when viewing sub-directories so user can switch tabs freely
+            this.setTopFrameCollapsed(false);
+        }
+        if (tabName === "camp" && this.world3d) {
+            this._scheduleStageResize();
+        }
+        if (tabName === "skills") this.renderSkills();
+        if (tabName === "log") this.renderQuestLog();
+        if (tabName === "vault") {
+            this.allVaultFiles = await getAllProofFiles();
+            this.renderVault();
+        }
+        if (tabName === "shop") this.renderShop();
+    }
+
+    renderAll() {
+        this.renderHud();
+        this.renderCamp();
+        this.renderSkills();
+        this.renderQuestLog();
+        this.renderVault();
+        this.renderShop();
+        if (this.wowQuestLogModal && !this.wowQuestLogModal.classList.contains("is-hidden")) {
+            this.renderClassicLQuestLog();
+        }
+        if (this.wowCalendarModal && !this.wowCalendarModal.classList.contains("is-hidden")) {
+            this.renderWowCalendar();
+        }
+    }
+
+    renderHud() {
+        const h = this.state.hero;
+        const neededXp = xpForNextLevel(h.level);
+        const pct = Math.min(100, Math.round(((Number(h.xp) || 0) / neededXp) * 100));
+        const totalSkillPts = (this.state.dimensions || []).reduce((acc, d) => acc + (Number(d.points) || 0), 0);
+        const rankTitle = getHeroRankTitle(h.level);
+
+        this.heroLevelBadge.textContent = String(h.level || 1);
+        this.heroNameText.textContent = h.name || "奎尔萨拉斯精灵领主";
+        this.heroRankBadge.textContent = rankTitle;
+        this.xpBarFill.style.width = `${pct}%`;
+        this.xpBarLabel.textContent = `XP ${h.xp || 0} / ${neededXp}`;
+        this.pointsBalanceText.textContent = String(h.points || 0);
+        this.totalSkillPtsText.textContent = String(totalSkillPts);
+
+        const activeQuests = this.state.quests.filter((q) => q.status === "active");
+        const completedQuests = this.state.quests.filter((q) => q.status === "completed");
+        const readyTurnIn = activeQuests.filter((q) => isQuestObjectivesAllDone(q));
+        const affordableRewards = this.state.rewards.filter(
+            (r) => (r.stock === -1 || r.stock > 0) && Number(h.points) >= Number(r.cost)
+        );
+
+        this.completedTotalText.textContent = String(completedQuests.length);
+        this.campTurnInBadge.textContent = String(readyTurnIn.length || activeQuests.length);
+        this.activeQuestCountBadge.textContent = String(activeQuests.length);
+        this.dimensionsCountBadge.textContent = String((this.state.dimensions || []).length);
+        this.vaultFilesCountBadge.textContent = String(this.allVaultFiles.length);
+        this.affordableCountBadge.textContent = String(affordableRewards.length);
+
+        // Sync top summary banner in "查看我的属性" directory
+        if (this.attrHeroName) {
+            this.attrHeroName.textContent = h.name || "奎尔萨拉斯精灵领主";
+            this.attrHeroTitle.textContent = rankTitle;
+            this.attrCardLevel.textContent = `Lv.${h.level || 1}`;
+            this.attrCardBells.textContent = String(h.points || 0);
+            this.attrCardQuests.textContent = String(completedQuests.length);
+            this.attrCardTotalSkill.textContent = String(totalSkillPts);
+        }
+    }
+
+    /* ================= Directory 1: Creek Courtyard ⇄ Cozy Cabin Stage & 3 Location-Bound NPCs ================= */
+
+    renderCamp() {
+        this.campStage.dataset.scene = this.currentScene;
+        this.npcQuickGrid.innerHTML = "";
+
+        const isYard = this.currentScene === "yard";
+        const isCabin = this.currentScene === "cabin";
+        const isHome = this.currentScene === "home";
+
+        this.switchYardBtn.className = isYard ? "wow-btn-crimson wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+        this.switchCabinBtn.className = isCabin ? "wow-btn-crimson wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+        if (this.switchHomeBtn) {
+            this.switchHomeBtn.className = isHome ? "wow-btn-crimson wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+        }
+
+        const activeQuests = this.state.quests.filter((q) => q.status === "active");
+        const cabinQuests = activeQuests.filter((q) => q.npcId === "commander");
+        const yardQuests = activeQuests.filter((q) => q.npcId === "loremaster");
+
+        if (isYard) {
+            if (this.sceneHintPill) this.sceneHintPill.textContent = "";
+            this.scenePortalLabel.textContent = "狮王之傲旅店";
+            this.scenePortalBadge.textContent = String(cabinQuests.length);
+            this.scenePortalBadge.classList.toggle("is-hidden", cabinQuests.length === 0);
+        } else if (isHome) {
+            if (this.sceneHintPill) this.sceneHintPill.textContent = "";
+            this.scenePortalLabel.textContent = "走出家门到院子空地";
+            this.scenePortalBadge.textContent = String(activeQuests.length);
+            this.scenePortalBadge.classList.toggle("is-hidden", activeQuests.length === 0);
+        } else {
+            if (this.sceneHintPill) this.sceneHintPill.textContent = "";
+            this.scenePortalLabel.textContent = "返回闪金镇";
+            this.scenePortalBadge.textContent = String(yardQuests.length);
+            this.scenePortalBadge.classList.toggle("is-hidden", yardQuests.length === 0);
+        }
+
+        const ownsTiger = Boolean(this.state.hero.ownsTigerMount);
+        const isMounted = Boolean(this.world3d?.isHeroMountedOnTiger && isYard);
+        if (this.toggleTigerMountBtn) {
+            this.toggleTigerMountBtn.classList.toggle("is-hidden", !ownsTiger);
+            const span = this.toggleTigerMountBtn.querySelector("span");
+            if (span) {
+                span.textContent = isMounted ? "下战虎" : "骑乘战虎";
+            }
+        }
+
+        const npcStatusList = [];
+
+        for (const npc of NPCS) {
+            const npcQuests = activeQuests.filter((q) => q.npcId === npc.id);
+            const readyQuests = npcQuests.filter((q) => isQuestObjectivesAllDone(q));
+
+            let markerMode = "excl";
+            let subStatus = "";
+            let cardDesc = npc.roleTag;
+
+            if (npc.id === "quartermaster") {
+                const canBuy = this.state.rewards.filter(
+                    (r) => (r.stock === -1 || r.stock > 0) && this.state.hero.points >= r.cost
+                ).length;
+                markerMode = "gift";
+                subStatus = canBuy > 0 ? `可兑 ${canBuy}` : "";
+                cardDesc = canBuy > 0 ? `可兑 ${canBuy} 项战利品` : "战利品军需官";
+            } else if (readyQuests.length > 0) {
+                markerMode = "turnin";
+                subStatus = `待交付 ${readyQuests.length}`;
+                cardDesc = `${readyQuests.length} 项委托待交付`;
+            } else if (npcQuests.length > 0) {
+                markerMode = "silver";
+                subStatus = `进行中 ${npcQuests.length}`;
+                cardDesc = `${npcQuests.length} 项委托进行中`;
+            }
+
+            npcStatusList.push({
+                id: npc.id,
+                name: npc.name,
+                subStatus,
+                markerMode
+            });
+
+            // Quick jump directory cards below the 3D viewport (only when in Goldshire / Tavern; Home shows Home interactive cards!)
+            if (isHome) continue;
+
+            const card = document.createElement("div");
+            card.className = "npc-quick-card";
+            const cImg = document.createElement("img");
+            cImg.src = npc.avatar;
+            cImg.alt = npc.name;
+
+            const cInfo = document.createElement("div");
+            cInfo.className = "npc-quick-info";
+            const locChip = document.createElement("span");
+            locChip.className = "npc-loc-chip";
+            locChip.textContent = `${npc.locationBadge} · ${npc.roleTag}`;
+            const cTitle = document.createElement("h3");
+            cTitle.textContent = npc.name;
+            const cDesc = document.createElement("p");
+            cDesc.textContent = cardDesc;
+            cInfo.append(locChip, cTitle, cDesc);
+
+            const actWrap = document.createElement("div");
+            actWrap.className = "npc-card-actions";
+
+            if (npc.id === "quartermaster") {
+                const cBtn = document.createElement("button");
+                cBtn.type = "button";
+                cBtn.className = "wow-btn-gold wow-btn-sm";
+                cBtn.textContent = "登哨塔兑宝物";
+                cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+                actWrap.appendChild(cBtn);
+            } else if (npcQuests.length > 0) {
+                const walkBtn = document.createElement("button");
+                walkBtn.type = "button";
+                walkBtn.className = "wow-btn-stone wow-btn-sm";
+                walkBtn.textContent = `走过去交付 (${npcQuests.length})`;
+                walkBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+
+                const quickBtn = document.createElement("button");
+                quickBtn.type = "button";
+                quickBtn.className = "wow-btn-gold wow-btn-sm";
+                quickBtn.textContent = npcQuests.length === 1 ? "快捷交付" : "选任务快捷交付";
+                quickBtn.title = "免传照片、截图或文件，直接按创建时锁定的奖励一键交付";
+                quickBtn.addEventListener("click", () => {
+                    if (npcQuests.length === 1) {
+                        this.stagedProofs = [];
+                        this._completeQuestTurnIn(npcQuests[0]);
+                    } else {
+                        this.openNpcInteraction(npc.id);
+                    }
+                });
+                actWrap.append(walkBtn, quickBtn);
+            } else {
+                const cBtn = document.createElement("button");
+                cBtn.type = "button";
+                cBtn.className = "wow-btn-crimson wow-btn-sm";
+                cBtn.textContent = "立下委托";
+                cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
+                actWrap.appendChild(cBtn);
+            }
+
+            card.append(cImg, cInfo, actWrap);
+            this.npcQuickGrid.appendChild(card);
+        }
+
+        if (isHome) {
+            this._renderHomeQuickCards();
+        }
+
+        if (this.world3d) {
+            const h = this.state.hero;
+            const lyingSuffix = (isHome && this.world3d.isHeroLyingOnChair) ? " · 惬意躺平中 Zzz" : "";
+            const mountSuffix = (isYard && this.world3d.isHeroMountedOnTiger) ? " · 迅捷暗夜战虎" : "";
+            this.world3d.syncState({
+                heroTitleText: `Lv.${h.level || 1} ${h.name || "暗夜精灵法师"}${mountSuffix}${lyingSuffix}`,
+                npcStatusList,
+                ownsTigerMount: Boolean(h.ownsTigerMount)
+            });
+        }
+    }
+
+    toggleHeroTigerMount(forceMount = null) {
+        if (!this.state.hero.ownsTigerMount) return;
+        if (this.activeTab !== "camp") {
+            this.switchTab("camp");
+        }
+        if (this.currentScene !== "yard") {
+            const fromHome = this.currentScene === "home";
+            this.setScene("yard", { spawnFromBridge: fromHome });
+        }
+        if (!this.world3d) return;
+        const nextMounted = forceMount !== null ? Boolean(forceMount) : !this.world3d.isHeroMountedOnTiger;
+        this.world3d.setTigerMountState({ owned: true, mounted: nextMounted });
+        if (nextMounted) {
+            this.sfx.playTigerRoar();
+            this.showLootToast("已召唤并骑上【迅捷暗夜装甲战虎】！快在闪金镇与过桥对岸空地尽情驰骋吧！");
+        } else {
+            this.showLootToast("已从【迅捷暗夜装甲战虎】下坐骑，战虎停驻在过桥对岸自家空地。");
+        }
+        this.renderCamp();
+    }
+
+    _renderHomeQuickCards() {
+        const h = this.state.hero;
+        const isLying = Boolean(this.world3d?.isHeroLyingOnChair);
+        const petCount = Number(h.catPetCount) || 0;
+        const rareCount = Number(h.catRareMeowCount) || 0;
+        const totalSkillPts = (this.state.dimensions || []).reduce((acc, d) => acc + (Number(d.points) || 0), 0);
+
+        const homeCards = [
+            {
+                key: "calendar",
+                icon: ASSET_ICONS.chroniclerAvatar || "/apps/wow-quest-log/assets/npc-chronicler.webp",
+                loc: "我的家·红篷木轮记事小摊",
+                title: "博丁 <每日记事>",
+                desc: "打开魔兽原版月历页面，记录并查看每天做了什么事情！",
+                btnText: "打开每日日历",
+                btnClass: "wow-btn-gold wow-btn-sm"
+            },
+            {
+                key: "attributes",
+                icon: ASSET_ICONS.skills.vision,
+                loc: "我的家·奥术星盘魔镜台",
+                title: "查看我的属性",
+                desc: `当前 Lv.${h.level || 1} · 全维属性总计 ${totalSkillPts} 点`,
+                btnText: "走过去看属性",
+                btnClass: "wow-btn-crimson wow-btn-sm"
+            },
+            {
+                key: "chair",
+                icon: ASSET_ICONS.rewards.rw_1,
+                loc: "我的家·壁炉暖火旁",
+                title: "壁炉软垫躺椅",
+                desc: isLying ? "你正舒舒服服躺在椅子上休息 Zzz" : "走过去躺在松软的长椅上放松片刻",
+                btnText: isLying ? "从躺椅起身" : "去椅子躺下",
+                btnClass: isLying ? "wow-btn-stone wow-btn-sm" : "wow-btn-gold wow-btn-sm"
+            },
+            {
+                key: "cat",
+                icon: "/apps/wow-quest-log/assets/home-cat.webp",
+                loc: "我的家·天鹅绒猫垫 · 3种叫声 (5%稀有)",
+                title: "家养灵猫·咪咪",
+                desc: petCount > 0
+                    ? `已摸 ${petCount} 次 · 触发 5% 稀有叫声 ${rareCount} 次`
+                    : "摸摸猫咪会发出 3 种叫声，有 5% 几率触发稀有传说喵歌！",
+                btnText: "摸摸猫咪",
+                btnClass: "wow-btn-gold wow-btn-sm"
+            }
+        ];
+
+        for (const item of homeCards) {
+            const card = document.createElement("div");
+            card.className = "npc-quick-card";
+            const cImg = document.createElement("img");
+            cImg.src = item.icon;
+            cImg.alt = item.title;
+
+            const cInfo = document.createElement("div");
+            cInfo.className = "npc-quick-info";
+            const locChip = document.createElement("span");
+            locChip.className = "npc-loc-chip";
+            locChip.textContent = item.loc;
+            const cTitle = document.createElement("h3");
+            cTitle.textContent = item.title;
+            const cDesc = document.createElement("p");
+            cDesc.textContent = item.desc;
+            cInfo.append(locChip, cTitle, cDesc);
+
+            const actWrap = document.createElement("div");
+            actWrap.className = "npc-card-actions";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = item.btnClass;
+            btn.dataset.homeQuickBtn = item.key;
+            btn.textContent = item.btnText;
+            btn.addEventListener("click", () => {
+                if (this.world3d && this.world3d.webglReady) {
+                    this.world3d.walkToAndInteractHomeProp(item.key);
+                } else {
+                    this._handleHomeAction(item.key, { isLying: !isLying });
+                }
+            });
+            actWrap.appendChild(btn);
+
+            card.append(cImg, cInfo, actWrap);
+            this.npcQuickGrid.appendChild(card);
+        }
+    }
+
+    async _handleHomeAction(action, payload = {}) {
+        if (action === "calendar") {
+            this.sfx.playQuestOpen();
+            this.openWowCalendarModal();
+            return;
+        }
+        if (action === "attributes") {
+            this.sfx.playQuestOpen();
+            this.openHomeAttributesMirror();
+            return;
+        }
+        if (action === "chair") {
+            const lying = payload?.isLying !== false;
+            this.sfx.playChairRelax(lying);
+            this.renderCamp();
+            this.showLootToast(
+                lying
+                    ? "已在自家壁炉软垫躺椅惬意躺下（点击地面、按方向键或再点躺椅即可起身）"
+                    : "已从软垫躺椅精神饱满地起身！"
+            );
+            return;
+        }
+        if (action === "cat") {
+            const meowRes = this.sfx.rollAndPlayCatMeow();
+            const h = this.state.hero;
+            h.catPetCount = (Number(h.catPetCount) || 0) + 1;
+            if (meowRes.isRare) {
+                h.catRareMeowCount = (Number(h.catRareMeowCount) || 0) + 1;
+            }
+            const subText = `已摸 ${h.catPetCount} 次 · 稀有 ${h.catRareMeowCount || 0} 次`;
+            if (this.world3d) {
+                this.world3d.triggerPetCatFeedback({
+                    bubbleText: meowRes.bubble,
+                    isRare: meowRes.isRare,
+                    subStatusText: subText
+                });
+            }
+            this.renderCamp();
+            this.showLootToast(meowRes.label);
+            await saveGameState(this.state);
+        }
+    }
+
+    openHomeAttributesMirror() {
+        this.world3d?.clearMoveKeys();
+        if (!this.homeAttrMirrorModal) {
+            this.switchTab("skills");
+            return;
+        }
+        const h = this.state.hero;
+        const dims = this.state.dimensions || [];
+        const completedCount = this.state.quests.filter((q) => q.status === "completed").length;
+        const totalSkillPts = dims.reduce((acc, d) => acc + (Number(d.points) || 0), 0);
+
+        this.homeMirrorHeroName.textContent = `${h.name || "奎尔萨拉斯精灵领主"} · 宅邸奥术属性魔镜`;
+        this.homeMirrorHeroRank.textContent = `Lv.${h.level || 1} ${getHeroRankTitle(h.level)}`;
+
+        this.homeMirrorStatsRow.innerHTML = `
+            <div class="attr-stat-pill">
+                <div class="num">Lv.${h.level || 1}</div>
+                <div class="lbl">英雄等级</div>
+            </div>
+            <div class="attr-stat-pill">
+                <div class="num" style="color: #facc15;">${h.points || 0}</div>
+                <div class="lbl">持有金</div>
+            </div>
+            <div class="attr-stat-pill">
+                <div class="num">${completedCount}</div>
+                <div class="lbl">累计凯旋委托</div>
+            </div>
+            <div class="attr-stat-pill">
+                <div class="num" style="color: #38bdf8;">${totalSkillPts}</div>
+                <div class="lbl">全维属性总点</div>
+            </div>
+        `;
+
+        this.homeMirrorDimsList.innerHTML = "";
+        for (const dim of dims) {
+            const pts = Number(dim.points) || 0;
+            const lv = Math.floor(pts / 20) + 1;
+            const inLvPts = pts % 20;
+            const pct = Math.min(100, Math.round((inLvPts / 20) * 100));
+            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+
+            const card = document.createElement("div");
+            card.className = "dim-row-card";
+            card.style.padding = "9px 12px";
+            card.innerHTML = `
+                <div class="dim-row-top" style="margin-bottom:6px;">
+                    <div class="dim-title-group" style="font-size:14px;">
+                        <div class="dim-icon-box" style="width:34px;height:34px;">
+                            <img src="${iconSrc}" alt="${dim.name}" class="dim-icon-img" />
+                        </div>
+                        <span style="color:${dim.color || "#38bdf8"};">${dim.name}</span>
+                        <span class="dim-lv-badge">Lv.${lv}</span>
+                    </div>
+                    <strong style="color:var(--wood-dark); font-size:12.5px;">${pts} 点 (${inLvPts}/20)</strong>
+                </div>
+                <div class="dim-prof-track" style="height:10px;">
+                    <div class="dim-prof-fill" style="width:${pct}%; background:${dim.color || "#38bdf8"};"></div>
+                </div>
+            `;
+            this.homeMirrorDimsList.appendChild(card);
+        }
+
+        this._renderAstrolabeCanvas(dims, this.homeAstrolabeCanvas, 94);
+        this.homeAttrMirrorModal.classList.remove("is-hidden");
+    }
+
+    approachAndInteractNpc(npcId, preselectQuestId = "") {
+        const npc = NPCS.find((n) => n.id === npcId);
+        if (!npc) return;
+        if (this.activeTab !== "camp") {
+            this.switchTab("camp");
+        }
+        if (this.currentScene !== npc.scene) {
+            this.setScene(npc.scene, { spawnAtDoor: true });
+        }
+        if (this.world3d && this.world3d.webglReady) {
+            const entry = this.world3d.npcEntries.get(npc.id);
+            if (entry) {
+                this.world3d.walkHeroToPoint(entry.approachPos, () => {
+                    this.openNpcInteraction(npc.id, preselectQuestId);
+                });
+                return;
+            }
+        }
+        this.openNpcInteraction(npc.id, preselectQuestId);
+    }
+
+    openNpcInteraction(npcId, preselectQuestId = "", { openedFromQuestLog = false } = {}) {
+        const npc = NPCS.find((n) => n.id === npcId);
+        if (!npc) return;
+
+        this.world3d?.clearMoveKeys();
+        this.sfx.playQuestOpen();
+        this.activeNpcModalId = npc.id;
+        this._openedNpcFromQuestLog = Boolean(openedFromQuestLog);
+        this.stagedProofs = [];
+
+        this.npcModalAvatar.src = npc.avatar;
+        this.npcModalName.textContent = npc.name;
+        if (this.npcModalLocBadge) {
+            this.npcModalLocBadge.textContent = npc.locationBadge;
+        }
+
+        if (npc.id === "quartermaster") {
+            this.npcModalQuote.textContent = npc.greetingIdle;
+            this._renderTreeSquirrelGiftDialog(npc);
+            this.npcDialogModal.classList.remove("is-hidden");
+            return;
+        }
+
+        const npcActiveQuests = this.state.quests.filter(
+            (q) => q.status === "active" && q.npcId === npc.id
+        );
+
+        // If a specific quest ID was clicked (e.g. from L Quest Log or specific turn-in action), show State B: Specific Quest Detail Page!
+        const directQuest = preselectQuestId
+            ? this.state.quests.find((q) => q.id === preselectQuestId)
+            : null;
+
+        if (directQuest) {
+            this.activeTurnInQuestId = directQuest.id;
+            this._renderClassicQuestDetailParchment(npc, directQuest);
+        } else {
+            this.activeTurnInQuestId = npcActiveQuests[0]?.id || "";
+            this._renderClassicNpcGossipParchment(npc, npcActiveQuests);
+        }
+        this.npcDialogModal.classList.remove("is-hidden");
+    }
+
+    _setNpcFooterButtons(buttons, rightOnly = false) {
+        if (!this.npcClassicFooter) return;
+        this.npcClassicFooter.innerHTML = "";
+        this.npcClassicFooter.classList.toggle("is-right-only", rightOnly);
+        for (const cfg of buttons) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            if (cfg.id) btn.id = cfg.id;
+            btn.className = "wow-classic-red-btn";
+            btn.textContent = cfg.label;
+            btn.disabled = Boolean(cfg.disabled);
+            btn.addEventListener("click", cfg.onClick);
+            this.npcClassicFooter.appendChild(btn);
+        }
+    }
+
+    _renderTreeSquirrelGiftDialog(npc) {
+        this.npcDialogBody.innerHTML = "";
+        const curPoints = Number(this.state.hero.points) || 0;
+
+        const greetP = document.createElement("p");
+        greetP.className = "wow-gossip-greeting";
+        greetP.textContent = `${npc.greetingIdle}（当前持有：${curPoints} 金）`;
+        this.npcDialogBody.appendChild(greetP);
+
+        const opts = document.createElement("div");
+        opts.className = "wow-gossip-options";
+
+        for (const rw of this.state.rewards) {
+            const isOwnedTiger = rw.id === "rw_tiger_mount" && Boolean(this.state.hero.ownsTigerMount);
+            const soldOut = rw.stock === 0 && !isOwnedTiger;
+            const canAfford = !soldOut && curPoints >= rw.cost;
+            const iconSrc = rw.iconUrl || ASSET_ICONS.rewards[rw.id] || ASSET_ICONS.rewards.default;
+
+            const row = document.createElement("div");
+            row.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-radius:4px;background:rgba(66,38,10,0.12);border:1px solid rgba(92,54,18,0.32);";
+            row.innerHTML = `
+                <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+                    <img src="${iconSrc}" alt="" style="width:38px;height:38px;border-radius:6px;border:1.5px solid #4a2e12;object-fit:cover;flex-shrink:0;" />
+                    <div style="min-width:0;">
+                        <div style="font-weight:800;color:#1b0f03;font-size:13.5px;">${rw.title}</div>
+                        <div style="font-size:12px;color:#5c2d06;font-weight:800;">${rw.cost} 金 · ${isOwnedTiger ? "已拥有 3D 坐骑" : (rw.stock === -1 ? "不限次" : `库存 ${rw.stock}`)}</div>
+                    </div>
+                </div>
+            `;
+            const buyBtn = document.createElement("button");
+            buyBtn.type = "button";
+            buyBtn.className = "wow-classic-red-btn";
+            buyBtn.style.minWidth = "78px";
+            buyBtn.style.height = "26px";
+            buyBtn.style.padding = "0 10px";
+            buyBtn.style.fontSize = "12px";
+
+            if (isOwnedTiger) {
+                buyBtn.textContent = "骑乘战虎";
+                buyBtn.addEventListener("click", () => {
+                    this.npcDialogModal.classList.add("is-hidden");
+                    this.toggleHeroTigerMount(true);
+                });
+            } else {
+                buyBtn.disabled = !canAfford;
+                buyBtn.textContent = soldOut ? "已兑完" : (canAfford ? "购买" : `差${rw.cost - curPoints}金`);
+                buyBtn.addEventListener("click", async () => {
+                    await this._redeemReward(rw);
+                    this._renderTreeSquirrelGiftDialog(npc);
+                });
+            }
+            row.appendChild(buyBtn);
+            opts.appendChild(row);
+        }
+
+        const addGiftOpt = document.createElement("button");
+        addGiftOpt.type = "button";
+        addGiftOpt.className = "wow-gossip-option-btn";
+        addGiftOpt.style.marginTop = "8px";
+        addGiftOpt.innerHTML = `<span class="wow-gossip-sym is-bag">礼</span><span>上架新的礼物奖赏...</span>`;
+        addGiftOpt.addEventListener("click", () => {
+            this.npcDialogModal.classList.add("is-hidden");
+            this.openRewardForm();
+        });
+        opts.appendChild(addGiftOpt);
+
+        this.npcDialogBody.appendChild(opts);
+
+        this._setNpcFooterButtons([
+            {
+                label: "完整宝库",
+                onClick: () => {
+                    this.npcDialogModal.classList.add("is-hidden");
+                    this.switchTab("shop");
+                }
+            },
+            {
+                label: "再见",
+                onClick: () => this.npcDialogModal.classList.add("is-hidden")
+            }
+        ], false);
+    }
+
+    /* State A: 1:1 Classic WoW NPC Gossip Parchment Page (m6ok3 - 01_截屏2026-12-11_11.30.53.png) */
+    _renderClassicNpcGossipParchment(npc, npcActiveQuests) {
+        this.npcDialogBody.innerHTML = "";
+        this._openedNpcFromQuestLog = false;
+
+        const greetP = document.createElement("p");
+        greetP.className = "wow-gossip-greeting";
+        greetP.textContent = npcActiveQuests.length > 0 ? npc.greetingTurnIn : npc.greetingIdle;
+        this.npcDialogBody.appendChild(greetP);
+
+        const opts = document.createElement("div");
+        opts.className = "wow-gossip-options";
+
+        // List every active quest at this NPC as a golden-highlighted clickable WoW quest row!
+        npcActiveQuests.forEach((q, idx) => {
+            const ready = isQuestObjectivesAllDone(q);
+            const rowBtn = document.createElement("button");
+            rowBtn.type = "button";
+            rowBtn.className = "wow-gossip-option-btn" + (idx === 0 ? " is-highlighted" : "");
+            const sym = document.createElement("span");
+            sym.className = "wow-gossip-sym " + (ready ? "is-turnin" : "is-silver");
+            sym.textContent = "?";
+            const txt = document.createElement("span");
+            txt.textContent = `${q.title} （${RARITY_LABELS[q.rarity] || "委托"}）`;
+            rowBtn.append(sym, txt);
+            rowBtn.addEventListener("click", () => {
+                this.sfx.playQuestOpen();
+                this.activeTurnInQuestId = q.id;
+                this.stagedProofs = [];
+                this._renderClassicQuestDetailParchment(npc, q);
+            });
+            opts.appendChild(rowBtn);
+        });
+
+        // Classic WoW "!" Option to Create a New Quest at This NPC
+        const newQuestRow = document.createElement("button");
+        newQuestRow.type = "button";
+        newQuestRow.className = "wow-gossip-option-btn" + (npcActiveQuests.length === 0 ? " is-highlighted" : "");
+        newQuestRow.innerHTML = `<span class="wow-gossip-sym is-excl">!</span><span>立下新的现实委托任务...</span>`;
+        newQuestRow.addEventListener("click", () => {
+            this.npcDialogModal.classList.add("is-hidden");
+            this.openQuestForm({ defaultNpcId: npc.id });
+        });
+        opts.appendChild(newQuestRow);
+
+        // Classic WoW Gossip Option to Open "L" Quest Log
+        const openLogRow = document.createElement("button");
+        openLogRow.type = "button";
+        openLogRow.className = "wow-gossip-option-btn";
+        openLogRow.innerHTML = `<span class="wow-gossip-sym is-bag">志</span><span>翻阅我的全部任务日志 (L)。</span>`;
+        openLogRow.addEventListener("click", () => {
+            this.npcDialogModal.classList.add("is-hidden");
+            this.toggleClassicQuestLog(true);
+        });
+        opts.appendChild(openLogRow);
+
+        this.npcDialogBody.appendChild(opts);
+
+        this._setNpcFooterButtons([
+            {
+                label: "再见",
+                onClick: () => this.npcDialogModal.classList.add("is-hidden")
+            }
+        ], true);
+    }
+
+    /* State B: 1:1 Classic WoW Specific Quest Detail Parchment Page (u3q2i - 01_截屏2026-12-11_11.30.58.png) */
+    _renderClassicQuestDetailParchment(npc, quest) {
+        this.npcDialogBody.innerHTML = "";
+        const basePts = Math.max(1, Math.floor(Number(quest.status === "completed" ? quest.settledPoints : quest.basePoints) || 50));
+        const baseXp = Math.max(10, Math.floor(Number(quest.status === "completed" ? quest.settledXp : quest.baseXp) || Math.round(basePts * 1.2)));
+        const plan = (quest.status === "completed" ? quest.settledSkills : quest.skillPlan) || {};
+
+        const titleEl = document.createElement("h3");
+        titleEl.className = "wow-qdetail-title";
+        titleEl.textContent = quest.title;
+        this.npcDialogBody.appendChild(titleEl);
+
+        const descEl = document.createElement("p");
+        descEl.className = "wow-qdetail-desc";
+        descEl.textContent = quest.description || `这是你在【${npc.locationBadge} · ${npc.name}】处立下的${quest.isDaily ? "日常试炼" : "战役委托"}。所有约定目标与奖赏均已锁定，完成后可直接完成任务领取赏金与经验！`;
+        this.npcDialogBody.appendChild(descEl);
+
+        const objH = document.createElement("h4");
+        objH.className = "wow-qdetail-h";
+        objH.textContent = "任务目标";
+        this.npcDialogBody.appendChild(objH);
+
+        const objWrap = document.createElement("div");
+        objWrap.style.cssText = "display:flex;flex-direction:column;gap:5px;margin-bottom:14px;";
+        for (const obj of quest.objectives || []) {
+            const p = document.createElement("div");
+            p.style.cssText = "font-size:14.5px;font-weight:600;color:#211305;line-height:1.5;";
+            p.textContent = `• ${obj.text}`;
+            objWrap.appendChild(p);
+        }
+        this.npcDialogBody.appendChild(objWrap);
+
+        const rwH = document.createElement("h4");
+        rwH.className = "wow-qdetail-h";
+        rwH.textContent = "奖励";
+        this.npcDialogBody.appendChild(rwH);
+
+        const goldLine = document.createElement("div");
+        goldLine.className = "wow-qdetail-reward-line";
+        goldLine.innerHTML = `
+            <span>你将得到：</span>
+            <span class="wow-qdetail-num">${basePts}</span>
+            <img src="${ASSET_ICONS.goldCoin}" alt="金" style="width:20px;height:20px;border-radius:50%;object-fit:cover;" />
+            <span style="font-size:13.5px;font-weight:800;">金</span>
+        `;
+        this.npcDialogBody.appendChild(goldLine);
+
+        const xpLine = document.createElement("div");
+        xpLine.className = "wow-qdetail-reward-line";
+        xpLine.innerHTML = `<span>经验值：</span><span class="wow-qdetail-num">${baseXp}</span>`;
+        this.npcDialogBody.appendChild(xpLine);
+
+        const skillParts = [];
+        for (const dim of this.state.dimensions || []) {
+            const val = Math.max(0, Math.floor(Number(plan[dim.id]) || 0));
+            if (val > 0) skillParts.push(`${dim.name} +${val}`);
+        }
+        if (skillParts.length > 0) {
+            const skLine = document.createElement("div");
+            skLine.className = "wow-qdetail-reward-line";
+            skLine.style.fontSize = "13.5px";
+            skLine.textContent = `属性成长： ${skillParts.join("  ·  ")}`;
+            this.npcDialogBody.appendChild(skLine);
+        }
+
+        if (quest.status === "active") {
+            const optFold = document.createElement("details");
+            optFold.style.cssText = "margin-top:14px;padding:7px 10px;border-radius:4px;background:rgba(56,31,8,0.10);border:1px dashed rgba(74,44,14,0.45);font-size:12.5px;color:#2c1a08;";
+            const optSum = document.createElement("summary");
+            optSum.style.cursor = "pointer";
+            optSum.style.fontWeight = "700";
+            optSum.textContent = "可选：附带归档文件（免传照片/截图，可直接点击左下角完成任务）";
+
+            const uploadZone = document.createElement("div");
+            uploadZone.id = "proofUploadZone";
+            uploadZone.style.cssText = "margin-top:8px;padding:8px;border-radius:4px;background:rgba(255,255,255,0.28);border:1px solid rgba(74,44,14,0.35);cursor:pointer;";
+            const fileInput = document.createElement("input");
+            fileInput.id = "proofFileInput";
+            fileInput.type = "file";
+            fileInput.multiple = true;
+            fileInput.className = "is-hidden";
+            const uploadPrompt = document.createElement("div");
+            uploadPrompt.innerHTML = `
+                <div style="font-weight:800;font-size:12px;color:#241506;">点击选择任意文档或截图（支持 Ctrl+V 粘贴）</div>
+                <div id="proofValidationStatus" style="font-size:11.5px;color:#4a2f13;margin-top:2px;">未附加文件也可直接完成任务</div>
+            `;
+            uploadZone.append(fileInput, uploadPrompt);
+            uploadZone.addEventListener("click", () => fileInput.click());
+            fileInput.addEventListener("change", () => {
+                if (fileInput.files?.length) {
+                    this._stageProofFiles(Array.from(fileInput.files));
+                    fileInput.value = "";
+                }
+            });
+            const stagedRow = document.createElement("div");
+            stagedRow.id = "stagedProofsRow";
+            stagedRow.className = "staged-proofs-row";
+            optFold.append(optSum, uploadZone, stagedRow);
+            this.npcDialogBody.appendChild(optFold);
+
+            this._setNpcFooterButtons([
+                {
+                    id: "confirmTurnInBtn",
+                    label: "完成任务",
+                    onClick: () => this._completeQuestTurnIn(quest)
+                },
+                {
+                    label: this._openedNpcFromQuestLog ? "再见" : "返回",
+                    onClick: () => {
+                        if (this._openedNpcFromQuestLog) {
+                            this.npcDialogModal.classList.add("is-hidden");
+                            this.toggleClassicQuestLog(true);
+                        } else {
+                            const activeList = this.state.quests.filter((q) => q.status === "active" && q.npcId === npc.id);
+                            this._renderClassicNpcGossipParchment(npc, activeList);
+                        }
+                    }
+                }
+            ], false);
+
+            this._refreshStagedProofsDom();
+            this._updateConfirmTurnInBtnText(quest);
+        } else {
+            this._setNpcFooterButtons([
+                {
+                    label: "再次接取",
+                    onClick: async () => {
+                        await this._cloneQuestAsActive(quest);
+                        this.npcDialogModal.classList.add("is-hidden");
+                    }
+                },
+                {
+                    label: "返回",
+                    onClick: () => {
+                        this.npcDialogModal.classList.add("is-hidden");
+                        if (this._openedNpcFromQuestLog) {
+                            this.toggleClassicQuestLog(true);
+                        }
+                    }
+                }
+            ], false);
+        }
+    }
+
+    /* ================= Classic WoW "L" Key Quest Log Panel (fcryp & l03ky) ================= */
+
+    toggleClassicQuestLog(forceOpen = null) {
+        if (!this.wowQuestLogModal) return;
+        const isHidden = this.wowQuestLogModal.classList.contains("is-hidden");
+        const nextOpen = forceOpen !== null ? Boolean(forceOpen) : isHidden;
+        if (nextOpen) {
+            this.world3d?.clearMoveKeys();
+            this.sfx.playQuestOpen();
+            this.renderClassicLQuestLog();
+            this.wowQuestLogModal.classList.remove("is-hidden");
+        } else {
+            this.wowQuestLogModal.classList.add("is-hidden");
+        }
+    }
+
+    renderClassicLQuestLog() {
+        if (!this.wowLLogList) return;
+        const activeQuests = this.state.quests.filter((q) => q.status === "active");
+        const completedQuests = this.state.quests.filter((q) => q.status === "completed").slice(0, 15);
+        if (this.lLogCountText) {
+            this.lLogCountText.textContent = `${activeQuests.length}/40`;
+        }
+
+        const qMatch = (q) => {
+            if (!this.lLogSearchQuery) return true;
+            const hay = `${q.title} ${q.description || ""} ${(q.objectives || []).map((o) => o.text).join(" ")}`.toLowerCase();
+            return hay.includes(this.lLogSearchQuery);
+        };
+
+        const zones = [
+            {
+                id: "zone_inn",
+                title: "狮王之傲旅店",
+                quests: activeQuests.filter((q) => q.npcId === "commander" && qMatch(q))
+            },
+            {
+                id: "zone_goldshire",
+                title: "闪金镇",
+                quests: activeQuests.filter((q) => q.npcId !== "commander" && qMatch(q))
+            }
+        ];
+        const matchedCompleted = completedQuests.filter(qMatch);
+        if (matchedCompleted.length > 0) {
+            zones.push({
+                id: "zone_history",
+                title: "已完成战绩",
+                quests: matchedCompleted
+            });
+        }
+
+        const levelByRarity = { common: 12, rare: 24, epic: 31, legendary: 38 };
+        this.wowLLogList.innerHTML = "";
+
+        let totalRendered = 0;
+        for (const z of zones) {
+            if (z.quests.length === 0) continue;
+            totalRendered += z.quests.length;
+            const collapsed = this.lLogCollapsedZones.has(z.id);
+
+            const zBtn = document.createElement("button");
+            zBtn.type = "button";
+            zBtn.className = "wow-llog-zone-header";
+            zBtn.innerHTML = `<span>${z.title}</span><span class="minus">${collapsed ? "+" : "−"}</span>`;
+            zBtn.addEventListener("click", () => {
+                if (collapsed) this.lLogCollapsedZones.delete(z.id);
+                else this.lLogCollapsedZones.add(z.id);
+                this.renderClassicLQuestLog();
+            });
+            this.wowLLogList.appendChild(zBtn);
+
+            if (collapsed) continue;
+
+            for (const q of z.quests) {
+                const ready = q.status === "completed" || isQuestObjectivesAllDone(q);
+                const item = document.createElement("div");
+                item.className = "wow-llog-item" + (this.activeTurnInQuestId === q.id ? " is-selected" : "");
+
+                const head = document.createElement("div");
+                head.className = "wow-llog-item-head";
+
+                const tBtn = document.createElement("button");
+                tBtn.type = "button";
+                tBtn.className = "wow-llog-title-btn";
+
+                const circle = document.createElement("span");
+                circle.className = "wow-llog-circle " + (ready ? "is-ready" : "is-prog");
+                circle.textContent = ready ? "?" : "•••";
+
+                const lvNum = levelByRarity[q.rarity] || 20;
+                const tSpan = document.createElement("span");
+                tSpan.className = `wow-llog-qcolor-${q.rarity || "rare"}`;
+                tSpan.textContent = `[${lvNum}] ${q.isDaily ? "[日常] " : ""}${q.title}`;
+
+                tBtn.append(circle, tSpan);
+                tBtn.addEventListener("click", () => {
+                    this.wowQuestLogModal.classList.add("is-hidden");
+                    const npc = NPCS.find((n) => n.id === q.npcId) || NPCS[0];
+                    this.openNpcInteraction(npc.id, q.id, { openedFromQuestLog: true });
+                });
+
+                const chkBtn = document.createElement("button");
+                chkBtn.type = "button";
+                chkBtn.className = "wow-llog-check";
+                chkBtn.title = q.status === "active" ? "切换目标完成标记" : "已完成";
+                chkBtn.textContent = ready ? "✓" : "";
+                chkBtn.addEventListener("click", async (ev) => {
+                    ev.stopPropagation();
+                    if (q.status !== "active") return;
+                    const nextDone = !ready;
+                    (q.objectives || []).forEach((o) => { o.done = nextDone; });
+                    this.sfx.playObjectiveTick();
+                    await saveGameState(this.state);
+                    this.renderAll();
+                });
+
+                head.append(tBtn, chkBtn);
+                item.appendChild(head);
+
+                const objsBox = document.createElement("div");
+                objsBox.className = "wow-llog-objs";
+                for (const obj of q.objectives || []) {
+                    const line = document.createElement("div");
+                    line.className = "wow-llog-obj-line";
+                    const cur = (q.status === "completed" || obj.done) ? 1 : 0;
+                    line.textContent = `-${cur}/1 ${obj.text}`;
+                    objsBox.appendChild(line);
+                }
+                item.appendChild(objsBox);
+                this.wowLLogList.appendChild(item);
+            }
+        }
+
+        if (totalRendered === 0) {
+            const empty = document.createElement("div");
+            empty.style.cssText = "padding:32px 16px;text-align:center;color:#9e9180;font-size:13.5px;";
+            empty.textContent = this.lLogSearchQuery ? "未找到匹配的任务日志。" : "当前暂无任务，点击右上角「+ 新建」立下一项新委托吧！";
+            this.wowLLogList.appendChild(empty);
+        }
+    }
+
+    /* ================= Classic WoW Monthly Daily Chronicle Calendar (o8qw0 & snn93) ================= */
+
+    openWowCalendarModal() {
+        if (!this.wowCalendarModal) return;
+        this.world3d?.clearMoveKeys();
+        this.renderWowCalendar();
+        this.wowCalendarModal.classList.remove("is-hidden");
+    }
+
+    _toDateKey(year, month0, day) {
+        return `${year}-${String(month0 + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    _getCalendarEventsForDateKey(dateKey) {
+        const events = [];
+        if (this.calFilterMode !== "quests") {
+            const notes = (this.state.dailyLogs && this.state.dailyLogs[dateKey]) || [];
+            for (const n of notes) {
+                events.push({ kind: "note", id: n.id, text: n.text, createdAt: n.createdAt });
+            }
+        }
+        if (this.calFilterMode !== "notes") {
+            for (const q of this.state.quests || []) {
+                if (q.status !== "completed" || !q.completedAt) continue;
+                const d = new Date(q.completedAt);
+                const qKey = this._toDateKey(d.getFullYear(), d.getMonth(), d.getDate());
+                if (qKey === dateKey) {
+                    events.push({ kind: "quest", id: q.id, text: `★ ${q.title}`, gold: q.settledPoints });
+                }
+            }
+        }
+        return events;
+    }
+
+    renderWowCalendar() {
+        if (!this.wowCalGrid) return;
+        const y = this.calViewYear;
+        const m = this.calViewMonth;
+
+        if (this.calMonthNameText) this.calMonthNameText.textContent = `${m + 1}月`;
+        if (this.calYearText) this.calYearText.textContent = String(y);
+
+        const firstDayDow = new Date(y, m, 1).getDay(); // 0=Sun..6=Sat
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const prevMonthDays = new Date(y, m, 0).getDate();
+
+        const now = new Date();
+        const todayKey = this._toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+        this.wowCalGrid.innerHTML = "";
+
+        for (let idx = 0; idx < 42; idx++) {
+            let cellYear = y;
+            let cellMonth = m;
+            let dayNum = 1;
+            let isOther = false;
+
+            if (idx < firstDayDow) {
+                isOther = true;
+                dayNum = prevMonthDays - firstDayDow + idx + 1;
+                cellMonth = m - 1;
+                if (cellMonth < 0) {
+                    cellMonth = 11;
+                    cellYear -= 1;
+                }
+            } else if (idx >= firstDayDow + daysInMonth) {
+                isOther = true;
+                dayNum = idx - (firstDayDow + daysInMonth) + 1;
+                cellMonth = m + 1;
+                if (cellMonth > 11) {
+                    cellMonth = 0;
+                    cellYear += 1;
+                }
+            } else {
+                dayNum = idx - firstDayDow + 1;
+            }
+
+            const dateKey = this._toDateKey(cellYear, cellMonth, dayNum);
+            const evs = this._getCalendarEventsForDateKey(dateKey);
+
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.className = "wow-cal-cell"
+                + (isOther ? " is-other-month" : "")
+                + (evs.length > 0 ? " has-records" : "")
+                + (dateKey === todayKey ? " is-today" : "")
+                + (dateKey === this.calSelectedDateKey ? " is-selected" : "");
+            cell.dataset.dateKey = dateKey;
+
+            const numDiv = document.createElement("div");
+            numDiv.className = "wow-cal-daynum";
+            numDiv.textContent = String(dayNum);
+
+            const evBox = document.createElement("div");
+            evBox.className = "wow-cal-events";
+            for (const ev of evs.slice(0, 3)) {
+                const line = document.createElement("div");
+                line.className = "wow-cal-ev-line" + (ev.kind === "quest" ? " is-quest" : "");
+                line.textContent = ev.text;
+                evBox.appendChild(line);
+            }
+            if (evs.length > 3) {
+                const more = document.createElement("div");
+                more.className = "wow-cal-ev-line";
+                more.textContent = `还有 ${evs.length - 3} 项...`;
+                evBox.appendChild(more);
+            }
+
+            cell.append(numDiv, evBox);
+            cell.addEventListener("click", () => {
+                this.calSelectedDateKey = dateKey;
+                if (isOther) {
+                    this.calViewYear = cellYear;
+                    this.calViewMonth = cellMonth;
+                }
+                this.renderWowCalendar();
+            });
+            this.wowCalGrid.appendChild(cell);
+        }
+
+        // Render Selected Day Editor & Record List
+        if (this.calSelectedDateHeading) {
+            this.calSelectedDateHeading.textContent = `${this.calSelectedDateKey} · 当日记录（每天做了什么事情）`;
+        }
+        if (this.wowCalEntryList) {
+            this.wowCalEntryList.innerHTML = "";
+            const selectedEvs = this._getCalendarEventsForDateKey(this.calSelectedDateKey);
+            if (selectedEvs.length === 0) {
+                const empty = document.createElement("div");
+                empty.style.cssText = "color:#94a3b8;font-size:12.5px;padding:6px 2px;";
+                empty.textContent = "这一天还没有记事，在上方输入框写下你今天做了什么事情吧！";
+                this.wowCalEntryList.appendChild(empty);
+            } else {
+                for (const ev of selectedEvs) {
+                    const row = document.createElement("div");
+                    row.className = "wow-cal-entry-item";
+                    const txt = document.createElement("span");
+                    txt.textContent = ev.kind === "quest" ? `${ev.text}（已完成委托 +${ev.gold || 0} 金）` : `• ${ev.text}`;
+                    row.appendChild(txt);
+
+                    if (ev.kind === "note") {
+                        const delBtn = document.createElement("button");
+                        delBtn.type = "button";
+                        delBtn.className = "wow-classic-close-x";
+                        delBtn.style.width = "22px";
+                        delBtn.style.height = "22px";
+                        delBtn.style.fontSize = "11px";
+                        delBtn.textContent = "✕";
+                        delBtn.title = "删除此条记录";
+                        delBtn.addEventListener("click", async () => {
+                            const arr = this.state.dailyLogs[this.calSelectedDateKey] || [];
+                            this.state.dailyLogs[this.calSelectedDateKey] = arr.filter((x) => x.id !== ev.id);
+                            await saveGameState(this.state);
+                            this.renderWowCalendar();
+                        });
+                        row.appendChild(delBtn);
+                    }
+                    this.wowCalEntryList.appendChild(row);
+                }
+            }
+        }
+    }
+
+    async _handleAddDailyCalendarNote() {
+        if (!this.wowCalNoteInput) return;
+        const text = (this.wowCalNoteInput.value || "").trim();
+        if (!text) return;
+        if (!this.state.dailyLogs || typeof this.state.dailyLogs !== "object") {
+            this.state.dailyLogs = {};
+        }
+        const key = this.calSelectedDateKey;
+        if (!Array.isArray(this.state.dailyLogs[key])) {
+            this.state.dailyLogs[key] = [];
+        }
+        this.state.dailyLogs[key].unshift({
+            id: `dlog_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            text,
+            createdAt: Date.now()
+        });
+        this.wowCalNoteInput.value = "";
+        this.sfx.playObjectiveTick();
+        await saveGameState(this.state);
+        this.renderWowCalendar();
+        this.showLootToast(`已由博丁记入【${key}】日历：${text}`);
+    }
+
+    async _stageProofFiles(files) {
+        this._stagingInFlight = (this._stagingInFlight || 0) + 1;
+        this._updateConfirmTurnInBtnText();
+        try {
+            for (const file of files.slice(0, 8)) {
+                const prepared = await prepareProofFileForStaging(file);
+                this.stagedProofs.push({
+                    tempId: `tmp_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                    ...prepared
+                });
+            }
+        } finally {
+            this._stagingInFlight = Math.max(0, (this._stagingInFlight || 1) - 1);
+            this._refreshStagedProofsDom();
+            this._updateConfirmTurnInBtnText();
+        }
+    }
+
+    _refreshStagedProofsDom() {
+        const row = document.getElementById("stagedProofsRow");
+        const statusEl = document.getElementById("proofValidationStatus");
+        if (!row) return;
+        row.innerHTML = "";
+
+        for (const item of this.stagedProofs) {
+            if (item.category === "image") {
+                const box = document.createElement("div");
+                box.className = "staged-proof-item";
+                const img = document.createElement("img");
+                img.src = item.dataUrl;
+                img.alt = item.name;
+                const rm = document.createElement("button");
+                rm.type = "button";
+                rm.className = "staged-proof-rm";
+                rm.textContent = "✕";
+                rm.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    this.stagedProofs = this.stagedProofs.filter((x) => x.tempId !== item.tempId);
+                    this._refreshStagedProofsDom();
+                    this._updateConfirmTurnInBtnText();
+                });
+                box.append(img, rm);
+                row.appendChild(box);
+            } else {
+                const pill = document.createElement("div");
+                pill.className = "staged-file-pill";
+                pill.innerHTML = `<img src="${ASSET_ICONS.questScroll}" alt="" class="ai-icon-inline" /><span>${item.name} (${formatBytes(item.size)})</span>`;
+                const rm = document.createElement("button");
+                rm.type = "button";
+                rm.style.border = "none";
+                rm.style.background = "transparent";
+                rm.style.color = "#ef4444";
+                rm.style.fontWeight = "900";
+                rm.textContent = "✕";
+                rm.addEventListener("click", () => {
+                    this.stagedProofs = this.stagedProofs.filter((x) => x.tempId !== item.tempId);
+                    this._refreshStagedProofsDom();
+                    this._updateConfirmTurnInBtnText();
+                });
+                pill.appendChild(rm);
+                row.appendChild(pill);
+            }
+        }
+
+        if (statusEl) {
+            if (this.stagedProofs.length > 0) {
+                statusEl.style.color = "#4ade80";
+                statusEl.style.fontWeight = "800";
+                statusEl.textContent = `已附带 ${this.stagedProofs.length} 份可选文件（交付后同步归档至「打卡资料库」）`;
+            } else {
+                statusEl.style.color = "var(--ink-sub)";
+                statusEl.style.fontWeight = "700";
+                statusEl.textContent = "未附加文件也可直接点击下方「快捷交付」一键完成";
+            }
+        }
+    }
+
+    _updateConfirmTurnInBtnText() {
+        const btn = document.getElementById("confirmTurnInBtn");
+        if (!btn) return;
+        if (this._stagingInFlight > 0) {
+            btn.disabled = true;
+            btn.textContent = "读取中...";
+            return;
+        }
+        btn.disabled = false;
+        btn.textContent = this.stagedProofs.length > 0 ? "完成并归档" : "完成任务";
+    }
+
+    async _completeQuestTurnIn(quest) {
+        if (!quest || quest.status === "completed") return;
+
+        // Strictly settle using locked creation-time options (no tampering or overrides!)
+        const settledPoints = Math.max(1, Math.floor(Number(quest.basePoints) || 50));
+        const settledXp = Math.max(10, Math.floor(Number(quest.baseXp) || Math.round(settledPoints * 1.2)));
+        const settledSkills = {};
+        for (const [dimId, rawVal] of Object.entries(quest.skillPlan || {})) {
+            const val = Math.max(0, Math.floor(Number(rawVal) || 0));
+            if (val > 0) settledSkills[dimId] = val;
+        }
+
+        const now = Date.now();
+        const monthKey = toMonthKey(now);
+
+        const savedIds = [];
+        for (const sp of this.stagedProofs) {
+            const rec = await saveProofFileRecord({
+                ...sp,
+                questId: quest.id,
+                questTitle: quest.title,
+                npcId: quest.npcId,
+                monthKey
+            });
+            savedIds.push(rec.id);
+        }
+
+        if (Array.isArray(quest.objectives)) {
+            quest.objectives.forEach((o) => { o.done = true; });
+        }
+        quest.status = "completed";
+        quest.completedAt = now;
+        quest.completedMonth = monthKey;
+        quest.settledPoints = settledPoints;
+        quest.settledXp = settledXp;
+        quest.settledSkills = settledSkills;
+        quest.settleNote = "";
+        quest.proofIds = savedIds;
+
+        const hero = this.state.hero;
+        hero.points = (Number(hero.points) || 0) + settledPoints;
+        hero.totalEarnedPoints = (Number(hero.totalEarnedPoints) || 0) + settledPoints;
+        hero.completedCount = (Number(hero.completedCount) || 0) + 1;
+
+        hero.xp = (Number(hero.xp) || 0) + settledXp;
+        let leveledUp = false;
+        while (hero.xp >= xpForNextLevel(hero.level)) {
+            hero.xp -= xpForNextLevel(hero.level);
+            hero.level = (Number(hero.level) || 1) + 1;
+            leveledUp = true;
+        }
+
+        for (const [dimId, addVal] of Object.entries(settledSkills)) {
+            const dim = (this.state.dimensions || []).find((d) => d.id === dimId);
+            if (dim) {
+                dim.points = (Number(dim.points) || 0) + addVal;
+            }
+        }
+
+        await saveGameState(this.state);
+        this.allVaultFiles = await getAllProofFiles();
+        this.stagedProofs = [];
+        this.npcDialogModal.classList.add("is-hidden");
+
+        if (leveledUp) {
+            this.sfx.playLevelUp();
+        } else {
+            this.sfx.playQuestTurnIn();
+        }
+
+        this._playCampTurnInBeam(settledPoints);
+        this.renderAll();
+
+        this.launchGoldenCelebration({
+            questTitle: quest.title,
+            pointsGained: settledPoints,
+            xpGained: settledXp,
+            leveledUp,
+            newLevel: hero.level,
+            skillGains: settledSkills
+        });
+    }
+
+    _playCampTurnInBeam(points) {
+        const beam = document.createElement("div");
+        beam.className = "turnin-beam";
+        beam.style.left = "50%";
+        beam.style.top = "62%";
+
+        const gain = document.createElement("div");
+        gain.className = "floating-gain";
+        gain.style.left = "50%";
+        gain.style.top = "52%";
+        gain.textContent = `+${points} 金!`;
+
+        this.campEffectsLayer.append(beam, gain);
+        setTimeout(() => {
+            beam.remove();
+            gain.remove();
+        }, 1600);
+    }
+
+    /* ================= Uplifting Golden Flash & Level-Up Celebration ================= */
+
+    launchGoldenCelebration({ questTitle, pointsGained, xpGained, leveledUp, newLevel, skillGains = {} }) {
+        this.celebEyebrow.textContent = leveledUp
+            ? "LEVEL UP · 现实与英雄同步晋升"
+            : "QUEST COMPLETED · 委托凯旋";
+        this.celebHeadline.textContent = leveledUp
+            ? `圣光闪耀！晋升至 Lv.${newLevel}`
+            : "圣光闪耀！委托圆满凯旋";
+        this.celebQuestName.textContent = `已完成：【${questTitle}】`;
+
+        if (leveledUp) {
+            this.celebLevelUpBox.textContent = `解锁新军衔：Lv.${newLevel} ${getHeroRankTitle(newLevel)}`;
+            this.celebLevelUpBox.classList.remove("is-hidden");
+        } else {
+            this.celebLevelUpBox.classList.add("is-hidden");
+        }
+
+        this.celebRewardsRow.innerHTML = `
+            <span class="celeb-gain-pill" style="display:inline-flex;align-items:center;gap:6px;">
+                <img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" />
+                <span>+${pointsGained} 金</span>
+            </span>
+            <span class="celeb-gain-pill" style="color:#e9d5ff; border-color:#a855f7; background:rgba(147,51,234,0.18);">角色经验 +${xpGained} XP</span>
+        `;
+
+        this.celebSkillsRow.innerHTML = "";
+        for (const [dimId, val] of Object.entries(skillGains)) {
+            if (!val) continue;
+            const dim = (this.state.dimensions || []).find((d) => d.id === dimId);
+            if (!dim) continue;
+            const pill = document.createElement("span");
+            pill.className = "celeb-skill-pill";
+            pill.style.display = "inline-flex";
+            pill.style.alignItems = "center";
+            pill.style.gap = "6px";
+            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+            pill.innerHTML = `<img src="${iconSrc}" alt="" class="ai-icon-inline" /><span>${dim.name} +${val}</span>`;
+            this.celebSkillsRow.appendChild(pill);
+        }
+
+        this.celebrationOverlay.classList.remove("is-hidden");
+        this._startGoldenParticlesCanvas(leveledUp);
+    }
+
+    _startGoldenParticlesCanvas(leveledUp) {
+        if (this._celebAnimId) cancelAnimationFrame(this._celebAnimId);
+        const canvas = this.celebrationCanvas;
+        const w = (canvas.width = window.innerWidth || 1280);
+        const h = (canvas.height = window.innerHeight || 800);
+        const ctx = canvas.getContext("2d");
+
+        const particles = Array.from({ length: leveledUp ? 135 : 95 }, () => ({
+            x: w * 0.5 + (Math.random() - 0.5) * 360,
+            y: h * 0.65 + (Math.random() - 0.5) * 220,
+            vx: (Math.random() - 0.5) * 5.0,
+            vy: -2.2 - Math.random() * 5.4,
+            r: 2.5 + Math.random() * 4.5,
+            alpha: 0.72 + Math.random() * 0.28,
+            kind: Math.random() > 0.28 ? "gold" : "leaf"
+        }));
+
+        let frame = 0;
+        const tick = () => {
+            if (this.celebrationOverlay.classList.contains("is-hidden")) return;
+            frame += 1;
+            ctx.clearRect(0, 0, w, h);
+
+            const pillarAlpha = Math.max(0.08, 0.5 - frame * 0.0025);
+            const grad = ctx.createLinearGradient(w * 0.5 - 140, 0, w * 0.5 + 140, 0);
+            grad.addColorStop(0, "rgba(250, 204, 21, 0)");
+            grad.addColorStop(0.5, `rgba(254, 240, 138, ${pillarAlpha})`);
+            grad.addColorStop(1, "rgba(250, 204, 21, 0)");
+            ctx.fillStyle = grad;
+            ctx.fillRect(w * 0.5 - 140, 0, 280, h);
+
+            if (frame < 75) {
+                const rad = frame * 8.5;
+                ctx.beginPath();
+                ctx.arc(w * 0.5, h * 0.48, rad, 0, Math.PI * 2);
+                ctx.strokeStyle = `rgba(253, 224, 71, ${Math.max(0, 0.78 - frame / 75)})`;
+                ctx.lineWidth = 4;
+                ctx.stroke();
+            }
+
+            for (const p of particles) {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.alpha -= 0.0045;
+                if (p.alpha <= 0 || p.y < -20) {
+                    p.x = w * 0.5 + (Math.random() - 0.5) * 300;
+                    p.y = h * 0.85;
+                    p.alpha = 0.85;
+                }
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = p.kind === "gold"
+                    ? `rgba(253, 224, 71, ${p.alpha})`
+                    : `rgba(110, 231, 183, ${p.alpha})`;
+                ctx.fill();
+            }
+
+            this._celebAnimId = requestAnimationFrame(tick);
+        };
+        this._celebAnimId = requestAnimationFrame(tick);
+    }
+
+    closeCelebration() {
+        this.celebrationOverlay.classList.add("is-hidden");
+        if (this._celebAnimId) {
+            cancelAnimationFrame(this._celebAnimId);
+            this._celebAnimId = null;
+        }
+    }
+
+    /* ================= Directory 2: View My Personal Attributes Panel ("查看我的属性") ================= */
+
+    renderSkills() {
+        const dims = this.state.dimensions || [];
+        this.dimensionsList.innerHTML = "";
+
+        for (const dim of dims) {
+            const pts = Number(dim.points) || 0;
+            const dimLv = Math.floor(pts / 20) + 1;
+            const inLvPts = pts % 20;
+            const pct = Math.round((inLvPts / 20) * 100);
+            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+
+            const card = document.createElement("div");
+            card.className = "dim-row-card";
+
+            const top = document.createElement("div");
+            top.className = "dim-row-top";
+
+            const left = document.createElement("div");
+            left.className = "dim-title-group";
+            left.innerHTML = `
+                <div class="dim-icon-box"><img src="${iconSrc}" alt="${dim.name}" class="dim-icon-img" /></div>
+                <span style="color:${dim.color || "#38a169"};">${dim.name}</span>
+                <span class="dim-lv-badge">Lv.${dimLv}</span>
+            `;
+
+            const right = document.createElement("div");
+            right.style.display = "flex";
+            right.style.alignItems = "center";
+            right.style.gap = "8px";
+            right.innerHTML = `<strong style="color:var(--wood-dark); font-size:13.5px;">累计 ${pts} 点 (${inLvPts}/20)</strong>`;
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "wow-btn-stone wow-btn-sm";
+            editBtn.textContent = "编辑";
+            editBtn.addEventListener("click", () => this.openDimensionForm(dim));
+            right.appendChild(editBtn);
+
+            if (dims.length > 3) {
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "wow-btn-stone wow-btn-sm";
+                delBtn.textContent = "✕";
+                delBtn.title = "删除此属性";
+                delBtn.addEventListener("click", async () => {
+                    if (confirm(`确定删除属性维度「${dim.name}」吗？`)) {
+                        this.state.dimensions = this.state.dimensions.filter((d) => d.id !== dim.id);
+                        this.renderAll();
+                        await saveGameState(this.state);
+                    }
+                });
+                right.appendChild(delBtn);
+            }
+
+            top.append(left, right);
+            card.appendChild(top);
+
+            const track = document.createElement("div");
+            track.className = "dim-prof-track";
+            const fill = document.createElement("div");
+            fill.className = "dim-prof-fill";
+            fill.style.width = `${pct}%`;
+            fill.style.background = dim.color || "#38a169";
+            track.appendChild(fill);
+            card.appendChild(track);
+
+            if (dim.desc) {
+                const dEl = document.createElement("div");
+                dEl.style.fontSize = "12px";
+                dEl.style.color = "var(--ink-sub)";
+                dEl.style.marginTop = "6px";
+                dEl.textContent = dim.desc;
+                card.appendChild(dEl);
+            }
+
+            this.dimensionsList.appendChild(card);
+        }
+
+        this._renderAstrolabeCanvas(dims);
+    }
+
+    _renderAstrolabeCanvas(dims, targetCanvas = null, customMaxR = 110) {
+        const canvas = targetCanvas || this.astrolabeCanvas;
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const W = canvas.width;
+        const H = canvas.height;
+        const cx = W / 2;
+        const cy = H / 2;
+        const maxR = customMaxR;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = "rgba(8, 12, 22, 0.34)";
+        ctx.fillRect(0, 0, W, H);
+
+        const N = Math.max(3, dims.length);
+        const maxVal = Math.max(20, ...dims.map((d) => Number(d.points) || 0));
+        const angleAt = (i) => -Math.PI / 2 + (i * 2 * Math.PI) / N;
+
+        ctx.strokeStyle = "rgba(250, 204, 21, 0.25)";
+        ctx.lineWidth = 1.2;
+        dims.forEach((_, i) => {
+            const a = angleAt(i);
+            ctx.beginPath();
+            ctx.moveTo(cx, cy);
+            ctx.lineTo(cx + Math.cos(a) * maxR, cy + Math.sin(a) * maxR);
+            ctx.stroke();
+        });
+
+        // Glowing Golden Azerothian Constellation Polygon
+        ctx.beginPath();
+        dims.forEach((d, i) => {
+            const a = angleAt(i);
+            const ratio = Math.max(0.18, Math.min(1, (Number(d.points) || 0) / maxVal));
+            const px = cx + Math.cos(a) * maxR * ratio;
+            const py = cy + Math.sin(a) * maxR * ratio;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fillStyle = "rgba(250, 204, 21, 0.30)";
+        ctx.fill();
+        ctx.lineWidth = 2.8;
+        ctx.strokeStyle = "#fde047";
+        ctx.stroke();
+
+        ctx.font = "bold 13px 'PingFang SC', 'Microsoft YaHei', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+
+        dims.forEach((d, i) => {
+            const a = angleAt(i);
+            const ratio = Math.max(0.18, Math.min(1, (Number(d.points) || 0) / maxVal));
+            const px = cx + Math.cos(a) * maxR * ratio;
+            const py = cy + Math.sin(a) * maxR * ratio;
+
+            ctx.beginPath();
+            ctx.arc(px, py, 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = "#38bdf8";
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = "#fef08a";
+            ctx.stroke();
+
+            const lx = cx + Math.cos(a) * (maxR + 34);
+            const ly = cy + Math.sin(a) * (maxR + 30);
+            const label = `${d.name}`;
+            const tw = ctx.measureText(label).width + 14;
+            ctx.fillStyle = "rgba(15, 23, 42, 0.90)";
+            ctx.beginPath();
+            ctx.roundRect(lx - tw / 2, ly - 11, tw, 22, 10);
+            ctx.fill();
+            ctx.strokeStyle = "#d4af37";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = "#fde68a";
+            ctx.fillText(label, lx, ly);
+        });
+    }
+
+    _populateIconPickerStrip(containerEl, hiddenInput, previewImg) {
+        containerEl.innerHTML = "";
+        for (const item of PRESET_GALLERY_ICONS) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "icon-pick-btn" + (hiddenInput.value === item.url ? " is-picked" : "");
+            btn.title = item.label;
+            const img = document.createElement("img");
+            img.src = item.url;
+            img.alt = item.label;
+            btn.appendChild(img);
+            btn.addEventListener("click", () => {
+                hiddenInput.value = item.url;
+                previewImg.src = item.url;
+                containerEl.querySelectorAll(".icon-pick-btn").forEach((b) => b.classList.toggle("is-picked", b === btn));
+            });
+            containerEl.appendChild(btn);
+        }
+    }
+
+    openDimensionForm(dim = null) {
+        this.world3d?.clearMoveKeys();
+        const idEl = document.getElementById("dimFormId");
+        const nameEl = document.getElementById("dimFormName");
+        const colorEl = document.getElementById("dimFormColor");
+        const descEl = document.getElementById("dimFormDesc");
+
+        if (dim) {
+            this.dimFormModalTitle.textContent = "编辑个人属性维度";
+            idEl.value = dim.id;
+            nameEl.value = dim.name || "";
+            this.dimFormIconUrl.value = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+            colorEl.value = dim.color || "#38a169";
+            descEl.value = dim.desc || "";
+        } else {
+            this.dimFormModalTitle.textContent = "新增个人属性维度";
+            idEl.value = "";
+            nameEl.value = "";
+            this.dimFormIconUrl.value = ASSET_ICONS.skills.custom;
+            colorEl.value = "#38a169";
+            descEl.value = "";
+        }
+        this.dimFormIconPreview.src = this.dimFormIconUrl.value;
+        this._populateIconPickerStrip(this.dimIconPickerStrip, this.dimFormIconUrl, this.dimFormIconPreview);
+        this.dimensionFormModal.classList.remove("is-hidden");
+        setTimeout(() => nameEl.focus(), 40);
+    }
+
+    async _handleSaveDimensionForm() {
+        const id = document.getElementById("dimFormId").value.trim();
+        const name = document.getElementById("dimFormName").value.trim();
+        if (!name) return;
+        const iconUrl = this.dimFormIconUrl.value || ASSET_ICONS.skills.custom;
+        const color = document.getElementById("dimFormColor").value || "#38a169";
+        const desc = document.getElementById("dimFormDesc").value.trim();
+
+        if (id) {
+            const target = this.state.dimensions.find((d) => d.id === id);
+            if (target) Object.assign(target, { name, iconUrl, color, desc });
+        } else {
+            this.state.dimensions.push({
+                id: `dim_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`,
+                name,
+                iconUrl,
+                color,
+                desc,
+                points: 0
+            });
+        }
+        this.dimensionFormModal.classList.add("is-hidden");
+        this.renderAll();
+        await saveGameState(this.state);
+    }
+
+    /* ================= Directory 3: Quest Notebook & Monthly History Retrieval ================= */
+
+    renderQuestLog() {
+        const isHistory = this.questFilter === "completed";
+        this.monthlySummaryBar.classList.toggle("is-hidden", !isHistory);
+
+        const allCompleted = this.state.quests.filter((q) => q.status === "completed");
+        if (isHistory) {
+            this._populateMonthDropdown(this.historyMonthSelect, allCompleted.map((q) => q.completedMonth || toMonthKey(q.completedAt)), this.selectedHistoryMonth);
+            this.selectedHistoryMonth = this.historyMonthSelect.value || "all";
+        }
+
+        let list = this.state.quests.filter((q) => q.status === this.questFilter);
+        if (isHistory) {
+            if (this.selectedHistoryMonth !== "all") {
+                list = list.filter((q) => (q.completedMonth || toMonthKey(q.completedAt)) === this.selectedHistoryMonth);
+            }
+            if (this.historySearchQuery) {
+                list = list.filter((q) =>
+                    `${q.title} ${q.description || ""} ${q.settleNote || ""}`.toLowerCase().includes(this.historySearchQuery)
+                );
+            }
+            this._renderMonthlySummaryBadges(list);
+        }
+
+        list.sort((a, b) => (b.completedAt || b.createdAt) - (a.completedAt || a.createdAt));
+
+        if (!this.selectedQuestId || !list.some((q) => q.id === this.selectedQuestId)) {
+            this.selectedQuestId = list[0]?.id || "";
+        }
+
+        this.questListStack.innerHTML = "";
+        if (list.length === 0) {
+            const empty = document.createElement("div");
+            empty.style.color = "var(--ink-sub)";
+            empty.style.padding = "18px 8px";
+            empty.style.textAlign = "center";
+            empty.textContent = isHistory
+                ? "该月份暂无已交付的历史委托记录。"
+                : "当前没有进行中的委托，点击上方按钮自建主线工作或小院运动目标吧！";
+            this.questListStack.appendChild(empty);
+        }
+
+        for (const q of list) {
+            const npc = NPCS.find((n) => n.id === q.npcId) || NPCS[0];
+            const ready = q.status === "active" && isQuestObjectivesAllDone(q);
+
+            const row = document.createElement("button");
+            row.type = "button";
+            row.className = "quest-row-btn" + (q.id === this.selectedQuestId ? " is-selected" : "");
+
+            const iconImg = document.createElement("img");
+            iconImg.className = "ai-icon-inline";
+            iconImg.src = q.status === "completed" ? ASSET_ICONS.goldCoin : (ready ? ASSET_ICONS.markerTurnIn : ASSET_ICONS.questScroll);
+            iconImg.alt = "";
+
+            const main = document.createElement("div");
+            main.className = "q-row-main";
+
+            const title = document.createElement("div");
+            title.className = `q-row-title rarity-${q.rarity || "common"}`;
+            title.textContent = `${q.isDaily ? "[日常] " : ""}${q.title}`;
+
+            const sub = document.createElement("div");
+            sub.className = "q-row-sub";
+            if (q.status === "completed") {
+                sub.textContent = `${formatDateTime(q.completedAt)} · ${npc.locationBadge} ${npc.name}`;
+            } else {
+                const doneCnt = (q.objectives || []).filter((o) => o.done).length;
+                const totalCnt = (q.objectives || []).length;
+                sub.textContent = `${npc.locationBadge} · ${npc.name} (${doneCnt}/${totalCnt})`;
+            }
+            main.append(title, sub);
+
+            const pts = document.createElement("span");
+            pts.className = "q-row-pts";
+            pts.textContent = q.status === "completed" ? `+${q.settledPoints}` : `${q.basePoints}`;
+
+            row.append(iconImg, main, pts);
+            row.addEventListener("click", () => {
+                this.selectedQuestId = q.id;
+                this.renderQuestLog();
+            });
+            this.questListStack.appendChild(row);
+        }
+
+        const selected = list.find((q) => q.id === this.selectedQuestId);
+        this._renderQuestDetailParchment(selected);
+    }
+
+    _populateMonthDropdown(selectEl, monthKeys, currentVal) {
+        const uniqueMonths = Array.from(new Set(monthKeys.filter(Boolean))).sort().reverse();
+        const curMonth = toMonthKey(Date.now());
+        if (!uniqueMonths.includes(curMonth)) uniqueMonths.unshift(curMonth);
+
+        selectEl.innerHTML = "";
+        const allOpt = document.createElement("option");
+        allOpt.value = "all";
+        allOpt.textContent = "全部历史月份";
+        selectEl.appendChild(allOpt);
+
+        for (const mk of uniqueMonths) {
+            const opt = document.createElement("option");
+            opt.value = mk;
+            opt.textContent = formatMonthLabel(mk);
+            selectEl.appendChild(opt);
+        }
+        selectEl.value = uniqueMonths.includes(currentVal) || currentVal === "all" ? currentVal : "all";
+    }
+
+    _renderMonthlySummaryBadges(filteredCompleted) {
+        const totalGold = filteredCompleted.reduce((s, q) => s + (Number(q.settledPoints) || 0), 0);
+        const totalXp = filteredCompleted.reduce((s, q) => s + (Number(q.settledXp) || 0), 0);
+        const totalFiles = filteredCompleted.reduce((s, q) => s + ((q.proofIds || []).length), 0);
+
+        this.monthlyStatsBadges.innerHTML = `
+            <span class="month-stat-pill">完成委托 ${filteredCompleted.length} 项</span>
+            <span class="month-stat-pill" style="color:#facc15;">斩获 ${totalGold} 金</span>
+            <span class="month-stat-pill" style="color:#c084fc;">累计经验 ${totalXp} XP</span>
+            <span class="month-stat-pill" style="color:#38bdf8;">归档战报 ${totalFiles} 份</span>
+        `;
+    }
+
+    async _renderQuestDetailParchment(q) {
+        this.questDetailPane.innerHTML = "";
+        if (!q) {
+            this.questDetailPane.innerHTML = `
+                <div style="padding: 40px 12px; text-align: center; color: var(--ink-sub);">
+                    <h3 style="margin: 0 0 8px; color: var(--wood-dark);">艾泽拉斯 · 闪金镇委托卷轴</h3>
+                    <p style="margin: 0;">在左侧选择一项委托查看详情，或新建一项现实主线工作与训练试炼。</p>
+                </div>
+            `;
+            return;
+        }
+
+        const npc = NPCS.find((n) => n.id === q.npcId) || NPCS[0];
+
+        const head = document.createElement("div");
+        head.className = "parchment-head";
+
+        const tags = document.createElement("div");
+        tags.className = "parchment-tags";
+        const rTag = document.createElement("span");
+        rTag.className = "parchment-tag";
+        rTag.textContent = RARITY_LABELS[q.rarity] || "轻松日常";
+        const cTag = document.createElement("span");
+        cTag.className = "parchment-tag";
+        cTag.textContent = q.isDaily ? "日常试炼委托" : "单次战役委托";
+        const nTag = document.createElement("span");
+        nTag.className = "parchment-tag";
+        nTag.textContent = `${npc.locationBadge} · ${npc.name}`;
+        tags.append(rTag, cTag, nTag);
+
+        if (q.completedMonth) {
+            const mTag = document.createElement("span");
+            mTag.className = "parchment-tag";
+            mTag.textContent = `归档月份：${formatMonthLabel(q.completedMonth)}`;
+            tags.appendChild(mTag);
+        }
+
+        const title = document.createElement("h2");
+        title.className = "parchment-title";
+        title.textContent = q.title;
+        head.append(tags, title);
+        this.questDetailPane.appendChild(head);
+
+        if (q.description) {
+            const dTitle = document.createElement("div");
+            dTitle.className = "parchment-section-title";
+            dTitle.textContent = "委托说明";
+            const desc = document.createElement("p");
+            desc.className = "parchment-desc";
+            desc.textContent = q.description;
+            this.questDetailPane.append(dTitle, desc);
+        }
+
+        const oTitle = document.createElement("div");
+        oTitle.className = "parchment-section-title";
+        oTitle.textContent = "执行目标（创建时锁定 · 只读）";
+        const oList = document.createElement("div");
+        oList.className = "turnin-objectives-readonly";
+
+        for (const obj of q.objectives || []) {
+            const row = document.createElement("div");
+            row.className = "turnin-obj-line";
+            const bullet = document.createElement("span");
+            bullet.className = "turnin-obj-bullet";
+            bullet.textContent = q.status === "completed" ? "✓" : "◆";
+            const txt = document.createElement("span");
+            txt.textContent = obj.text;
+            row.append(bullet, txt);
+            oList.appendChild(row);
+        }
+        this.questDetailPane.append(oTitle, oList);
+
+        const rTitle = document.createElement("div");
+        rTitle.className = "parchment-section-title";
+        rTitle.textContent = q.status === "completed" ? "结算奖励与个人属性成长" : "约定奖励与属性成长（创建时锁定 · 不可更改）";
+
+        const skillsMap = q.status === "completed" ? (q.settledSkills || {}) : (q.skillPlan || {});
+        const skillLabels = Object.entries(skillsMap)
+            .filter(([, v]) => Number(v) > 0)
+            .map(([dimId, v]) => {
+                const dim = (this.state.dimensions || []).find((d) => d.id === dimId);
+                return dim ? `${dim.name} +${v}` : "";
+            })
+            .filter(Boolean);
+
+        const rBox = document.createElement("div");
+        rBox.className = "parchment-reward-box";
+        const ptsVal = q.status === "completed" ? q.settledPoints : q.basePoints;
+        const xpVal = q.status === "completed" ? (q.settledXp || 0) : (q.baseXp || Math.round(ptsVal * 1.2));
+        rBox.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${ptsVal} 金  ·  ${xpVal} XP${skillLabels.length ? `  ·  ${skillLabels.join(" / ")}` : ""}</span>`;
+        this.questDetailPane.append(rTitle, rBox);
+
+        if (q.status === "completed") {
+            if (q.settleNote) {
+                const noteP = document.createElement("p");
+                noteP.className = "parchment-desc";
+                noteP.style.marginTop = "10px";
+                noteP.textContent = `收获备注：${q.settleNote}`;
+                this.questDetailPane.appendChild(noteP);
+            }
+
+            const proofs = await getProofFilesByIds(q.proofIds || []);
+            if (proofs.length > 0) {
+                const pTitle = document.createElement("div");
+                pTitle.className = "parchment-section-title";
+                pTitle.textContent = "归档的打卡文件（已存入打卡资料库）";
+                const grid = document.createElement("div");
+                grid.style.display = "flex";
+                grid.style.flexWrap = "wrap";
+                grid.style.gap = "10px";
+                grid.style.marginTop = "8px";
+                this.questDetailPane.append(pTitle, grid);
+
+                for (const pf of proofs) {
+                    if (pf.category === "image") {
+                        const btn = document.createElement("button");
+                        btn.type = "button";
+                        btn.className = "proof-thumb-card";
+                        btn.style.width = "130px";
+                        const img = document.createElement("img");
+                        img.src = pf.dataUrl;
+                        img.alt = pf.name;
+                        btn.appendChild(img);
+                        btn.addEventListener("click", () => this.openFilePreview(pf));
+                        grid.appendChild(btn);
+                    } else {
+                        const fBtn = document.createElement("button");
+                        fBtn.type = "button";
+                        fBtn.className = "staged-file-pill";
+                        fBtn.innerHTML = `<img src="${ASSET_ICONS.questScroll}" alt="" class="ai-icon-inline" /><span>${pf.name} (${formatBytes(pf.size)})</span>`;
+                        fBtn.addEventListener("click", () => this.openFilePreview(pf));
+                        grid.appendChild(fBtn);
+                    }
+                }
+            } else {
+                const modeNote = document.createElement("p");
+                modeNote.className = "parchment-desc";
+                modeNote.style.marginTop = "10px";
+                modeNote.textContent = "交付方式：快捷交付（免传照片/截图/文件，按立约奖励直接结算）";
+                this.questDetailPane.appendChild(modeNote);
+            }
+
+            const actBar = document.createElement("div");
+            actBar.className = "parchment-actions";
+            const repeatBtn = document.createElement("button");
+            repeatBtn.type = "button";
+            repeatBtn.className = "wow-btn-crimson";
+            repeatBtn.textContent = "再次接取同款委托";
+            repeatBtn.addEventListener("click", () => this._cloneQuestAsActive(q));
+            actBar.appendChild(repeatBtn);
+            this.questDetailPane.appendChild(actBar);
+        } else {
+            const actBar = document.createElement("div");
+            actBar.className = "parchment-actions";
+
+            const quickTurnInBtn = document.createElement("button");
+            quickTurnInBtn.type = "button";
+            quickTurnInBtn.className = "wow-btn-gold";
+            quickTurnInBtn.textContent = `快捷交付 · 立即领赏 (+${q.basePoints} 金)`;
+            quickTurnInBtn.addEventListener("click", () => {
+                this.stagedProofs = [];
+                this._completeQuestTurnIn(q);
+            });
+
+            const goTurnInBtn = document.createElement("button");
+            goTurnInBtn.type = "button";
+            goTurnInBtn.className = "wow-btn-crimson wow-btn-sm";
+            goTurnInBtn.textContent = `去${npc.locationBadge}找 ${npc.name} 交付`;
+            goTurnInBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id, q.id));
+
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "wow-btn-stone wow-btn-sm";
+            delBtn.textContent = "放弃委托";
+            delBtn.addEventListener("click", async () => {
+                if (confirm(`确定要放弃并删除委托「${q.title}」吗？`)) {
+                    this.state.quests = this.state.quests.filter((x) => x.id !== q.id);
+                    await saveGameState(this.state);
+                    this.renderAll();
+                }
+            });
+
+            actBar.append(quickTurnInBtn, goTurnInBtn, delBtn);
+            this.questDetailPane.appendChild(actBar);
+        }
+    }
+
+    async _cloneQuestAsActive(sourceQuest) {
+        const cloned = {
+            id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            title: sourceQuest.title,
+            description: sourceQuest.description || "",
+            rarity: sourceQuest.rarity || "epic",
+            isDaily: Boolean(sourceQuest.isDaily),
+            npcId: sourceQuest.npcId || "commander",
+            basePoints: Number(sourceQuest.basePoints) || 100,
+            baseXp: Number(sourceQuest.baseXp) || 120,
+            skillPlan: { ...(sourceQuest.skillPlan || sourceQuest.settledSkills || {}) },
+            objectives: (sourceQuest.objectives || []).map((o, idx) => ({
+                id: `obj_${Date.now()}_${idx}`,
+                text: o.text,
+                done: false
+            })),
+            status: "active",
+            createdAt: Date.now(),
+            completedAt: 0,
+            completedMonth: "",
+            settledPoints: 0,
+            settledXp: 0,
+            settledSkills: {},
+            settleNote: "",
+            proofIds: []
+        };
+        this.state.quests.unshift(cloned);
+        await saveGameState(this.state);
+        this.sfx.playQuestAccept();
+        this.questFilter = "active";
+        document.querySelectorAll(".filter-pill").forEach((b) => {
+            b.classList.toggle("is-active", b.dataset.qfilter === "active");
+        });
+        this.selectedQuestId = cloned.id;
+        this.renderAll();
+    }
+
+    openQuestForm({ quest = null, defaultNpcId = "commander" } = {}) {
+        this.world3d?.clearMoveKeys();
+        const idField = document.getElementById("qFormId");
+        const titleField = document.getElementById("qFormTitle");
+        const npcField = document.getElementById("qFormNpc");
+        const rarityField = document.getElementById("qFormRarity");
+        const ptsField = document.getElementById("qFormPoints");
+        const xpField = document.getElementById("qFormXp");
+        const dailyField = document.getElementById("qFormDaily");
+        const objField = document.getElementById("qFormObjectives");
+        const descField = document.getElementById("qFormDesc");
+
+        const targetDefaultNpc = defaultNpcId === "loremaster" ? "loremaster" : "commander";
+        const plan = quest?.skillPlan || {};
+        this.qFormSkillPlanGrid.innerHTML = "";
+        for (const dim of this.state.dimensions || []) {
+            const chip = document.createElement("label");
+            chip.className = "skill-plan-chip";
+            const defaultDimVal = targetDefaultNpc === "loremaster"
+                ? (dim.id === "physique" ? 5 : 0)
+                : (dim.id === "specialty" ? 5 : 0);
+            const val = Number(plan[dim.id] ?? (quest ? 0 : defaultDimVal));
+            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+            chip.innerHTML = `
+                <span style="display:inline-flex;align-items:center;gap:5px;">
+                    <img src="${iconSrc}" alt="" class="ai-icon-inline" />
+                    <span>${dim.name}</span>
+                </span>
+                <input type="number" min="0" max="999" value="${val}" data-qform-dim="${dim.id}" />
+            `;
+            this.qFormSkillPlanGrid.appendChild(chip);
+        }
+
+        if (quest) {
+            this.questFormTitle.textContent = "编辑现实委托任务";
+            idField.value = quest.id;
+            titleField.value = quest.title || "";
+            npcField.value = quest.npcId || "commander";
+            rarityField.value = quest.rarity || "epic";
+            ptsField.value = String(quest.basePoints || 100);
+            xpField.value = String(quest.baseXp || 120);
+            dailyField.value = quest.isDaily ? "1" : "0";
+            objField.value = (quest.objectives || []).map((o) => o.text).join("\n");
+            descField.value = quest.description || "";
+        } else {
+            this.questFormTitle.textContent = "新建现实委托任务";
+            idField.value = "";
+            titleField.value = "";
+            npcField.value = targetDefaultNpc;
+            rarityField.value = targetDefaultNpc === "loremaster" ? "rare" : "epic";
+            ptsField.value = targetDefaultNpc === "loremaster" ? "60" : "100";
+            xpField.value = targetDefaultNpc === "loremaster" ? "80" : "120";
+            dailyField.value = targetDefaultNpc === "loremaster" ? "1" : "0";
+            objField.value = "";
+            descField.value = "";
+        }
+
+        this.questFormModal.classList.remove("is-hidden");
+        setTimeout(() => titleField.focus(), 40);
+    }
+
+    async _handleSaveQuestForm() {
+        const qId = document.getElementById("qFormId").value.trim();
+        const title = document.getElementById("qFormTitle").value.trim();
+        if (!title) return;
+        const npcId = document.getElementById("qFormNpc").value || "commander";
+        const rarity = document.getElementById("qFormRarity").value || "epic";
+        const basePoints = Math.max(1, Math.floor(Number(document.getElementById("qFormPoints").value) || 50));
+        const baseXp = Math.max(10, Math.floor(Number(document.getElementById("qFormXp").value) || 100));
+        const isDaily = document.getElementById("qFormDaily").value === "1";
+        const rawLines = document.getElementById("qFormObjectives").value
+            .split("\n")
+            .map((s) => s.trim())
+            .filter(Boolean);
+        const description = document.getElementById("qFormDesc").value.trim();
+
+        const skillPlan = {};
+        this.qFormSkillPlanGrid.querySelectorAll("[data-qform-dim]").forEach((inp) => {
+            const v = Math.max(0, Math.floor(Number(inp.value) || 0));
+            if (v > 0) skillPlan[inp.dataset.qformDim] = v;
+        });
+
+        const lines = rawLines.length > 0 ? rawLines : [title];
+
+        if (qId) {
+            const existing = this.state.quests.find((x) => x.id === qId);
+            if (existing) {
+                const prevDoneMap = new Map((existing.objectives || []).map((o) => [o.text, o.done]));
+                Object.assign(existing, {
+                    title,
+                    npcId,
+                    rarity,
+                    basePoints,
+                    baseXp,
+                    skillPlan,
+                    isDaily,
+                    description,
+                    objectives: lines.map((line, i) => ({
+                        id: `obj_${Date.now()}_${i}`,
+                        text: line,
+                        done: Boolean(prevDoneMap.get(line))
+                    }))
+                });
+            }
+        } else {
+            const created = {
+                id: `q_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                title,
+                description,
+                rarity,
+                isDaily,
+                npcId,
+                basePoints,
+                baseXp,
+                skillPlan,
+                objectives: lines.map((line, i) => ({
+                    id: `obj_${Date.now()}_${i}`,
+                    text: line,
+                    done: false
+                })),
+                status: "active",
+                createdAt: Date.now(),
+                completedAt: 0,
+                completedMonth: "",
+                settledPoints: 0,
+                settledXp: 0,
+                settledSkills: {},
+                settleNote: "",
+                proofIds: []
+            };
+            this.state.quests.unshift(created);
+            this.selectedQuestId = created.id;
+        }
+
+        const assignedNpc = NPCS.find((n) => n.id === npcId) || NPCS[0];
+        this.sfx.playQuestAccept();
+        this.questFormModal.classList.add("is-hidden");
+        this.showLootToast(`已记入委托手账：【${title}】（完成后去${assignedNpc.locationBadge}找${assignedNpc.name}打卡）`);
+        this.renderAll();
+        await saveGameState(this.state);
+    }
+
+    /* ================= Directory 4: Standalone Proof File Repository (打卡资料库) ================= */
+
+    renderVault() {
+        this._populateMonthDropdown(
+            this.vaultMonthSelect,
+            this.allVaultFiles.map((f) => f.monthKey || toMonthKey(f.createdAt)),
+            this.vaultFilterMonth
+        );
+        this.vaultFilterMonth = this.vaultMonthSelect.value || "all";
+
+        const filtered = this.allVaultFiles.filter((f) => {
+            if (this.vaultFilterType !== "all" && f.category !== this.vaultFilterType) return false;
+            const fMonth = f.monthKey || toMonthKey(f.createdAt);
+            if (this.vaultFilterMonth !== "all" && fMonth !== this.vaultFilterMonth) return false;
+            if (this.vaultSearchQuery) {
+                const hay = `${f.name || ""} ${f.questTitle || ""}`.toLowerCase();
+                if (!hay.includes(this.vaultSearchQuery)) return false;
+            }
+            return true;
+        });
+
+        this.vaultFilesGrid.innerHTML = "";
+        if (filtered.length === 0) {
+            this.vaultFilesGrid.innerHTML = `
+                <div style="grid-column: 1 / -1; text-align: center; padding: 48px 18px; background: var(--cream-surface); border: 2px solid var(--wood-border); border-radius: 20px; color: var(--ink-sub);">
+                    <h3 style="margin: 0 0 8px; color: var(--wood-dark);">打卡资料库暂无匹配文件</h3>
+                    <p style="margin: 0;">向旅馆治安官·杜汉或闪金镇精灵游侠导师·塞林交任务时上传的任何截图、PDF、Office 文档、代码或音视频都会自动归档至此，随时查阅与下载。</p>
+                </div>
+            `;
+            return;
+        }
+
+        for (const f of filtered) {
+            const card = document.createElement("article");
+            card.className = "vault-file-card";
+
+            const preview = document.createElement("div");
+            preview.className = "vault-preview-box";
+            if (f.category === "image") {
+                const img = document.createElement("img");
+                img.src = f.dataUrl;
+                img.alt = f.name;
+                preview.appendChild(img);
+            } else {
+                const scrollImg = document.createElement("img");
+                scrollImg.src = ASSET_ICONS.questScroll;
+                scrollImg.alt = "";
+                scrollImg.style.width = "64px";
+                scrollImg.style.height = "64px";
+                scrollImg.style.borderRadius = "12px";
+                scrollImg.style.border = "2px solid var(--wood-border)";
+                scrollImg.style.marginBottom = "6px";
+
+                const ext = (String(f.name).split(".").pop() || "FILE").toUpperCase().slice(0, 6);
+                const catSub = document.createElement("div");
+                catSub.style.fontSize = "12px";
+                catSub.style.color = "var(--wood-dark)";
+                catSub.style.fontWeight = "800";
+                catSub.textContent = `${ext} · ${FILE_CAT_LABELS[f.category] || "打卡档案"}`;
+                preview.append(scrollImg, catSub);
+            }
+            preview.addEventListener("click", () => this.openFilePreview(f));
+            card.appendChild(preview);
+
+            const body = document.createElement("div");
+            body.className = "vault-card-body";
+
+            const nameEl = document.createElement("div");
+            nameEl.className = "vault-file-name";
+            nameEl.textContent = f.name;
+
+            const metaEl = document.createElement("div");
+            metaEl.className = "vault-file-meta";
+            metaEl.textContent = `所属委托：${f.questTitle || "未命名委托"} · ${formatBytes(f.size)} · ${formatDateTime(f.createdAt)}`;
+
+            const actions = document.createElement("div");
+            actions.className = "vault-file-actions";
+
+            const viewBtn = document.createElement("button");
+            viewBtn.type = "button";
+            viewBtn.className = "wow-btn-stone wow-btn-sm";
+            viewBtn.style.flex = "1 1 auto";
+            viewBtn.textContent = "在线查看";
+            viewBtn.addEventListener("click", () => this.openFilePreview(f));
+
+            const dlLink = document.createElement("a");
+            dlLink.className = "wow-btn-gold wow-btn-sm";
+            dlLink.style.textDecoration = "none";
+            dlLink.href = f.dataUrl;
+            dlLink.download = f.name;
+            dlLink.textContent = "下载";
+
+            actions.append(viewBtn, dlLink);
+            body.append(nameEl, metaEl, actions);
+            card.appendChild(body);
+            this.vaultFilesGrid.appendChild(card);
+        }
+    }
+
+    openFilePreview(fileRec) {
+        this.previewFileTitle.textContent = `${fileRec.name} (${formatBytes(fileRec.size)})`;
+        this.previewDownloadBtn.href = fileRec.dataUrl;
+        this.previewDownloadBtn.download = fileRec.name;
+        this.previewFileBody.innerHTML = "";
+
+        if (fileRec.category === "image") {
+            const img = document.createElement("img");
+            img.src = fileRec.dataUrl;
+            img.alt = fileRec.name;
+            img.style.maxWidth = "100%";
+            img.style.maxHeight = "74dvh";
+            this.previewFileBody.appendChild(img);
+        } else if (fileRec.mime?.startsWith("video/")) {
+            const video = document.createElement("video");
+            video.src = fileRec.dataUrl;
+            video.controls = true;
+            video.autoplay = true;
+            video.style.maxWidth = "100%";
+            video.style.maxHeight = "74dvh";
+            this.previewFileBody.appendChild(video);
+        } else if (fileRec.mime?.startsWith("audio/")) {
+            const audio = document.createElement("audio");
+            audio.src = fileRec.dataUrl;
+            audio.controls = true;
+            audio.autoplay = true;
+            this.previewFileBody.appendChild(audio);
+        } else if (fileRec.textPreview) {
+            const pre = document.createElement("pre");
+            pre.className = "preview-text-pre";
+            pre.textContent = fileRec.textPreview;
+            this.previewFileBody.appendChild(pre);
+        } else if (fileRec.mime === "application/pdf") {
+            const frame = document.createElement("iframe");
+            frame.src = fileRec.dataUrl;
+            frame.style.width = "100%";
+            frame.style.height = "72dvh";
+            frame.style.border = "none";
+            this.previewFileBody.appendChild(frame);
+        } else {
+            const info = document.createElement("div");
+            info.style.textAlign = "center";
+            info.style.padding = "32px";
+            info.innerHTML = `
+                <img src="${ASSET_ICONS.questScroll}" alt="" style="width:72px;height:72px;border-radius:14px;border:2px solid var(--wood-border);margin-bottom:12px;" />
+                <div style="font-weight: 800; margin-bottom: 6px; color: var(--wood-dark);">${fileRec.name}</div>
+                <div style="color: var(--ink-sub); font-size: 13px;">所属委托：${fileRec.questTitle || ""} · 点击右上角「下载原文件」即可在本地打开</div>
+            `;
+            this.previewFileBody.appendChild(info);
+        }
+        this.filePreviewModal.classList.remove("is-hidden");
+    }
+
+    closeFilePreview() {
+        this.filePreviewModal.classList.add("is-hidden");
+        this.previewFileBody.innerHTML = "";
+    }
+
+    /* ================= Directory 5: Tree-Top Squirrel Real-Life Gift Shop ================= */
+
+    renderShop() {
+        this.rewardsGrid.innerHTML = "";
+        const curPoints = Number(this.state.hero.points) || 0;
+
+        for (const rw of this.state.rewards) {
+            const isOwnedTiger = rw.id === "rw_tiger_mount" && Boolean(this.state.hero.ownsTigerMount);
+            const soldOut = rw.stock === 0;
+            const canAfford = !soldOut && curPoints >= rw.cost;
+            const iconSrc = rw.iconUrl || ASSET_ICONS.rewards[rw.id] || ASSET_ICONS.rewards.default;
+
+            const card = document.createElement("div");
+            card.className = "reward-card";
+
+            const top = document.createElement("div");
+            top.className = "reward-top";
+
+            const iconSlot = document.createElement("div");
+            iconSlot.className = "reward-icon-slot";
+            const rImg = document.createElement("img");
+            rImg.src = iconSrc;
+            rImg.alt = rw.title;
+            iconSlot.appendChild(rImg);
+
+            const titleWrap = document.createElement("div");
+            titleWrap.style.flex = "1 1 auto";
+            const tEl = document.createElement("h3");
+            tEl.className = `reward-title rarity-${rw.rarity || "epic"}`;
+            tEl.textContent = rw.title;
+            const stockEl = document.createElement("div");
+            stockEl.style.fontSize = "11.5px";
+            stockEl.style.color = isOwnedTiger ? "#4ade80" : "var(--ink-sub)";
+            stockEl.textContent = isOwnedTiger
+                ? "已永久拥有 3D 虚拟坐骑（停驻过桥对岸自家空地）"
+                : (rw.stock === -1 ? "库存：不限次数" : `剩余库存：${rw.stock}`);
+            titleWrap.append(tEl, stockEl);
+
+            top.append(iconSlot, titleWrap);
+            card.appendChild(top);
+
+            if (rw.description) {
+                const desc = document.createElement("p");
+                desc.className = "reward-desc";
+                desc.textContent = rw.description;
+                card.appendChild(desc);
+            }
+
+            const footer = document.createElement("div");
+            footer.className = "reward-footer";
+
+            const costSpan = document.createElement("span");
+            costSpan.className = "reward-cost";
+            costSpan.style.display = "inline-flex";
+            costSpan.style.alignItems = "center";
+            costSpan.style.gap = "5px";
+            costSpan.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${rw.cost} 金</span>`;
+
+            const btns = document.createElement("div");
+            btns.style.display = "flex";
+            btns.style.gap = "6px";
+
+            const editBtn = document.createElement("button");
+            editBtn.type = "button";
+            editBtn.className = "wow-btn-stone wow-btn-sm";
+            editBtn.textContent = "编辑";
+            editBtn.addEventListener("click", () => this.openRewardForm(rw));
+
+            const buyBtn = document.createElement("button");
+            buyBtn.type = "button";
+            if (isOwnedTiger) {
+                buyBtn.className = "wow-btn-gold wow-btn-sm";
+                buyBtn.textContent = "立即骑乘战虎";
+                buyBtn.addEventListener("click", () => this.toggleHeroTigerMount(true));
+                btns.append(editBtn, buyBtn);
+            } else {
+                buyBtn.className = canAfford ? "wow-btn-gold wow-btn-sm" : "wow-btn-stone wow-btn-sm";
+                buyBtn.disabled = !canAfford;
+                buyBtn.textContent = soldOut ? "已兑完" : (canAfford ? "立即购买" : `差 ${rw.cost - curPoints} 金`);
+                buyBtn.addEventListener("click", () => this._redeemReward(rw));
+
+                if (rw.id !== "rw_tiger_mount") {
+                    const delBtn = document.createElement("button");
+                    delBtn.type = "button";
+                    delBtn.className = "wow-btn-stone wow-btn-sm";
+                    delBtn.textContent = "✕";
+                    delBtn.title = "下架此礼物";
+                    delBtn.addEventListener("click", async () => {
+                        if (confirm(`确定下架礼物「${rw.title}」吗？`)) {
+                            this.state.rewards = this.state.rewards.filter((x) => x.id !== rw.id);
+                            this.renderAll();
+                            await saveGameState(this.state);
+                        }
+                    });
+                    btns.append(editBtn, delBtn, buyBtn);
+                } else {
+                    btns.append(editBtn, buyBtn);
+                }
+            }
+
+            footer.append(costSpan, btns);
+            card.appendChild(footer);
+            this.rewardsGrid.appendChild(card);
+        }
+
+        this.redemptionList.innerHTML = "";
+        const reds = this.state.redemptions || [];
+        if (reds.length === 0) {
+            const empty = document.createElement("div");
+            empty.style.color = "var(--ink-sub)";
+            empty.style.fontSize = "13px";
+            empty.textContent = "暂未兑换过礼物。完成委托向杜汉或暴风城卫兵快捷交付赚取金，攒够 1000 金即可购买迅捷暗夜装甲战虎虚拟坐骑！";
+            this.redemptionList.appendChild(empty);
+            return;
+        }
+
+        for (const rec of reds) {
+            const row = document.createElement("div");
+            row.className = "redemption-row";
+            const iconSrc = rec.iconUrl || ASSET_ICONS.rewards[rec.rewardId] || ASSET_ICONS.rewards.default;
+
+            const left = document.createElement("div");
+            left.style.display = "flex";
+            left.style.alignItems = "center";
+            left.style.gap = "8px";
+            left.innerHTML = `
+                <img src="${iconSrc}" alt="" class="ai-icon-inline" />
+                <strong>${rec.title}</strong>
+                <span style="color: var(--ink-sub); font-size: 12px;">
+                    消耗 ${rec.cost} 金 · ${formatDateTime(rec.redeemedAt)}
+                </span>
+            `;
+
+            const toggleClaimBtn = document.createElement("button");
+            toggleClaimBtn.type = "button";
+            if (rec.rewardId === "rw_tiger_mount") {
+                toggleClaimBtn.className = "wow-btn-gold wow-btn-sm";
+                toggleClaimBtn.textContent = "骑乘战虎";
+                toggleClaimBtn.addEventListener("click", () => this.toggleHeroTigerMount(true));
+            } else {
+                toggleClaimBtn.className = rec.fulfilledInRealLife ? "wow-btn-stone wow-btn-sm" : "wow-btn-gold wow-btn-sm";
+                toggleClaimBtn.textContent = rec.fulfilledInRealLife ? "现实已兑现" : "标记现实已兑现";
+                toggleClaimBtn.addEventListener("click", async () => {
+                    rec.fulfilledInRealLife = !rec.fulfilledInRealLife;
+                    this.renderShop();
+                    await saveGameState(this.state);
+                });
+            }
+
+            row.append(left, toggleClaimBtn);
+            this.redemptionList.appendChild(row);
+        }
+    }
+
+    async _redeemReward(rw) {
+        if (this.state.hero.points < rw.cost) return;
+        if (rw.stock === 0) return;
+
+        this.state.hero.points -= rw.cost;
+        if (rw.stock > 0) rw.stock -= 1;
+
+        const isTigerMount = rw.id === "rw_tiger_mount" || Boolean(rw.isVirtualMount);
+        if (isTigerMount) {
+            this.state.hero.ownsTigerMount = true;
+        }
+
+        this.state.redemptions.unshift({
+            id: `red_${Date.now()}`,
+            rewardId: rw.id,
+            title: rw.title,
+            iconUrl: rw.iconUrl || ASSET_ICONS.rewards[rw.id] || ASSET_ICONS.rewards.default,
+            cost: rw.cost,
+            redeemedAt: Date.now(),
+            fulfilledInRealLife: isTigerMount
+        });
+
+        if (isTigerMount) {
+            this.sfx.playLevelUp();
+            this.sfx.playTigerRoar();
+            this.showLootToast(`传说虚拟礼物解锁！消耗 ${rw.cost} 金获得了【${rw.title}】！已自动为你骑乘并停驻在过桥对岸自家空地！`);
+            if (this.world3d) {
+                this.world3d.setTigerMountState({ owned: true, mounted: this.currentScene === "yard" });
+            }
+        } else {
+            this.sfx.playRedeemLoot();
+            this.showLootToast(`礼物入手！在古树哨塔军需官铜须处消耗 ${rw.cost} 金兑换了【${rw.title}】！`);
+        }
+        this.renderAll();
+        await saveGameState(this.state);
+    }
+
+    openRewardForm(reward = null) {
+        this.world3d?.clearMoveKeys();
+        const idEl = document.getElementById("rFormId");
+        const titleEl = document.getElementById("rFormTitle");
+        const costEl = document.getElementById("rFormCost");
+        const stockEl = document.getElementById("rFormStock");
+        const rarityEl = document.getElementById("rFormRarity");
+        const descEl = document.getElementById("rFormDesc");
+
+        if (reward) {
+            this.rewardFormTitle.textContent = "编辑树屋现实礼物";
+            idEl.value = reward.id;
+            titleEl.value = reward.title || "";
+            costEl.value = String(reward.cost || 100);
+            stockEl.value = String(reward.stock ?? -1);
+            this.rFormIconUrl.value = reward.iconUrl || ASSET_ICONS.rewards[reward.id] || ASSET_ICONS.rewards.default;
+            rarityEl.value = reward.rarity || "epic";
+            descEl.value = reward.description || "";
+        } else {
+            this.rewardFormTitle.textContent = "添加现实心愿礼物";
+            idEl.value = "";
+            titleEl.value = "";
+            costEl.value = "200";
+            stockEl.value = "-1";
+            this.rFormIconUrl.value = ASSET_ICONS.rewards.default;
+            rarityEl.value = "epic";
+            descEl.value = "";
+        }
+        this.rFormIconPreview.src = this.rFormIconUrl.value;
+        this._populateIconPickerStrip(this.rIconPickerStrip, this.rFormIconUrl, this.rFormIconPreview);
+        this.rewardFormModal.classList.remove("is-hidden");
+        setTimeout(() => titleEl.focus(), 40);
+    }
+
+    async _handleSaveRewardForm() {
+        const id = document.getElementById("rFormId").value.trim();
+        const title = document.getElementById("rFormTitle").value.trim();
+        if (!title) return;
+        const cost = Math.max(1, Math.floor(Number(document.getElementById("rFormCost").value) || 100));
+        const stockRaw = Math.floor(Number(document.getElementById("rFormStock").value));
+        const stock = Number.isFinite(stockRaw) ? stockRaw : -1;
+        const iconUrl = this.rFormIconUrl.value || ASSET_ICONS.rewards.default;
+        const rarity = document.getElementById("rFormRarity").value || "epic";
+        const description = document.getElementById("rFormDesc").value.trim();
+
+        if (id) {
+            const target = this.state.rewards.find((x) => x.id === id);
+            if (target) Object.assign(target, { title, cost, stock, iconUrl, rarity, description });
+        } else {
+            this.state.rewards.unshift({
+                id: `rw_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+                title,
+                cost,
+                stock,
+                iconUrl,
+                rarity,
+                description
+            });
+        }
+        this.rewardFormModal.classList.add("is-hidden");
+        this.renderAll();
+        await saveGameState(this.state);
+    }
+
+    /* ================= Toast & Backup ================= */
+
+    showLootToast(message) {
+        if (this._toastTimer) clearTimeout(this._toastTimer);
+        this.lootToast.textContent = message;
+        this.lootToast.classList.remove("is-hidden");
+        this._toastTimer = setTimeout(() => {
+            this.lootToast.classList.add("is-hidden");
+        }, 4200);
+    }
+
+    async _handleExportBackup() {
+        const jsonStr = await exportFullBackupJson(this.state);
+        const blob = new Blob([jsonStr], { type: "application/json;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `cozy-forest-quest-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+    }
+
+    async _handleImportBackup() {
+        const file = this.importBackupInput.files?.[0];
+        if (!file) return;
+        try {
+            const raw = await file.text();
+            this.state = await importFullBackupJson(raw);
+            this.allVaultFiles = await getAllProofFiles();
+            this.backupModal.classList.add("is-hidden");
+            this.showLootToast("存档与打卡资料库文件已完整恢复！");
+            this.renderAll();
+        } catch (err) {
+            alert("恢复存档失败：" + (err?.message || "文件格式错误"));
+        } finally {
+            this.importBackupInput.value = "";
+        }
+    }
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+    const app = new CozyForestQuestApp();
+    window.__QUEST_CRAFT__ = app;
+    app.init();
+});

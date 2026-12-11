@@ -1,11 +1,13 @@
 /**
- * db.js - 《艾泽拉斯 · 闪金镇委托录》IndexedDB 持久化引擎（魔兽世界 3D 闪金镇狮王之傲旅馆 + 3D 精灵男主角与双场景三 NPC）
+ * db.js - 《云端开悟》IndexedDB 持久化引擎（双主角：暗夜精灵法师 + 云端导师 · 3D 闪金镇与桥南家园）
  */
 const DB_NAME = "wow_quest_craft_v2";
 const DB_VERSION = 1;
 const LS_STATE_BACKUP_KEY = "wow_quest_craft_state_v2";
 
 export const ASSET_ICONS = {
+    heroAvatar: "/apps/wow-quest-log/assets/hero-avatar.webp",
+    mentorAvatar: "/apps/wow-quest-log/assets/mentor-avatar.webp",
     yardBg: "/apps/wow-quest-log/assets/yard-bg.webp",
     cabinBg: "/apps/wow-quest-log/assets/cabin-bg.webp",
     goldCoin: "/apps/wow-quest-log/assets/icon-gold-coin.webp",
@@ -113,6 +115,7 @@ export function getDefaultDimensions() {
 export function createDefaultState() {
     const now = Date.now();
     return {
+        activeRole: "hero", // "hero" (主角：仅执行交付任务，不可创建任务) | "mentor" (云端导师：向各 NPC 派发任务)
         hero: {
             name: "暗夜精灵法师",
             level: 1,
@@ -121,6 +124,11 @@ export function createDefaultState() {
             totalEarnedPoints: 0,
             completedCount: 0,
             ownsTigerMount: false
+        },
+        mentor: {
+            name: "云端导师",
+            title: "星界任务统御导师",
+            dispatchedCount: 2
         },
         dimensions: getDefaultDimensions(),
         quests: [
@@ -225,8 +233,21 @@ function replaceBellsWithGold(str) {
 
 function normalizeLoadedState(state) {
     if (!state || typeof state !== "object") return createDefaultState();
+    if (state.activeRole !== "mentor" && state.activeRole !== "hero") {
+        state.activeRole = "hero";
+    }
     if (!state.hero || typeof state.hero !== "object") {
         state.hero = createDefaultState().hero;
+    }
+    if (!state.mentor || typeof state.mentor !== "object") {
+        state.mentor = {
+            name: "云端导师",
+            title: "星界任务统御导师",
+            dispatchedCount: Array.isArray(state.quests) ? state.quests.length : 2
+        };
+    } else {
+        if (!state.mentor.name) state.mentor.name = "云端导师";
+        if (!state.mentor.title) state.mentor.title = "星界任务统御导师";
     }
     if (["艾泽拉斯执行官", "晴空小院主理人", "银渐层·喵主理人", "奎尔萨拉斯精灵领主", "奎尔萨拉斯精灵法师"].includes(state.hero.name)) {
         state.hero.name = "暗夜精灵法师";

@@ -22,16 +22,22 @@
     },
     {
       "id": "wow-quest-log",
-      "title": "艾泽拉斯 · 闪金镇委托录",
-      "description": "魔兽世界风格实时 Three.js 全屏 3D 现实任务成长 RPG：恢弘大气魔兽交响史诗背景配乐（圆号铜管、大教堂合唱团、低音弦乐群与战鼓定音鼓）、3 倍广阔艾尔文森林与繁花道路、60 帧丝滑 WASD 与空格跳跃、360° 自由旋转及精细化角色场景建模。",
+      "title": "云端开悟",
+      "description": "魔兽世界风格实时 Three.js 全屏 3D 双主角现实成长 RPG（v5.0 精雕典藏版）：左上角双头像一键切换【主角】与【云端导师】（云端导师专属向各 NPC 派发任务，主角专注执行交付）、晴空雪山与旋转水车游鱼溪流、全精雕角色器物与锻金浮雕全页面 UI、恢弘魔兽交响配乐。",
       "category": "gamified-productivity",
-      "categoryLabel": "魔兽成长 RPG",
-      "icon": "杖",
+      "categoryLabel": "双主角 3D 成长 RPG",
+      "icon": "悟",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "4.7.0",
-      "updatedAt": "2026-12-11T11:19:18+05:30",
+      "version": "5.0.0",
+      "updatedAt": "2026-12-11T15:20:16+05:30",
       "versions": [
+        {
+          "version": "4.7.0",
+          "label": "v4.7.0 史诗交响版快照",
+          "note": "全人物/物品/页面/风景深度精细化升级前快照",
+          "createdAt": "2026-12-11T14:53:02+05:30"
+        },
         {
           "version": "3.0.2",
           "label": "v3.0.2 动森3D银渐层版",
