@@ -22,8 +22,8 @@
       "icon": "杖",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "4.6.0",
-      "updatedAt": "2026-12-11T10:05:26+05:30",
+      "version": "4.6.1",
+      "updatedAt": "2026-12-11T10:08:27+05:30",
       "versions": [
         {
           "version": "3.0.2",

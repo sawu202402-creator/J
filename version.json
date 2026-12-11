@@ -1,12 +1,19 @@
 {
-  "version": "1.8.1",
-  "build": 14,
+  "version": "1.8.2",
+  "build": 15,
   "activeAppId": "wow-quest-log",
   "silent": false,
-  "announcement": "「闪金镇委托录」v4.6.0 已上线：3 倍广阔地图与繁花道路、60 帧丝滑 WASD 移动与空格跳跃、360° 自由旋转及全角色场景精细化建模全面就绪！",
-  "summary": "升级 60fps 丝滑 WASD 移动、空格跳跃、360° 自由旋转、3 倍大地图与建筑间距及繁花道路、同位置菜单键、全角色与场景精细化建模 v4.6.0",
-  "updatedAt": "2026-12-11T10:05:26+05:30",
+  "announcement": "「闪金镇委托录」v4.6.1 已上线：3 倍广阔地图与繁花道路、60 帧丝滑 WASD 移动与空格跳跃、360° 自由旋转及全角色场景精细化建模全面就绪！",
+  "summary": "优化全屏 3D 画布 ResizeObserver 实时拉伸与繁花草甸双面阳光受光细节 v4.6.1",
+  "updatedAt": "2026-12-11T10:08:27+05:30",
   "history": [
+    {
+      "version": "1.8.2",
+      "build": 15,
+      "appId": "wow-quest-log",
+      "summary": "优化全屏 3D 画布 ResizeObserver 实时拉伸与繁花草甸双面阳光受光细节 v4.6.1",
+      "updatedAt": "2026-12-11T10:08:27+05:30"
+    },
     {
       "version": "1.8.1",
       "build": 14,

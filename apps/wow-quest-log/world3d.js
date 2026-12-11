@@ -2839,22 +2839,23 @@ export class CozyForestWorld3D {
             return seed / 4294967296;
         };
 
-        // Build Multi-Blade 3D Grass Tuft Geometry (3 crossed tapered grass blades per tuft!)
+        // Build Multi-Blade 3D Grass Tuft Geometry (both sides wound FrontSide with upward normals so it NEVER turns dark at any 360° sun/camera angle!)
         const makeGrassTuftGeometry = () => {
             const positions = [];
             const normals = [];
-            for (let b = 0; b < 3; b++) {
-                const ang = (b * Math.PI) / 3 + 0.2;
+            for (let b = 0; b < 4; b++) {
+                const ang = (b * Math.PI) / 4 + 0.25;
                 const ca = Math.cos(ang);
                 const sa = Math.sin(ang);
-                const lean = (b - 1) * 0.10;
-                const w = 0.065;
-                const h = 0.42 + (b % 2) * 0.10;
+                const lean = (b % 2 === 0 ? 1 : -1) * 0.11;
+                const w = 0.068;
+                const h = 0.40 + (b % 2) * 0.11;
                 const p0 = [-ca * w, 0, -sa * w];
                 const p1 = [ca * w, 0, sa * w];
-                const p2 = [lean - sa * 0.05, h, lean + ca * 0.05];
-                positions.push(...p0, ...p1, ...p2);
-                normals.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+                const p2 = [lean - sa * 0.06, h, lean + ca * 0.06];
+                // Both windings with bright upward normal (0, 1, 0) so FrontSide renders vividly from all 360° angles!
+                positions.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p1);
+                for (let k = 0; k < 6; k++) normals.push(0, 1, 0);
             }
             const g = new THREE.BufferGeometry();
             g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -2862,26 +2863,28 @@ export class CozyForestWorld3D {
             return g;
         };
 
-        // Build Sculpted 5-Petal 3D Wildflower Blossom Geometry!
+        // Build Sculpted 5-Petal 3D Wildflower Blossom Geometry (both windings with upward normals so blossoms stay bright & vibrant from all 360°!)
         const makeWildflowerBlossomGeometry = () => {
             const positions = [];
             const normals = [];
             const petalCount = 5;
             for (let p = 0; p < petalCount; p++) {
                 const a0 = (p / petalCount) * Math.PI * 2;
-                const aL = a0 - 0.36;
-                const aR = a0 + 0.36;
-                const rOut = 0.135;
-                const lift = 0.032;
+                const aL = a0 - 0.42;
+                const aR = a0 + 0.42;
+                const rOut = 0.16;
+                const lift = 0.038;
+                const vC = [0, 0.01, 0];
+                const vL = [Math.cos(aL) * rOut * 0.84, lift, Math.sin(aL) * rOut * 0.84];
+                const vTip = [Math.cos(a0) * rOut, lift * 1.3, Math.sin(a0) * rOut];
+                const vR = [Math.cos(aR) * rOut * 0.84, lift, Math.sin(aR) * rOut * 0.84];
                 positions.push(
-                    0, 0, 0,
-                    Math.cos(aL) * rOut * 0.82, lift, Math.sin(aL) * rOut * 0.82,
-                    Math.cos(a0) * rOut, lift * 1.25, Math.sin(a0) * rOut,
-                    0, 0, 0,
-                    Math.cos(a0) * rOut, lift * 1.25, Math.sin(a0) * rOut,
-                    Math.cos(aR) * rOut * 0.82, lift, Math.sin(aR) * rOut * 0.82
+                    ...vC, ...vTip, ...vL,
+                    ...vC, ...vL, ...vTip,
+                    ...vC, ...vR, ...vTip,
+                    ...vC, ...vTip, ...vR
                 );
-                for (let k = 0; k < 6; k++) normals.push(0, 1, 0);
+                for (let k = 0; k < 12; k++) normals.push(0, 1, 0);
             }
             const g = new THREE.BufferGeometry();
             g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -2931,13 +2934,13 @@ export class CozyForestWorld3D {
         const dummy = new THREE.Object3D();
         const colorTmp = new THREE.Color();
 
-        // Instanced Multi-Blade Grass Tufts (1 single fast GPU draw call!)
+        // Instanced Multi-Blade Grass Tufts (1 single fast GPU draw call, FrontSide upward normals for lush sunlit emerald tones!)
         const grassMatInst = new THREE.MeshStandardMaterial({
             color: 0xffffff,
-            roughness: 0.78,
-            side: THREE.DoubleSide
+            roughness: 0.82,
+            metalness: 0.0
         });
-        const grassPalette = [0x3d7c2a, 0x4f9132, 0x679e36, 0x356e26, 0x7aa63a];
+        const grassPalette = [0x4c8c30, 0x5da137, 0x70ad3b, 0x3f7b2a, 0x82b340];
         this.grassInstancedMesh = new THREE.InstancedMesh(makeGrassTuftGeometry(), grassMatInst, grassSpots.length);
         grassSpots.forEach(([gx, gz, sc, rot], i) => {
             dummy.position.set(gx, 0.01, gz);
@@ -2953,13 +2956,12 @@ export class CozyForestWorld3D {
         this.yardGroup.add(this.grassInstancedMesh);
 
         // Instanced Wildflower Stems & 5-Petal Colorful Blossoms (2 fast GPU draw calls!)
-        const stemGeo = new THREE.CylinderGeometry(0.012, 0.018, 0.34, 6);
-        const stemMat = new THREE.MeshStandardMaterial({ color: 0x3d7a28, roughness: 0.80 });
+        const stemGeo = new THREE.CylinderGeometry(0.014, 0.020, 0.36, 6);
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x45852c, roughness: 0.80 });
         const bloomMat = new THREE.MeshStandardMaterial({
             color: 0xffffff,
-            emissive: 0x222222,
-            roughness: 0.42,
-            side: THREE.DoubleSide
+            roughness: 0.45,
+            metalness: 0.0
         });
         const flowerPalette = [0xfacc15, 0xfb7185, 0xc084fc, 0x60a5fa, 0xfef08a, 0xf472b6];
 
@@ -3746,6 +3748,10 @@ export class CozyForestWorld3D {
         }, { passive: false });
 
         window.addEventListener("resize", () => this.resize());
+        if (typeof ResizeObserver !== "undefined" && this.container) {
+            this._resizeObserver = new ResizeObserver(() => this.resize());
+            this._resizeObserver.observe(this.container);
+        }
     }
 
     _getActiveSceneGroup() {
