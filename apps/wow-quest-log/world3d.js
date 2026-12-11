@@ -27,9 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js";
+} from "/apps/wow-quest-log/wow_models.js?v=6.2.1";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
+const WOW_ASSET_VER = "6.2.1";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x Building & Coplanar Bridge Constants
@@ -57,7 +58,7 @@ const BRIDGE_ARCH_RISE = 0.775 * BRIDGE_SCALE_Y; // +0.8525m exact 3D mesh arch 
 
 let _defaultTerrainAniso = 4;
 function loadWowTex(filename, repeatX = 1, repeatY = 1) {
-    const tex = _texLoader.load(`${WOW_TEX_BASE}/${filename}`, (t) => {
+    const tex = _texLoader.load(`${WOW_TEX_BASE}/${filename}?v=${WOW_ASSET_VER}`, (t) => {
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = _defaultTerrainAniso;
         t.needsUpdate = true;
@@ -3273,7 +3274,26 @@ export class CozyForestWorld3D {
             }
         } else {
             if (activeHumanModel) {
-                activeHumanModel.position.set(0, 0, 0);
+                // Smoothly blend horizontal prone breaststroke posture when swimming forward vs upright stride bounce on land!
+                const targetSwimPitch = this.isHeroSwimming ? (isRunning ? 1.02 : 0.08) : (isRunning && !isAirborne ? 0.11 : 0.0);
+                this._heroPronePitch = (this._heroPronePitch || 0) + (targetSwimPitch - (this._heroPronePitch || 0)) * Math.min(1, dt * 8.5);
+
+                if (this.isHeroSwimming) {
+                    const pBlend = Math.max(0, Math.min(1, (this._heroPronePitch - 0.08) / 0.94));
+                    const strokeSurge = isRunning ? Math.sin(this._walkCycle * 0.9) * 0.055 : 0;
+                    activeHumanModel.position.set(0, pBlend * 0.72 + strokeSurge, -pBlend * 0.48);
+                    activeHumanModel.rotation.set(
+                        this._heroPronePitch,
+                        isRunning ? Math.sin(this._walkCycle * 0.5) * 0.06 : 0,
+                        isRunning ? Math.cos(this._walkCycle * 0.5) * 0.05 : 0
+                    );
+                } else {
+                    const strideBounce = (isRunning && !isAirborne) ? Math.abs(Math.sin(this._walkCycle)) * 0.088 : 0.0;
+                    const strideTwistY = (isRunning && !isAirborne) ? Math.sin(this._walkCycle) * 0.115 : 0.0;
+                    const strideSwayZ = (isRunning && !isAirborne) ? Math.cos(this._walkCycle) * 0.038 : 0.0;
+                    activeHumanModel.position.set(0, strideBounce, 0);
+                    activeHumanModel.rotation.set(this._heroPronePitch, strideTwistY, strideSwayZ);
+                }
             }
             if (isRunning && !isAirborne) {
                 const cadence = this.isHeroSwimming ? 7.2 : Math.max(8.5, actualMoveSpeed * 1.52);

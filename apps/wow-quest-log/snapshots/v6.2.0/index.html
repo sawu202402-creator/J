@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="云端开悟" />
+    <meta name="theme-color" content="#0b0f19" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apps/wow-quest-log/assets/apple-touch-cat.png" />
+    <link rel="manifest" href="/view.webmanifest" />
+    <title>云端开悟</title>
+    <script>
+        (function () {
+            try {
+                var isTop = window.self === window.top;
+                if (isTop) {
+                    document.documentElement.setAttribute("data-top-window", "1");
+                    var ua = navigator.userAgent || "";
+                    var isIos = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+                    var isStandalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+                    if (isIos && isStandalone) {
+                        document.documentElement.setAttribute("data-ios-standalone", "1");
+                    }
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css" />
+</head>
+<body>
+    <div class="ios-safe-top-shield" aria-hidden="true"></div>
+    <div id="wowShell" class="wow-shell" data-top-collapsed="1" data-bottom-collapsed="1" data-active-role="hero">
+        <!-- Top-Left Dual Protagonist Touch Avatar Switcher: 主角 vs 云端导师 (Tap/Click to Switch Anytime!) -->
+        <div id="dualRoleSwitcher" class="dual-role-switcher" role="group" aria-label="点击切换主角与云端导师">
+            <button id="roleBtnHero" class="role-avatar-btn is-active" type="button" data-role-switch="hero" title="点击切换至【主角】：执行与交付各 NPC 处的任务（主角不可创建任务）">
+                <span class="role-avatar-ring">
+                    <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="主角头像" />
+                    <span id="topLeftHeroLvOrb" class="role-mini-orb">1</span>
+                </span>
+                <span class="role-avatar-meta">
+                    <span class="role-avatar-name">主角</span>
+                    <span class="role-avatar-sub">执行任务</span>
+                </span>
+            </button>
+            <button id="roleBtnMentor" class="role-avatar-btn is-mentor-card" type="button" data-role-switch="mentor" title="点击切换至【云端导师】：专属能力为向各个 NPC 派发任务">
+                <span class="role-avatar-ring is-mentor-ring">
+                    <img src="/apps/wow-quest-log/assets/mentor-avatar.webp" alt="云端导师头像" />
+                    <span class="role-mini-orb is-mentor-orb">师</span>
+                </span>
+                <span class="role-avatar-meta">
+                    <span class="role-avatar-name">云端导师</span>
+                    <span class="role-avatar-sub">派发任务</span>
+                </span>
+            </button>
+        </div>
+
+        <!-- Fixed Single-Position Expand/Collapse Menu Button -->
+        <button id="toggleTopFrameBtn" class="wow-btn-stone wow-btn-sm fixed-menu-toggle-btn" type="button">展开菜单 ▼</button>
+
+        <!-- Collapsible Top Frame (Hidden by Default to Spotlight the 3D Game World!) -->
+        <div id="topChromeFrame" class="top-chrome-frame is-collapsed">
+            <!-- Top Warcraft Elven Archmage HUD -->
+            <header class="hero-hud">
+                <div class="hero-profile">
+                    <div class="hero-portrait-ring">
+                        <img id="heroAvatarImg" src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="精灵男法师头像" />
+                        <span id="heroLevelBadge" class="hero-level-orb">1</span>
+                    </div>
+                    <div class="hero-meta">
+                        <div class="hero-name-row">
+                            <span id="heroNameText" class="hero-name">奥术大法师</span>
+                            <span id="heroRankBadge" class="hero-rank-badge">闪金镇奥术法师</span>
+                        </div>
+                        <div class="xp-bar-wrap">
+                            <div id="xpBarFill" class="xp-bar-fill" style="width: 0%"></div>
+                            <span id="xpBarLabel" class="xp-bar-label">XP 0 / 150</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hud-currencies">
+                    <div class="points-vault">
+                        <img src="/apps/wow-quest-log/assets/icon-gold-coin.webp" alt="金" class="ai-icon-coin-hud" />
+                        <div>
+                            <div class="points-num" id="pointsBalanceText">0</div>
+                            <div class="points-unit">金 · 属性总点 <strong id="totalSkillPtsText" style="color:var(--leaf-dark);">0</strong> · 已凯旋 <span id="completedTotalText">0</span> 项</div>
+                        </div>
+                    </div>
+
+                    <div class="hud-actions">
+                        <button id="openCreateQuestBtn" class="wow-btn-crimson is-hidden" type="button">
+                            <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" />
+                            <span>✦ 给 NPC 派发任务</span>
+                        </button>
+                        <button id="hudManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">冒险手册</button>
+                        <button id="bgmToggleBtn" class="wow-btn-stone wow-btn-sm is-music-on" type="button">艾尔文森林: 开</button>
+                        <button id="muteToggleBtn" class="wow-btn-stone wow-btn-sm" type="button">音效: 开</button>
+                        <button id="backupMenuBtn" class="wow-btn-stone wow-btn-sm" type="button">存档备份</button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- 5 Top-Level Directories -->
+            <nav class="wow-nav" aria-label="主功能目录">
+                <button class="wow-tab is-active" type="button" data-tab="camp">
+                    <img src="/apps/wow-quest-log/assets/npc-indoor.webp" alt="" class="ai-icon-inline" />
+                    <span>闪金镇与我的家</span>
+                    <span id="campTurnInBadge" class="tab-pill-count">0</span>
+                </button>
+                <button class="wow-tab" type="button" data-tab="skills">
+                    <img src="/apps/wow-quest-log/assets/skill-physique.webp" alt="" class="ai-icon-inline" />
+                    <span>查看我的属性</span>
+                    <span id="dimensionsCountBadge" class="tab-pill-count">5</span>
+                </button>
+                <button class="wow-tab" type="button" data-tab="log">
+                    <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" />
+                    <span>委托卷轴与月度战绩</span>
+                    <span id="activeQuestCountBadge" class="tab-pill-count">0</span>
+                </button>
+                <button class="wow-tab" type="button" data-tab="vault">
+                    <img src="/apps/wow-quest-log/assets/skill-vision.webp" alt="" class="ai-icon-inline" />
+                    <span>打卡资料库</span>
+                    <span id="vaultFilesCountBadge" class="tab-pill-count">0</span>
+                </button>
+                <button class="wow-tab" type="button" data-tab="shop">
+                    <img src="/apps/wow-quest-log/assets/npc-tree.webp" alt="" class="ai-icon-inline" />
+                    <span>古树哨塔战利品兑换</span>
+                    <span id="affordableCountBadge" class="tab-pill-count">0</span>
+                </button>
+            </nav>
+        </div>
+
+        <!-- Directory 1: Full Real-Time 3D World of Warcraft Goldshire, Lion's Pride Inn & Hero Home Across the Bridge -->
+        <section id="tabViewCamp" class="camp-section" aria-label="闪金镇狮王之傲旅馆与我的家 3D 世界">
+            <div id="campStage" class="camp-stage" data-scene="yard">
+                <div class="camp-hint-bar">
+                    <div class="stage-utility-group">
+                        <button id="stageMentorDispatchBtn" class="wow-btn-crimson wow-btn-sm is-hidden" type="button">✦ 创建任务</button>
+                        <button id="openLQuestLogBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">任务 (L)</button>
+                        <button id="stageBgmQuickBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill is-music-on" type="button">艾尔文森林: 开</button>
+                        <button id="cameraZoomPresetBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button" title="一键切换人物超清特写 / 标准 / 山海全景视野">视角: 标准</button>
+                        <button id="toggleTigerMountBtn" class="wow-btn-gold wow-btn-sm is-hidden" type="button">
+                            <img src="/apps/wow-quest-log/assets/icon-reward-tiger.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
+                            <span>骑乘战虎</span>
+                        </button>
+                        <button id="openManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">
+                            <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
+                            <span>冒险手册</span>
+                        </button>
+                    </div>
+                    <!-- Legacy rectangular place-name boxes hidden per user request (i92d6: 右上角显示魔兽小地图，不出现地名方框) -->
+                    <div class="scene-switch-group is-hidden" style="display: none;" aria-hidden="true">
+                        <button id="switchYardBtn" class="wow-btn-crimson wow-btn-sm" type="button">闪金镇</button>
+                        <button id="switchCabinBtn" class="wow-btn-stone wow-btn-sm" type="button">狮王旅店</button>
+                        <button id="switchHomeBtn" class="wow-btn-stone wow-btn-sm" type="button">我的家</button>
+                    </div>
+                </div>
+
+                <!-- Authentic World of Warcraft Top-Right Circular Minimap (i92d6) -->
+                <div id="wowMinimapCluster" class="wow-minimap-cluster" aria-label="魔兽世界小地图">
+                    <div class="wow-minimap-zone-bar">
+                        <span id="wowMinimapZoneText">艾尔文森林</span>
+                    </div>
+                    <div class="wow-minimap-bezel">
+                        <span class="wow-minimap-north" aria-hidden="true">N</span>
+                        <canvas id="wowMinimapCanvas" class="wow-minimap-canvas" width="164" height="164" title="点击小地图任意位置即可自动寻路或下水畅游"></canvas>
+                        <button id="wowMinimapZoomInBtn" class="wow-minimap-zoom-btn is-plus" type="button" title="放大小地图" aria-label="放大小地图">+</button>
+                        <button id="wowMinimapZoomOutBtn" class="wow-minimap-zoom-btn is-minus" type="button" title="缩小小地图" aria-label="缩小小地图">−</button>
+                    </div>
+                    <button id="wowSkyWeatherBadge" class="wow-minimap-weather-pill" type="button" title="昼夜日月自然流转与概率天气（点击可推进时辰并按概率演化天气）">☀ 10:15 · 晴天</button>
+                </div>
+
+                <!-- Unified Open-World Walk-In Buildings: Separate Portal Switching Removed per User Request (zv61u) -->
+                <button id="scenePortalBtn" class="scene-portal-hotspot is-hidden" type="button" style="display: none;" aria-hidden="true">
+                    <span id="scenePortalLabel">狮王之傲旅店</span>
+                    <span id="scenePortalBadge" class="portal-badge">1</span>
+                </button>
+
+                <!-- Bridge Floating Text Removed per User Request (bzlgf): Direct click/walk across 3D bridge remains enabled -->
+                <button id="bridgePortalBtn" class="scene-portal-hotspot bridge-portal-hotspot is-hidden" type="button" style="display: none;" aria-hidden="true">
+                    <span></span>
+                </button>
+
+                <!-- Walk-In South-Bank Manor Home: Separate Door Portal Hidden -->
+                <button id="homeDoorPortalBtn" class="scene-portal-hotspot bridge-portal-hotspot is-hidden" type="button" style="display: none;" aria-hidden="true">
+                    <span>进入我的家</span>
+                </button>
+
+                <!-- 3D Projected Character Name Tags -->
+                <div id="world3dLabelsLayer" class="world3d-labels-layer"></div>
+
+                <div id="campEffectsLayer"></div>
+            </div>
+
+            <!-- Collapsible Bottom Frame (Hidden by Default to Spotlight the 3D Game World!) -->
+            <div id="npcQuickGrid" class="npc-quick-grid is-collapsed"></div>
+        </section>
+
+        <!-- Directory 2: Classic World of Warcraft Character & Quest Attributes Panel (查看我的属性) -->
+        <section id="tabViewSkills" class="is-hidden wow-classic-tab-sheet" aria-label="查看我的属性面板">
+            <div class="wow-classic-npc-topbar" style="position: relative; margin-bottom: 10px; border-radius: 6px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="奥术大法师头像" style="width: 38px; height: 38px; border-radius: 50%; border: 2px solid #facc15; object-fit: cover;" />
+                    <div>
+                        <strong id="attrHeroName" class="wow-classic-npc-title">奥术大法师</strong>
+                        <span id="attrHeroTitle" style="margin-left: 8px; font-size: 12px; color: #fde68a;">闪金镇奥术法师</span>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button id="demoFanfareBtn" class="wow-classic-red-btn" type="button">升级金光</button>
+                    <button id="addDimensionBtn" class="wow-classic-red-btn" type="button">+ 新增属性</button>
+                </div>
+            </div>
+
+            <div class="wow-classic-tab-parchment">
+                <h4 class="wow-qdetail-h">角色战绩概览</h4>
+                <div class="wow-classic-stat-grid" style="margin-bottom: 14px;">
+                    <div class="wow-classic-stat-row"><span>英雄等级</span><strong id="attrCardLevel">Lv.1</strong></div>
+                    <div class="wow-classic-stat-row"><span>持有金</span><strong id="attrCardBells">0</strong></div>
+                    <div class="wow-classic-stat-row"><span>已完成任务</span><strong id="attrCardQuests">0</strong></div>
+                    <div class="wow-classic-stat-row"><span>属性总点数</span><strong id="attrCardTotalSkill">0</strong></div>
+                </div>
+
+                <div class="skills-layout">
+                    <div class="dimensions-pane" style="background: transparent; border: none; padding: 0; box-shadow: none;">
+                        <h4 class="wow-qdetail-h">多维属性熟练度</h4>
+                        <div id="dimensionsList" class="wow-classic-skill-bars"></div>
+                    </div>
+                    <div class="radar-card" style="background: rgba(24, 15, 7, 0.88); border: 2px solid #5c3a14;">
+                        <h4 style="margin: 0 0 8px; color: #fde68a; font-size: 14px;">奥术五维星盘</h4>
+                        <div class="astrolabe-canvas-box">
+                            <canvas id="astrolabeCanvas" width="320" height="320"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Directory 3: Quest Scroll & Monthly Historical Retrieval -->
+        <section id="tabViewLog" class="is-hidden" aria-label="委托卷轴与月度历史">
+            <div id="monthlySummaryBar" class="monthly-summary-bar is-hidden">
+                <div class="month-picker-group">
+                    <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" />
+                    <label for="historyMonthSelect">按月检索历史战绩：</label>
+                    <select id="historyMonthSelect" class="wow-select" style="width: auto; min-width: 150px;"></select>
+                    <input id="historySearchInput" class="wow-input" type="search" placeholder="搜索已完成委托..." style="width: 200px;" />
+                </div>
+                <div id="monthlyStatsBadges" class="month-stats-row"></div>
+            </div>
+
+            <div class="quest-log-layout">
+                <aside class="quest-list-pane">
+                    <div class="filter-pills">
+                        <button class="filter-pill is-active" type="button" data-qfilter="active">进行中委托</button>
+                        <button class="filter-pill" type="button" data-qfilter="completed">过往历史 (按月)</button>
+                    </div>
+                    <button id="logNewQuestBtn" class="wow-btn-gold is-hidden" type="button">✦ 云端导师：向 NPC 派发新任务</button>
+                    <div id="heroNoCreateHint" class="role-lock-banner">当前为【主角】视角（负责执行与交付任务）· 点击左上角【云端导师】头像即可向各 NPC 派发任务</div>
+                    <div id="questListStack" class="quest-items-stack"></div>
+                </aside>
+
+                <article id="questDetailPane" class="parchment-pane"></article>
+            </div>
+        </section>
+
+        <!-- Directory 4: Standalone Proof File Repository (打卡资料库) -->
+        <section id="tabViewVault" class="is-hidden" aria-label="打卡资料库">
+            <div class="vault-toolbar">
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" style="width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--wood-border);" />
+                    <h2 style="margin: 0; font-size: 17px; color: var(--wood-dark);">皇家打卡资料库</h2>
+                </div>
+                <div class="vault-filters">
+                    <select id="vaultTypeSelect" class="wow-select" style="width: auto;">
+                        <option value="all">全部文件类型</option>
+                        <option value="image">图片与截图</option>
+                        <option value="document">PDF 与办公文档</option>
+                        <option value="text">文本与代码</option>
+                        <option value="media">音频与视频</option>
+                        <option value="other">其他压缩包/文件</option>
+                    </select>
+                    <select id="vaultMonthSelect" class="wow-select" style="width: auto;">
+                        <option value="all">全部月份</option>
+                    </select>
+                    <input id="vaultSearchInput" class="wow-input" type="search" placeholder="搜索文件名或任务..." style="width: 210px;" />
+                </div>
+            </div>
+            <div id="vaultFilesGrid" class="vault-grid"></div>
+        </section>
+
+        <!-- Directory 5: Ancient Tree-Watchtower Dwarven Quartermaster Real-Life Gift Exchange -->
+        <section id="tabViewShop" class="is-hidden" aria-label="古树哨塔战利品兑换">
+            <div class="shop-header-card">
+                <div class="shop-npc-lead">
+                    <img src="/apps/wow-quest-log/assets/npc-tree.webp" alt="皇家军需官·铜须" />
+                    <div>
+                        <h2 style="margin: 0;">艾尔文古树哨塔 · 皇家军需官铜须的现实宝库</h2>
+                    </div>
+                </div>
+                <button id="openCreateRewardBtn" class="wow-btn-gold" type="button">+ 上架现实礼物奖赏</button>
+            </div>
+
+            <div id="rewardsGrid" class="rewards-grid"></div>
+
+            <div class="redemption-log-box">
+                <h3>已兑换的现实战利品清单</h3>
+                <div id="redemptionList" class="redemption-list"></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal 1: 1:1 Classic WoW NPC Gossip & Specific Quest Detail Parchment Frame (m6ok3 & u3q2i) -->
+    <div id="npcDialogModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="npcModalName">
+        <div class="wow-classic-npc-frame">
+            <img id="npcModalAvatar" class="wow-classic-npc-portrait" src="/apps/wow-quest-log/assets/npc-indoor.webp" alt="NPC" />
+            <div class="wow-classic-npc-topbar">
+                <strong id="npcModalName" class="wow-classic-npc-title">治安官·杜汉</strong>
+                <span id="npcModalLocBadge" class="is-hidden"></span>
+                <button id="closeNpcModalBtn" class="wow-classic-close-x" type="button" aria-label="关闭">✕</button>
+            </div>
+            <p id="npcModalQuote" class="is-hidden"></p>
+            <div id="npcDialogBody" class="wow-classic-parchment-wrap"></div>
+            <div id="npcClassicFooter" class="wow-classic-npc-bottombar is-right-only">
+                <button id="npcGoodbyeBtn" class="wow-classic-red-btn" type="button">再见</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 2: Create / Edit Player Quest -->
+    <div id="questFormModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="questFormModalTitle">
+        <div class="wow-modal-card" style="max-width: 600px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                <h3 id="questFormModalTitle" style="margin: 0; color: var(--wood-dark);">立下现实委托任务</h3>
+                <button id="closeQuestFormBtn" class="wow-btn-stone wow-btn-sm" type="button">✕</button>
+            </div>
+            <form id="questForm">
+                <input id="qFormId" type="hidden" value="" />
+                <div class="form-group">
+                    <label for="qFormTitle">委托名称（现实中要做的主线工作、运动锻炼或进修目标）*</label>
+                    <input id="qFormTitle" class="wow-input" type="text" required maxlength="80" placeholder="例如：完成项目方案终稿 / 晨跑 5 公里 / 深度阅读 45 分钟" />
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="qFormNpc">派发给哪位驻地 3D NPC（主角将前往该 NPC 处交付）</label>
+                        <select id="qFormNpc" class="wow-select">
+                            <option value="commander">【旅店内 · 主任务 NPC】治安官·杜汉（主线任务 / 核心工作）</option>
+                            <option value="loremaster">【闪金镇外 · 日常 NPC】暴风城卫兵（日常委托 / 运动训练）</option>
+                            <option value="quartermaster">【古树哨塔 · 军需 NPC】皇家军需官·铜须（里程碑 / 装备挑战）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="qFormRarity">委托品质阶级</label>
+                        <select id="qFormRarity" class="wow-select">
+                            <option value="common">普通委托 [白色]</option>
+                            <option value="rare">精良要务 [蓝色]</option>
+                            <option value="epic" selected>史诗攻坚 [紫色]</option>
+                            <option value="legendary">传说战役 [橙色]</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="qFormPoints">约定赏金（金 · 创建后锁定 · 交付时不可更改）*</label>
+                        <input id="qFormPoints" class="wow-input" type="number" min="1" max="99999" value="100" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="qFormXp">约定角色升级经验 XP（创建后锁定）*</label>
+                        <input id="qFormXp" class="wow-input" type="number" min="10" max="99999" value="120" required />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>约定个人属性成长加点（创建后锁定 · 交付时只读发放）</label>
+                    <div id="qFormSkillPlanGrid" class="skill-plan-grid"></div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="qFormDaily">委托周期（创建后锁定）</label>
+                        <select id="qFormDaily" class="wow-select">
+                            <option value="0">单次战役委托（完成后归入月度历史）</option>
+                            <option value="1">日常试炼委托 [日常]（可一键再次接取）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="qFormDesc">补充说明（可选）</label>
+                        <input id="qFormDesc" class="wow-input" type="text" placeholder="记录验收标准或战役备注..." />
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="qFormObjectives">任务具体内容（每行一条，留空则自动以任务名为目标）</label>
+                    <textarea id="qFormObjectives" class="wow-textarea" rows="2" placeholder="完成核心项目方案终稿&#10;整理归档输出文档"></textarea>
+                </div>
+
+                <div class="modal-footer-btns">
+                    <button id="cancelQuestFormBtn" class="wow-btn-stone" type="button">取消</button>
+                    <button class="wow-btn-crimson" type="submit">✦ 确认派发至该 NPC</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 3: Add / Edit Personal Attribute Dimension -->
+    <div id="dimensionFormModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true">
+        <div class="wow-modal-card" style="max-width: 490px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <h3 id="dimFormModalTitle" style="margin: 0; color: var(--wood-dark);">新增个人属性维度</h3>
+                <button id="closeDimFormBtn" class="wow-btn-stone wow-btn-sm" type="button">✕</button>
+            </div>
+            <form id="dimensionForm">
+                <input id="dimFormId" type="hidden" value="" />
+                <input id="dimFormIconUrl" type="hidden" value="/apps/wow-quest-log/assets/skill-custom.webp" />
+
+                <div class="form-group">
+                    <label for="dimFormName">属性名称 *</label>
+                    <input id="dimFormName" class="wow-input" type="text" required maxlength="18" placeholder="例如：专注力 / 理财 / 统御力 / 外语 / 创造力" />
+                </div>
+
+                <div class="form-group">
+                    <label>AI 精绘魔兽属性图标（可从下方挑选，或点击实时 AI 生成）</label>
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap;">
+                        <img id="dimFormIconPreview" src="/apps/wow-quest-log/assets/skill-custom.webp" alt="图标预览" style="width: 54px; height: 54px; border-radius: 12px; border: 2px solid var(--honey-bright); object-fit: cover;" />
+                        <button id="dimAiGenIconBtn" class="wow-btn-gold wow-btn-sm" type="button">AI 实时生成魔兽风图标</button>
+                    </div>
+                    <div id="dimIconPickerStrip" class="icon-picker-strip"></div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="dimFormColor">进度条配色</label>
+                        <input id="dimFormColor" class="wow-input" type="color" value="#f59e0b" style="height: 38px; padding: 3px;" />
+                    </div>
+                    <div class="form-group">
+                        <label for="dimFormDesc">属性说明（可选）</label>
+                        <input id="dimFormDesc" class="wow-input" type="text" maxlength="60" placeholder="对应的现实成长方向..." />
+                    </div>
+                </div>
+
+                <div class="modal-footer-btns">
+                    <button id="cancelDimFormBtn" class="wow-btn-stone" type="button">取消</button>
+                    <button class="wow-btn-crimson" type="submit">保存个人属性</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 4: Create / Edit Real-Life Gift -->
+    <div id="rewardFormModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true">
+        <div class="wow-modal-card" style="max-width: 520px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                <h3 id="rewardFormTitle" style="margin: 0; color: var(--wood-dark);">配置军需官现实战利品</h3>
+                <button id="closeRewardFormBtn" class="wow-btn-stone wow-btn-sm" type="button">✕</button>
+            </div>
+            <form id="rewardForm">
+                <input id="rFormId" type="hidden" value="" />
+                <input id="rFormIconUrl" type="hidden" value="/apps/wow-quest-log/assets/icon-reward-crown.webp" />
+
+                <div class="form-group">
+                    <label for="rFormTitle">现实礼物名称 *</label>
+                    <input id="rFormTitle" class="wow-input" type="text" required maxlength="60" placeholder="例如：买一款心仪新游戏 / 周末放松按摩 / 添置新装备" />
+                </div>
+
+                <div class="form-group">
+                    <label>AI 精绘战利品图标（可从预置精绘图标挑选，或点击实时 AI 生成）</label>
+                    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 6px; flex-wrap: wrap;">
+                        <img id="rFormIconPreview" src="/apps/wow-quest-log/assets/icon-reward-crown.webp" alt="礼物图标" style="width: 54px; height: 54px; border-radius: 12px; border: 2px solid var(--honey-gold); object-fit: cover;" />
+                        <button id="rAiGenIconBtn" class="wow-btn-gold wow-btn-sm" type="button">AI 实时生成战利品图标</button>
+                    </div>
+                    <div id="rIconPickerStrip" class="icon-picker-strip"></div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="rFormCost">兑换所需金 *</label>
+                        <input id="rFormCost" class="wow-input" type="number" min="1" max="999999" value="200" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="rFormStock">可兑换库存（填 -1 代表不限次数）</label>
+                        <input id="rFormStock" class="wow-input" type="number" min="-1" max="9999" value="-1" required />
+                    </div>
+                </div>
+
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="rFormRarity">宝物品质边框</label>
+                        <select id="rFormRarity" class="wow-select">
+                            <option value="common">普通 [白色]</option>
+                            <option value="rare">精良 [蓝色]</option>
+                            <option value="epic" selected>史诗 [紫色]</option>
+                            <option value="legendary">传说 [橙色]</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="rFormDesc">战利品说明（可选）</label>
+                        <input id="rFormDesc" class="wow-input" type="text" placeholder="写下兑现方式或心愿备注..." />
+                    </div>
+                </div>
+
+                <div class="modal-footer-btns">
+                    <button id="cancelRewardFormBtn" class="wow-btn-stone" type="button">取消</button>
+                    <button class="wow-btn-gold" type="submit">上架至古树哨塔军需库</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal 5: Backup & Restore -->
+    <div id="backupModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true">
+        <div class="wow-modal-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+                <h3 style="margin: 0; color: var(--wood-dark);">本地存档导出与恢复</h3>
+                <button id="closeBackupModalBtn" class="wow-btn-stone wow-btn-sm" type="button">✕</button>
+            </div>
+            <p style="color: var(--ink-sub); font-size: 13px; margin-top: 0;">
+                你的所有委托记录、金、虚拟坐骑、等级经验、个人属性面板及打卡资料库中的各类文件均安全保存在当前浏览器 IndexedDB 本地数据库中，可随时导出完整 JSON 备份跨设备迁移。
+            </p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px;">
+                <button id="exportBackupBtn" class="wow-btn-gold" type="button">导出完整存档与资料库 (.json)</button>
+                <label class="wow-btn-stone" style="cursor: pointer;">
+                    <span>从备份文件恢复</span>
+                    <input id="importBackupInput" type="file" accept=".json,application/json" class="is-hidden" />
+                </label>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 6: 1:1 Classic World of Warcraft Quest/Character Attributes Parchment Frame (amyro) -->
+    <div id="homeAttrMirrorModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="homeMirrorHeroName">
+        <div class="wow-classic-npc-frame wow-classic-attr-frame">
+            <img class="wow-classic-npc-portrait" src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="奥术大法师头像" />
+            <div class="wow-classic-npc-topbar">
+                <strong id="homeMirrorHeroName" class="wow-classic-npc-title">奥术大法师 · 角色属性面板</strong>
+                <button id="closeHomeAttrMirrorBtn" class="wow-classic-close-x" type="button" aria-label="关闭">✕</button>
+            </div>
+            <div class="wow-classic-parchment-wrap">
+                <div id="homeMirrorHeroRank" class="wow-qdetail-desc" style="font-weight: 800; color: #3b1e06; margin-bottom: 10px;">Lv.1 闪金镇奥术法师</div>
+                <h4 class="wow-qdetail-h">角色战绩概览</h4>
+                <div id="homeMirrorStatsRow" class="wow-classic-stat-grid"></div>
+                <h4 class="wow-qdetail-h" style="margin-top: 12px;">多维属性熟练度</h4>
+                <div id="homeMirrorDimsList" class="wow-classic-skill-bars"></div>
+                <h4 class="wow-qdetail-h" style="margin-top: 12px;">奥术五维星盘</h4>
+                <div style="display: flex; justify-content: center; margin: 6px 0 4px;">
+                    <div class="astrolabe-canvas-box" style="max-width: 220px; background: rgba(24, 15, 7, 0.86); border: 2px solid #5c3a14; border-radius: 10px;">
+                        <canvas id="homeAstrolabeCanvas" width="280" height="280"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="wow-classic-npc-bottombar">
+                <button id="homeMirrorFullTabBtn" class="wow-classic-red-btn" type="button">自定义属性</button>
+                <button id="homeMirrorDoneBtn" class="wow-classic-red-btn" type="button">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 7: Dedicated Adventure Handbook / Lore Booklet (独立介绍手册小册子) -->
+    <div id="manualBookModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="manualBookTitle">
+        <div class="wow-modal-card manual-book-card" style="max-width: 680px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1.5px solid var(--wood-border);">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="冒险手册" style="width: 42px; height: 42px; border-radius: 10px; border: 1.5px solid #facc15; object-fit: cover;" />
+                    <div>
+                        <h3 id="manualBookTitle" style="margin: 0; font-size: 18px; color: var(--wood-dark);">《云端开悟 · 双主角冒险手册》</h3>
+                    </div>
+                </div>
+                <button id="closeManualBookBtn" class="wow-btn-stone wow-btn-sm" type="button">合上手册</button>
+            </div>
+
+            <div class="manual-chapters-nav">
+                <button type="button" class="manual-chap-tab is-active" data-mchap="world">一 · 世界与操作</button>
+                <button type="button" class="manual-chap-tab" data-mchap="quest">二 · 委托与快捷交付</button>
+                <button type="button" class="manual-chap-tab" data-mchap="home">三 · 桥南宅邸与灵猫</button>
+                <button type="button" class="manual-chap-tab" data-mchap="ui">四 · 界面收纳与存档</button>
+            </div>
+
+            <div class="manual-book-pages">
+                <article class="manual-page" data-mpage="world">
+                    <h4>1. 三大 3D 场景与过桥对岸家园空地</h4>
+                    <ul>
+                        <li><strong>闪金镇（狮王之傲旅店外 & 铁匠铺广场）</strong>：还原魔兽世界闪金镇双翼青蓝瓦顶、红砖大烟囱、门前拴马栏、右侧铁匠铺熔炉与木十字路灯。</li>
+                        <li><strong>过桥对岸（自家小院空地 & 3D 家园房子）</strong>：走过溪桥即抵达对岸开阔草地，可在房子四周空地自由散步或骑虎驰骋；推开对岸房子的前门即可进入「我的家」室内，走出家门也会回到对岸自家门前空地。</li>
+                        <li><strong>狮王之傲旅店大厅</strong>：中世纪半木酒馆大厅，壁炉燃烧，治安官·杜汉驻守作战长桌前。</li>
+                    </ul>
+                    <h4>2. 左上角双主角点击切换：主角 vs 云端导师</h4>
+                    <ul>
+                        <li><strong>左上角双头像一键切换</strong>：页面左上角常驻<strong>【主角】</strong>与<strong>【云端导师】</strong>双头像，支持手指轻触或鼠标点击随时切换当前操控的 3D 角色。</li>
+                        <li><strong>云端导师（专属派发任务能力）</strong>：切换为【云端导师】后，可走向各个 3D NPC 驻地（或点击「✦ 派发任务」）给任意 NPC 派发任务；<strong>主角与普通 NPC 模式下均不可自建任务</strong>，主角专注于执行并向 NPC 交付导师派发的任务！</li>
+                    </ul>
+                    <h4>3. 丝滑移动、空格跳跃与 360° 视角</h4>
+                    <ul>
+                        <li><strong>丝滑移动与空格跳跃</strong>：按住键盘 <code>W / A / S / D</code> 或方向键可 60 帧丝滑连续奔跑（支持斜向跑动），按 <code>Space（空格键）</code>可随时起跳；也可点击 3D 地面自动寻路前往。</li>
+                        <li><strong>360° 无死角旋转与缩放</strong>：按住画面拖拽（或按 <code>Q / E</code> 键）可 360° 全方位自由旋转视角；鼠标滚轮可远近缩放。</li>
+                    </ul>
+                </article>
+
+                <article class="manual-page is-hidden" data-mpage="quest">
+                    <h4>1. 三位驻地统帅与 1000 金虚拟战虎礼物</h4>
+                    <ul>
+                        <li><strong>治安官·杜汉（狮王之傲旅店内 · 主任务 NPC）</strong>：身披暴风城银白蓝边板甲与金狮战袍、手持精钢钉头锤，负责核心主线与工作攻坚委托。</li>
+                        <li><strong>暴风城卫兵（闪金镇外广场 · 日常 NPC）</strong>：头戴蓝色羽冠银钢头盔、手持制式长剑与金底雄狮大盾，负责运动健身与日常习惯试炼。</li>
+                        <li><strong>皇家军需官·铜须（古树军需哨塔）</strong>：全站货币统一为<strong>「金」</strong>。攒够 <strong>1000 金</strong>即可购买传说虚拟坐骑礼物<strong>【迅捷暗夜装甲战虎】</strong>（停驻在过桥对岸自家空地，点击即可骑乘加速飞驰！），也可兑换自定义现实礼物。</li>
+                    </ul>
+                    <h4>2. 立约锁定与一键「快捷交付」</h4>
+                    <ul>
+                        <li>创建委托时设定的品级、周期、目标、金、升级经验与个人属性加点在创建后<strong>自动锁定</strong>，交付画面仅作只读展示，不可更改。</li>
+                        <li>支持<strong>免上传照片、截图或文件</strong>直接点击<strong>「快捷交付」</strong>一键领赏晋升；如需留存资料，也可展开折叠附件栏归档至「打卡资料库」。</li>
+                    </ul>
+                </article>
+
+                <article class="manual-page is-hidden" data-mpage="home">
+                    <h4>1. 过桥回家 · 四大宅邸互动</h4>
+                    <ul>
+                        <li><strong>红篷木轮记事小摊 · 博丁 &lt;每日记事&gt;</strong>：点击家里的红篷木轮马车小摊商人博丁，即可打开仿魔兽世界原版<strong>月历记事本</strong>，记录并查阅每天做了什么事情（同时自动同步每日完成的委托战绩）。</li>
+                        <li><strong>奥术属性星盘台</strong>：点击宅邸中央的星盘魔镜台，可在家中随时检视英雄等级、奥术星盘与多维属性熟练度。</li>
+                        <li><strong>壁炉软垫躺椅</strong>：点击壁炉旁的红绒长椅，主角会走过去惬意躺平休息；点击地面、移动方向键或再次点击躺椅即可起身。</li>
+                        <li><strong>家养灵猫·咪咪（3 种叫声 · 5% 稀有彩蛋）</strong>：点击抚摸绒垫上的猫咪，咪咪会开心跃起摇尾并发出叫声——共有 <strong>3 种不同叫声</strong>（软萌撒娇喵呜、慵懒呼噜咪嗷，以及仅有 <strong>5% 几率触发</strong>的传说级奥术三连颤音喵歌！）。</li>
+                    </ul>
+                </article>
+
+                <article class="manual-page is-hidden" data-mpage="ui">
+                    <h4>1. 全屏可行走、按 L 查看任务日志与单键菜单</h4>
+                    <ul>
+                        <li><strong>全屏行走与经典 L 键任务日志</strong>：3D 世界默认铺满全屏且全屏草地/室内均可自由行走；随时按键盘 <code>L</code>（或点击左上角「任务 (L)」）即可打开魔兽原版暗金框任务日志查看所有任务与进度。</li>
+                        <li>点击左上角唯一开关按键<strong>「展开菜单 ▼」</strong>即可同时展开上下框体，再次点击<strong>「收起菜单 ▲」</strong>即可一键全部收起。</li>
+                    </ul>
+                    <h4>2. 本地持久化与存档备份</h4>
+                    <ul>
+                        <li>所有角色等级、属性、委托记录、撸猫稀有统计及打卡资料均持久保存在本机浏览器数据库中，展开菜单点击「存档备份」可随时导出或恢复 JSON 备份文件。</li>
+                    </ul>
+                </article>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal 8: 1:1 Classic WoW "L" Key Quest Log Panel (fcryp & l03ky) -->
+    <div id="wowQuestLogModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="任务日志">
+        <div class="wow-llog-frame">
+            <div class="wow-llog-toprow">
+                <div class="wow-llog-search-wrap">
+                    <span class="wow-llog-search-icon">⌕</span>
+                    <input id="lLogSearchInput" class="wow-llog-search-input" type="search" placeholder="搜索任务日志" />
+                </div>
+                <div class="wow-llog-count-box">
+                    <span class="lbl">任务：</span>
+                    <span id="lLogCountText" class="val">0/40</span>
+                </div>
+                <button id="lLogNewQuestBtn" class="wow-classic-red-btn is-hidden" type="button" style="min-width:80px;height:30px;padding:0 10px;font-size:12.5px;">✦ 派发任务</button>
+                <button id="closeLQuestLogBtn" class="wow-classic-close-x" type="button" aria-label="关闭任务日志">✕</button>
+            </div>
+            <div id="wowLLogList" class="wow-llog-scroll"></div>
+        </div>
+    </div>
+
+    <!-- Modal 9: 1:1 Classic WoW Monthly Daily Chronicle Calendar (o8qw0 & snn93) -->
+    <div id="wowCalendarModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-label="每日记事日历">
+        <div class="wow-cal-frame">
+            <div class="wow-cal-topbar">
+                <div style="display:flex;align-items:center;gap:8px;">
+                    <img src="/apps/wow-quest-log/assets/npc-chronicler.webp" alt="博丁" style="width:32px;height:32px;border-radius:50%;border:1.5px solid #c59b47;object-fit:cover;" />
+                    <strong style="color:#ffd100;font-size:13.5px;">博丁 · 每日记事日历</strong>
+                </div>
+                <div class="wow-cal-month-nav">
+                    <button id="calPrevMonthBtn" class="wow-cal-arrow-btn" type="button" aria-label="上个月">◀</button>
+                    <div class="wow-cal-month-box">
+                        <div id="calMonthNameText" class="m-name">12月</div>
+                        <div id="calYearText" class="m-year">2026</div>
+                    </div>
+                    <button id="calNextMonthBtn" class="wow-cal-arrow-btn" type="button" aria-label="下个月">▶</button>
+                </div>
+                <div style="display:flex;align-items:center;gap:6px;">
+                    <button id="calTodayBtn" class="wow-classic-red-btn" type="button" style="min-width:60px;height:26px;padding:0 10px;font-size:12px;">今天</button>
+                    <button id="calFilterBtn" class="wow-btn-stone wow-btn-sm" type="button" style="height:26px;padding:0 10px;font-size:12px;">过滤: 全部 ▸</button>
+                    <button id="closeWowCalendarBtn" class="wow-classic-close-x" type="button" aria-label="关闭日历">✕</button>
+                </div>
+            </div>
+
+            <div class="wow-cal-weekdays">
+                <div>周日</div>
+                <div>周一</div>
+                <div>周二</div>
+                <div>周三</div>
+                <div>周四</div>
+                <div>周五</div>
+                <div>周六</div>
+            </div>
+
+            <div id="wowCalGrid" class="wow-cal-grid"></div>
+
+            <div class="wow-cal-editor">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                    <strong id="calSelectedDateHeading" style="color:#ffd100;font-size:14.5px;">2026-12-11 · 当日记录</strong>
+                    <span style="color:#94a3b8;font-size:12px;">点击上方日历任意日期即可切换并记录当天做了什么事情</span>
+                </div>
+                <form id="wowCalAddForm" style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <input id="wowCalNoteInput" class="wow-input" type="text" maxlength="120" placeholder="记录这一天做了什么事情（例如：完成方案评审 / 健身40分钟 / 读书两章）..." style="flex:1 1 260px;" required />
+                    <button class="wow-btn-gold wow-btn-sm" type="submit" style="padding:8px 16px;">+ 记录事项</button>
+                </form>
+                <div id="wowCalEntryList" class="wow-cal-entry-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Fullscreen Proof File Preview Modal -->
+    <div id="filePreviewModal" class="img-lightbox is-hidden" role="dialog" aria-modal="true">
+        <div class="preview-modal-header">
+            <strong id="previewFileTitle" style="color: #fde68a;"></strong>
+            <div style="display: flex; gap: 8px;">
+                <a id="previewDownloadBtn" class="wow-btn-gold wow-btn-sm" href="#" download style="text-decoration: none;">下载原文件</a>
+                <button id="closePreviewModalBtn" class="wow-btn-stone wow-btn-sm" type="button">关闭</button>
+            </div>
+        </div>
+        <div id="previewFileBody" class="preview-modal-body"></div>
+    </div>
+
+    <!-- EPIC WOW GOLDEN FLASH & LEVEL-UP CELEBRATION OVERLAY -->
+    <div id="celebrationOverlay" class="celebration-overlay is-hidden" role="dialog" aria-modal="true">
+        <canvas id="celebrationCanvas" class="celebration-canvas"></canvas>
+        <div id="celebrationCard" class="celebration-banner-card">
+            <div id="celebEyebrow" class="celeb-eyebrow">QUEST COMPLETED</div>
+            <h2 id="celebHeadline" class="celeb-headline">圣光闪耀！委托凯旋</h2>
+            <p id="celebQuestName" class="celeb-quest-name"></p>
+
+            <div id="celebLevelUpBox" class="celeb-levelup-box is-hidden"></div>
+
+            <div id="celebRewardsRow" class="celeb-rewards-row"></div>
+            <div id="celebSkillsRow" class="celeb-skills-row"></div>
+
+            <button id="dismissCelebBtn" class="wow-btn-gold" type="button" style="margin-top: 18px; padding: 10px 28px; font-size: 15px;">
+                收下战功，继续征战艾泽拉斯！
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="lootToast" class="loot-toast is-hidden" role="status"></div>
+
+    <script type="module" src="/apps/wow-quest-log/app.js"></script>
+</body>
+</html>

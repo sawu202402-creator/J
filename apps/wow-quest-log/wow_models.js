@@ -7,6 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
+const ASSET_CACHE_VER = "6.2.1";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -205,10 +206,14 @@ export function buildRollingElwynnTerrainMesh(grassTex, { segs = 216 } = {}) {
  *   - Mounted Riding: mount (91)
  */
 export class WowSkeletalAnimator {
-    constructor(rootGroup, clips) {
+    constructor(rootGroup, clips, limbBones = null) {
         this.rootGroup = rootGroup;
         this.mixer = new THREE.AnimationMixer(rootGroup);
         this.actions = new Map();
+        this.limbBones = limbBones; // { armL, armR, thighL, thighR, kneeL, kneeR, chest }
+        this._locoPhase = 0;
+        this._tmpQ = new THREE.Quaternion();
+        this._tmpEuler = new THREE.Euler();
 
         for (const clip of clips) {
             const action = this.mixer.clipAction(clip);
@@ -300,12 +305,15 @@ export class WowSkeletalAnimator {
             this._wasAirborne = false;
             this._landingTimer = 0;
             if (isRunning) {
-                const swimRate = moveSpeed > 0.2 ? Math.max(0.85, Math.min(1.35, moveSpeed / 6.2)) : 1.0;
-                this.play("swim", 0.18, { timeScale: swimRate });
+                const swimRate = moveSpeed > 0.2 ? Math.max(1.08, Math.min(1.52, moveSpeed / 5.4)) : 1.25;
+                this.play("swim", 0.16, { timeScale: swimRate });
+                this.mixer.update(dt);
+                this._applyLimbBoost(dt, "swim", swimRate);
             } else {
-                this.play("swimIdle", 0.20, { timeScale: 1.0 });
+                this.play("swimIdle", 0.18, { timeScale: 1.18 });
+                this.mixer.update(dt);
+                this._applyLimbBoost(dt, "swimIdle", 1.0);
             }
-            this.mixer.update(dt);
             return;
         }
 
@@ -335,7 +343,7 @@ export class WowSkeletalAnimator {
         } else if (this._wasAirborne && !isAirborne) {
             if (isRunning) {
                 this._landingTimer = 0;
-                const runRate = moveSpeed > 0.2 ? Math.max(0.86, Math.min(1.34, moveSpeed / baseRunSpeed)) : 1.05;
+                const runRate = moveSpeed > 0.2 ? Math.max(1.05, Math.min(1.48, moveSpeed / (baseRunSpeed * 0.82))) : 1.22;
                 this.play("run", 0.11, { timeScale: runRate });
             } else if (this.actions.has("jumpEnd")) {
                 this._landingTimer = 0.42;
@@ -346,12 +354,12 @@ export class WowSkeletalAnimator {
         } else {
             if (isRunning) {
                 this._landingTimer = 0;
-                if (moveSpeed > 0.15 && moveSpeed < 3.1 && this.actions.has("walk")) {
-                    const walkRate = Math.max(0.75, Math.min(1.35, moveSpeed / 2.5));
+                if (moveSpeed > 0.15 && moveSpeed < 3.4 && this.actions.has("walk")) {
+                    const walkRate = Math.max(0.95, Math.min(1.42, moveSpeed / 2.3));
                     this.play("walk", 0.14, { timeScale: walkRate });
                 } else {
-                    const runRate = moveSpeed > 0.2 ? Math.max(0.86, Math.min(1.34, moveSpeed / baseRunSpeed)) : 1.05;
-                    this.play("run", 0.13, { timeScale: runRate });
+                    const runRate = moveSpeed > 0.2 ? Math.max(1.08, Math.min(1.48, moveSpeed / (baseRunSpeed * 0.82))) : 1.24;
+                    this.play("run", 0.12, { timeScale: runRate });
                 }
             } else if (this._landingTimer > 0) {
                 this._landingTimer -= dt;
@@ -365,6 +373,55 @@ export class WowSkeletalAnimator {
 
         this._wasAirborne = isAirborne;
         this.mixer.update(dt);
+
+        if (isRunning && !isAirborne) {
+            this._applyLimbBoost(dt, moveSpeed < 3.4 ? "walk" : "run", Math.max(0.9, moveSpeed / 8.2));
+        }
+    }
+
+    _applyLimbBoost(dt, mode, rate = 1.0) {
+        const lb = this.limbBones;
+        if (!lb) return;
+        const mul = (boxBone, rx, ry, rz) => {
+            if (!boxBone) return;
+            this._tmpEuler.set(rx, ry, rz, "XYZ");
+            this._tmpQ.setFromEuler(this._tmpEuler);
+            boxBone.quaternion.multiply(this._tmpQ);
+        };
+
+        if (mode === "run" || mode === "walk") {
+            const amp = mode === "walk" ? 0.72 : 1.0;
+            this._locoPhase += dt * (mode === "walk" ? 7.6 : 11.4) * Math.min(1.35, rate);
+            const s = Math.sin(this._locoPhase);
+            const c = Math.cos(this._locoPhase);
+            // Expressive opposing arm swing & lower-robe leg stride so robed Archmages show crisp, vigorous walking/running strides!
+            mul(lb.armL, s * 0.48 * amp, 0, 0.06 * amp);
+            mul(lb.armR, -s * 0.48 * amp, 0, -0.06 * amp);
+            mul(lb.thighL, -s * 0.46 * amp, 0, 0);
+            mul(lb.thighR, s * 0.46 * amp, 0, 0);
+            mul(lb.kneeL, Math.max(0, c) * 0.34 * amp, 0, 0);
+            mul(lb.kneeR, Math.max(0, -c) * 0.34 * amp, 0, 0);
+            mul(lb.chest, 0.05 * amp, s * 0.12 * amp, c * 0.035 * amp);
+        } else if (mode === "swim") {
+            // Vigorous synchronized breaststroke wide arm sweep + frog/flutter leg kick while gliding horizontally!
+            this._locoPhase += dt * 7.2 * Math.min(1.35, rate);
+            const stroke = Math.sin(this._locoPhase);
+            const sweepOut = Math.cos(this._locoPhase);
+            mul(lb.armL, -0.35 + stroke * 0.55, sweepOut * 0.48, 0.32 + Math.max(0, sweepOut) * 0.36);
+            mul(lb.armR, -0.35 + stroke * 0.55, -sweepOut * 0.48, -0.32 - Math.max(0, sweepOut) * 0.36);
+            mul(lb.thighL, Math.sin(this._locoPhase * 1.5) * 0.44, 0, 0.08);
+            mul(lb.thighR, -Math.sin(this._locoPhase * 1.5) * 0.44, 0, -0.08);
+            mul(lb.kneeL, Math.max(0, Math.cos(this._locoPhase * 1.5)) * 0.42, 0, 0);
+            mul(lb.kneeR, Math.max(0, -Math.cos(this._locoPhase * 1.5)) * 0.42, 0, 0);
+        } else if (mode === "swimIdle") {
+            // Gentle treading-water horizontal sculling arms & leg kicks
+            this._locoPhase += dt * 4.0;
+            const s = Math.sin(this._locoPhase);
+            mul(lb.armL, s * 0.22, Math.cos(this._locoPhase) * 0.28, 0.24);
+            mul(lb.armR, -s * 0.22, -Math.cos(this._locoPhase) * 0.28, -0.24);
+            mul(lb.thighL, s * 0.24, 0, 0);
+            mul(lb.thighR, -s * 0.24, 0, 0);
+        }
     }
 }
 
@@ -545,7 +602,7 @@ export class WowBinaryModelRegistry {
         if (this.texCache.has(texFilename)) {
             return this.texCache.get(texFilename);
         }
-        const tex = this.texLoader.load(`${MODEL_TEX_BASE}/${texFilename}`, (loaded) => {
+        const tex = this.texLoader.load(`${MODEL_TEX_BASE}/${texFilename}?v=${ASSET_CACHE_VER}`, (loaded) => {
             loaded.colorSpace = THREE.SRGBColorSpace;
             loaded.anisotropy = this.maxAniso;
             loaded.needsUpdate = true;
@@ -563,7 +620,7 @@ export class WowBinaryModelRegistry {
             return this.modelPromiseCache.get(modelName);
         }
         const p = (async () => {
-            const resp = await fetch(`${MODELS_BASE}/${modelName}.wmesh`);
+            const resp = await fetch(`${MODELS_BASE}/${modelName}.wmesh?v=${ASSET_CACHE_VER}`);
             if (!resp.ok) throw new Error(`Failed to fetch ${modelName}.wmesh: ${resp.status}`);
             const buf = await resp.arrayBuffer();
             const magic = new TextDecoder().decode(new Uint8Array(buf, 0, 4));
@@ -723,10 +780,38 @@ export class WowBinaryModelRegistry {
                 allMeshes.push(skMesh);
             }
 
+            // Auto-detect humanoid limb bones by M2 pivot geometry for expressive robed stride & prone breaststroke swimming!
+            let limbBones = null;
+            if (bonesMeta.length >= 40) {
+                const findBoneNear = (tx, ty, tz, tol = 0.08) => {
+                    let best = null;
+                    let bestD = tol;
+                    for (let bi = 0; bi < bonesMeta.length; bi++) {
+                        const pv = bonesMeta[bi].piv;
+                        const d = Math.hypot(pv[0] - tx, pv[1] - ty, pv[2] - tz);
+                        if (d < bestD) {
+                            bestD = d;
+                            best = bones[bi];
+                        }
+                    }
+                    return best;
+                };
+                const armL = findBoneNear(0.259, 1.633, -0.048, 0.11);
+                const armR = findBoneNear(-0.259, 1.633, -0.048, 0.11);
+                const thighL = findBoneNear(0.122, 1.04, 0.031, 0.09);
+                const thighR = findBoneNear(-0.121, 1.04, 0.031, 0.09);
+                const kneeL = findBoneNear(0.166, 0.602, 0.003, 0.09);
+                const kneeR = findBoneNear(-0.165, 0.602, 0.003, 0.09);
+                const chest = findBoneNear(0.0, 1.429, 0.016, 0.09);
+                if (armL && armR) {
+                    limbBones = { armL, armR, thighL, thighR, kneeL, kneeR, chest };
+                }
+            }
+
             group.userData.isSkinned = true;
             group.userData.skeleton = skeleton;
             group.userData.attachments = attachments;
-            group.userData.animator = new WowSkeletalAnimator(group, parsed.animationClips);
+            group.userData.animator = new WowSkeletalAnimator(group, parsed.animationClips, limbBones);
         } else {
             for (const p of parsed.parts) {
                 const mesh = new THREE.Mesh(p.geo, p.mat);

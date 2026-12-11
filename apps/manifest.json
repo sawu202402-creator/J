@@ -35,9 +35,15 @@
       "icon": "悟",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "6.2.0",
-      "updatedAt": "2026-12-11T21:51:01+05:30",
+      "version": "6.2.1",
+      "updatedAt": "2026-12-11T22:03:59+05:30",
       "versions": [
+        {
+          "version": "6.2.0",
+          "label": "v6.2.0 昼夜日月与概率天气版",
+          "note": "修复人物走路与游泳骨骼动画前的v6.2.0快照",
+          "createdAt": "2026-12-11T21:52:19+05:30"
+        },
         {
           "version": "6.1.0",
           "label": "v6.1.0 10倍辽阔大陆与NPC防误触版",
