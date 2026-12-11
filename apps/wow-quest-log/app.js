@@ -12,6 +12,7 @@
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算铃钱/XP/属性点与金光庆典特效。
  */
 import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -152,20 +153,18 @@ class CozyForestQuestApp {
             shop: document.getElementById("tabViewShop")
         };
 
-        // Dual-scene stage elements
+        // Dual-scene 3D World elements
         this.campStage = document.getElementById("campStage");
-        this.natureAmbientCanvas = document.getElementById("natureAmbientCanvas");
+        this.world3dLabelsLayer = document.getElementById("world3dLabelsLayer");
         this.sceneHintPill = document.getElementById("sceneHintPill");
         this.switchYardBtn = document.getElementById("switchYardBtn");
         this.switchCabinBtn = document.getElementById("switchCabinBtn");
         this.scenePortalBtn = document.getElementById("scenePortalBtn");
         this.scenePortalLabel = document.getElementById("scenePortalLabel");
         this.scenePortalBadge = document.getElementById("scenePortalBadge");
-        this.campNpcsLayer = document.getElementById("campNpcsLayer");
-        this.campHeroToken = document.getElementById("campHeroToken");
-        this.campHeroNameTag = document.getElementById("campHeroNameTag");
         this.campEffectsLayer = document.getElementById("campEffectsLayer");
         this.npcQuickGrid = document.getElementById("npcQuickGrid");
+        this.world3d = null;
 
         // Personal Attributes Directory ("查看我的属性")
         this.attrHeroName = document.getElementById("attrHeroName");
@@ -295,16 +294,11 @@ class CozyForestQuestApp {
         });
         this.scenePortalBtn.addEventListener("click", (ev) => {
             ev.stopPropagation();
+            this.sfx.playQuestOpen();
             if (this.currentScene === "yard") {
-                this.walkHeroTo(0.31, 0.44, () => {
-                    this.sfx.playQuestOpen();
-                    this.setScene("cabin", { spawnAtDoor: true });
-                });
+                this.setScene("cabin", { spawnAtDoor: true });
             } else {
-                this.walkHeroTo(0.50, 0.84, () => {
-                    this.sfx.playQuestOpen();
-                    this.setScene("yard", { spawnAtDoor: true });
-                });
+                this.setScene("yard", { spawnAtDoor: true });
             }
         });
 
@@ -398,16 +392,6 @@ class CozyForestQuestApp {
             this.renderVault();
         });
 
-        this.campStage.addEventListener("click", (ev) => {
-            if (ev.target.closest(".camp-npc") || ev.target.closest(".scene-portal-hotspot") || ev.target.closest(".scene-switch-group")) {
-                return;
-            }
-            const rect = this.campStage.getBoundingClientRect();
-            const nx = Math.min(0.92, Math.max(0.08, (ev.clientX - rect.left) / Math.max(1, rect.width)));
-            const ny = Math.min(0.88, Math.max(0.26, (ev.clientY - rect.top) / Math.max(1, rect.height)));
-            this.walkHeroTo(nx, ny);
-        });
-
         window.addEventListener("keydown", (ev) => {
             if (ev.key === "Escape") {
                 this.closeAllModals();
@@ -417,17 +401,16 @@ class CozyForestQuestApp {
             if (["input", "textarea", "select"].includes(tag)) return;
             if (this.activeTab !== "camp" || !this._isNoModalOpen()) return;
 
-            const step = 0.065;
-            let moved = false;
-            if (ev.key === "w" || ev.key === "W" || ev.key === "ArrowUp") { this.heroPos.y = Math.max(0.26, this.heroPos.y - step); moved = true; }
-            if (ev.key === "s" || ev.key === "S" || ev.key === "ArrowDown") { this.heroPos.y = Math.min(0.88, this.heroPos.y + step); moved = true; }
-            if (ev.key === "a" || ev.key === "A" || ev.key === "ArrowLeft") { this.heroPos.x = Math.max(0.08, this.heroPos.x - step); moved = true; }
-            if (ev.key === "d" || ev.key === "D" || ev.key === "ArrowRight") { this.heroPos.x = Math.min(0.92, this.heroPos.x + step); moved = true; }
+            let dx = 0;
+            let dz = 0;
+            if (ev.key === "w" || ev.key === "W" || ev.key === "ArrowUp") dz = -1;
+            if (ev.key === "s" || ev.key === "S" || ev.key === "ArrowDown") dz = 1;
+            if (ev.key === "a" || ev.key === "A" || ev.key === "ArrowLeft") dx = -1;
+            if (ev.key === "d" || ev.key === "D" || ev.key === "ArrowRight") dx = 1;
 
-            if (moved) {
+            if ((dx !== 0 || dz !== 0) && this.world3d) {
                 ev.preventDefault();
-                this._applyHeroTokenPos();
-                this._checkHeroProximityToNpcsAndDoors();
+                this.world3d.handleKeyStep(dx, dz);
             }
         });
 
@@ -479,9 +462,23 @@ class CozyForestQuestApp {
     async init() {
         this.state = await loadGameState();
         this.allVaultFiles = await getAllProofFiles();
+
+        this.world3d = new CozyForestWorld3D({
+            container: this.campStage,
+            labelsLayer: this.world3dLabelsLayer,
+            portalBtnEl: this.scenePortalBtn,
+            onSelectNpc: (npcId) => this.openNpcInteraction(npcId),
+            onTriggerPortal: (targetScene) => {
+                this.sfx.playQuestOpen();
+                this.setScene(targetScene, { spawnAtDoor: true });
+            }
+        });
+        if (this.world3d.webglReady) {
+            this.campStage.dataset.webgl = "1";
+        }
+
         this._renderAudioButtons();
         this.renderAll();
-        this._startNatureAmbientCanvas();
     }
 
     _isNoModalOpen() {
@@ -518,11 +515,8 @@ class CozyForestQuestApp {
         this.currentScene = nextScene;
         this.campStage.dataset.scene = nextScene;
         this.sfx.setSceneAmbience(nextScene);
-
-        if (nextScene === "cabin") {
-            this.heroPos = spawnAtDoor ? { x: 0.30, y: 0.72 } : { x: 0.32, y: 0.72 };
-        } else {
-            this.heroPos = spawnAtDoor ? { x: 0.32, y: 0.50 } : { x: 0.56, y: 0.74 };
+        if (this.world3d) {
+            this.world3d.setScene(nextScene, { spawnAtDoor });
         }
         this.renderCamp();
     }
@@ -535,6 +529,9 @@ class CozyForestQuestApp {
         });
         for (const [k, el] of Object.entries(this.tabViews)) {
             el.classList.toggle("is-hidden", k !== tabName);
+        }
+        if (tabName === "camp" && this.world3d) {
+            requestAnimationFrame(() => this.world3d.resize());
         }
         if (tabName === "skills") this.renderSkills();
         if (tabName === "log") this.renderQuestLog();
@@ -562,8 +559,7 @@ class CozyForestQuestApp {
         const rankTitle = getHeroRankTitle(h.level);
 
         this.heroLevelBadge.textContent = String(h.level || 1);
-        this.heroNameText.textContent = h.name || "晴空小院主理人";
-        this.campHeroNameTag.textContent = `Lv.${h.level || 1} ${h.name || "晴空小院主理人"}`;
+        this.heroNameText.textContent = h.name || "银渐层·喵主理人";
         this.heroRankBadge.textContent = rankTitle;
         this.xpBarFill.style.width = `${pct}%`;
         this.xpBarLabel.textContent = `XP ${h.xp || 0} / ${neededXp}`;
@@ -599,8 +595,6 @@ class CozyForestQuestApp {
 
     renderCamp() {
         this.campStage.dataset.scene = this.currentScene;
-        this._applyHeroTokenPos();
-        this.campNpcsLayer.innerHTML = "";
         this.npcQuickGrid.innerHTML = "";
 
         const isYard = this.currentScene === "yard";
@@ -612,83 +606,52 @@ class CozyForestQuestApp {
         const yardQuests = activeQuests.filter((q) => q.npcId === "loremaster");
 
         if (isYard) {
-            this.sceneHintPill.textContent = "花溪小院：小院找柴犬麦麦交运动其他 · 大树上找松鼠果果兑现实礼物 · 推门进屋找猫头鹰博达交主线工作";
-            this.scenePortalBtn.style.left = "31%";
+            this.sceneHintPill.textContent = "3D 花溪小院：点击地面/WASD 控制 3D 银渐层猫咪行走（拖拽旋转视角）· 找 3D 柴犬麦麦、树上 3D 松鼠果果或推门进 3D 木屋";
+            this.scenePortalBtn.style.left = "24%";
             this.scenePortalBtn.style.top = "36%";
-            this.scenePortalLabel.textContent = "推门进温馨小屋 (主线/工作 NPC)";
+            this.scenePortalLabel.textContent = "推门进 3D 温馨小屋 (找博达)";
             this.scenePortalBadge.textContent = String(cabinQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", cabinQuests.length === 0);
         } else {
-            this.sceneHintPill.textContent = "温馨小屋内：在书桌前向猫头鹰管家·博达提交主线工作打卡 · 点击下方出口可回到花溪小院与小溪树屋";
+            this.sceneHintPill.textContent = "3D 温馨小屋书房：走向书桌前的 3D 猫头鹰管家·博达提交主线工作打卡 · 走向下方绿垫可回花溪小院";
             this.scenePortalBtn.style.left = "50%";
             this.scenePortalBtn.style.top = "86%";
-            this.scenePortalLabel.textContent = "走出小屋回到花溪小院";
+            this.scenePortalLabel.textContent = "走出小屋回到 3D 花溪小院";
             this.scenePortalBadge.textContent = String(yardQuests.length);
             this.scenePortalBadge.classList.toggle("is-hidden", yardQuests.length === 0);
         }
+
+        const npcStatusList = [];
 
         for (const npc of NPCS) {
             const npcQuests = activeQuests.filter((q) => q.npcId === npc.id);
             const readyQuests = npcQuests.filter((q) => isQuestObjectivesAllDone(q));
 
-            let markerSrc = ASSET_ICONS.markerExcl;
-            let markerExtraClass = "";
+            let markerMode = "excl";
             let subStatus = `点击发布${npc.roleTag}`;
 
             if (npc.id === "quartermaster") {
                 const canBuy = this.state.rewards.filter(
                     (r) => (r.stock === -1 || r.stock > 0) && this.state.hero.points >= r.cost
                 ).length;
-                markerSrc = ASSET_ICONS.goldCoin;
+                markerMode = "gift";
                 subStatus = canBuy > 0 ? `树上可兑 ${canBuy} 项现实礼物！` : "在树屋查看与兑换现实礼物";
             } else if (readyQuests.length > 0) {
-                markerSrc = ASSET_ICONS.markerTurnIn;
+                markerMode = "turnin";
                 subStatus = `${readyQuests.length} 项委托可打卡领赏`;
             } else if (npcQuests.length > 0) {
-                markerSrc = ASSET_ICONS.markerTurnIn;
-                markerExtraClass = "is-silver";
+                markerMode = "silver";
                 subStatus = `${npcQuests.length} 项委托进行中`;
             }
 
-            // Render NPC token on stage if they belong to the currently active scene ("yard" or "cabin")
-            if (npc.scene === this.currentScene) {
-                const btn = document.createElement("button");
-                btn.type = "button";
-                btn.className = "camp-npc" + (readyQuests.length > 0 ? " has-turnin" : "");
-                btn.style.left = `${npc.posX * 100}%`;
-                btn.style.top = `${npc.posY * 100}%`;
-                btn.dataset.npcId = npc.id;
+            npcStatusList.push({
+                id: npc.id,
+                name: npc.name,
+                subStatus,
+                markerMode
+            });
 
-                const markerImg = document.createElement("img");
-                markerImg.className = `npc-marker-img ${markerExtraClass}`;
-                markerImg.src = markerSrc;
-                markerImg.alt = "";
-                if (npc.id === "quartermaster") {
-                    markerImg.style.borderRadius = "50%";
-                    markerImg.style.border = "2px solid #ffffff";
-                }
-
-                const disc = document.createElement("div");
-                disc.className = "npc-avatar-disc";
-                const img = document.createElement("img");
-                img.src = npc.avatar;
-                img.alt = npc.name;
-                disc.appendChild(img);
-
-                const plate = document.createElement("div");
-                plate.className = "npc-nameplate";
-                plate.textContent = `${npc.name}`;
-
-                const sub = document.createElement("div");
-                sub.className = "npc-subplate";
-                sub.textContent = subStatus;
-
-                btn.append(markerImg, disc, plate, sub);
-                btn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
-                this.campNpcsLayer.appendChild(btn);
-            }
-
-            // Always render all 3 quick directory cards below the stage so player can jump to Indoor / Yard / Treehouse in 1 click
+            // Quick jump directory cards below the 3D viewport
             const card = document.createElement("div");
             card.className = "npc-quick-card";
             const cImg = document.createElement("img");
@@ -699,7 +662,7 @@ class CozyForestQuestApp {
             cInfo.className = "npc-quick-info";
             const locChip = document.createElement("span");
             locChip.className = "npc-loc-chip";
-            locChip.textContent = `${npc.locationBadge} · ${npc.roleTag}`;
+            locChip.textContent = `${npc.locationBadge} · 3D ${npc.roleTag}`;
             const cTitle = document.createElement("h3");
             cTitle.textContent = npc.name;
             const cDesc = document.createElement("p");
@@ -711,164 +674,22 @@ class CozyForestQuestApp {
             cBtn.className = readyQuests.length > 0 ? "wow-btn-gold wow-btn-sm" : "wow-btn-crimson wow-btn-sm";
             if (npc.id === "quartermaster") {
                 cBtn.className = "wow-btn-gold wow-btn-sm";
-                cBtn.textContent = "上树看礼物";
+                cBtn.textContent = "去树屋兑礼物";
             } else {
-                cBtn.textContent = npcQuests.length > 0 ? `去交任务 (${npcQuests.length})` : "新建任务";
+                cBtn.textContent = npcQuests.length > 0 ? `走过去交任务 (${npcQuests.length})` : "新建任务";
             }
             cBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id));
 
             card.append(cImg, cInfo, cBtn);
             this.npcQuickGrid.appendChild(card);
         }
-    }
 
-    _startNatureAmbientCanvas() {
-        const canvas = this.natureAmbientCanvas;
-        if (!canvas) return;
-
-        // Animated butterflies, drifting blossom petals & creek water sparkles (100% Canvas, 0 SVG)
-        this._ambientEntities = {
-            butterflies: Array.from({ length: 4 }, (_, i) => ({
-                x: 0.18 + i * 0.2,
-                y: 0.35 + (i % 2) * 0.18,
-                vx: (i % 2 === 0 ? 1 : -1) * (0.0005 + Math.random() * 0.0004),
-                vy: (Math.random() - 0.5) * 0.0004,
-                phase: Math.random() * Math.PI * 2,
-                color: i % 2 === 0 ? "#fde047" : "#fb923c"
-            })),
-            petals: Array.from({ length: 14 }, () => ({
-                x: Math.random(),
-                y: Math.random(),
-                vx: 0.0003 + Math.random() * 0.0005,
-                vy: 0.0005 + Math.random() * 0.0006,
-                r: 2.5 + Math.random() * 2.5,
-                phase: Math.random() * Math.PI * 2
-            })),
-            creekSparkles: Array.from({ length: 18 }, () => ({
-                x: 0.06 + Math.random() * 0.88,
-                y: 0.72 + Math.random() * 0.22,
-                phase: Math.random() * Math.PI * 2,
-                speed: 0.03 + Math.random() * 0.04
-            }))
-        };
-
-        const loop = () => {
-            if (this.activeTab === "camp" && canvas.offsetWidth > 0) {
-                if (canvas.width !== canvas.offsetWidth || canvas.height !== canvas.offsetHeight) {
-                    canvas.width = canvas.offsetWidth;
-                    canvas.height = canvas.offsetHeight;
-                }
-                const ctx = canvas.getContext("2d");
-                const W = canvas.width;
-                const H = canvas.height;
-                ctx.clearRect(0, 0, W, H);
-
-                if (this.currentScene === "yard") {
-                    // 1. Creek water sun-sparkles along bottom stream
-                    for (const sp of this._ambientEntities.creekSparkles) {
-                        sp.phase += sp.speed;
-                        const alpha = Math.max(0, Math.sin(sp.phase)) * 0.75;
-                        if (alpha > 0.05) {
-                            ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
-                            ctx.beginPath();
-                            ctx.ellipse(sp.x * W, sp.y * H, 4.5, 1.8, 0, 0, Math.PI * 2);
-                            ctx.fill();
-                        }
-                    }
-
-                    // 2. Drifting cherry/apple blossom petals
-                    for (const pt of this._ambientEntities.petals) {
-                        pt.phase += 0.03;
-                        pt.x += pt.vx + Math.sin(pt.phase) * 0.0003;
-                        pt.y += pt.vy;
-                        if (pt.x > 1.03) pt.x = -0.02;
-                        if (pt.y > 1.03) {
-                            pt.y = -0.02;
-                            pt.x = Math.random();
-                        }
-                        ctx.fillStyle = "rgba(255, 218, 228, 0.82)";
-                        ctx.beginPath();
-                        ctx.ellipse(pt.x * W, pt.y * H, pt.r, pt.r * 0.65, pt.phase, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-
-                    // 3. Fluttering garden butterflies
-                    for (const bf of this._ambientEntities.butterflies) {
-                        bf.phase += 0.16;
-                        bf.x += bf.vx;
-                        bf.y += bf.vy + Math.sin(bf.phase * 0.25) * 0.0005;
-                        if (bf.x < 0.1 || bf.x > 0.9) bf.vx *= -1;
-                        if (bf.y < 0.2 || bf.y > 0.78) bf.vy *= -1;
-
-                        const bx = bf.x * W;
-                        const by = bf.y * H;
-                        const wingSpan = 4 + Math.abs(Math.sin(bf.phase)) * 5.5;
-
-                        ctx.fillStyle = bf.color;
-                        ctx.beginPath();
-                        ctx.ellipse(bx - wingSpan * 0.5, by, wingSpan * 0.6, 4.2, -0.3, 0, Math.PI * 2);
-                        ctx.ellipse(bx + wingSpan * 0.5, by, wingSpan * 0.6, 4.2, 0.3, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                } else {
-                    // Warm sunlit floating dust-motes inside the cozy wooden cabin
-                    for (const pt of this._ambientEntities.petals) {
-                        pt.phase += 0.02;
-                        pt.x += Math.sin(pt.phase) * 0.00025;
-                        pt.y -= 0.00025;
-                        if (pt.y < 0.05) pt.y = 0.92;
-                        const alpha = 0.22 + Math.abs(Math.sin(pt.phase)) * 0.38;
-                        ctx.fillStyle = `rgba(254, 243, 199, ${alpha})`;
-                        ctx.beginPath();
-                        ctx.arc(pt.x * W, pt.y * H, pt.r * 0.85, 0, Math.PI * 2);
-                        ctx.fill();
-                    }
-                }
-            }
-            this._ambientAnimId = requestAnimationFrame(loop);
-        };
-        this._ambientAnimId = requestAnimationFrame(loop);
-    }
-
-    _applyHeroTokenPos() {
-        this.campHeroToken.style.left = `${this.heroPos.x * 100}%`;
-        this.campHeroToken.style.top = `${this.heroPos.y * 100}%`;
-    }
-
-    walkHeroTo(nx, ny, onArrived = null) {
-        this.heroPos = { x: nx, y: ny };
-        this._applyHeroTokenPos();
-        if (typeof onArrived === "function") {
-            setTimeout(onArrived, 320);
-        } else {
-            setTimeout(() => this._checkHeroProximityToNpcsAndDoors(), 350);
-        }
-    }
-
-    _checkHeroProximityToNpcsAndDoors() {
-        // Check door portal proximity first
-        if (this.currentScene === "yard") {
-            if (Math.hypot(this.heroPos.x - 0.31, this.heroPos.y - 0.39) < 0.075) {
-                this.sfx.playQuestOpen();
-                this.setScene("cabin", { spawnAtDoor: true });
-                return;
-            }
-        } else {
-            if (Math.hypot(this.heroPos.x - 0.50, this.heroPos.y - 0.86) < 0.075) {
-                this.sfx.playQuestOpen();
-                this.setScene("yard", { spawnAtDoor: true });
-                return;
-            }
-        }
-
-        const sceneNpcs = NPCS.filter((n) => n.scene === this.currentScene);
-        for (const npc of sceneNpcs) {
-            const dx = this.heroPos.x - npc.posX;
-            const dy = this.heroPos.y - (npc.posY + 0.10);
-            if (Math.hypot(dx, dy) < 0.09) {
-                this.openNpcInteraction(npc.id);
-                break;
-            }
+        if (this.world3d) {
+            const h = this.state.hero;
+            this.world3d.syncState({
+                heroTitleText: `Lv.${h.level || 1} ${h.name || "银渐层·喵主理人"}`,
+                npcStatusList
+            });
         }
     }
 
@@ -881,11 +702,16 @@ class CozyForestQuestApp {
         if (this.currentScene !== npc.scene) {
             this.setScene(npc.scene, { spawnAtDoor: true });
         }
-        const targetX = npc.posX;
-        const targetY = Math.min(0.84, npc.posY + 0.15);
-        this.walkHeroTo(targetX, targetY, () => {
-            this.openNpcInteraction(npc.id, preselectQuestId);
-        });
+        if (this.world3d && this.world3d.webglReady) {
+            const entry = this.world3d.npcEntries.get(npc.id);
+            if (entry) {
+                this.world3d.walkHeroToPoint(entry.approachPos, () => {
+                    this.openNpcInteraction(npc.id, preselectQuestId);
+                });
+                return;
+            }
+        }
+        this.openNpcInteraction(npc.id, preselectQuestId);
     }
 
     openNpcInteraction(npcId, preselectQuestId = "") {
@@ -1411,13 +1237,13 @@ class CozyForestQuestApp {
     _playCampTurnInBeam(points) {
         const beam = document.createElement("div");
         beam.className = "turnin-beam";
-        beam.style.left = `${this.heroPos.x * 100}%`;
-        beam.style.top = `${this.heroPos.y * 100}%`;
+        beam.style.left = "50%";
+        beam.style.top = "62%";
 
         const gain = document.createElement("div");
         gain.className = "floating-gain";
-        gain.style.left = `${this.heroPos.x * 100}%`;
-        gain.style.top = `${(this.heroPos.y - 0.08) * 100}%`;
+        gain.style.left = "50%";
+        gain.style.top = "52%";
         gain.textContent = `+${points} 铃钱!`;
 
         this.campEffectsLayer.append(beam, gain);

@@ -100,7 +100,7 @@ export function createDefaultState() {
     const now = Date.now();
     return {
         hero: {
-            name: "晴空小院主理人",
+            name: "银渐层·喵主理人",
             level: 1,
             xp: 0,
             points: 0,
@@ -201,8 +201,8 @@ export function createDefaultState() {
 
 function normalizeLoadedState(state) {
     if (!state || typeof state !== "object") return createDefaultState();
-    if (state.hero && state.hero.name === "艾泽拉斯执行官") {
-        state.hero.name = "晴空小院主理人";
+    if (state.hero && (state.hero.name === "艾泽拉斯执行官" || state.hero.name === "晴空小院主理人")) {
+        state.hero.name = "银渐层·喵主理人";
     }
     if (!Array.isArray(state.dimensions) || state.dimensions.length === 0) {
         state.dimensions = getDefaultDimensions();

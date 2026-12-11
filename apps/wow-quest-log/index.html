@@ -17,7 +17,7 @@
                 </div>
                 <div class="hero-meta">
                     <div class="hero-name-row">
-                        <span id="heroNameText" class="hero-name" title="点击修改你的称呼">晴空小院主理人</span>
+                        <span id="heroNameText" class="hero-name" title="点击修改你的称呼">银渐层·喵主理人</span>
                         <span id="heroRankBadge" class="hero-rank-badge">晴空溪谷新邻居</span>
                     </div>
                     <div class="xp-bar-wrap" title="完成现实任务获得经验值，驱动角色等级成长！">
@@ -77,33 +77,25 @@
             </button>
         </nav>
 
-        <!-- Directory 1: Dual-Scene Interactive Creek Courtyard & Cozy Cabin Interior -->
-        <section id="tabViewCamp" class="camp-section" aria-label="花溪小院与温馨小屋">
+        <!-- Directory 1: Full Real-Time 3D Animal Crossing Creek Courtyard & Cozy Cabin World -->
+        <section id="tabViewCamp" class="camp-section" aria-label="花溪小院与温馨小屋 3D 世界">
             <div id="campStage" class="camp-stage" data-scene="yard">
-                <canvas id="natureAmbientCanvas" class="nature-ambient-canvas"></canvas>
-
                 <div class="camp-hint-bar">
-                    <span id="sceneHintPill" class="camp-hint-pill">花溪小院：小院内找柴犬麦麦交运动日常 · 大树上找松鼠果果兑现实礼物 · 推门进屋找猫头鹰博达交主线工作</span>
+                    <span id="sceneHintPill" class="camp-hint-pill">3D 花溪小院：点击地面/WASD 控制 3D 银渐层猫咪行走（拖拽可旋转 3D 视角）· 找 3D 柴犬麦麦、树上 3D 松鼠果果或推门进屋找 3D 猫头鹰博达</span>
                     <div class="scene-switch-group">
-                        <button id="switchYardBtn" class="wow-btn-crimson wow-btn-sm" type="button">花溪小院 (屋外)</button>
-                        <button id="switchCabinBtn" class="wow-btn-stone wow-btn-sm" type="button">温馨小屋 (屋内主线)</button>
+                        <button id="switchYardBtn" class="wow-btn-crimson wow-btn-sm" type="button">3D 花溪小院 (屋外)</button>
+                        <button id="switchCabinBtn" class="wow-btn-stone wow-btn-sm" type="button">3D 温馨小屋 (屋内主线)</button>
                     </div>
                 </div>
 
                 <!-- Interactive Door Portal Hotspot -->
-                <button id="scenePortalBtn" class="scene-portal-hotspot" type="button" style="left: 31%; top: 36%;">
-                    <span id="scenePortalLabel">推门进温馨小屋 (主线/工作)</span>
+                <button id="scenePortalBtn" class="scene-portal-hotspot" type="button" style="left: 26%; top: 34%;">
+                    <span id="scenePortalLabel">推门进 3D 温馨小屋 (主线/工作)</span>
                     <span id="scenePortalBadge" class="portal-badge">1</span>
                 </button>
 
-                <div id="campNpcsLayer"></div>
-
-                <div id="campHeroToken" class="camp-hero" style="left: 52%; top: 74%;">
-                    <div class="hero-token-disc">
-                        <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="玩家角色" />
-                    </div>
-                    <span id="campHeroNameTag" class="hero-token-tag">Lv.1 晴空小院主理人</span>
-                </div>
+                <!-- 3D Projected Character Name Tags (No 2D Avatar Circles on Stage!) -->
+                <div id="world3dLabelsLayer" class="world3d-labels-layer"></div>
 
                 <div id="campEffectsLayer"></div>
             </div>

@@ -3,15 +3,21 @@
     {
       "id": "wow-quest-log",
       "title": "森友晴空小屋 · 森活委托录",
-      "description": "动森风全 AI 3D 微缩景观现实生活委托系统：花溪小院与温馨小屋双场景联动、原声吉他溪流鸟鸣温馨音乐、屋内猫头鹰管家交主线工作、小院柴犬伙伴交运动日常、大树上小松鼠兑换现实礼物，配备独立个人属性面板、全格式打卡资料库、按月历史检索与金光升级庆典。",
+      "description": "动森风实时 WebGL 真 3D 现实生活委托系统：主角为 3D 建模银渐层猫咪（支持点击行走、WASD 移动与拖拽旋转 3D 视角），与屋内 3D 猫头鹰管家（主线工作）、小院 3D 柴犬伙伴（运动其他）及大树树屋 3D 小松鼠（现实礼物兑换）立体互动，配温馨音乐、个人属性面板与打卡资料库。",
       "category": "gamified-productivity",
       "categoryLabel": "森活成长",
-      "icon": "森",
+      "icon": "喵",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "2.0.0",
-      "updatedAt": "2026-12-10T21:30:00+05:30",
+      "version": "3.0.0",
+      "updatedAt": "2026-12-11T05:57:00+05:30",
       "versions": [
+        {
+          "version": "2.0.0",
+          "label": "v2.0.0 动森2D全景版",
+          "note": "升级真3D银渐层猫咪与3D建模NPC前的快照",
+          "createdAt": "2026-12-11T05:48:31+05:30"
+        },
         {
           "version": "1.0.0",
           "label": "v1.0.0 初版快照",
