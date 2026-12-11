@@ -1,12 +1,19 @@
 {
-  "version": "1.8.3",
-  "build": 16,
-  "activeAppId": "wow-quest-log",
+  "version": "1.8.4",
+  "build": 17,
+  "activeAppId": "planet-lumina-doc",
   "silent": false,
-  "announcement": "「闪金镇委托录」v4.7.0 已上线：背景音乐全面升级为魔兽世界风格恢弘交响史诗配乐（铜管圆号+圣咏合唱+弦乐群+战鼓），点击画面即可奏响！",
-  "summary": "升级魔兽世界恢弘交响史诗背景配乐（皇家圆号铜管、大教堂混声合唱团、大提琴低音弦乐群、战鼓定音鼓与 2.8s 音乐厅卷积混响）v4.7.0",
-  "updatedAt": "2026-12-11T11:19:18+05:30",
+  "announcement": "项目已更名为「jm」v1.0.1 并同步更新放映厅主标题与下载文件名，点击即可刷新体验。",
+  "summary": "将 AI 纪录片项目名称更新为 jm（v1.0.1）",
+  "updatedAt": "2026-12-11T13:22:59+05:30",
   "history": [
+    {
+      "version": "1.8.4",
+      "build": 17,
+      "appId": "planet-lumina-doc",
+      "summary": "将 AI 纪录片项目名称更新为 jm（v1.0.1）",
+      "updatedAt": "2026-12-11T13:22:59+05:30"
+    },
     {
       "version": "1.8.3",
       "build": 16,

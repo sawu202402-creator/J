@@ -1,6 +1,6 @@
 /**
  * apps/planet-lumina-doc/app.js
- * 《地球秘境：微光与生灵》— Powered by Google AI Studio Gemini Omni 1.2 Flash (Interactions API)
+ * jm — Powered by Google AI Studio Gemini Omni 1.2 Flash (Interactions API)
  */
 const CHAPTERS = [
     {
@@ -10,7 +10,7 @@ const CHAPTERS = [
         lens: "航拍低空掠海镜头 · 银河夜空与生物荧光",
         videoUrl: "/apps/planet-lumina-doc/assets/ch1_ocean.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/ch1_ocean.webp",
-        downloadName: "地球秘境_第1章_荧光夜海的呼吸.mp4",
+        downloadName: "jm_第1章_荧光夜海的呼吸.mp4",
         narrationZh: "在地球最深邃的海岸线上，亿万微光正悄然苏醒，点亮夜海的呼吸。",
         narrationEn: "Along Earth's deepest coastlines, billions of bioluminescent sparks awaken beneath the Milky Way.",
         omniSpec: {
@@ -27,7 +27,7 @@ const CHAPTERS = [
         lens: "云雾雨林穿林稳定器跟拍 · 丁达尔晨光",
         videoUrl: "/apps/planet-lumina-doc/assets/ch2_forest.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/ch2_forest.webp",
-        downloadName: "地球秘境_第2章_雾林古木的脉搏.mp4",
+        downloadName: "jm_第2章_雾林古木的脉搏.mp4",
         narrationZh: "穿过云雾缭绕的远古雨林，每一缕晨光都在唤醒沉睡千年的生命脉搏。",
         narrationEn: "Drifting through ancient cloud forests, every shaft of morning light awakens a millennial pulse of life.",
         omniSpec: {
@@ -44,7 +44,7 @@ const CHAPTERS = [
         lens: "极北冰封峡湾高空俯掠 · 翡翠紫罗兰极光倒影",
         videoUrl: "/apps/planet-lumina-doc/assets/ch3_glacier.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/ch3_glacier.webp",
-        downloadName: "地球秘境_第3章_极地冰川与极光之舞.mp4",
+        downloadName: "jm_第3章_极地冰川与极光之舞.mp4",
         narrationZh: "在极北的冰封峡湾之上，太阳风与地球磁场交织出跨越天际的极光盛典。",
         narrationEn: "Above frozen Arctic fjords, solar winds and Earth's magnetosphere weave a celestial aurora symphony.",
         omniSpec: {
@@ -61,7 +61,7 @@ const CHAPTERS = [
         lens: "暮色金色沙丘摇臂揭示 · 星空碧水绿洲终章",
         videoUrl: "/apps/planet-lumina-doc/assets/ch4_oasis.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/ch4_oasis.webp",
-        downloadName: "地球秘境_第4章_星河下的瀚海绿洲.mp4",
+        downloadName: "jm_第4章_星河下的瀚海绿洲.mp4",
         narrationZh: "从深海微光到瀚海星河，地球用四十六亿年的时光，谱写着生生不息的奇迹。",
         narrationEn: "From abyssal sparks to starlit oases, four and a half billion years of Earth compose an eternal miracle.",
         omniSpec: {

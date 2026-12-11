@@ -2,15 +2,15 @@
   "apps": [
     {
       "id": "planet-lumina-doc",
-      "title": "地球秘境：微光与生灵",
+      "title": "jm",
       "description": "由 Google AI Studio Gemini Omni 1.2 Flash 原生生成的四章 720p 24fps 有声自然纪录片放映厅（荧光夜海、翡翠雨林、极地冰川、星空绿洲），含中文纪录片旁白配音、双语字幕与 Ambilight 环境光影院。",
       "category": "ai-video",
       "categoryLabel": "AI 纪录片",
-      "icon": "影",
+      "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "1.0.0",
-      "updatedAt": "2026-12-11T09:52:40+05:30",
+      "version": "1.0.1",
+      "updatedAt": "2026-12-11T13:22:59+05:30",
       "versions": []
     },
     {
