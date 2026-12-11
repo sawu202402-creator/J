@@ -1,34 +1,58 @@
 /**
- * world3d.js - 《云端开悟》魔兽世界（World of Warcraft）原版 3D 建筑/人物/艾尔文起伏地形无缝大世界引擎 (v5.5.0)
+ * world3d.js - 《云端开悟》魔兽世界（World of Warcraft）原版全骨骼动画、双倍宏伟建筑、5倍可游泳大河与湿地海岸雪山无缝大世界引擎 (v6.0.0)
  *
- * 核心升级：
- * 1. 100% 魔兽世界原版 CASC 3D 模型与高清贴图 (.wmesh + .webp)：
- *    - 建筑：原版闪金镇【狮王之傲旅店 (goldshireinn.wmo + 168 件原版酒馆家具陈设)】、过桥对岸原版双层庄园【我的家 (humantwostory.wmo)】、
- *      【闪金镇铁匠铺 (goldshire-blacksmith)】、【暴风城石砌哨塔 (guardtower_intact.wmo)】、【艾尔文宽石拱桥 (elwynnwidebridge.wmo)】
- *    - 自然地理：原版艾尔文森林参天橡树 (elwynntreecanopy01/02.m2)、冷杉 (elwynnfirtree01.m2)、灌木、峭壁岩石、闪金镇指路牌、铁艺路灯与木栅栏
- *    - 角色与坐骑：原版超清精灵大法师主角 (kalecgos2.m2)、云端导师大法师卡德加 (khadgar2.m2)、治安官杜汉 (humanguard_m.m2)、
- *      暴风城卫兵 (hum_garrison_a_guard.m2)、矮人军需官铜须 (dwarfrifleman_m.m2)、记事商人博丁 (humlmerchant.m2)、
- *      迅捷暗夜装甲战虎 (nightsaber2mount.m2) 与银渐层灵猫咪咪 (cat2.m2)
- * 2. 无缝开放世界直入式大建筑（零独立黑底房间切换）：
- *    - 狮王之傲旅店与我的家均为大比例原版建筑直接坐落在大世界中，玩家直接推门/穿门走入室内，屋顶与外立面自动智能剖切，360° 旋转无遮挡
- * 3. 真实 3D 起伏地形 (getElwynnTerrainHeight)：
- *    - 184m x 184m 高精度连绵山丘、哨塔高地、铁匠坡地、溪谷河床与建筑平整台地，所有道路、植被、角色与坐骑实时贴合起伏地面行走
- * 4. 空间区域音乐无缝切换：
- *    - 走进狮王之傲旅店自动切换魔兽原版安静木笛鲁特琴酒馆配乐；走出户外自动切换艾尔文森林竖琴原声与林间鸟鸣微风
+ * 核心特性：
+ * 1. 全建筑 2 倍宏伟扩建 + 100% 修复透明材质漏洞（严格遵循 MOMT.blend == 0 纯 RGB 不透明贴图渲染）：
+ *    - 2x 闪金镇【狮王之傲旅店 (goldshireinn.wmo)】、2x 桥南【双层庄园·我的家 (humantwostory.wmo)】、2x 铁匠铺、2x 暴风城石砌哨塔
+ * 2. 5 倍宽阔可游泳晶溪大河 (26m+ 宽) + 共面石木拱桥 + 东部湿地无尽之海海岸与远方皑皑雪山群峰：
+ *    - 桥梁 3D 桥面、木板贴图与行走高度 100% 共面零落差；玩家可直接走下河滩或跳入江海畅游（实装魔兽原版 M2 swimIdle=41 / swim=42 蛙泳骨骼动作与水花涟漪）
+ * 3. 魔兽经典角色阵容：
+ *    - 主角：背负高亮度发光奥术法杖的奥术大法师（全骨骼呼吸/行走/冲刺/三段跳跃/游泳/骑乘）
+ *    - 切换角色：还原魔兽世界【德鲁伊变身】翡翠星光螺旋风暴与符文飞叶特效
+ *    - 旅店统帅：暴风城国王瓦里安建模，两侧对称站立两位女暴风城士兵护卫
+ *    - 家园神兽：荆棘谷白虎之王【邦加拉什】（点击抚摸触发原版骨骼仰首虎啸动作与魔兽原版老虎咆哮音效）
+ *    - 雕花大床：100% 沿床垫中轴线笔直平躺，头部枕于床头枕上零歪斜
+ * 4. 仅点击 NPC 才开启任务面板（移除路过触碰自动弹窗）+ 右上角魔兽圆形小地图实时数据同步
  */
 import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 import {
     WowBinaryModelRegistry,
+    WATER_SURFACE_Y,
     getElwynnTerrainHeight,
     getCrystalbrookCenterZ,
+    getRiverHalfWidth,
     buildRollingElwynnTerrainMesh,
     animateWowHumanoidDeform,
     animateWowQuadrupedDeform,
-    attachGlowingMageBackStaff
+    attachGlowingMageBackStaff,
+    getArcaneRadialGlowTexture
 } from "/apps/wow-quest-log/wow_models.js";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
 const _texLoader = new THREE.TextureLoader();
+
+// Exact 2x Building & Coplanar Bridge Constants
+const INN_ROOT_X = -27.24;
+const INN_ROOT_Z = -54.88;
+const INN_SCALE = 2.0;
+const INN_FLOOR_Y = 0.88;
+
+const HOME_ROOT_X = -43.42;
+const HOME_ROOT_Y = 1.76;
+const HOME_ROOT_Z = 62.22;
+const HOME_SCALE = 2.0;
+const HOME_FLOOR_Y = 0.76;
+
+// Coplanar Bridge over 5x Wider River (river center z = 16.0, width 26m, deck ends flush at z = 0.58 and z = 31.42 at y = 0.36m!)
+const BRIDGE_CENTER_X = 2.0;
+const BRIDGE_CENTER_Z = 16.0;
+const BRIDGE_HALF_SPAN_Z = 15.42;
+const BRIDGE_HALF_WALK_X = 4.25;
+const BRIDGE_SCALE_X = 1.15;
+const BRIDGE_SCALE_Y = 1.10;
+const BRIDGE_SCALE_Z = 1.18;
+const BRIDGE_END_Y = 0.36;
+const BRIDGE_ARCH_RISE = 0.775 * BRIDGE_SCALE_Y; // +0.8525m exact 3D mesh arch crown rise!
 
 function loadWowTex(filename, repeatX = 1, repeatY = 1) {
     const tex = _texLoader.load(`${WOW_TEX_BASE}/${filename}`, (t) => {
@@ -43,26 +67,25 @@ function loadWowTex(filename, repeatX = 1, repeatY = 1) {
     return tex;
 }
 
-function makeElwynnSkyDomeTexture() {
+function makeWetlandsSkyDomeTexture() {
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 256;
     const ctx = c.getContext("2d");
     const grad = ctx.createLinearGradient(0, 0, 0, 256);
-    grad.addColorStop(0.0, "#2f6ec4");
-    grad.addColorStop(0.36, "#5da0e8");
-    grad.addColorStop(0.66, "#9fd0f5");
-    grad.addColorStop(0.84, "#dceefb");
-    grad.addColorStop(1.0, "#eef6e8");
+    grad.addColorStop(0.0, "#245eb5");
+    grad.addColorStop(0.34, "#5298e5");
+    grad.addColorStop(0.64, "#9cd0f5");
+    grad.addColorStop(0.84, "#dff0fc");
+    grad.addColorStop(1.0, "#edf6f0");
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 512, 256);
 
-    // Soft sunlit cumulus clouds
-    ctx.fillStyle = "rgba(255, 253, 245, 0.42)";
-    for (let i = 0; i < 18; i++) {
+    ctx.fillStyle = "rgba(255, 253, 246, 0.45)";
+    for (let i = 0; i < 20; i++) {
         const cx = (i * 97) % 490 + 12;
-        const cy = 72 + (i % 5) * 18;
-        const rx = 28 + (i % 4) * 14;
+        const cy = 66 + (i % 5) * 18;
+        const rx = 30 + (i % 4) * 15;
         const ry = 9 + (i % 3) * 4;
         ctx.beginPath();
         ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
@@ -73,42 +96,31 @@ function makeElwynnSkyDomeTexture() {
     return tex;
 }
 
-function makeWaterShimmerTexture() {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext("2d");
-    ctx.fillStyle = "#1e7ea8";
-    ctx.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 120; i++) {
-        const x = (i * 53) % 256;
-        const y = (i * 37) % 256;
-        ctx.fillStyle = i % 2 === 0 ? "rgba(186, 238, 255, 0.35)" : "rgba(18, 92, 132, 0.35)";
-        ctx.fillRect(x, y, 26, 4);
+function buildRoyalCrown3D() {
+    const crown = new THREE.Group();
+    const goldMat = new THREE.MeshStandardMaterial({
+        color: 0xfacc15,
+        emissive: 0xb45309,
+        emissiveIntensity: 0.35,
+        roughness: 0.22,
+        metalness: 0.88
+    });
+    const gemMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.135, 0.075, 16, 1, true), goldMat);
+    band.material.side = THREE.DoubleSide;
+    crown.add(band);
+    for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.095, 5), goldMat);
+        spike.position.set(Math.cos(ang) * 0.138, 0.072, Math.sin(ang) * 0.138);
+        crown.add(spike);
+        if (i % 2 === 0) {
+            const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.022, 0), gemMat);
+            gem.position.set(Math.cos(ang) * 0.146, 0.015, Math.sin(ang) * 0.146);
+            crown.add(gem);
+        }
     }
-    const tex = new THREE.CanvasTexture(c);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(22, 2);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
-}
-
-function makeAlpineMountainTexture() {
-    const c = document.createElement("canvas");
-    c.width = 256;
-    c.height = 256;
-    const ctx = c.getContext("2d");
-    const g = ctx.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0.0, "#f8fafc");
-    g.addColorStop(0.24, "#cbd5e1");
-    g.addColorStop(0.55, "#64748b");
-    g.addColorStop(1.0, "#365338");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-    const tex = new THREE.CanvasTexture(c);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    return tex;
+    return crown;
 }
 
 function buildQuestMarker3D() {
@@ -135,7 +147,6 @@ function buildQuestMarker3D() {
         metalness: 0.78
     });
 
-    // 1. Exclamation (!)
     const exclGroup = new THREE.Group();
     const exclBar = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.062, 0.56, 12), goldMat);
     exclBar.position.y = 0.26;
@@ -143,7 +154,6 @@ function buildQuestMarker3D() {
     exclDot.position.y = -0.14;
     exclGroup.add(exclBar, exclDot);
 
-    // 2. Question (?)
     const qGroup = new THREE.Group();
     const hook = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.068, 10, 22, Math.PI * 1.45), goldMat);
     hook.rotation.z = -0.55;
@@ -154,13 +164,11 @@ function buildQuestMarker3D() {
     qDot.position.y = -0.14;
     qGroup.add(hook, stem, qDot);
 
-    // 3. Silver Question (?)
     const silverGroup = qGroup.clone();
     silverGroup.traverse((c) => {
         if (c.isMesh) c.material = silverMat;
     });
 
-    // 4. Quartermaster Star Gem
     const giftGroup = new THREE.Group();
     const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), giftMat);
     star.position.y = 0.18;
@@ -170,7 +178,9 @@ function buildQuestMarker3D() {
 
     root.add(exclGroup, qGroup, silverGroup, giftGroup);
 
+    let currentMode = "none";
     const setMode = (mode) => {
+        currentMode = mode;
         exclGroup.visible = mode === "excl";
         qGroup.visible = mode === "turnin";
         silverGroup.visible = mode === "silver";
@@ -178,85 +188,8 @@ function buildQuestMarker3D() {
         root.visible = mode !== "none";
     };
     setMode("none");
-    root.userData = { setMode };
+    root.userData = { setMode, getMode: () => currentMode };
     return root;
-}
-
-function buildHomeAttributeAltar3D() {
-    const g = new THREE.Group();
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.72, metalness: 0.15 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.25, metalness: 0.85 });
-    const crystalMat = new THREE.MeshStandardMaterial({
-        color: 0x38bdf8,
-        emissive: 0x0ea5e9,
-        emissiveIntensity: 0.75,
-        roughness: 0.12,
-        metalness: 0.35
-    });
-
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.78, 0.26, 20), stoneMat);
-    base.position.y = 0.13;
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.44, 0.88, 16), stoneMat);
-    pillar.position.y = 0.70;
-    const goldCap = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.40, 0.14, 20), goldMat);
-    goldCap.position.y = 1.18;
-    g.add(base, pillar, goldCap);
-
-    const mirrorPivot = new THREE.Group();
-    mirrorPivot.position.y = 1.72;
-    const outerRing = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.045, 12, 28), goldMat);
-    const innerRuneRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 10, 24), crystalMat);
-    const coreGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), crystalMat);
-    mirrorPivot.add(outerRing, innerRuneRing, coreGem);
-    g.add(mirrorPivot);
-
-    g.traverse((c) => {
-        if (c.isMesh) {
-            c.castShadow = true;
-            c.userData.homeAction = "attributes";
-        }
-    });
-    g.userData = { mirrorPivot, innerRuneRing, coreGem };
-    return g;
-}
-
-function buildHomeLoungeChair3D() {
-    const g = new THREE.Group();
-    const oakMat = new THREE.MeshStandardMaterial({ color: 0x5c3419, roughness: 0.65 });
-    const velvetMat = new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.78 });
-    const goldMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.28, metalness: 0.82 });
-
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.22, 1.92), oakMat);
-    frame.position.set(0, 0.34, 0);
-    const mattress = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.18, 1.80), velvetMat);
-    mattress.position.set(0, 0.50, 0.02);
-    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.76, 0.24), velvetMat);
-    backrest.position.set(0, 0.82, -0.78);
-    backrest.rotation.x = -0.34;
-    const pillow = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.74, 14), goldMat);
-    pillow.rotation.z = Math.PI / 2;
-    pillow.position.set(0, 0.72, -0.58);
-    g.add(frame, mattress, backrest, pillow);
-
-    for (const lx of [-0.44, 0.44]) {
-        for (const lz of [-0.82, 0.82]) {
-            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.05, 0.32, 10), oakMat);
-            leg.position.set(lx, 0.16, lz);
-            g.add(leg);
-        }
-        const arm = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.16, 1.48), oakMat);
-        arm.position.set(lx, 0.64, -0.05);
-        g.add(arm);
-    }
-
-    g.traverse((c) => {
-        if (c.isMesh) {
-            c.castShadow = true;
-            c.receiveShadow = true;
-            c.userData.homeAction = "chair";
-        }
-    });
-    return g;
 }
 
 export class CozyForestWorld3D {
@@ -271,6 +204,8 @@ export class CozyForestWorld3D {
         onTriggerPortal,
         onHomeAction,
         onFootstep,
+        onSwimSplash,
+        onShapeshift,
         onToggleTigerMount
     }) {
         this.container = container;
@@ -283,23 +218,25 @@ export class CozyForestWorld3D {
         this.onTriggerPortal = onTriggerPortal;
         this.onHomeAction = onHomeAction;
         this.onFootstep = onFootstep;
+        this.onSwimSplash = onSwimSplash;
+        this.onShapeshift = onShapeshift;
         this.onToggleTigerMount = onToggleTigerMount;
 
         this.webglReady = false;
         this.isSoftwareWebGL = false;
-        this.currentSceneName = "yard"; // Unified open world; kept synced for compatibility
+        this.currentSceneName = "yard";
         this.activeBuildingZone = "yard"; // "yard" | "inn" | "home"
 
         this.clock = new THREE.Clock();
-        this.heroPos = new THREE.Vector3(-2.4, getElwynnTerrainHeight(-2.4, -5.2), -5.2);
-        this.heroFacingYaw = 0.28;
+        this.heroPos = new THREE.Vector3(-3.2, getElwynnTerrainHeight(-3.2, -7.2), -7.2);
+        this.heroFacingYaw = 0.30;
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
 
         this.cameraYaw = 0.34;
         this.cameraPitch = 0.23;
-        this.cameraDist = 9.2;
+        this.cameraDist = 10.4;
         this._zoomPresetIdx = 0;
 
         this.pressedMoveKeys = new Set();
@@ -308,12 +245,14 @@ export class CozyForestWorld3D {
         this.heroJumpY = 0;
         this.heroJumpVel = 0;
         this._wasAirborne = false;
+        this.isHeroSwimming = false;
+        this._wasSwimming = false;
+        this._swimRippleTimer = 0;
         this._walkCycle = 0;
         this._tigerWalkCycle = 0;
         this._lastStrideHalfIdx = -1;
         this._lastTigerStrideIdx = -1;
         this._manualWalkPulse = 0;
-        this._npcTriggerCooldown = 0;
 
         this.ownsTigerMount = false;
         this.isHeroMountedOnTiger = false;
@@ -321,12 +260,20 @@ export class CozyForestWorld3D {
 
         this.isHeroLyingOnChair = false;
         this._catPetAnimTimer = 0;
+        this._catPetRoarTrigger = false;
         this._catPetIsRare = false;
         this._catSpeechHideTimer = 0;
+
+        // Druid Shapeshift VFX state
+        this._shapeshiftTimer = 0;
+        this._shapeshiftDuration = 0.82;
+        this.shapeshiftEffects = [];
 
         this.npcEntries = new Map();
         this.homeInteractables = new Map();
         this.catHeartPuffs = [];
+        this.swimRipples = [];
+        this.surfFoamStrips = [];
         this.fireFlames = [];
         this.smokePuffs = [];
         this.koiFish = [];
@@ -345,10 +292,11 @@ export class CozyForestWorld3D {
         const H = Math.max(300, this.container.clientHeight || 520);
 
         this.scene = new THREE.Scene();
-        this.scene.background = new THREE.Color(0x7cb4ea);
-        this.scene.fog = new THREE.FogExp2(0xa8cfee, 0.0034);
+        this.scene.background = new THREE.Color(0x74b0e8);
+        // Clear coastal alpine air so distant Wetlands Great Sea & Snow-Capped Peaks gleam crisply!
+        this.scene.fog = new THREE.FogExp2(0xb2d7f2, 0.00165);
 
-        this.camera = new THREE.PerspectiveCamera(40, W / H, 0.4, 340);
+        this.camera = new THREE.PerspectiveCamera(42, W / H, 0.4, 720);
 
         try {
             this.renderer = new THREE.WebGLRenderer({
@@ -381,8 +329,8 @@ export class CozyForestWorld3D {
             this._setupEnvironmentMap();
         }
         this._setupLights();
-        this._buildRollingWorldBase();
-        this._buildWalkInBuildingContainersAndProps();
+        this._buildRollingWorldAndWetlandsSea();
+        this._buildWalkIn2xBuildingContainersAndProps();
         this._buildCharactersAndNpcSlots();
         this._buildClickIndicator();
         this._bindInteractions();
@@ -396,14 +344,14 @@ export class CozyForestWorld3D {
             const pmrem = new THREE.PMREMGenerator(this.renderer);
             const envScene = new THREE.Scene();
             const sky = new THREE.Mesh(
-                new THREE.SphereGeometry(45, 20, 14),
-                new THREE.MeshBasicMaterial({ map: makeElwynnSkyDomeTexture(), side: THREE.BackSide })
+                new THREE.SphereGeometry(55, 20, 14),
+                new THREE.MeshBasicMaterial({ map: makeWetlandsSkyDomeTexture(), side: THREE.BackSide })
             );
             const sunOrb = new THREE.Mesh(
                 new THREE.SphereGeometry(5, 10, 10),
                 new THREE.MeshBasicMaterial({ color: 0xfffbeb })
             );
-            sunOrb.position.set(-18, 25, 18);
+            sunOrb.position.set(-18, 28, 18);
             envScene.add(sky, sunOrb);
             const envRT = pmrem.fromScene(envScene, 0.03);
             this.scene.environment = envRT.texture;
@@ -415,17 +363,17 @@ export class CozyForestWorld3D {
     }
 
     _setupLights() {
-        this.hemiLight = new THREE.HemisphereLight(0xfff5e4, 0x3d6b2e, 1.22);
-        this.hemiLight.position.set(0, 35, 0);
+        this.hemiLight = new THREE.HemisphereLight(0xfff6e5, 0x3f6e30, 1.24);
+        this.hemiLight.position.set(0, 45, 0);
         this.scene.add(this.hemiLight);
 
         this.sunLight = new THREE.DirectionalLight(0xffe9bd, 2.05);
-        this.sunLight.position.set(-20, 32, 20);
+        this.sunLight.position.set(-24, 38, 24);
         this.sunLight.castShadow = true;
         this.sunLight.shadow.mapSize.set(2048, 2048);
         this.sunLight.shadow.camera.near = 1;
-        this.sunLight.shadow.camera.far = 95;
-        const d = 19.0;
+        this.sunLight.shadow.camera.far = 120;
+        const d = 24.0;
         this.sunLight.shadow.camera.left = -d;
         this.sunLight.shadow.camera.right = d;
         this.sunLight.shadow.camera.top = d;
@@ -433,165 +381,256 @@ export class CozyForestWorld3D {
         this.sunLight.shadow.bias = -0.00035;
         this.scene.add(this.sunLight);
 
-        // Crisp facial/armor key light following active hero
-        this.heroKeyLight = new THREE.PointLight(0xfff7e6, 0.52, 12.0, 1.35);
+        this.heroKeyLight = new THREE.PointLight(0xfff7e6, 0.52, 14.0, 1.35);
         this.scene.add(this.heroKeyLight);
 
-        // Warm roaring hearth light inside Lion's Pride Inn common room (-31.2, 1.6, -24.5)
-        this.innHearthLight = new THREE.PointLight(0xff8c2b, 3.2, 22.0, 1.3);
-        this.innHearthLight.position.set(-30.5, 2.1, -24.5);
+        // Warm roaring hearth light inside 2x Lion's Pride Inn common room (-53.6, 3.0, -43.9)
+        this.innHearthLight = new THREE.PointLight(0xff8c2b, 4.2, 42.0, 1.2);
+        this.innHearthLight.position.set(-51.5, 3.4, -43.9);
         this.scene.add(this.innHearthLight);
 
-        // Warm lantern fill inside Lion's Pride Inn foyer/commonroom
-        this.innHallLight = new THREE.PointLight(0xffd28a, 2.2, 24.0, 1.2);
-        this.innHallLight.position.set(-21.5, 3.4, -22.0);
+        this.innHallLight = new THREE.PointLight(0xffd28a, 3.0, 48.0, 1.15);
+        this.innHallLight.position.set(-32.0, 6.2, -38.0);
         this.scene.add(this.innHallLight);
 
-        // Warm interior fill inside South-Bank Two-Story Manor Home
-        this.homeHallLight = new THREE.PointLight(0xffe0a3, 2.4, 24.0, 1.2);
-        this.homeHallLight.position.set(-16.0, 3.3, 30.5);
+        // Warm interior fill inside 2x South-Bank Two-Story Manor Home
+        this.homeHallLight = new THREE.PointLight(0xffe0a3, 3.0, 46.0, 1.15);
+        this.homeHallLight.position.set(-22.0, 5.8, 60.0);
         this.scene.add(this.homeHallLight);
     }
 
-    _buildRollingWorldBase() {
+    _buildRollingWorldAndWetlandsSea() {
         this.yardGroup = new THREE.Group();
         this.scene.add(this.yardGroup);
 
         // 1. Sky Dome & Sun
         const skyDome = new THREE.Mesh(
-            new THREE.SphereGeometry(265, 32, 20),
-            new THREE.MeshBasicMaterial({ map: makeElwynnSkyDomeTexture(), side: THREE.BackSide, fog: false })
+            new THREE.SphereGeometry(560, 32, 20),
+            new THREE.MeshBasicMaterial({ map: makeWetlandsSkyDomeTexture(), side: THREE.BackSide, fog: false })
         );
         const sunDisc = new THREE.Mesh(
-            new THREE.SphereGeometry(8.0, 18, 14),
+            new THREE.SphereGeometry(14.0, 18, 14),
             new THREE.MeshBasicMaterial({ color: 0xfff9d6, fog: false })
         );
-        sunDisc.position.set(-95, 98, -135);
+        sunDisc.position.set(-180, 175, -240);
         this.yardGroup.add(skyDome, sunDisc);
 
-        // 2. High-Resolution 184m x 184m 3D Rolling Elwynn Forest Terrain Heightfield
-        const grassTex = loadWowTex("elwynn-grass.webp", 46, 46);
-        this.terrainMesh = buildRollingElwynnTerrainMesh(grassTex, { segs: this.isSoftwareWebGL ? 88 : 176 });
+        // 2. 340m x 340m 3D Rolling Elwynn & Wetlands-Coast Terrain Heightfield
+        const grassTex = loadWowTex("elwynn-grass.webp", 82, 82);
+        this.terrainMesh = buildRollingElwynnTerrainMesh(grassTex, { segs: this.isSoftwareWebGL ? 96 : 196 });
         this.yardGroup.add(this.terrainMesh);
 
-        // Outer skirt lawn beyond 184m so horizon blends seamlessly into distant mountains
-        const outerGrassMat = new THREE.MeshStandardMaterial({ color: 0x3b6c2b, roughness: 0.95 });
-        const outerRing = new THREE.Mesh(new THREE.RingGeometry(88, 260, 48), outerGrassMat);
-        outerRing.rotation.x = -Math.PI / 2;
-        outerRing.position.y = 1.8;
-        this.yardGroup.add(outerRing);
+        // Western/Northern/Southern outer woodland lawn beyond 170m (leaving East x > 95m open for the Great Sea!)
+        const outerGrassMat = new THREE.MeshStandardMaterial({ color: 0x3a6a2b, roughness: 0.95 });
+        const westSkirt = new THREE.Mesh(new THREE.PlaneGeometry(360, 680), outerGrassMat);
+        westSkirt.rotation.x = -Math.PI / 2;
+        westSkirt.position.set(-340, 1.6, 0);
+        this.yardGroup.add(westSkirt);
 
-        // Distant Stormwind & Redridge Alpine Mountain Range (Authentic WoW Elwynn Cliff Rock BLP Texture!)
-        const rockMtnTex = loadWowTex("elwynn-rock.webp", 6, 6);
-        const mtnMat = new THREE.MeshStandardMaterial({ map: rockMtnTex, color: 0x9fb2a8, roughness: 0.88 });
-        const peaks = [
-            [-85, -125, 42, 52], [-30, -135, 48, 62], [28, -130, 44, 56], [85, -120, 40, 48],
-            [-132, -45, 40, 46], [132, -38, 42, 50], [-75, 132, 42, 50], [15, 138, 48, 58], [82, 128, 40, 48]
-        ];
-        peaks.forEach(([mx, mz, mr, mh], idx) => {
-            const mGeo = new THREE.ConeGeometry(mr, mh, 14, 5);
-            const posA = mGeo.attributes.position;
-            for (let i = 0; i < posA.count; i++) {
-                const vx = posA.getX(i);
-                const vy = posA.getY(i);
-                const vz = posA.getZ(i);
-                const f = (vy + mh * 0.5) / mh;
-                if (f > 0.05 && f < 0.95) {
-                    const a = Math.atan2(vz, vx);
-                    const c = 1 + 0.15 * Math.sin(a * 5 + idx) + 0.08 * Math.cos(f * 10 + a * 3);
-                    posA.setX(i, vx * c);
-                    posA.setZ(i, vz * c);
-                }
-            }
-            mGeo.computeVertexNormals();
-            const peak = new THREE.Mesh(mGeo, mtnMat);
-            peak.position.set(mx, mh * 0.44, mz);
-            this.yardGroup.add(peak);
-        });
-
-        // 3. Winding Crystalbrook River Water Ribbon (Authentic WoW River Water BLP Texture!)
-        this.waterTex = loadWowTex("wow-river-water.webp", 26, 3);
-        const waterSegsX = 120;
-        const waterGeo = new THREE.PlaneGeometry(184, 5.2, waterSegsX, 4);
-        waterGeo.rotateX(-Math.PI / 2);
-        const wPos = waterGeo.attributes.position;
-        for (let i = 0; i < wPos.count; i++) {
-            const wx = wPos.getX(i);
-            const wzOff = wPos.getZ(i);
-            wPos.setZ(i, getCrystalbrookCenterZ(wx) + wzOff);
-            wPos.setY(i, -0.20);
+        // 3. 5x Wider Navigable & Swimmable Crystalbrook River + Vast East Wetlands Great Sea Bay (无尽之海)!
+        this.waterTex = loadWowTex("wow-river-water.webp", 32, 10);
+        const riverSegsX = 110;
+        const riverGeo = new THREE.PlaneGeometry(290, 32.0, riverSegsX, 6);
+        riverGeo.rotateX(-Math.PI / 2);
+        const rPos = riverGeo.attributes.position;
+        for (let i = 0; i < rPos.count; i++) {
+            const localX = rPos.getX(i) - 35.0; // spans x = -180 .. +110
+            const zFrac = rPos.getZ(i) / 16.0; // -1 .. +1
+            const hw = getRiverHalfWidth(localX) + 1.2;
+            rPos.setX(i, localX);
+            rPos.setZ(i, getCrystalbrookCenterZ(localX) + zFrac * hw);
+            rPos.setY(i, WATER_SURFACE_Y);
         }
-        waterGeo.computeVertexNormals();
-        this.waterMesh = new THREE.Mesh(
-            waterGeo,
-            new THREE.MeshStandardMaterial({
-                map: this.waterTex,
-                color: 0x52c7f2,
-                transparent: true,
-                opacity: 0.84,
-                roughness: 0.10,
-                metalness: 0.28
-            })
-        );
+        riverGeo.computeVertexNormals();
+
+        const waterMat = new THREE.MeshStandardMaterial({
+            map: this.waterTex,
+            color: 0x38bdf8,
+            emissive: 0x08334f,
+            emissiveIntensity: 0.38,
+            transparent: true,
+            opacity: 0.85,
+            roughness: 0.10,
+            metalness: 0.26
+        });
+        this.waterMesh = new THREE.Mesh(riverGeo, waterMat);
         this.yardGroup.add(this.waterMesh);
 
-        // Swimming Koi Fish in Crystalbrook
-        const koiMat1 = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 });
-        const koiMat2 = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
-        for (let k = 0; k < 8; k++) {
-            const fish = new THREE.Group();
-            const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.22, 6, 10), k % 2 === 0 ? koiMat1 : koiMat2);
-            body.rotation.z = Math.PI / 2;
-            fish.add(body);
-            const cx = -18 + k * 5.2;
-            fish.position.set(cx, -0.34, getCrystalbrookCenterZ(cx));
-            this.yardGroup.add(fish);
-            this.koiFish.push({ group: fish, centerX: cx, radiusX: 1.5 + (k % 3) * 0.4, speed: 0.65 + (k % 4) * 0.16, phase: k * 1.2 });
+        // Vast Wetlands Coastal Great Sea Ocean Plane (x = +92m .. +520m, z = -480m .. +480m)
+        this.seaTex = loadWowTex("wow-river-water.webp", 48, 48);
+        const seaGeo = new THREE.PlaneGeometry(430, 960, 24, 32);
+        seaGeo.rotateX(-Math.PI / 2);
+        this.seaMesh = new THREE.Mesh(
+            seaGeo,
+            new THREE.MeshStandardMaterial({
+                map: this.seaTex,
+                color: 0x2298f2,
+                emissive: 0x0a3a60,
+                emissiveIntensity: 0.42,
+                transparent: true,
+                opacity: 0.90,
+                roughness: 0.09,
+                metalness: 0.32
+            })
+        );
+        this.seaMesh.position.set(305.0, WATER_SURFACE_Y - 0.01, 0.0);
+        this.yardGroup.add(this.seaMesh);
+
+        // Animated White Wetlands Coastal Surf Foam Strips lapping along the beach (x ~ 104m)
+        const foamMat = new THREE.MeshBasicMaterial({
+            color: 0xf0f9ff,
+            transparent: true,
+            opacity: 0.55,
+            depthWrite: false
+        });
+        for (let fi = 0; fi < 10; fi++) {
+            const fz = -135 + fi * 30;
+            if (Math.abs(fz - 16.0) < 26.0) continue; // River estuary mouth stays open!
+            const foam = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 26.0), foamMat.clone());
+            foam.rotation.x = -Math.PI / 2;
+            const baseCoastX = 103.5 + Math.sin(fz * 0.038) * 5.5;
+            foam.position.set(baseCoastX, WATER_SURFACE_Y + 0.04, fz);
+            this.yardGroup.add(foam);
+            this.surfFoamStrips.push({ mesh: foam, baseX: baseCoastX, phase: fi * 0.9 });
         }
 
-        // 4. Terrain-Conforming Winding Elwynn Dirt Roads & Crossroads Cobblestone Plaza
+        // 4. Majestic Wetlands Coastal & Dun Morogh Snow-Capped Alpine Mountain Ranges (靠海湿地 + 皑皑雪山远景)!
+        this._buildWetlandsCoastalSnowMountains();
+
+        // Swimming Koi Fish in the 5x Wider Crystalbrook River
+        const koiMat1 = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.3 });
+        const koiMat2 = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 });
+        for (let k = 0; k < 12; k++) {
+            const fish = new THREE.Group();
+            const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.30, 6, 10), k % 2 === 0 ? koiMat1 : koiMat2);
+            body.rotation.z = Math.PI / 2;
+            fish.add(body);
+            const cx = -38 + k * 9.5;
+            fish.position.set(cx, WATER_SURFACE_Y - 0.32, getCrystalbrookCenterZ(cx));
+            this.yardGroup.add(fish);
+            this.koiFish.push({ group: fish, centerX: cx, radiusX: 3.2 + (k % 3) * 0.9, speed: 0.55 + (k % 4) * 0.14, phase: k * 1.1 });
+        }
+
+        // 5. Terrain-Conforming Winding Elwynn Dirt Roads (meeting Bridge ends 100% FLUSH at z = 0.58 & z = 31.42!)
         const dirtTex = loadWowTex("elwynn-dirt.webp", 1, 1);
         const dirtRoadMat = new THREE.MeshStandardMaterial({ map: dirtTex, roughness: 0.90 });
-        const cobbleTex = loadWowTex("elwynn-cobble.webp", 4, 4);
+        const cobbleTex = loadWowTex("elwynn-cobble.webp", 5, 5);
         const cobbleMat = new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.82 });
         const goldMat = new THREE.MeshStandardMaterial({ color: 0xf5b82e, roughness: 0.28, metalness: 0.82 });
 
         this._buildTerrainRoads(dirtRoadMat);
         this._buildCrossroadsPlazaWell(cobbleMat, goldMat);
 
-        // Fluttering Elwynn Meadow Butterflies following terrain height
+        // Fluttering Elwynn Meadow Butterflies
         const bfColors = [0xfef08a, 0x38bdf8, 0xf472b6, 0xc084fc];
-        for (let b = 0; b < 14; b++) {
+        for (let b = 0; b < 16; b++) {
             const bf = new THREE.Group();
             const wMat = new THREE.MeshBasicMaterial({ color: bfColors[b % bfColors.length], side: THREE.DoubleSide });
-            const wL = new THREE.Mesh(new THREE.CircleGeometry(0.085, 6), wMat);
+            const wL = new THREE.Mesh(new THREE.CircleGeometry(0.09, 6), wMat);
             wL.position.x = -0.05;
-            const wR = new THREE.Mesh(new THREE.CircleGeometry(0.085, 6), wMat);
+            const wR = new THREE.Mesh(new THREE.CircleGeometry(0.09, 6), wMat);
             wR.position.x = 0.05;
             bf.add(wL, wR);
-            const cx = -18 + (b * 6.3) % 38;
-            const cz = -8 + (b * 7.7) % 38;
-            const cy = getElwynnTerrainHeight(cx, cz) + 0.95;
+            const cx = -30 + (b * 9.3) % 72;
+            const cz = b % 2 === 0 ? (-18 - (b * 4.1) % 28) : (36 + (b * 3.7) % 26);
+            const cy = getElwynnTerrainHeight(cx, cz) + 1.05;
             bf.position.set(cx, cy, cz);
             this.yardGroup.add(bf);
-            this.butterflies.push({ group: bf, wL, wR, cx, cz, baseY: cy, radius: 1.1 + (b % 3) * 0.45, speed: 0.8 + (b % 4) * 0.2, phase: b * 1.1 });
+            this.butterflies.push({ group: bf, wL, wR, cx, cz, baseY: cy, radius: 1.4 + (b % 3) * 0.5, speed: 0.8 + (b % 4) * 0.2, phase: b * 1.1 });
         }
+    }
+
+    _buildWetlandsCoastalSnowMountains() {
+        // Pure vertex-colored alpine material (no dark rock texture multiplier so snowcaps gleam crisp glacial white against the sky!)
+        const snowMtnMat = new THREE.MeshStandardMaterial({
+            vertexColors: true,
+            flatShading: true,
+            roughness: 0.72,
+            metalness: 0.05,
+            fog: false
+        });
+
+        // Scenic Wetlands Coastal Headlands & Distant Snow-Capped Alpine Peaks across the Great Sea:
+        // Sized & placed so the open shimmering Great Sea bay (x = 104..260m) and snow-white alpine summits
+        // are both clearly visible in the horizon from Goldshire Bridge and the 5x River!
+        const snowPeaks = [
+            // East Great Sea Bay Snow-Capped Peninsula & Distant Island Range
+            [215, -108, 56, 68, 0.52],
+            [255, -52, 54, 74, 0.48],
+            [330, 14, 68, 82, 0.46],
+            [260, 74, 56, 72, 0.49],
+            [210, 128, 54, 66, 0.52],
+            // Northern Dun Morogh / Alterac Snow Wall
+            [140, -195, 68, 88, 0.48],
+            [50, -215, 76, 96, 0.46],
+            [-48, -220, 74, 90, 0.50],
+            [-140, -198, 66, 80, 0.54],
+            // Southern & Western Alpine Ridges
+            [115, 205, 68, 84, 0.50],
+            [10, 220, 74, 90, 0.48],
+            [-95, 208, 66, 78, 0.54],
+            [-215, -80, 64, 74, 0.58],
+            [-220, 62, 66, 76, 0.56]
+        ];
+
+        snowPeaks.forEach(([mx, mz, mr, mh, snowLine], idx) => {
+            const mGeo = new THREE.ConeGeometry(mr, mh, 20, 12);
+            const posA = mGeo.attributes.position;
+            const cols = new Float32Array(posA.count * 3);
+
+            for (let i = 0; i < posA.count; i++) {
+                const vx = posA.getX(i);
+                const vy = posA.getY(i);
+                const vz = posA.getZ(i);
+                const f = (vy + mh * 0.5) / mh; // 0 at base, 1 at summit
+                if (f > 0.04 && f < 0.98) {
+                    const a = Math.atan2(vz, vx);
+                    const ridge = 1 + 0.17 * Math.sin(a * 5 + idx * 1.3) + 0.09 * Math.cos(f * 11 + a * 3);
+                    posA.setX(i, vx * ridge);
+                    posA.setZ(i, vz * ridge);
+                }
+
+                // Wetlands Coastal Mossy Slate -> Blue-Gray Alpine Granite -> Gleaming Glacial White Snowcap!
+                const angle = Math.atan2(vz, vx);
+                const localSnowLine = snowLine + 0.07 * Math.sin(angle * 6 + idx * 1.7);
+                let r, g, b;
+                if (f >= localSnowLine) {
+                    const st = Math.min(1, (f - localSnowLine) / 0.12);
+                    r = 0.52 * (1 - st) + 0.96 * st;
+                    g = 0.58 * (1 - st) + 0.98 * st;
+                    b = 0.66 * (1 - st) + 1.00 * st;
+                } else {
+                    const rt = f / Math.max(0.1, localSnowLine);
+                    r = 0.24 + rt * 0.24;
+                    g = 0.33 + rt * 0.21;
+                    b = 0.34 + rt * 0.28;
+                }
+                cols[i * 3] = r;
+                cols[i * 3 + 1] = g;
+                cols[i * 3 + 2] = b;
+            }
+            mGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+            mGeo.computeVertexNormals();
+            const peak = new THREE.Mesh(mGeo, snowMtnMat);
+            peak.position.set(mx, mh * 0.45 - 2.5, mz);
+            this.yardGroup.add(peak);
+        });
     }
 
     _buildTerrainRoads(dirtRoadMat) {
         const roadDefs = [
-            // 1. King's North-South Road to Elwynn Stone Bridge (North approach at x=2.0, z=4.8)
-            { halfW: 1.65, pts: [[1.0, -38.0], [1.1, -20.0], [1.2, -9.5], [1.3, -2.5], [1.8, 1.8], [2.0, 5.4]] },
-            // 2. Crossroads -> Authentic Goldshire Lion's Pride Inn Open Front Porch (-15.38, -9.2)
-            { halfW: 1.65, pts: [[1.1, -2.2], [-4.2, -4.4], [-9.8, -6.5], [-14.2, -7.8], [-15.38, -9.4]] },
-            // 3. Crossroads -> Northeast Watchtower Hilltop (18.2, -13.8)
-            { halfW: 1.45, pts: [[1.5, -2.6], [6.4, -5.5], [11.8, -8.8], [16.8, -12.2]] },
-            // 4. Crossroads -> East Blacksmith Knoll (21.0, 3.2) & Eastward Forest
-            { halfW: 1.50, pts: [[1.6, -1.5], [8.5, 0.5], [16.0, 2.4], [21.5, 3.2], [36.0, 4.2]] },
-            // 5. South-Bank Bridge Exit (2.0, 18.2) -> East of Front-Door Farm -> Two-Story Manor Home Open North Door (-14.0, 23.8)
-            { halfW: 1.55, pts: [[2.0, 18.0], [-2.5, 19.8], [-8.8, 21.4], [-12.2, 22.8], [-14.0, 23.8]] },
-            // 6. South-Bank Fork -> Frostsaber Tiger Knoll (11.5, 22.5) & Scenic Meadow
-            { halfW: 1.40, pts: [[2.2, 18.4], [6.2, 20.4], [10.6, 22.2], [19.5, 25.0], [30.0, 27.5]] }
+            // 1. King's North Road -> Meets Bridge North Plank Deck 100% FLUSH at (2.0, 0.58) (does NOT run under bridge!)
+            { halfW: 2.2, pts: [[1.2, -58.0], [1.2, -26.0], [1.2, -9.5], [1.6, -4.0], [2.0, 0.58]] },
+            // 2. Crossroads -> 2x Goldshire Lion's Pride Inn Grand Front Porch (-22.0, -11.2)
+            { halfW: 2.3, pts: [[1.2, -5.5], [-6.5, -7.2], [-14.8, -9.2], [-20.5, -10.5], [-22.0, -12.0]] },
+            // 3. Crossroads -> 2x Northeast Watchtower Hilltop (34.5, -26.5)
+            { halfW: 2.0, pts: [[1.8, -5.8], [11.0, -11.5], [22.5, -18.5], [34.0, -26.0]] },
+            // 4. Crossroads -> 2x East Blacksmith Knoll (42.0, -6.0) & East Wetlands Sandy Sea Beach (98.0, -6.0)!
+            { halfW: 2.1, pts: [[2.0, -4.8], [16.0, -5.4], [32.0, -5.8], [43.0, -6.0], [72.0, -5.5], [96.0, -4.5]] },
+            // 5. Bridge South Plank Exit (2.0, 31.42) -> Past Front-Door Farmland -> 2x Manor Home Grand Front Door (-20.0, 46.8)
+            { halfW: 2.2, pts: [[2.0, 31.42], [-3.5, 35.5], [-11.5, 39.8], [-17.5, 43.8], [-20.0, 46.8]] },
+            // 6. South-Bank Fork -> Frostsaber Knoll (18.0, 40.0) & South Wetlands Coastal Overlook (94.0, 44.0)
+            { halfW: 1.9, pts: [[2.4, 32.2], [10.0, 36.8], [18.0, 40.0], [45.0, 43.0], [92.0, 44.0]] }
         ];
 
         this._roadSamplePoints = [];
@@ -599,7 +638,7 @@ export class CozyForestWorld3D {
             const pts3 = rd.pts.map(([x, z]) => new THREE.Vector3(x, 0, z));
             const curve = new THREE.CatmullRomCurve3(pts3);
             const totalLen = curve.getLength();
-            const segs = Math.max(28, Math.ceil(totalLen * 2.2));
+            const segs = Math.max(32, Math.ceil(totalLen * 1.8));
 
             const pos = [];
             const norm = [];
@@ -617,12 +656,12 @@ export class CozyForestWorld3D {
                 const rx = pt.x + perp.x * rd.halfW;
                 const rz = pt.z + perp.z * rd.halfW;
 
-                const ly = getElwynnTerrainHeight(lx, lz) + 0.035;
-                const ry = getElwynnTerrainHeight(rx, rz) + 0.035;
+                const ly = getElwynnTerrainHeight(lx, lz) + 0.04;
+                const ry = getElwynnTerrainHeight(rx, rz) + 0.04;
 
                 pos.push(lx, ly, lz, rx, ry, rz);
                 norm.push(0, 1, 0, 0, 1, 0);
-                const vCoord = (t * totalLen) / 3.2;
+                const vCoord = (t * totalLen) / 3.8;
                 uvs.push(0, vCoord, 1, vCoord);
 
                 if (i < segs) {
@@ -648,161 +687,159 @@ export class CozyForestWorld3D {
     }
 
     _buildCrossroadsPlazaWell(cobbleMat, goldMat) {
-        const py = getElwynnTerrainHeight(1.2, -3.4);
-        const plaza = new THREE.Mesh(new THREE.CylinderGeometry(4.0, 4.15, 0.06, 32), cobbleMat);
-        plaza.position.set(1.2, py + 0.02, -3.4);
+        const py = getElwynnTerrainHeight(1.2, -5.5);
+        const plaza = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.4, 0.07, 36), cobbleMat);
+        plaza.position.set(1.2, py + 0.02, -5.5);
         plaza.receiveShadow = true;
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(3.92, 0.055, 8, 36), goldMat);
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(5.12, 0.065, 8, 36), goldMat);
         rim.rotation.x = Math.PI / 2;
-        rim.position.set(1.2, py + 0.055, -3.4);
+        rim.position.set(1.2, py + 0.06, -5.5);
         this.yardGroup.add(plaza, rim);
 
-        // Authentic WoW Stone Wishing Well Slot (hydrated from wow-well.wmesh!)
         this.crossroadsWellGroup = new THREE.Group();
-        this.crossroadsWellGroup.position.set(1.2, py + 0.04, -3.4);
+        this.crossroadsWellGroup.position.set(1.2, py + 0.04, -5.5);
         this.yardGroup.add(this.crossroadsWellGroup);
     }
 
-    _buildWalkInBuildingContainersAndProps() {
-        // 1. Authentic Goldshire Lion's Pride Inn Container at (-18.0, 0.0, -30.0)
-        // Open front porch doorway at world (-15.38, 0.44, -9.56), foyer (-15.38, -17.9), commonroom (-31.6..-7.6, -44.8..-16.0)
+    _buildWalkIn2xBuildingContainersAndProps() {
+        // 1. 2x Scaled Goldshire Lion's Pride Inn at (-27.24, 0.0, -54.88), scale = 2.0!
+        // Grand Open Front Porch Doorway at world (-22.0, 0.88, -14.0)
         this.cabinGroup = new THREE.Group();
-        this.cabinGroup.position.set(-18.0, 0.0, -30.0);
+        this.cabinGroup.position.set(INN_ROOT_X, 0.0, INN_ROOT_Z);
+        this.cabinGroup.scale.setScalar(INN_SCALE);
         this.yardGroup.add(this.cabinGroup);
 
-        // Roaring Hearth Flames inside Lion's Pride Inn's West Fireplace (-31.4, 0.52, -24.5)
-        for (let i = 0; i < 4; i++) {
+        // Roaring Hearth Flames inside 2x Lion's Pride Inn's West Fireplace (-53.6, 1.45, -43.9)
+        for (let i = 0; i < 5; i++) {
             const flame = new THREE.Mesh(
-                new THREE.ConeGeometry(0.24, 0.78, 10),
+                new THREE.ConeGeometry(0.42, 1.38, 10),
                 new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff7b00 : 0xfef08a })
             );
-            flame.position.set(-31.2, 0.82, -25.0 + i * 0.34);
+            flame.position.set(-53.2, 1.55, -44.9 + i * 0.52);
             this.yardGroup.add(flame);
             this.fireFlames.push({ mesh: flame, phase: i * 1.6 });
         }
 
-        // Chimney Smoke Puffs rising above Lion's Pride Inn Chimney
+        // Chimney Smoke Puffs rising above 2x Lion's Pride Inn Chimney
         const smokeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, transparent: true, opacity: 0.52, roughness: 1 });
         for (let i = 0; i < 5; i++) {
-            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 10), smokeMat.clone());
-            puff.position.set(-31.8, 18.5 + i * 0.75, -24.5);
+            const puff = new THREE.Mesh(new THREE.SphereGeometry(0.58, 10, 10), smokeMat.clone());
+            puff.position.set(-54.6, 36.5 + i * 1.35, -43.9);
             this.yardGroup.add(puff);
             this.smokePuffs.push({ mesh: puff, offset: i * 0.20 });
         }
 
-        // 2. Authentic Two-Story Manor Home ("我的家") Container at (-25.71, 1.24, 31.11), rotation.y = Math.PI / 2
-        // Open North Front Doorway at world (-14.0, 0.74, 24.0), ground-floor oak floor at world Y = 0.74m!
+        // 2. 2x Scaled Two-Story Manor Home ("我的家") at (-43.42, 1.76, 62.22), scale = 2.0, rotation.y = Math.PI / 2!
+        // Grand Open North Front Doorway at world (-20.0, 0.76, 48.0), ground-floor oak floor at Y = 0.76m!
         this.homeGroup = new THREE.Group();
-        this.homeGroup.position.set(-25.71, 1.24, 31.11);
+        this.homeGroup.position.set(HOME_ROOT_X, HOME_ROOT_Y, HOME_ROOT_Z);
         this.homeGroup.rotation.y = Math.PI / 2;
+        this.homeGroup.scale.setScalar(HOME_SCALE);
         this.yardGroup.add(this.homeGroup);
 
-        // World-space container for interactive 3D props inside My Home (floor Y = 0.74m)
         this.homePropsGroup = new THREE.Group();
         this.yardGroup.add(this.homePropsGroup);
 
-        const homeFloorY = 0.74;
-        const oakFloorTex = loadWowTex("human-wood-floor.webp", 8, 8);
+        const oakFloorTex = loadWowTex("human-wood-floor.webp", 14, 14);
         const oakFloorMat = new THREE.MeshStandardMaterial({ map: oakFloorTex, roughness: 0.68 });
 
-        // Solid oak subfloor deck under Lion's Pride Inn common room & foyer (prevents any seam gap!)
-        const innSubFloor = new THREE.Mesh(new THREE.BoxGeometry(25.2, 0.16, 30.2), oakFloorMat);
-        innSubFloor.position.set(-20.0, 0.33, -30.5);
+        // Solid 2x oak subfloor deck under Lion's Pride Inn common room & foyer (Y = 0.76m under 0.88m floor)
+        const innSubFloor = new THREE.Mesh(new THREE.BoxGeometry(50.4, 0.24, 60.4), oakFloorMat);
+        innSubFloor.position.set(-31.2, INN_FLOOR_Y - 0.14, -55.8);
         innSubFloor.receiveShadow = true;
         this.yardGroup.add(innSubFloor);
 
-        // Solid oak plank floor across Manor Home ground-floor Entrance, Back Parlor & West Living Room!
-        const homeMainFloor = new THREE.Mesh(new THREE.BoxGeometry(11.9, 0.18, 21.0), oakFloorMat);
-        homeMainFloor.position.set(-14.6, homeFloorY - 0.09, 34.5);
+        // Solid 2x oak plank floor across Manor Home ground-floor Entrance, Back Parlor & West Living Room!
+        const homeMainFloor = new THREE.Mesh(new THREE.BoxGeometry(23.8, 0.22, 42.0), oakFloorMat);
+        homeMainFloor.position.set(-21.2, HOME_FLOOR_Y - 0.11, 69.0);
         homeMainFloor.receiveShadow = true;
-        const homeWestFloor = new THREE.Mesh(new THREE.BoxGeometry(11.0, 0.18, 11.2), oakFloorMat);
-        homeWestFloor.position.set(-25.0, homeFloorY - 0.09, 29.9);
+        const homeWestFloor = new THREE.Mesh(new THREE.BoxGeometry(22.0, 0.22, 22.4), oakFloorMat);
+        homeWestFloor.position.set(-42.0, HOME_FLOOR_Y - 0.11, 59.8);
         homeWestFloor.receiveShadow = true;
         this.homePropsGroup.add(homeMainFloor, homeWestFloor);
 
-        // Glowing Golden Sunwell Floor Rune Ring under Attribute Altar (-23.5, 0.755, 29.8)
+        // Glowing Golden Sunwell Floor Rune Ring under Attribute Altar (-40.5, 0.78, 59.5)
         const runeMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.68 });
         this.homeFloorRuneRing = new THREE.Group();
-        this.homeFloorRuneRing.position.set(-23.5, homeFloorY + 0.02, 29.8);
-        const outerR = new THREE.Mesh(new THREE.RingGeometry(1.12, 1.22, 32), runeMat);
+        this.homeFloorRuneRing.position.set(-40.5, HOME_FLOOR_Y + 0.02, 59.5);
+        const outerR = new THREE.Mesh(new THREE.RingGeometry(1.65, 1.80, 32), runeMat);
         outerR.rotation.x = -Math.PI / 2;
-        const innerR = new THREE.Mesh(new THREE.RingGeometry(0.72, 0.78, 24), runeMat);
+        const innerR = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.15, 24), runeMat);
         innerR.rotation.x = -Math.PI / 2;
         this.homeFloorRuneRing.add(outerR, innerR);
         this.homePropsGroup.add(this.homeFloorRuneRing);
 
-        // Home Prop 1: Authentic WoW Mage Focusing Crystal & Embroidered Stormwind Rug (-23.5, 0.74, 29.8)
+        // Home Prop 1: Authentic WoW Mage Focusing Crystal (-40.5, 0.76, 59.5)
         this.homeAltarGroup = new THREE.Group();
-        this.homeAltarGroup.position.set(-23.5, homeFloorY, 29.8);
+        this.homeAltarGroup.position.set(-40.5, HOME_FLOOR_Y, 59.5);
         this.homePropsGroup.add(this.homeAltarGroup);
         this._registerHomeProp(
             "attributes",
             this.homeAltarGroup,
-            new THREE.Vector3(-21.7, homeFloorY, 29.8),
-            new THREE.Vector3(-23.5, homeFloorY + 2.35, 29.8),
+            new THREE.Vector3(-37.8, HOME_FLOOR_Y, 59.5),
+            new THREE.Vector3(-40.5, HOME_FLOOR_Y + 3.1, 59.5),
             "奥术属性星盘台",
-            "查看多维属性"
+            "查看角色属性"
         );
 
-        // Home Prop 2: Authentic WoW Goldshire Carved Oak Bed & Noble Chair (-10.8, 0.74, 30.2)
+        // Home Prop 2: Straight-Aligned Carved Oak Royal Bed (-13.6, 0.76, 59.5), rotation.y = 0.0 (100% straight!)
         this.homeChairGroup = new THREE.Group();
-        this.homeChairGroup.position.set(-10.8, homeFloorY, 30.2);
-        this.homeChairGroup.rotation.y = -0.45;
+        this.homeChairGroup.position.set(-13.6, HOME_FLOOR_Y, 59.5);
+        this.homeChairGroup.rotation.y = 0.0;
         this.homePropsGroup.add(this.homeChairGroup);
         this._registerHomeProp(
             "chair",
             this.homeChairGroup,
-            new THREE.Vector3(-12.2, homeFloorY, 29.8),
-            new THREE.Vector3(-10.8, homeFloorY + 1.25, 30.2),
-            "壁炉软垫躺椅",
+            new THREE.Vector3(-15.9, HOME_FLOOR_Y, 59.2),
+            new THREE.Vector3(-13.6, HOME_FLOOR_Y + 1.85, 59.5),
+            "雕花橡木大床",
             ""
         );
 
-        // Home Prop 3: Pettable Silver-Shaded Housecat Mimi (-15.6, 0.74, 28.4) + Authentic WoW Embroidered Rug
+        // Home Prop 3: White Tiger King Bangalash ("虎王邦加拉什", replacing cat!) at (-23.8, 0.76, 56.8)
         this.homeCatGroup = new THREE.Group();
-        this.homeCatGroup.position.set(-15.6, homeFloorY, 28.4);
-        this.homeCatGroup.rotation.y = 0.35;
+        this.homeCatGroup.position.set(-23.8, HOME_FLOOR_Y, 56.8);
+        this.homeCatGroup.rotation.y = 0.38;
         this.homePropsGroup.add(this.homeCatGroup);
         this._registerHomeProp(
             "cat",
             this.homeCatGroup,
-            new THREE.Vector3(-14.7, homeFloorY, 27.5),
-            new THREE.Vector3(-15.6, homeFloorY + 1.08, 28.4),
-            "家养灵猫·咪咪",
-            "摸摸猫咪"
+            new THREE.Vector3(-21.8, HOME_FLOOR_Y, 55.2),
+            new THREE.Vector3(-23.8, HOME_FLOOR_Y + 1.95, 56.8),
+            "虎王邦加拉什",
+            "摸摸白虎之王"
         );
 
-        // Home Prop 4: Daily Chronicle Merchant Bodin (-14.2, 0.74, 35.8) + Authentic WoW Oak Table & Bookshelf
+        // Home Prop 4: Daily Chronicle Merchant Bodin (-20.0, 0.76, 69.5)
         this.homeChronicleStallGroup = new THREE.Group();
-        this.homeChronicleStallGroup.position.set(-14.2, homeFloorY, 35.8);
-        this.homeChronicleStallGroup.rotation.y = Math.PI; // Faces north toward the entrance!
+        this.homeChronicleStallGroup.position.set(-20.0, HOME_FLOOR_Y, 69.5);
+        this.homeChronicleStallGroup.rotation.y = Math.PI;
         this.homePropsGroup.add(this.homeChronicleStallGroup);
         this._registerHomeProp(
             "calendar",
             this.homeChronicleStallGroup,
-            new THREE.Vector3(-14.2, homeFloorY, 33.8),
-            new THREE.Vector3(-14.2, homeFloorY + 2.35, 35.8),
+            new THREE.Vector3(-20.0, HOME_FLOOR_Y, 66.8),
+            new THREE.Vector3(-20.0, HOME_FLOOR_Y + 2.55, 69.5),
             "博丁 <每日记事>",
             "点击打开日历"
         );
 
-        // Front-Door Homestead Farmland & Child-Sized Scarecrow right outside My Home's Open North Doorway!
-        // Located at (-15.4, 0.72, 18.8), directly visible through the open front door (-14.0, 24.0)!
+        // Front-Door Homestead Farmland & Child-Sized Scarecrow outside 2x Manor Home's North Doorway (-24.2, 0.72, 39.2)!
         this.frontFarmGroup = new THREE.Group();
-        this.frontFarmGroup.position.set(-15.4, 0.72, 18.8);
+        this.frontFarmGroup.position.set(-24.2, 0.72, 39.2);
         const farmSoilTex = loadWowTex("wow-farm-soil.webp", 4, 3);
         const farmSoilMat = new THREE.MeshStandardMaterial({ map: farmSoilTex, roughness: 0.94 });
-        const farmPlot = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.14, 5.4), farmSoilMat);
-        farmPlot.position.y = 0.05;
+        const farmPlot = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.16, 6.8), farmSoilMat);
+        farmPlot.position.y = 0.06;
         farmPlot.receiveShadow = true;
         const timberTex = loadWowTex("elwynn-oak-bark-hd.webp", 3, 1);
         const timberMat = new THREE.MeshStandardMaterial({ map: timberTex, roughness: 0.85 });
         for (const [bx, bz, bw, bd] of [
-            [0, -2.72, 7.8, 0.18], [0, 2.72, 7.8, 0.18],
-            [-3.82, 0, 0.18, 5.4], [3.82, 0, 0.18, 5.4]
+            [0, -3.42, 9.8, 0.20], [0, 3.42, 9.8, 0.20],
+            [-4.82, 0, 0.20, 6.8], [4.82, 0, 0.20, 6.8]
         ]) {
-            const curb = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.22, bd), timberMat);
-            curb.position.set(bx, 0.11, bz);
+            const curb = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.24, bd), timberMat);
+            curb.position.set(bx, 0.12, bz);
             curb.castShadow = true;
             this.frontFarmGroup.add(curb);
         }
@@ -810,8 +847,8 @@ export class CozyForestWorld3D {
         this.yardGroup.add(this.frontFarmGroup);
 
         this.kidScarecrowPivot = new THREE.Group();
-        this.kidScarecrowPivot.position.set(0.1, 0.12, 0.0);
-        this.kidScarecrowPivot.rotation.y = 0.52; // Faces toward the front door & garden path!
+        this.kidScarecrowPivot.position.set(0.1, 0.14, 0.0);
+        this.kidScarecrowPivot.rotation.y = 0.52;
         this.frontFarmGroup.add(this.kidScarecrowPivot);
         this._scarecrowWaveTimer = 0;
 
@@ -822,7 +859,7 @@ export class CozyForestWorld3D {
         this.scarecrowLabelEl.innerHTML = `<span class="char3d-name">麦田小稻草人</span><span class="char3d-sub">守护家门农田</span>`;
         this.scarecrowLabelEl.addEventListener("click", (ev) => {
             ev.stopPropagation();
-            this.walkHeroToPoint(this._makeGroundedVec(-13.8, 22.2), () => {
+            this.walkHeroToPoint(this._makeGroundedVec(-20.5, 43.2), () => {
                 this._scarecrowWaveTimer = 1.6;
             });
         });
@@ -867,7 +904,6 @@ export class CozyForestWorld3D {
     }
 
     _buildCharactersAndNpcSlots() {
-        // Active Protagonist Container (Hero Elf Archmage + Cloud Mentor Archmage Khadgar + Armored Frostsaber Mount)
         this.heroCat = new THREE.Group();
         this.elfHeroModel = new THREE.Group();
         this.cloudMentorModel = new THREE.Group();
@@ -883,10 +919,10 @@ export class CozyForestWorld3D {
         this.heroLabelEl.className = "char3d-floating-label is-hero";
         this.labelsLayer.appendChild(this.heroLabelEl);
 
-        // Parked Frostsaber Mount on South-Bank Frostsaber Knoll (11.5, y, 22.5)
-        const tigerY = getElwynnTerrainHeight(11.5, 22.5);
+        // Parked Frostsaber Mount on South-Bank Frostsaber Knoll (18.0, y, 40.0)
+        const tigerY = getElwynnTerrainHeight(18.0, 40.0);
         this.yardTigerProp = new THREE.Group();
-        this.yardTigerProp.position.set(11.5, tigerY, 22.5);
+        this.yardTigerProp.position.set(18.0, tigerY, 40.0);
         this.yardTigerProp.rotation.y = -0.52;
         this.yardTigerProp.visible = false;
         this.yardGroup.add(this.yardTigerProp);
@@ -902,19 +938,19 @@ export class CozyForestWorld3D {
         });
         this.labelsLayer.appendChild(this.yardTigerLabelEl);
 
-        // NPC 1: Marshal Commander Dughan (Inside Walk-In Goldshire Lion's Pride Inn Common Room!)
+        // NPC 1: Marshal / Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers inside 2x Lion's Pride Inn Grand Hall!
         const marshalGroup = new THREE.Group();
-        marshalGroup.position.set(-25.8, 0.44, -25.2);
-        marshalGroup.rotation.y = 0.68;
+        marshalGroup.position.set(-35.5, INN_FLOOR_Y, -39.5);
+        marshalGroup.rotation.y = 0.38;
         const marshalMarker = buildQuestMarker3D();
-        marshalMarker.position.set(0, 2.45, 0);
+        marshalMarker.position.set(0, 2.75, 0);
         marshalGroup.add(marshalMarker);
         this.yardGroup.add(marshalGroup);
-        this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(-23.8, 0.44, -23.2));
+        this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(-33.4, INN_FLOOR_Y, -35.2));
 
-        // NPC 2: Stormwind City Guard (At Goldshire Crossroads Plaza beside the Wishing Well & Signpost!)
-        const gx = -1.85;
-        const gz = -1.65;
+        // NPC 2: Stormwind City Guard at Goldshire Crossroads Plaza beside the Wishing Well (-2.8, y, -3.2)
+        const gx = -2.8;
+        const gz = -3.2;
         const gy = getElwynnTerrainHeight(gx, gz);
         const guardGroup = new THREE.Group();
         guardGroup.position.set(gx, gy, gz);
@@ -928,28 +964,27 @@ export class CozyForestWorld3D {
             "yard",
             guardGroup,
             guardMarker,
-            new THREE.Vector3(-1.15, getElwynnTerrainHeight(-1.15, -0.35), -0.35)
+            new THREE.Vector3(-1.8, getElwynnTerrainHeight(-1.8, -1.6), -1.6)
         );
 
-        // NPC 3: Dwarven Royal Quartermaster Bronzebeard (Atop Scenic Northeast Watchtower Hill at 18.2, y, -13.8!)
-        const dx = 18.2;
-        const dz = -13.8;
+        // NPC 3: Dwarven Royal Quartermaster Bronzebeard atop 2x Northeast Watchtower Hill (34.5, y, -26.5)
+        const dx = 34.5;
+        const dz = -26.5;
         const dy = getElwynnTerrainHeight(dx, dz);
         const dwarfGroup = new THREE.Group();
         dwarfGroup.position.set(dx, dy, dz);
         dwarfGroup.rotation.y = -0.58;
         const dwarfMarker = buildQuestMarker3D();
-        dwarfMarker.position.set(0, 1.92, 0);
+        dwarfMarker.position.set(0, 1.98, 0);
         dwarfMarker.userData.setMode("gift");
         dwarfGroup.add(dwarfMarker);
-
         this.yardGroup.add(dwarfGroup);
         this._registerNpc3D(
             "quartermaster",
             "yard",
             dwarfGroup,
             dwarfMarker,
-            new THREE.Vector3(16.9, getElwynnTerrainHeight(16.9, -12.4), -12.4)
+            new THREE.Vector3(32.6, getElwynnTerrainHeight(32.6, -24.6), -24.6)
         );
     }
 
@@ -997,44 +1032,49 @@ export class CozyForestWorld3D {
         };
 
         await Promise.all([
-            // 1. Authentic Goldshire Lion's Pride Inn WMO + 168 Tavern Doodads
+            // 1. 2x Authentic Goldshire Lion's Pride Inn WMO (100% Opaque Walls/Floors/Roofs!)
             safeLoad("goldshire-inn", { castShadow: true, receiveShadow: true }, (inn) => {
                 this.innModelGroup = inn;
                 this.cabinGroup.add(inn);
                 this._applyZoneCutaway(this.activeBuildingZone);
             }),
 
-            // 2. Authentic Two-Story Alliance Manor WMO ("我的家")
+            // 2. 2x Authentic Two-Story Alliance Manor WMO ("我的家", 100% Opaque!)
             safeLoad("human-twostory", { castShadow: true, receiveShadow: true }, (home) => {
                 this.homeModelGroup = home;
                 this.homeGroup.add(home);
                 this._applyZoneCutaway(this.activeBuildingZone);
             }),
 
-            // 3. Authentic Elwynn Wide Stone Bridge WMO over Crystalbrook River (centered at x=2.0, z=11.7)
+            // 3. 100% Coplanar Authentic Elwynn Wide Bridge WMO spanning the 5x Wider (26m) Swimmable River!
             safeLoad("elwynn-bridge", { castShadow: true, receiveShadow: true }, (bridge) => {
-                bridge.scale.set(0.66, 0.68, 0.52);
-                bridge.position.set(2.0 - 1.45 * 0.66, -0.40, 11.7);
+                bridge.scale.set(BRIDGE_SCALE_X, BRIDGE_SCALE_Y, BRIDGE_SCALE_Z);
+                // Align local roadway center X=+1.4485 -> world X=2.0, local Z=-0.49 -> world Z=16.0, local deck end Y=+1.942 -> world Y=0.36m!
+                bridge.position.set(
+                    BRIDGE_CENTER_X - 1.4485 * BRIDGE_SCALE_X,
+                    BRIDGE_END_Y - 1.942 * BRIDGE_SCALE_Y,
+                    BRIDGE_CENTER_Z + 0.49 * BRIDGE_SCALE_Z
+                );
                 this.yardGroup.add(bridge);
             }),
 
-            // 4. Authentic Goldshire Blacksmith Forge WMO on East Blacksmith Knoll
+            // 4. 2x Authentic Goldshire Blacksmith Forge WMO (scale 0.54 -> 1.08!)
             safeLoad("goldshire-blacksmith", { castShadow: true, receiveShadow: true }, (smithy) => {
-                smithy.scale.setScalar(0.54);
-                smithy.position.set(28.5, getElwynnTerrainHeight(23.0, 3.2), 3.2);
+                smithy.scale.setScalar(1.08);
+                smithy.position.set(55.0, getElwynnTerrainHeight(45.0, -6.0), -6.0);
                 smithy.rotation.y = -Math.PI / 2;
                 this.yardGroup.add(smithy);
             }),
 
-            // 5. Authentic Stormwind Intact Stone Guard Tower WMO on Northeast Watchtower Hilltop
+            // 5. 2x Authentic Stormwind Stone Guard Tower WMO (scale 0.32 -> 0.64!)
             safeLoad("elwynn-guardtower", { castShadow: true, receiveShadow: true }, (tower) => {
-                tower.scale.setScalar(0.32);
-                tower.position.set(21.8, getElwynnTerrainHeight(19.5, -15.5), -18.2);
+                tower.scale.setScalar(0.64);
+                tower.position.set(42.5, getElwynnTerrainHeight(39.0, -31.0), -34.5);
                 tower.rotation.y = -0.55;
                 this.yardGroup.add(tower);
             }),
 
-            // 6. Authentic Ultra-HD Rigged WoW Protagonist Archmage (medivh2.m2) + High-Luminosity Aluneth Greatstaff on Back!
+            // 6. Rigged Protagonist Archmage (medivh2) + High-Luminosity Aluneth Greatstaff + Swim Animations!
             (async () => {
                 try {
                     const [heroMesh, heroStaff] = await Promise.all([
@@ -1057,7 +1097,7 @@ export class CozyForestWorld3D {
                 }
             })(),
 
-            // 7. Authentic Ultra-HD Rigged WoW Cloud Mentor: Archmage Khadgar (khadgar2.m2) + Radiant Kirin Tor Crystal Staff on Back!
+            // 7. Rigged Cloud Mentor Archmage Khadgar + Radiant Kirin Tor Crystal Staff + Swim Animations!
             (async () => {
                 try {
                     const [mentorMesh, mentorStaff] = await Promise.all([
@@ -1080,7 +1120,7 @@ export class CozyForestWorld3D {
                 }
             })(),
 
-            // 8. Authentic Ultra-HD Rigged WoW Armored Frostsaber War Mount (rider + parked)
+            // 8. Rigged Armored Frostsaber War Mount (rider + parked)
             safeLoad("mount-nightsaber", { deformable: true }, (riderSaber) => {
                 this.riderTigerMesh = riderSaber;
                 this.riderTigerMount.add(riderSaber);
@@ -1093,14 +1133,73 @@ export class CozyForestWorld3D {
                 this.yardTigerProp.add(parkedSaber);
             }),
 
-            // 9. Authentic Ultra-HD WoW NPCs
-            safeLoad("npc-marshal-dughan", { deformable: false }, (m) => {
+            // 9. Commander NPC: Rigged Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers!
+            (async () => {
                 const entry = this.npcEntries.get("commander");
-                if (entry) {
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "commander"; });
-                    entry.group.add(m);
+                if (!entry) return;
+                try {
+                    const [king, guardL, guardR] = await Promise.all([
+                        reg.instantiate("npc-stormwind-king", { deformable: true }),
+                        reg.instantiate("npc-female-guard-a", { deformable: false }),
+                        reg.instantiate("npc-female-guard-b", { deformable: false })
+                    ]);
+                    king.scale.setScalar(1.08);
+                    const crown = buildRoyalCrown3D();
+                    if (king.userData?.attachments?.headTop) {
+                        crown.position.set(0, 0.04, 0.01);
+                        king.userData.attachments.headTop.add(crown);
+                    } else {
+                        crown.position.set(0, 2.08, 0.02);
+                        king.add(crown);
+                    }
+                    this.stormwindKingMesh = king;
+
+                    // Left & Right Female Stormwind Honor Guards standing symmetrically beside the King with Royal Halberds!
+                    const makeRoyalHalberd = (sideSign) => {
+                        const h = new THREE.Group();
+                        const shaft = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.024, 0.026, 2.45, 10),
+                            new THREE.MeshStandardMaterial({ color: 0x5c3a1a, roughness: 0.75 })
+                        );
+                        shaft.position.y = 1.22;
+                        const goldCollar = new THREE.Mesh(
+                            new THREE.CylinderGeometry(0.042, 0.036, 0.14, 12),
+                            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.78, roughness: 0.25 })
+                        );
+                        goldCollar.position.y = 2.18;
+                        const spearTip = new THREE.Mesh(
+                            new THREE.ConeGeometry(0.055, 0.42, 4),
+                            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.20 })
+                        );
+                        spearTip.position.y = 2.46;
+                        const axeBlade = new THREE.Mesh(
+                            new THREE.BoxGeometry(0.22, 0.26, 0.022),
+                            new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.22 })
+                        );
+                        axeBlade.position.set(sideSign * 0.11, 2.26, 0);
+                        h.add(shaft, goldCollar, spearTip, axeBlade);
+                        h.position.set(sideSign * 0.34, 0.0, 0.08);
+                        return h;
+                    };
+                    guardL.add(makeRoyalHalberd(-1));
+                    guardR.add(makeRoyalHalberd(1));
+                    guardL.position.set(-1.75, 0.0, -0.25);
+                    guardL.rotation.y = 0.14;
+                    guardR.position.set(1.75, 0.0, -0.25);
+                    guardR.rotation.y = -0.14;
+
+                    for (const obj of [king, guardL, guardR]) {
+                        obj.traverse((c) => {
+                            if (c.isMesh) c.userData.npcId = "commander";
+                        });
+                        entry.group.add(obj);
+                    }
+                } catch (err) {
+                    console.warn("[wow-models] commander king/guards error:", err);
                 }
-            }),
+            })(),
+
+            // 10. Crossroads Guard & Watchtower Quartermaster
             safeLoad("npc-stormwind-guard", { deformable: false }, (m) => {
                 const entry = this.npcEntries.get("loremaster");
                 if (entry) {
@@ -1118,8 +1217,8 @@ export class CozyForestWorld3D {
             safeLoad("wow-treasure-chest", { deformable: false }, (chest) => {
                 const entry = this.npcEntries.get("quartermaster");
                 if (entry) {
-                    chest.scale.setScalar(0.68);
-                    chest.position.set(1.05, 0.0, 0.25);
+                    chest.scale.setScalar(0.82);
+                    chest.position.set(1.25, 0.0, 0.28);
                     chest.rotation.y = -0.35;
                     chest.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
                     entry.group.add(chest);
@@ -1127,67 +1226,81 @@ export class CozyForestWorld3D {
             }),
             safeLoad("wow-well", { deformable: false }, (well) => {
                 if (this.crossroadsWellGroup) {
-                    well.scale.setScalar(0.95);
+                    well.scale.setScalar(1.15);
                     this.crossroadsWellGroup.add(well);
                 }
             }),
+
+            // 11. 2x Manor Home Interior Props: Merchant Bodin, Straight Bed, Focusing Crystal & White Tiger King Bangalash!
             safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
+                m.scale.setScalar(1.08);
                 m.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(m);
             }),
             safeLoad("wow-inn-table", { deformable: false }, (tbl) => {
-                tbl.scale.setScalar(0.56);
-                tbl.position.set(0, 0, 0.92);
+                tbl.scale.setScalar(0.75);
+                tbl.position.set(0, 0, 1.18);
                 tbl.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(tbl);
             }),
             safeLoad("wow-bookshelf", { deformable: false }, (shelf) => {
-                shelf.scale.setScalar(0.92);
-                shelf.position.set(-1.55, 0, -0.35);
+                shelf.scale.setScalar(1.25);
+                shelf.position.set(-2.2, 0, -0.45);
                 shelf.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(shelf);
             }),
             safeLoad("wow-inn-bed", { deformable: false }, (bed) => {
-                bed.scale.setScalar(0.62);
+                bed.scale.setScalar(0.95);
                 bed.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
                 this.homeChairGroup.add(bed);
             }),
             safeLoad("wow-noble-chair", { deformable: false }, (chair) => {
-                chair.scale.setScalar(0.66);
-                chair.position.set(-1.35, 0, -0.45);
+                chair.scale.setScalar(0.85);
+                chair.position.set(-2.35, 0, -0.55);
                 chair.rotation.y = 0.42;
                 chair.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
                 this.homeChairGroup.add(chair);
             }),
             safeLoad("wow-rug-01", { deformable: false }, (rug) => {
-                rug.scale.setScalar(0.62);
+                rug.scale.setScalar(1.15);
                 rug.position.y = 0.015;
                 rug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "cat"; });
                 this.homeCatGroup.add(rug);
             }),
-            safeLoad("pet-silver-cat", { deformable: true }, (m) => {
-                m.position.y = 0.03;
-                m.traverse((c) => { if (c.isMesh) c.userData.homeAction = "cat"; });
-                this.homeCatMesh = m;
-                this.homeCatGroup.add(m);
+            safeLoad("king-bangalash", { deformable: true }, (tigerKing) => {
+                tigerKing.scale.setScalar(1.12);
+                tigerKing.position.y = 0.03;
+                tigerKing.traverse((c) => {
+                    if (c.isMesh) {
+                        c.userData.homeAction = "cat";
+                        if (c.material) {
+                            c.material = c.material.clone();
+                            c.material.emissive = new THREE.Color(0x525864);
+                            c.material.emissiveIntensity = 0.42;
+                            c.material.roughness = 0.65;
+                        }
+                    }
+                });
+                const tigerLight = new THREE.PointLight(0xfffbeb, 1.45, 7.5, 1.3);
+                tigerLight.position.set(0.4, 2.2, 0.8);
+                this.homeCatGroup.add(tigerLight);
+                this.homeCatMesh = tigerKing;
+                this.homeCatGroup.add(tigerKing);
             }),
             safeLoad("wow-mage-crystal", { deformable: false }, (crystal) => {
-                crystal.scale.setScalar(0.92);
+                crystal.scale.setScalar(1.28);
                 crystal.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
                 this.homeCrystalMesh = crystal;
                 this.homeAltarGroup.add(crystal);
             }),
             safeLoad("wow-rug-01", { deformable: false }, (altarRug) => {
-                altarRug.scale.setScalar(0.95);
+                altarRug.scale.setScalar(1.35);
                 altarRug.position.y = 0.015;
                 altarRug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
                 this.homeAltarGroup.add(altarRug);
             }),
 
-            // 10. Front-Door Homestead Farmland: Golden Elwynn Wheat, Corn Stalks, Harvest Pumpkins & Child-Sized Scarecrow!
             this._populateFrontDoorFarmAndKidScarecrow(),
-
-            // 11. Authentic WoW Elwynn Forest Canopy Oaks, Firs, Bushes, Rocks, Directional Sign, Lampposts & Fences
             this._populateAuthenticElwynnEnvironment()
         ]);
     }
@@ -1196,57 +1309,52 @@ export class CozyForestWorld3D {
         if (!this.frontFarmGroup || !this.modelRegistry) return;
         const reg = this.modelRegistry;
 
-        // 1. Child-Sized Little Scarecrow ("小朋友一样的稻草人", ~1.45m on low wooden stake!) right in the center of the field!
         try {
             const kidCrow = await reg.instantiate("wow-kid-scarecrow");
-            kidCrow.scale.setScalar(0.35);
+            kidCrow.scale.setScalar(0.38);
             kidCrow.traverse((c) => {
                 if (c.isMesh) c.userData.isKidScarecrow = true;
             });
             this.kidScarecrowPivot.add(kidCrow);
         } catch (_) {}
 
-        // 2. Lush Golden Elwynn Wheat Patches across the tilled furrows
         try {
-            for (const [wx, wz, rot] of [[-1.6, -0.8, 0.1], [1.6, -0.7, -0.2], [-1.5, 1.0, 0.4], [1.5, 0.9, -0.3]]) {
+            for (const [wx, wz, rot] of [[-2.1, -1.0, 0.1], [2.1, -0.9, -0.2], [-2.0, 1.3, 0.4], [2.0, 1.2, -0.3]]) {
                 const wheat = await reg.instantiate("wow-wheat");
-                wheat.scale.set(0.085, 0.28, 0.075);
-                wheat.position.set(wx, 0.12, wz);
+                wheat.scale.set(0.11, 0.32, 0.095);
+                wheat.position.set(wx, 0.14, wz);
                 wheat.rotation.y = rot;
                 this.frontFarmGroup.add(wheat);
             }
         } catch (_) {}
 
-        // 3. Tall Green Corn Stalks along the back & west furrows
         try {
             for (const [cx, cz, sc] of [
-                [-3.1, -2.0, 0.48], [-2.1, -2.1, 0.52], [-1.0, -2.0, 0.46],
-                [1.1, -2.1, 0.50], [2.3, -2.0, 0.48], [-3.2, -0.5, 0.46], [-3.1, 1.1, 0.50]
+                [-3.9, -2.5, 0.54], [-2.6, -2.6, 0.58], [-1.2, -2.5, 0.52],
+                [1.4, -2.6, 0.56], [2.9, -2.5, 0.54], [-4.0, -0.6, 0.52], [-3.9, 1.4, 0.56]
             ]) {
                 const corn = await reg.instantiate("wow-corn");
                 corn.scale.setScalar(sc);
-                corn.position.set(cx, 0.12, cz);
+                corn.position.set(cx, 0.14, cz);
                 corn.rotation.y = cx * 0.8;
                 this.frontFarmGroup.add(corn);
             }
         } catch (_) {}
 
-        // 4. Ripe Orange Harvest Pumpkins around the Little Scarecrow's feet
         try {
-            for (const [px, pz, sc] of [[-0.95, 0.95, 0.30], [1.05, 1.15, 0.34], [-2.35, 1.75, 0.28], [2.45, 1.65, 0.32]]) {
+            for (const [px, pz, sc] of [[-1.15, 1.15, 0.34], [1.25, 1.35, 0.38], [-2.85, 2.15, 0.32], [2.95, 2.05, 0.36]]) {
                 const pmp = await reg.instantiate("wow-pumpkin");
                 pmp.scale.setScalar(sc);
-                pmp.position.set(px, 0.22, pz);
+                pmp.position.set(px, 0.24, pz);
                 pmp.rotation.y = px * 1.4;
                 this.frontFarmGroup.add(pmp);
             }
         } catch (_) {}
 
-        // 5. Rustic Elwynn Wooden Farm Fences enclosing the back & west sides of the front-yard field
         try {
-            for (const [fx, fz, ry] of [[1.6, -2.95, 0.0], [-1.4, -2.95, 0.0], [-4.05, -1.2, Math.PI / 2]]) {
+            for (const [fx, fz, ry] of [[2.1, -3.65, 0.0], [-1.9, -3.65, 0.0], [-5.05, -1.4, Math.PI / 2]]) {
                 const fence = await reg.instantiate("elwynn-fence");
-                fence.scale.setScalar(0.92);
+                fence.scale.setScalar(1.08);
                 fence.position.set(fx, 0.0, fz);
                 fence.rotation.y = ry;
                 this.frontFarmGroup.add(fence);
@@ -1257,53 +1365,39 @@ export class CozyForestWorld3D {
     async _populateAuthenticElwynnEnvironment() {
         const reg = this.modelRegistry;
 
-        // Crossroads Goldshire Directional Signpost & Street Lampposts
         try {
             const sign = await reg.instantiate("goldshire-sign");
-            sign.scale.setScalar(2.4);
-            sign.position.set(-0.85, getElwynnTerrainHeight(-0.85, -2.55) + 0.9, -2.55);
+            sign.scale.setScalar(2.6);
+            sign.position.set(-1.6, getElwynnTerrainHeight(-1.6, -4.4) + 1.0, -4.4);
             const signPost = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.08, 0.10, 2.2, 10),
+                new THREE.CylinderGeometry(0.09, 0.11, 2.4, 10),
                 new THREE.MeshStandardMaterial({ color: 0x4b2e16, roughness: 0.8 })
             );
-            signPost.position.set(-0.85, getElwynnTerrainHeight(-0.85, -2.55) + 1.1, -2.55);
+            signPost.position.set(-1.6, getElwynnTerrainHeight(-1.6, -4.4) + 1.2, -4.4);
             this.yardGroup.add(signPost, sign);
         } catch (_) {}
 
         try {
             const lampSpots = [
-                [-12.2, -7.8, 0.3], [-5.2, -4.8, 0.4], [3.6, -1.6, -0.5], [10.8, -6.8, -0.4],
-                [14.2, 2.2, -0.3], [0.2, 5.2, 0.0], [3.8, 18.2, Math.PI], [-9.5, 22.4, 0.4], [7.2, 20.2, -0.5]
+                [-17.2, -10.8, 0.3], [-8.2, -7.2, 0.4], [5.4, -3.2, -0.5], [16.5, -13.5, -0.4],
+                [24.0, -4.2, -0.3], [-0.8, 0.2, 0.0], [4.8, 32.0, Math.PI], [-13.5, 43.2, 0.4], [11.5, 37.5, -0.5]
             ];
             for (const [lx, lz, ry] of lampSpots) {
                 const lamp = await reg.instantiate("elwynn-lamppost");
-                lamp.scale.setScalar(0.82);
+                lamp.scale.setScalar(0.95);
                 lamp.position.set(lx, getElwynnTerrainHeight(lx, lz), lz);
                 lamp.rotation.y = ry;
                 this.yardGroup.add(lamp);
             }
         } catch (_) {}
 
-        try {
-            const fenceSpots = [
-                [-6.8, -3.2, -0.38], [-9.6, -4.4, -0.38], [6.4, -2.2, 0.24], [9.4, -1.5, 0.24],
-                [-5.5, 19.6, 0.28], [-8.4, 20.6, 0.28], [5.8, 18.8, -0.35]
-            ];
-            for (const [fx, fz, ry] of fenceSpots) {
-                const fence = await reg.instantiate("elwynn-fence");
-                fence.position.set(fx, getElwynnTerrainHeight(fx, fz), fz);
-                fence.rotation.y = ry;
-                this.yardGroup.add(fence);
-            }
-        } catch (_) {}
-
-        // Authentic Elwynn Broadleaf Canopy Trees (elwynn-tree-01 & elwynn-tree-02) on Rolling Hills
+        // Broadleaf Canopy Trees placed cleanly outside 2x buildings, 5x river & East sea view!
         const oakSpots = [
-            [-43.0, -14.0, 0.26, 0], [-41.0, 3.0, 0.28, 1], [-28.0, 6.0, 0.23, 0],
-            [-3.5, -24.0, 0.25, 1], [8.5, -26.0, 0.27, 0], [32.0, -22.0, 0.28, 1],
-            [38.0, -9.0, 0.26, 0], [39.0, 12.0, 0.25, 1], [28.0, 22.0, 0.24, 0],
-            [21.0, 35.0, 0.27, 1], [5.0, 38.0, 0.26, 0], [-42.0, 28.0, 0.27, 1],
-            [-40.0, 44.0, 0.28, 0], [-16.0, 56.0, 0.28, 1], [14.0, 52.0, 0.29, 0]
+            [-76.0, -20.0, 0.36, 0], [-74.0, 2.0, 0.38, 1], [-52.0, -3.5, 0.30, 0],
+            [12.0, -38.0, 0.34, 1], [24.0, -46.0, 0.36, 0], [64.0, -38.0, 0.36, 1],
+            [72.0, -16.0, 0.34, 0], [74.0, 38.0, 0.34, 1], [52.0, 52.0, 0.34, 0],
+            [32.0, 66.0, 0.36, 1], [8.0, 74.0, 0.36, 0], [-74.0, 52.0, 0.38, 1],
+            [-72.0, 82.0, 0.38, 0], [-26.0, 104.0, 0.38, 1], [22.0, 96.0, 0.38, 0]
         ];
         for (const [tx, tz, sc, variant] of oakSpots) {
             try {
@@ -1315,17 +1409,18 @@ export class CozyForestWorld3D {
             } catch (_) {}
         }
 
-        // Authentic Elwynn Fir Perimeter Forest Ring on Outer Ridges
-        for (let i = 0; i < 28; i++) {
-            const ang = (i / 28) * Math.PI * 2;
-            const r = 64 + (i % 3) * 6;
+        // Fir Perimeter on West/North/South Ridges (leaving East x > 78m completely open to view the Great Sea & Snow Mountains!)
+        for (let i = 0; i < 26; i++) {
+            const ang = (i / 26) * Math.PI * 2;
+            const r = 118 + (i % 3) * 10;
             const fx = Math.cos(ang) * r;
             const fz = Math.sin(ang) * r;
-            if (Math.abs(fz - getCrystalbrookCenterZ(fx)) < 7.5) continue;
-            if (fx > -39 && fx < -3 && fz > -69 && fz < -7) continue;
+            if (fx > 76.0) continue; // Keep East Wetlands Ocean & Snow Mountain Vista 100% unobstructed!
+            if (Math.abs(fz - getCrystalbrookCenterZ(fx)) < getRiverHalfWidth(fx) + 5.0) continue;
+            if (fx > -70 && fx < 4 && fz > -136 && fz < -9) continue;
             try {
                 const fir = await reg.instantiate("elwynn-fir-01");
-                const sc = 0.34 + (i % 3) * 0.06;
+                const sc = 0.44 + (i % 3) * 0.08;
                 fir.scale.setScalar(sc);
                 fir.position.set(fx, getElwynnTerrainHeight(fx, fz) - 0.2, fz);
                 fir.rotation.y = i * 1.1;
@@ -1333,25 +1428,9 @@ export class CozyForestWorld3D {
             } catch (_) {}
         }
 
-        // Authentic Elwynn Bushes & Cliff Rocks on Slopes and Riverbanks
-        const bushSpots = [
-            [-11.5, -4.2, 0.30], [-19.5, -7.2, 0.32], [7.2, -5.8, 0.28], [14.5, -6.2, 0.32],
-            [16.5, 6.4, 0.30], [-6.2, 7.6, 0.28], [8.5, 16.5, 0.30], [-7.5, 18.2, 0.30],
-            [15.8, 20.5, 0.32], [-4.8, 28.5, 0.32], [-36.5, 24.5, 0.34]
-        ];
-        for (const [bx, bz, sc] of bushSpots) {
-            try {
-                const bush = await reg.instantiate("elwynn-bush-01");
-                bush.scale.setScalar(sc);
-                bush.position.set(bx, getElwynnTerrainHeight(bx, bz) - 0.05, bz);
-                bush.rotation.y = bx + bz;
-                this.yardGroup.add(bush);
-            } catch (_) {}
-        }
-
         const rockSpots = [
-            [-8.5, 8.8, 0.20], [9.5, 8.6, 0.18], [-12.5, 15.2, 0.22], [14.5, 15.0, 0.20],
-            [14.2, -16.8, 0.26], [24.8, -12.5, 0.25], [-38.5, -8.5, 0.24], [31.5, 7.5, 0.24]
+            [-14.5, 2.2, 0.28], [16.5, 2.0, 0.26], [-16.5, 31.0, 0.28], [19.5, 31.2, 0.26],
+            [92.0, -24.0, 0.36], [96.0, 38.0, 0.38], [27.0, -32.0, 0.32], [62.0, -4.0, 0.30]
         ];
         for (const [rx, rz, sc] of rockSpots) {
             try {
@@ -1365,7 +1444,7 @@ export class CozyForestWorld3D {
     }
 
     _buildClickIndicator() {
-        const ringGeo = new THREE.RingGeometry(0.22, 0.36, 24);
+        const ringGeo = new THREE.RingGeometry(0.24, 0.40, 24);
         const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide, transparent: true, opacity: 0 });
         this.clickRing = new THREE.Mesh(ringGeo, ringMat);
         this.clickRing.rotation.x = -Math.PI / 2;
@@ -1373,58 +1452,155 @@ export class CozyForestWorld3D {
         this._clickRingAge = 99;
     }
 
-    /* ================= Spatial Zone, Walkable Floor Elevation & Hollow Building Collision ================= */
+    /* ================= World of Warcraft Druid Shapeshift VFX (德鲁伊变身特效) ================= */
+
+    _triggerDruidShapeshiftVfx() {
+        this._shapeshiftTimer = this._shapeshiftDuration;
+        this.onShapeshift?.();
+
+        const root = new THREE.Group();
+        root.position.set(this.heroPos.x, this.heroPos.y + this.heroJumpY, this.heroPos.z);
+
+        // 1. Rising Emerald Nature Cyclone Ring & Astral Gold Cyclone Ring
+        const ringMatGreen = new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            transparent: true,
+            opacity: 0.92,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const ringMatGold = new THREE.MeshBasicMaterial({
+            color: 0xfde047,
+            transparent: true,
+            opacity: 0.88,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 10, 36), ringMatGreen);
+        ring1.rotation.x = Math.PI / 2;
+        const ring2 = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.038, 10, 32), ringMatGold);
+        ring2.rotation.x = Math.PI / 2 + 0.22;
+
+        // 2. Central Astral Emerald Bloom Column Sprite
+        const auraSprite = new THREE.Sprite(
+            new THREE.SpriteMaterial({
+                map: getArcaneRadialGlowTexture(),
+                color: 0x4ade80,
+                transparent: true,
+                opacity: 0.95,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            })
+        );
+        auraSprite.position.y = 1.05;
+        auraSprite.scale.set(2.8, 3.2, 2.8);
+
+        // 3. 18 Swirling Druid Emerald Leaves & Golden Runes spiraling upward!
+        const leaves = [];
+        for (let i = 0; i < 18; i++) {
+            const isLeaf = i % 2 === 0;
+            const leafMat = new THREE.MeshBasicMaterial({
+                color: isLeaf ? 0x22c55e : 0xfacc15,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.95,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            });
+            const leafGeo = isLeaf
+                ? new THREE.CircleGeometry(0.11, 4) // Diamond emerald leaf!
+                : new THREE.OctahedronGeometry(0.068, 0);
+            const leaf = new THREE.Mesh(leafGeo, leafMat);
+            const baseAng = (i / 18) * Math.PI * 2;
+            const baseR = 0.45 + (i % 3) * 0.24;
+            const baseY = 0.15 + (i / 18) * 1.4;
+            root.add(leaf);
+            leaves.push({ mesh: leaf, baseAng, baseR, baseY, spinSpeed: 6.5 + (i % 4) * 1.4 });
+        }
+
+        const flashLight = new THREE.PointLight(0x4ade80, 3.6, 9.0, 1.3);
+        flashLight.position.y = 1.2;
+
+        root.add(ring1, ring2, auraSprite, flashLight);
+        this.scene.add(root);
+
+        this.shapeshiftEffects.push({
+            root,
+            ring1,
+            ring2,
+            auraSprite,
+            leaves,
+            flashLight,
+            age: 0,
+            maxAge: 0.85
+        });
+    }
+
+    /* ================= 2x Building Spatial Zones, Coplanar Bridge & 5x River/Sea Swimming ================= */
 
     _isInsideInnWalkable(x, z) {
-        // Porch Apron: [-17.4, -13.3] x [-9.7, -7.8]
-        if (x >= -17.4 && x <= -13.3 && z >= -9.7 && z <= -7.8) return true;
-        // Entrance Hall & Foyer: [-21.0, -13.5] x [-20.0, -9.5]
-        if (x >= -21.0 && x <= -13.5 && z >= -20.0 && z <= -9.5) return true;
-        // Main Tavern Common Room: [-31.5, -7.6] x [-44.8, -15.9]
-        if (x >= -31.5 && x <= -7.6 && z >= -44.8 && z <= -15.9) return true;
+        // Convert world (x, z) -> local 1x WMO coordinates!
+        const lx = (x - INN_ROOT_X) / INN_SCALE;
+        const lz = (z - INN_ROOT_Z) / INN_SCALE;
+        if (lx >= 0.5 && lx <= 4.8 && lz >= 20.2 && lz <= 22.4) return true;   // Grand Front Porch
+        if (lx >= -3.1 && lx <= 4.6 && lz >= 9.9 && lz <= 20.6) return true;   // Entrance Hall & Foyer
+        if (lx >= -13.6 && lx <= 10.5 && lz >= -14.9 && lz <= 14.2) return true; // Grand Tavern Common Room
         return false;
     }
 
     _isInsideHomeWalkable(x, z) {
-        // North Front Door Apron: [-15.3, -12.7] x [22.6, 24.3]
-        if (x >= -15.3 && x <= -12.7 && z >= 22.6 && z <= 24.3) return true;
-        // Entrance & Back Parlor: [-20.6, -8.9] x [23.9, 44.6]
-        if (x >= -20.6 && x <= -8.9 && z >= 23.9 && z <= 44.6) return true;
-        // West Living Room: [-30.1, -19.5] x [24.5, 35.1]
-        if (x >= -30.1 && x <= -19.5 && z >= 24.5 && z <= 35.1) return true;
+        const dx = (x - HOME_ROOT_X) / HOME_SCALE;
+        const dz = (z - HOME_ROOT_Z) / HOME_SCALE;
+        // Old 1x offsets from homeRoot (-25.71, 31.11):
+        const ox = dx - 25.71;
+        const oz = dz + 31.11;
+        if (ox >= -15.4 && ox <= -12.6 && oz >= 22.5 && oz <= 24.4) return true; // North Front Door Apron
+        if (ox >= -20.7 && ox <= -8.8 && oz >= 23.8 && oz <= 44.7) return true;  // Entrance & Back Parlor
+        if (ox >= -30.2 && ox <= -19.4 && oz >= 24.4 && oz <= 35.2) return true; // West Living Room
         return false;
     }
 
     _detectBuildingZone(x, z) {
-        if (x >= -36.5 && x <= -5.0 && z >= -64.0 && z <= -9.6 && this._isInsideInnWalkable(x, z)) {
+        if (z <= -13.8 && this._isInsideInnWalkable(x, z)) {
             return "inn";
         }
-        if (x >= -34.0 && x <= -8.0 && z >= 24.0 && z <= 48.0 && this._isInsideHomeWalkable(x, z)) {
+        if (z >= 47.6 && this._isInsideHomeWalkable(x, z)) {
             return "home";
         }
         return "yard";
     }
 
-    _getWalkSurfaceElevation(x, z) {
-        // 1. Inside Lion's Pride Inn (floor at Y = 0.44m, smooth porch step ramp z = -8.2..-9.6)
-        if (this._isInsideInnWalkable(x, z) && z <= -8.2) {
-            if (z > -9.6) {
-                const t = (-8.2 - z) / 1.4;
-                return t * 0.44;
+    _isOnBridgeSpan(x, z) {
+        return (
+            Math.abs(x - BRIDGE_CENTER_X) <= BRIDGE_HALF_WALK_X &&
+            z >= BRIDGE_CENTER_Z - BRIDGE_HALF_SPAN_Z &&
+            z <= BRIDGE_CENTER_Z + BRIDGE_HALF_SPAN_Z
+        );
+    }
+
+    _getBridgeDeckElevation(z) {
+        const norm = Math.max(-1, Math.min(1, (z - BRIDGE_CENTER_Z) / BRIDGE_HALF_SPAN_Z));
+        return BRIDGE_END_Y + Math.cos(norm * (Math.PI / 2)) * BRIDGE_ARCH_RISE;
+    }
+
+    _getWalkSurfaceElevation(x, z, allowUnderBridge = false) {
+        // 1. Inside 2x Lion's Pride Inn (floor Y = 0.88m, smooth porch step ramp z = -10.4..-14.0)
+        if (this._isInsideInnWalkable(x, z) && z <= -10.4) {
+            if (z > -14.0) {
+                const t = (-10.4 - z) / 3.6;
+                return t * INN_FLOOR_Y;
             }
-            return 0.44;
+            return INN_FLOOR_Y;
         }
-        // 2. Inside South-Bank Two-Story Manor Home (floor at Y = 0.74m)
-        if (this._isInsideHomeWalkable(x, z) && z >= 23.6) {
-            return 0.74;
+        // 2. Inside 2x South-Bank Two-Story Manor Home (floor Y = 0.76m)
+        if (this._isInsideHomeWalkable(x, z) && z >= 47.2) {
+            return HOME_FLOOR_Y;
         }
-        // 3. Across Elwynn Wide Stone Bridge (x in [-0.4, 4.4], z in [4.6, 18.8])
-        if (z > 4.6 && z < 18.8 && Math.abs(x - 2.0) <= 2.45) {
-            const norm = Math.max(-1, Math.min(1, (z - 11.7) / 7.1));
-            const bridgeH = 0.18 + Math.cos(norm * (Math.PI / 2)) * 0.92;
-            return Math.max(getElwynnTerrainHeight(x, z), bridgeH);
+        // 3. Across Coplanar 3D Stone & Plank Bridge (unless currently swimming underneath the bridge arches!)
+        if (!allowUnderBridge && this._isOnBridgeSpan(x, z)) {
+            return this._getBridgeDeckElevation(z);
         }
-        // 4. Continuous 3D Rolling Elwynn Terrain
+        // 4. Continuous 3D Rolling Terrain (including -2.85m riverbed & -3.15m Great Sea seabed for swimming!)
         return getElwynnTerrainHeight(x, z);
     }
 
@@ -1433,34 +1609,26 @@ export class CozyForestWorld3D {
             const insideInn = zone === "inn";
             for (const m of this.innModelGroup.userData.allMeshes || []) {
                 const tag = m.userData.wmoTag || "";
-                if (tag === "cutaway_top") {
-                    m.visible = !insideInn;
-                } else {
-                    m.visible = true;
-                }
+                m.visible = tag === "cutaway_top" ? !insideInn : true;
             }
         }
         if (this.homeModelGroup) {
             const insideHome = zone === "home";
             for (const m of this.homeModelGroup.userData.allMeshes || []) {
                 const tag = m.userData.wmoTag || "";
-                if (tag === "cutaway_top") {
-                    m.visible = !insideHome;
-                } else {
-                    m.visible = true;
-                }
+                m.visible = tag === "cutaway_top" ? !insideHome : true;
             }
         }
     }
 
     _updateDynamicWallCutaway(zone, focusX, focusY, focusZ) {
-        // Portal-room active wall isolation: show ONLY the inward-facing FrontSide walls of the hero's current WMO room!
-        // WebGL hardware back-face culling automatically X-rays near walls between camera & hero while keeping far walls 100% solid & uncut!
         if (zone === "inn" && this.innModelGroup) {
-            let activeRoomTag = "roomwall_5"; // Main Tavern Common Room
-            if (focusX > -19.2 && focusZ > -18.5) {
-                activeRoomTag = focusZ > -15.86 ? "roomwall_0" : "roomwall_1";
-            } else if (focusZ < -46.0) {
+            const lx = (focusX - INN_ROOT_X) / INN_SCALE;
+            const lz = (focusZ - INN_ROOT_Z) / INN_SCALE;
+            let activeRoomTag = "roomwall_5";
+            if (lx > -1.2 && lz > 11.5) {
+                activeRoomTag = lz > 14.14 ? "roomwall_0" : "roomwall_1";
+            } else if (lz < -16.0) {
                 activeRoomTag = "roomwall_3";
             }
             for (const m of this.innModelGroup.userData.allMeshes || []) {
@@ -1470,11 +1638,13 @@ export class CozyForestWorld3D {
                 }
             }
         } else if (zone === "home" && this.homeModelGroup) {
-            let activeRoomTag = "roomwall_1"; // Manor Entrance Hall
-            if (focusX < -19.55) {
-                activeRoomTag = "roomwall_0"; // West Living Room
-            } else if (focusZ > 35.0) {
-                activeRoomTag = "roomwall_4"; // Back Parlor
+            const ox = (focusX - HOME_ROOT_X) / HOME_SCALE - 25.71;
+            const oz = (focusZ - HOME_ROOT_Z) / HOME_SCALE + 31.11;
+            let activeRoomTag = "roomwall_1";
+            if (ox < -19.55) {
+                activeRoomTag = "roomwall_0";
+            } else if (oz > 35.0) {
+                activeRoomTag = "roomwall_4";
             }
             for (const m of this.homeModelGroup.userData.allMeshes || []) {
                 const tag = m.userData.wmoTag || "";
@@ -1503,83 +1673,80 @@ export class CozyForestWorld3D {
     }
 
     _clampHeroPosition(x, z, fromClick = false) {
-        let nx = Math.max(-72.0, Math.min(72.0, x));
-        let nz = Math.max(-68.0, Math.min(68.0, z));
+        // Expanded 340m world bounds, allowing swimming far out into the East Wetlands Great Sea (x up to +155m)!
+        let nx = Math.max(-145.0, Math.min(155.0, x));
+        let nz = Math.max(-145.0, Math.min(145.0, z));
 
         const innRects = [
-            [-17.2, -13.5, -9.7, -7.8],   // Front Porch Open Doorway
-            [-20.8, -13.6, -19.9, -9.5],  // Entrance Foyer
-            [-31.3, -7.8, -44.5, -16.0]   // Main Tavern Common Room
+            [-26.0, -17.8, -14.4, -10.3], // 2x Front Porch Open Doorway
+            [-33.2, -18.2, -34.9, -13.9], // 2x Entrance Foyer
+            [-54.0, -6.6, -84.2, -26.8]   // 2x Main Tavern Common Room
         ];
         const homeRects = [
-            [-15.1, -12.9, 22.6, 24.3],   // North Front Open Doorway
-            [-20.4, -9.1, 24.0, 44.4],    // Entrance & Back Parlor
-            [-29.9, -19.6, 24.6, 34.9]    // West Living Room
+            [-22.4, -17.6, 45.2, 48.8],   // 2x North Front Open Doorway
+            [-33.0, -10.0, 48.0, 88.8],   // 2x Entrance & Back Parlor
+            [-52.0, -31.2, 49.2, 70.0]    // 2x West Living Room
         ];
 
-        // 1. Hollow Walk-In Collision for Authentic Goldshire Lion's Pride Inn
-        const inInnOuterBox = nx > -36.8 && nx < -4.4 && nz > -67.8 && nz < -8.2;
-        const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -8.4;
+        // 1. Hollow Walk-In Collision for 2x Lion's Pride Inn
+        const inInnOuterBox = nx > -64.8 && nx < -0.2 && nz > -130.5 && nz < -10.8;
+        const wasInsideInn = this._isInsideInnWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z < -11.0;
         if (wasInsideInn && !this._isInsideInnWalkable(nx, nz)) {
-            // Keep inside walkable Inn rooms unless exiting south through the front porch!
-            if (!(nx >= -17.3 && nx <= -13.4 && nz >= -8.4)) {
+            if (!(nx >= -26.1 && nx <= -17.7 && nz >= -11.0)) {
                 [nx, nz] = this._clampPointToRectList(nx, nz, innRects);
             }
         } else if (!wasInsideInn && inInnOuterBox && !this._isInsideInnWalkable(nx, nz)) {
             if (fromClick) {
-                // Clicking anywhere on Lion's Pride Inn from outside walks cleanly into the Tavern Common Room!
-                nx = -22.5;
-                nz = -21.0;
+                nx = -35.0;
+                nz = -39.0;
             } else {
-                // Slide along solid exterior walls of Lion's Pride Inn
-                if (this.heroPos.z >= -8.3) nz = -8.18;
-                else if (this.heroPos.x >= -4.5) nx = -4.35;
-                else nx = -36.85;
+                if (this.heroPos.z >= -10.9) nz = -10.75;
+                else if (this.heroPos.x >= -0.3) nx = -0.15;
+                else nx = -64.9;
             }
         }
 
-        // 2. Hollow Walk-In Collision for Authentic South-Bank Two-Story Manor Home ("我的家")
-        const inHomeOuterBox = nx > -35.0 && nx < -8.0 && nz > 23.0 && nz < 49.5;
-        const wasInsideHome = this._isInsideHomeWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z > 23.2;
+        // 2. Hollow Walk-In Collision for 2x South-Bank Manor Home
+        const inHomeOuterBox = nx > -62.0 && nx < -8.0 && nz > 46.2 && nz < 93.0;
+        const wasInsideHome = this._isInsideHomeWalkable(this.heroPos.x, this.heroPos.z) && this.heroPos.z > 46.5;
         if (wasInsideHome && !this._isInsideHomeWalkable(nx, nz)) {
-            if (!(nx >= -15.2 && nx <= -12.8 && nz <= 23.2)) {
+            if (!(nx >= -22.5 && nx <= -17.5 && nz <= 46.5)) {
                 [nx, nz] = this._clampPointToRectList(nx, nz, homeRects);
             }
         } else if (!wasInsideHome && inHomeOuterBox && !this._isInsideHomeWalkable(nx, nz)) {
             if (fromClick) {
-                nx = -14.2;
-                nz = 28.5;
+                nx = -20.5;
+                nz = 56.0;
             } else {
-                if (this.heroPos.z <= 23.1) nz = 22.95;
+                if (this.heroPos.z <= 46.3) nz = 46.15;
                 else if (this.heroPos.x >= -8.1) nx = -7.95;
-                else nx = -35.05;
+                else nx = -62.1;
             }
         }
 
-        // 3. Crystalbrook River Channel Guard (Cross over the Wide Elwynn Stone Bridge at x in [-0.2, 4.2])
-        const riverZ = getCrystalbrookCenterZ(nx);
-        if (Math.abs(nz - riverZ) < 2.25) {
-            if (fromClick || Math.abs(nx - 2.0) <= 2.25 || Math.abs(this.heroPos.z - getCrystalbrookCenterZ(this.heroPos.x)) < 2.35) {
-                nx = Math.max(-0.15, Math.min(4.15, nx));
-            } else {
-                nz = this.heroPos.z >= riverZ ? riverZ + 2.28 : riverZ - 2.28;
+        // 3. Bridge Side Parapet Railings (if walking on top of bridge, keep off thin side rail posts unless jumping off!)
+        const wasOnBridgeTop = !this.isHeroSwimming && this._isOnBridgeSpan(this.heroPos.x, this.heroPos.z);
+        if (wasOnBridgeTop && !fromClick && this.heroJumpY < 0.25) {
+            if (nz > BRIDGE_CENTER_Z - BRIDGE_HALF_SPAN_Z + 0.6 && nz < BRIDGE_CENTER_Z + BRIDGE_HALF_SPAN_Z - 0.6) {
+                nx = Math.max(BRIDGE_CENTER_X - BRIDGE_HALF_WALK_X, Math.min(BRIDGE_CENTER_X + BRIDGE_HALF_WALK_X, nx));
             }
         }
+        // NOTE: NO river barrier anymore! Walking down the riverbank or jumping off the bridge enters the 5x Swimmable River & Great Sea!
 
-        // 4. Slide smoothly around Crossroads Stone Wishing Well (1.2, -3.4)
+        // 4. Slide smoothly around Crossroads Stone Wishing Well (1.2, -5.5)
         const dxWell = nx - 1.2;
-        const dzWell = nz + 3.4;
+        const dzWell = nz + 5.5;
         const dWell = Math.hypot(dxWell, dzWell);
-        if (dWell < 1.25 && dWell > 0.001) {
-            nx = 1.2 + (dxWell / dWell) * 1.25;
-            nz = -3.4 + (dzWell / dWell) * 1.25;
+        if (dWell < 1.55 && dWell > 0.001) {
+            nx = 1.2 + (dxWell / dWell) * 1.55;
+            nz = -5.5 + (dzWell / dWell) * 1.55;
         }
 
-        const ny = this._getWalkSurfaceElevation(nx, nz);
+        const ny = this._getWalkSurfaceElevation(nx, nz, this.isHeroSwimming);
         return new THREE.Vector3(nx, ny, nz);
     }
 
-    /* ================= Controls, Raycasting & Unified Multi-Zone Waypoint Pathfinding ================= */
+    /* ================= Controls, Raycasting & Unified Pathfinding ================= */
 
     _normalizeControlKey(codeOrKey) {
         const s = String(codeOrKey || "").toLowerCase();
@@ -1616,6 +1783,13 @@ export class CozyForestWorld3D {
 
     triggerHeroJump() {
         if (this.isHeroLyingOnChair) this.standUpFromChair();
+        if (this.isHeroSwimming) {
+            // In WoW swimming, Spacebar bobs/breaches upward at the water surface with a splash ripple!
+            this.heroJumpY = 0.02;
+            this.heroJumpVel = 3.8;
+            this._spawnSwimRipple(this.heroPos.x, this.heroPos.z, 1.35);
+            return true;
+        }
         if (this.heroJumpY > 0.08) return false;
         this.heroJumpY = Math.max(0.015, this.heroJumpY);
         this.heroJumpVel = this.isHeroMountedOnTiger ? 8.6 : 7.6;
@@ -1632,13 +1806,12 @@ export class CozyForestWorld3D {
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
-        const speed = this.isHeroMountedOnTiger ? 0.62 : 0.42;
+        const speed = this.isHeroMountedOnTiger ? 0.72 : 0.48;
         const next = this._clampHeroPosition(this.heroPos.x + dx * speed, this.heroPos.z + dz * speed, false);
         if (Math.hypot(next.x - this.heroPos.x, next.z - this.heroPos.z) > 0.001) {
             this.heroFacingYaw = Math.atan2(next.x - this.heroPos.x, next.z - this.heroPos.z);
             this.heroPos.copy(next);
-            this._manualWalkPulse = 0.25;
-            this._checkProximityTriggers();
+            this._manualWalkPulse = 0.22;
         }
     }
 
@@ -1646,45 +1819,52 @@ export class CozyForestWorld3D {
         this.raycaster = new THREE.Raycaster();
         this.pointerNdc = new THREE.Vector2();
 
-        let isDragging = false;
-        let downX = 0;
-        let downY = 0;
-        let startYaw = 0;
-        let startPitch = 0;
-
         const dom = this.renderer.domElement;
+        let isDragging = false;
+        let hasMoved = false;
+        let startX = 0;
+        let startY = 0;
+        let lastX = 0;
+        let lastY = 0;
 
         dom.addEventListener("pointerdown", (ev) => {
+            if (ev.button !== 0 && ev.button !== 2) return;
             isDragging = true;
-            downX = ev.clientX;
-            downY = ev.clientY;
-            startYaw = this.cameraYaw;
-            startPitch = this.cameraPitch;
+            hasMoved = false;
+            startX = lastX = ev.clientX;
+            startY = lastY = ev.clientY;
         });
 
         window.addEventListener("pointermove", (ev) => {
             if (!isDragging) return;
-            const dx = ev.clientX - downX;
-            const dy = ev.clientY - downY;
-            if (Math.hypot(dx, dy) > 4) {
-                this.cameraYaw = startYaw - dx * 0.0058;
-                this.cameraPitch = Math.max(0.08, Math.min(1.12, startPitch + dy * 0.0035));
+            const dx = ev.clientX - lastX;
+            const dy = ev.clientY - lastY;
+            if (Math.hypot(ev.clientX - startX, ev.clientY - startY) > 5) {
+                hasMoved = true;
             }
+            lastX = ev.clientX;
+            lastY = ev.clientY;
+            this.cameraYaw -= dx * 0.0068;
+            this.cameraPitch = Math.max(0.06, Math.min(1.08, this.cameraPitch + dy * 0.0052));
         });
 
         window.addEventListener("pointerup", (ev) => {
             if (!isDragging) return;
             isDragging = false;
-            const movedDist = Math.hypot(ev.clientX - downX, ev.clientY - downY);
-            if (movedDist <= 7 && ev.target === dom) {
+            if (!hasMoved && ev.target === dom && ev.button === 0) {
                 this._handleCanvasClick(ev);
             }
         });
 
-        dom.addEventListener("wheel", (ev) => {
-            ev.preventDefault();
-            this.cameraDist = Math.max(3.4, Math.min(28.0, this.cameraDist + ev.deltaY * 0.0078));
-        }, { passive: false });
+        dom.addEventListener("contextmenu", (ev) => ev.preventDefault());
+        dom.addEventListener(
+            "wheel",
+            (ev) => {
+                ev.preventDefault();
+                this.cameraDist = Math.max(3.2, Math.min(32.0, this.cameraDist + ev.deltaY * 0.012));
+            },
+            { passive: false }
+        );
 
         window.addEventListener("resize", () => this.resize());
         if (typeof ResizeObserver !== "undefined" && this.container) {
@@ -1710,11 +1890,12 @@ export class CozyForestWorld3D {
                     return;
                 }
                 if (obj.userData?.isKidScarecrow) {
-                    this.walkHeroToPoint(this._makeGroundedVec(-13.8, 22.2), () => {
+                    this.walkHeroToPoint(this._makeGroundedVec(-20.5, 43.2), () => {
                         this._scarecrowWaveTimer = 1.6;
                     });
                     return;
                 }
+                // ONLY explicit click on NPC opens the Quest Panel (svo16: 点击NPC才可以开启任务面板，不是触碰就开启)!
                 if (obj.userData?.npcId) {
                     this.walkToAndInteractNpc(obj.userData.npcId);
                     return;
@@ -1727,16 +1908,26 @@ export class CozyForestWorld3D {
             }
         }
 
-        // Ground / Floor click-to-walk across unified open world + walk-in WMO interiors!
+        // Ground / Floor / River Water / Ocean click-to-walk-or-swim!
         for (const h of hits) {
             if (!h.object.visible) continue;
             if (h.face && h.face.normal) {
                 const pt = h.point;
                 if (this.isHeroLyingOnChair) this.standUpFromChair();
+                // Clicking directly on water surface walks/swims straight into the river/sea!
+                const clickedWater = h.object === this.waterMesh || h.object === this.seaMesh;
                 const clamped = this._clampHeroPosition(pt.x, pt.z, true);
-                this.clickRing.position.set(clamped.x, clamped.y + 0.05, clamped.z);
+                const ringY = clickedWater ? (WATER_SURFACE_Y + 0.05) : (clamped.y + 0.05);
+                this.clickRing.position.set(clamped.x, ringY, clamped.z);
                 this._clickRingAge = 0;
-                this.walkHeroToPoint(clamped, () => this._checkProximityTriggers());
+                if (clickedWater) {
+                    // Direct swim target without rerouting over bridge!
+                    this.heroWaypointQueue = [];
+                    this.heroTarget = new THREE.Vector3(clamped.x, clamped.y, clamped.z);
+                    this.heroArriveCallback = null;
+                } else {
+                    this.walkHeroToPoint(clamped, null);
+                }
                 return;
             }
         }
@@ -1744,6 +1935,22 @@ export class CozyForestWorld3D {
 
     _makeGroundedVec(x, z) {
         return new THREE.Vector3(x, this._getWalkSurfaceElevation(x, z), z);
+    }
+
+    walkHeroToWorldXZ(wx, wz) {
+        const clamped = this._clampHeroPosition(wx, wz, true);
+        if (this.clickRing) {
+            this.clickRing.position.set(clamped.x, Math.max(WATER_SURFACE_Y, clamped.y) + 0.05, clamped.z);
+            this._clickRingAge = 0;
+        }
+        const terrainH = getElwynnTerrainHeight(clamped.x, clamped.z);
+        if (WATER_SURFACE_Y - terrainH > 1.0 && !this._isOnBridgeSpan(clamped.x, clamped.z)) {
+            this.heroWaypointQueue = [];
+            this.heroTarget = clamped;
+            this.heroArriveCallback = null;
+        } else {
+            this.walkHeroToPoint(clamped, null);
+        }
     }
 
     walkHeroToPoint(targetVec3, onArrive = null) {
@@ -1756,46 +1963,48 @@ export class CozyForestWorld3D {
         const startZone = this._detectBuildingZone(this.heroPos.x, this.heroPos.z);
         const endZone = this._detectBuildingZone(finalTarget.x, finalTarget.z);
 
-        // 1. Route cleanly out of Lion's Pride Inn or My Home if leaving building
+        // 1. Route cleanly out of 2x Lion's Pride Inn or 2x Manor Home
         if (startZone === "inn" && endZone !== "inn") {
-            if (this.heroPos.x < -20.5) queue.push(this._makeGroundedVec(-20.5, -17.9));
-            queue.push(this._makeGroundedVec(-15.38, -17.9), this._makeGroundedVec(-15.38, -7.8));
+            if (this.heroPos.x < -33.0) queue.push(this._makeGroundedVec(-33.0, -30.5));
+            queue.push(this._makeGroundedVec(-22.0, -30.5), this._makeGroundedVec(-22.0, -10.2));
         } else if (startZone === "home" && endZone !== "home") {
-            if (this.heroPos.x < -19.8) queue.push(this._makeGroundedVec(-18.5, 29.5));
-            queue.push(this._makeGroundedVec(-14.0, 26.2), this._makeGroundedVec(-14.0, 22.0));
+            if (this.heroPos.x < -31.5) queue.push(this._makeGroundedVec(-29.5, 59.5));
+            queue.push(this._makeGroundedVec(-20.0, 52.0), this._makeGroundedVec(-20.0, 44.5));
         }
 
-        // 2. Route across the Elwynn Wide Stone Bridge (x = 2.0, z = 4.6 <-> 18.8) if crossing Crystalbrook River
+        // 2. Route across the Coplanar Bridge (x = 2.0, z = 0.58 <-> 31.42) when walking between North & South land targets
         const curPos = queue.length > 0 ? queue[queue.length - 1] : this.heroPos;
         const entryOutside = endZone === "inn"
-            ? new THREE.Vector3(-15.38, 0, -7.8)
-            : (endZone === "home" ? new THREE.Vector3(-14.0, 0, 22.0) : finalTarget);
+            ? new THREE.Vector3(-22.0, 0, -10.2)
+            : (endZone === "home" ? new THREE.Vector3(-20.0, 0, 44.5) : finalTarget);
 
-        const curNorth = curPos.z < 11.7;
-        const destNorth = entryOutside.z < 11.7;
-        if (curNorth && !destNorth) {
-            queue.push(this._makeGroundedVec(2.0, 4.8), this._makeGroundedVec(2.0, 18.6));
-        } else if (!curNorth && destNorth) {
-            queue.push(this._makeGroundedVec(2.0, 18.6), this._makeGroundedVec(2.0, 4.8));
+        const targetIsLand = WATER_SURFACE_Y - getElwynnTerrainHeight(entryOutside.x, entryOutside.z) < 0.85;
+        if (!this.isHeroSwimming && targetIsLand) {
+            const curNorth = curPos.z < BRIDGE_CENTER_Z;
+            const destNorth = entryOutside.z < BRIDGE_CENTER_Z;
+            if (curNorth && !destNorth) {
+                queue.push(this._makeGroundedVec(BRIDGE_CENTER_X, 0.58), this._makeGroundedVec(BRIDGE_CENTER_X, 31.42));
+            } else if (!curNorth && destNorth) {
+                queue.push(this._makeGroundedVec(BRIDGE_CENTER_X, 31.42), this._makeGroundedVec(BRIDGE_CENTER_X, 0.58));
+            }
         }
 
-        // 3. Route cleanly through open front doorway into Lion's Pride Inn or My Home
+        // 3. Route cleanly through open front doorway into 2x Lion's Pride Inn or 2x Manor Home
         if (endZone === "inn" && startZone !== "inn") {
-            queue.push(this._makeGroundedVec(-15.38, -7.8), this._makeGroundedVec(-15.38, -17.9));
-            if (finalTarget.x < -20.5) queue.push(this._makeGroundedVec(-20.8, -17.9));
+            queue.push(this._makeGroundedVec(-22.0, -10.2), this._makeGroundedVec(-22.0, -30.5));
+            if (finalTarget.x < -33.0) queue.push(this._makeGroundedVec(-33.5, -30.5));
         } else if (endZone === "inn" && startZone === "inn") {
-            // Navigating between foyer and commonroom inside Inn
-            if (this.heroPos.x > -20.0 && finalTarget.x < -20.8) {
-                queue.push(this._makeGroundedVec(-15.38, -17.9), this._makeGroundedVec(-20.8, -17.9));
-            } else if (this.heroPos.x < -20.8 && finalTarget.x > -20.0) {
-                queue.push(this._makeGroundedVec(-20.8, -17.9), this._makeGroundedVec(-15.38, -17.9));
+            if (this.heroPos.x > -32.0 && finalTarget.x < -33.5) {
+                queue.push(this._makeGroundedVec(-22.0, -30.5), this._makeGroundedVec(-33.5, -30.5));
+            } else if (this.heroPos.x < -33.5 && finalTarget.x > -32.0) {
+                queue.push(this._makeGroundedVec(-33.5, -30.5), this._makeGroundedVec(-22.0, -30.5));
             }
         } else if (endZone === "home" && startZone !== "home") {
-            queue.push(this._makeGroundedVec(-14.0, 22.0), this._makeGroundedVec(-14.0, 26.2));
-            if (finalTarget.x < -19.8) queue.push(this._makeGroundedVec(-18.5, 29.5));
+            queue.push(this._makeGroundedVec(-20.0, 44.5), this._makeGroundedVec(-20.0, 52.0));
+            if (finalTarget.x < -31.5) queue.push(this._makeGroundedVec(-29.5, 59.5));
         } else if (endZone === "home" && startZone === "home") {
-            if ((this.heroPos.x > -19.5 && finalTarget.x < -20.0) || (this.heroPos.x < -20.0 && finalTarget.x > -19.5)) {
-                queue.push(this._makeGroundedVec(-19.5, 29.5));
+            if ((this.heroPos.x > -31.0 && finalTarget.x < -32.0) || (this.heroPos.x < -32.0 && finalTarget.x > -31.0)) {
+                queue.push(this._makeGroundedVec(-31.2, 59.5));
             }
         }
 
@@ -1806,15 +2015,15 @@ export class CozyForestWorld3D {
     }
 
     walkAcrossBridgeToggle() {
-        if (this.heroPos.z < 11.7) {
-            this.walkHeroToPoint(this._makeGroundedVec(2.0, 19.5));
+        if (this.heroPos.z < BRIDGE_CENTER_Z) {
+            this.walkHeroToPoint(this._makeGroundedVec(BRIDGE_CENTER_X, 32.8));
         } else {
-            this.walkHeroToPoint(this._makeGroundedVec(2.0, 3.8));
+            this.walkHeroToPoint(this._makeGroundedVec(BRIDGE_CENTER_X, -0.8));
         }
     }
 
     walkToSouthBankHomeDoorAndEnter() {
-        this.walkHeroToPoint(new THREE.Vector3(-14.2, 0.74, 28.2));
+        this.walkHeroToPoint(new THREE.Vector3(-20.0, HOME_FLOOR_Y, 55.5));
     }
 
     walkToAndMountTiger() {
@@ -1824,7 +2033,7 @@ export class CozyForestWorld3D {
             this.onToggleTigerMount?.(false);
             return;
         }
-        this.walkHeroToPoint(this._makeGroundedVec(10.3, 22.2), () => {
+        this.walkHeroToPoint(this._makeGroundedVec(16.4, 39.6), () => {
             this.setTigerMountState({ owned: true, mounted: true });
             this.onToggleTigerMount?.(true);
         });
@@ -1832,7 +2041,7 @@ export class CozyForestWorld3D {
 
     setTigerMountState({ owned = false, mounted = false } = {}) {
         this.ownsTigerMount = Boolean(owned);
-        const canMountNow = this.ownsTigerMount && Boolean(mounted) && this.activeBuildingZone === "yard";
+        const canMountNow = this.ownsTigerMount && Boolean(mounted) && this.activeBuildingZone === "yard" && !this.isHeroSwimming;
         this.isHeroMountedOnTiger = canMountNow;
         if (this.riderTigerMount) {
             this.riderTigerMount.visible = canMountNow;
@@ -1853,7 +2062,7 @@ export class CozyForestWorld3D {
             this.onSelectNpc?.(npcId);
         };
         const dist = Math.hypot(this.heroPos.x - entry.approachPos.x, this.heroPos.z - entry.approachPos.z);
-        if (dist <= 0.95) {
+        if (dist <= 1.25) {
             finish();
         } else {
             this.walkHeroToPoint(entry.approachPos, finish);
@@ -1887,7 +2096,7 @@ export class CozyForestWorld3D {
         };
 
         const dist = Math.hypot(this.heroPos.x - item.approachPos.x, this.heroPos.z - item.approachPos.z);
-        if (dist <= 0.85) {
+        if (dist <= 1.2) {
             finish();
         } else {
             this.walkHeroToPoint(item.approachPos, finish);
@@ -1902,9 +2111,10 @@ export class CozyForestWorld3D {
             this.heroArriveCallback = null;
             this.clearMoveKeys();
         } else if (this.heroCat) {
-            this.heroCat.rotation.set(0, 0.35, 0);
-            this.heroPos.set(-12.2, 0.74, 29.8);
-            this.heroFacingYaw = 0.45;
+            this.heroCat.rotation.order = "XYZ";
+            this.heroCat.rotation.set(0, -0.5, 0);
+            this.heroPos.set(-15.9, HOME_FLOOR_Y, 59.2);
+            this.heroFacingYaw = -0.5;
         }
         const chairEntry = this.homeInteractables.get("chair");
         if (chairEntry) {
@@ -1919,15 +2129,16 @@ export class CozyForestWorld3D {
         this.setChairLyingState(false);
     }
 
-    triggerPetCatFeedback({ bubbleText = "喵呜～ ♥", isRare = false, subStatusText = "" } = {}) {
+    triggerPetCatFeedback({ bubbleText = "吼嗷——！！🐅", isRare = false, subStatusText = "" } = {}) {
         this._catPetIsRare = Boolean(isRare);
-        this._catPetAnimTimer = isRare ? 1.85 : 1.0;
+        this._catPetAnimTimer = isRare ? 1.75 : 1.15;
+        this._catPetRoarTrigger = true;
 
         if (this.catSpeechEl) {
             this.catSpeechEl.textContent = bubbleText;
             this.catSpeechEl.classList.toggle("is-rare", isRare);
             this.catSpeechEl.classList.remove("is-hidden");
-            this._catSpeechHideTimer = isRare ? 3.8 : 2.1;
+            this._catSpeechHideTimer = isRare ? 3.8 : 2.3;
         }
 
         const catEntry = this.homeInteractables.get("cat");
@@ -1937,79 +2148,77 @@ export class CozyForestWorld3D {
         }
 
         if (this.homePropsGroup && this.homeCatGroup) {
-            const count = isRare ? 7 : 3;
+            const count = isRare ? 8 : 4;
             for (let i = 0; i < count; i++) {
                 const orb = new THREE.Mesh(
-                    new THREE.OctahedronGeometry(isRare ? 0.085 : 0.065, 0),
+                    new THREE.OctahedronGeometry(isRare ? 0.11 : 0.08, 0),
                     new THREE.MeshBasicMaterial({
-                        color: isRare ? (i % 2 === 0 ? 0xfacc15 : 0x38bdf8) : 0xfb7185,
+                        color: isRare ? (i % 2 === 0 ? 0xfacc15 : 0x38bdf8) : 0xfbbf24,
                         transparent: true,
                         opacity: 0.95
                     })
                 );
                 orb.position.set(
-                    this.homeCatGroup.position.x + (Math.random() - 0.5) * 0.55,
-                    this.homeCatGroup.position.y + 0.85 + Math.random() * 0.25,
-                    this.homeCatGroup.position.z + (Math.random() - 0.5) * 0.45
+                    this.homeCatGroup.position.x + (Math.random() - 0.5) * 0.95,
+                    this.homeCatGroup.position.y + 1.25 + Math.random() * 0.35,
+                    this.homeCatGroup.position.z + (Math.random() - 0.5) * 0.85
                 );
                 this.homePropsGroup.add(orb);
                 this.catHeartPuffs.push({
                     mesh: orb,
                     age: 0,
                     maxAge: isRare ? 1.55 : 1.05,
-                    vx: (Math.random() - 0.5) * 0.35,
-                    vy: 0.75 + Math.random() * 0.45
+                    vx: (Math.random() - 0.5) * 0.65,
+                    vy: 0.95 + Math.random() * 0.55
                 });
             }
         }
     }
 
-    _checkProximityTriggers() {
-        if (this._npcTriggerCooldown <= 0) {
-            for (const entry of this.npcEntries.values()) {
-                const flatDist = Math.hypot(
-                    this.heroPos.x - entry.approachPos.x,
-                    this.heroPos.z - entry.approachPos.z
-                );
-                if (flatDist < 0.70) {
-                    this._npcTriggerCooldown = 1.8;
-                    this.clearMoveKeys();
-                    this.onSelectNpc?.(entry.id);
-                    break;
-                }
-            }
-        }
+    _spawnSwimRipple(wx, wz, maxScale = 1.1) {
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.28, 0.38, 24),
+            new THREE.MeshBasicMaterial({
+                color: 0xe0f2fe,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.78,
+                depthWrite: false
+            })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(wx, WATER_SURFACE_Y + 0.035, wz);
+        this.scene.add(ring);
+        this.swimRipples.push({ mesh: ring, age: 0, maxAge: 1.15, maxScale });
     }
 
-    /**
-     * Unified Open-World Navigation (No separate black-room scene reload! Buildings stay open in the single 3D world!)
-     */
     setScene(sceneName, { spawnAtDoor = false, spawnFromBridge = false, walkSmooth = false } = {}) {
         this.standUpFromChair();
         this.clearMoveKeys();
         this.heroJumpY = 0;
         this.heroJumpVel = 0;
+        this.isHeroSwimming = false;
 
         let dest;
         let facing = 0.0;
         if (sceneName === "cabin") {
-            dest = new THREE.Vector3(-23.8, 0.44, -23.2);
-            facing = -2.35;
+            dest = new THREE.Vector3(-33.4, INN_FLOOR_Y, -35.0);
+            facing = -2.65;
         } else if (sceneName === "home") {
-            dest = new THREE.Vector3(-14.2, 0.74, 28.8);
+            dest = new THREE.Vector3(-20.0, HOME_FLOOR_Y, 55.5);
             facing = 0.0;
         } else if (spawnFromBridge) {
-            dest = this._makeGroundedVec(-14.0, 21.6);
+            dest = this._makeGroundedVec(-20.0, 43.5);
             facing = 0.35;
         } else if (spawnAtDoor) {
-            dest = this._makeGroundedVec(-15.38, -7.6);
+            dest = this._makeGroundedVec(-22.0, -9.8);
             facing = 0.35;
         } else {
-            dest = this._makeGroundedVec(-2.4, -5.2);
-            facing = 0.28;
+            dest = this._makeGroundedVec(-3.2, -7.2);
+            facing = 0.30;
         }
 
-        if (walkSmooth && Math.hypot(dest.x - this.heroPos.x, dest.z - this.heroPos.z) < 26.0) {
+        if (walkSmooth && Math.hypot(dest.x - this.heroPos.x, dest.z - this.heroPos.z) < 42.0) {
             this.walkHeroToPoint(dest);
             return "walking";
         }
@@ -2021,6 +2230,7 @@ export class CozyForestWorld3D {
         this.heroFacingYaw = facing;
         if (this.heroCat) {
             this.heroCat.position.copy(this.heroPos);
+            this.heroCat.rotation.order = "XYZ";
             this.heroCat.rotation.set(0, this.heroFacingYaw, 0);
         }
 
@@ -2046,9 +2256,8 @@ export class CozyForestWorld3D {
             const isMentor = nextRole === "mentor";
             this.elfHeroModel.visible = !isMentor;
             this.cloudMentorModel.visible = isMentor;
-            if (changed && this.clickRing) {
-                this.clickRing.position.set(this.heroPos.x, this.heroPos.y + 0.05, this.heroPos.z);
-                this._clickRingAge = 0;
+            if (changed) {
+                this._triggerDruidShapeshiftVfx();
             }
         }
         if (this.heroLabelEl) {
@@ -2075,16 +2284,45 @@ export class CozyForestWorld3D {
             entry.nameSpan.textContent = item.name;
             entry.subSpan.textContent = item.subStatus || "";
             entry.subSpan.classList.toggle("is-hidden", !item.subStatus);
+            entry.markerMode = item.markerMode;
             entry.marker.userData.setMode(item.markerMode);
             entry.labelWrap.classList.toggle("has-turnin", item.markerMode === "turnin");
         }
     }
 
+    getMinimapSnapshot() {
+        const npcs = [];
+        for (const entry of this.npcEntries.values()) {
+            npcs.push({
+                id: entry.id,
+                x: entry.group.position.x,
+                z: entry.group.position.z,
+                mode: entry.markerMode || entry.marker?.userData?.getMode?.() || "none"
+            });
+        }
+        let zoneLabel = "艾尔文森林";
+        if (this.activeBuildingZone === "inn") zoneLabel = "狮王之傲旅店";
+        else if (this.activeBuildingZone === "home") zoneLabel = "桥南庄园";
+        else if (this.isHeroSwimming) zoneLabel = this.heroPos.x > 88 ? "湿地海岸·无尽之海" : "晶溪大河";
+        else if (this.heroPos.x > 78) zoneLabel = "湿地海岸";
+
+        return {
+            heroX: this.heroPos.x,
+            heroZ: this.heroPos.z,
+            heroYaw: this.heroFacingYaw,
+            cameraYaw: this.cameraYaw,
+            isSwimming: this.isHeroSwimming,
+            zone: this.activeBuildingZone,
+            zoneLabel,
+            npcs
+        };
+    }
+
     cycleCameraZoomPreset() {
         const presets = [
-            { dist: 9.2, pitch: 0.24, shortLabel: "视角: 标准", desc: "已切换至【标准清晰视角】" },
-            { dist: 4.0, pitch: 0.14, shortLabel: "视角: 特写", desc: "已拉近至【魔兽原版人物超清特写】：可近距离观赏魔兽原版建模与装备纹理！" },
-            { dist: 16.5, pitch: 0.32, shortLabel: "视角: 全景", desc: "已拉远至【全景视野】：饱览闪金镇狮王之傲酒馆、连绵起伏山丘与石桥溪谷！" }
+            { dist: 10.4, pitch: 0.23, shortLabel: "视角: 标准", desc: "已切换至【标准清晰视角】" },
+            { dist: 4.2, pitch: 0.14, shortLabel: "视角: 特写", desc: "已拉近至【魔兽原版人物超清特写】：近距离观赏大法师与发光法杖！" },
+            { dist: 21.0, pitch: 0.30, shortLabel: "视角: 全景", desc: "已拉远至【山海全景视野】：饱览双倍宏伟建筑、5倍宽阔晶溪大河与湿地海岸雪山！" }
         ];
         this._zoomPresetIdx = ((this._zoomPresetIdx || 0) + 1) % presets.length;
         const p = presets[this._zoomPresetIdx];
@@ -2094,17 +2332,23 @@ export class CozyForestWorld3D {
     }
 
     _detectFootstepSurface(x, z) {
+        if (this.isHeroSwimming) {
+            return "water";
+        }
         if (this._detectBuildingZone(x, z) !== "yard") {
             return "wood";
         }
-        if ((z > 4.6 && z < 18.8 && Math.abs(x - 2.0) <= 2.4) || Math.hypot(x - 1.2, z + 3.4) <= 4.1) {
+        if (this._isOnBridgeSpan(x, z)) {
+            return "wood";
+        }
+        if (Math.hypot(x - 1.2, z + 5.5) <= 5.3) {
             return "stone";
         }
         for (let i = 0; i < this._roadSamplePoints.length; i += 2) {
             const s = this._roadSamplePoints[i];
             const dx = x - s.pt.x;
             const dz = z - s.pt.z;
-            if (dx * dx + dz * dz <= (s.halfW + 0.2) ** 2) {
+            if (dx * dx + dz * dz <= (s.halfW + 0.25) ** 2) {
                 return "dirt";
             }
         }
@@ -2133,10 +2377,6 @@ export class CozyForestWorld3D {
         const dt = Math.min(this.isSoftwareWebGL ? 0.35 : 0.12, this.clock.getDelta());
         const elapsed = this.clock.elapsedTime;
 
-        if (this._npcTriggerCooldown > 0) {
-            this._npcTriggerCooldown = Math.max(0, this._npcTriggerCooldown - dt);
-        }
-
         this._updateProtagonistMovementAndDeform(dt, elapsed);
         this._updateNpcsAndEnvironment(dt, elapsed);
         this._updateCameraAndZones(dt);
@@ -2148,7 +2388,6 @@ export class CozyForestWorld3D {
     _updateProtagonistMovementAndDeform(dt, elapsed) {
         if (!this.heroCat) return;
 
-        // Smooth Q/E 360° Keyboard Orbit Rotation
         const rotInput = (this.pressedMoveKeys.has("q") ? 1 : 0) - (this.pressedMoveKeys.has("e") ? 1 : 0);
         if (rotInput !== 0) {
             this.cameraYaw += rotInput * 2.15 * dt;
@@ -2158,25 +2397,49 @@ export class CozyForestWorld3D {
         const activeHumanMesh = isMentor ? this.cloudMentorMesh : this.elfHeroMesh;
         const activeHumanModel = isMentor ? this.cloudMentorModel : this.elfHeroModel;
 
-        if (this.heroBackStaff?.userData?.updateStaffGlow) {
-            this.heroBackStaff.userData.updateStaffGlow(elapsed, !isMentor);
-        }
-        if (this.mentorBackStaff?.userData?.updateStaffGlow) {
-            this.mentorBackStaff.userData.updateStaffGlow(elapsed, isMentor);
+        // Druid Shapeshift Elastic Morph Scale Pulse
+        if (this._shapeshiftTimer > 0) {
+            this._shapeshiftTimer = Math.max(0, this._shapeshiftTimer - dt);
+            const p = 1 - this._shapeshiftTimer / this._shapeshiftDuration;
+            const morphScale = p < 0.35
+                ? (0.48 + (p / 0.35) * 0.64)
+                : (1.12 - ((p - 0.35) / 0.65) * 0.12);
+            this.heroCat.scale.setScalar(morphScale);
+        } else {
+            this.heroCat.scale.setScalar(1.0);
         }
 
-        // Lying on Lounge Chair inside My Home
+        // Hide back-sheathed staff while lying flat on bed so it never pokes into the mattress!
+        if (this.heroBackStaff?.userData?.updateStaffGlow) {
+            this.heroBackStaff.userData.updateStaffGlow(elapsed, !isMentor && !this.isHeroLyingOnChair);
+        }
+        if (this.mentorBackStaff?.userData?.updateStaffGlow) {
+            this.mentorBackStaff.userData.updateStaffGlow(elapsed, isMentor && !this.isHeroLyingOnChair);
+        }
+
+        // 100% Straight, Centered Sleeping Pose on Carved Oak Royal Bed (-13.6, HOME_FLOOR_Y, 59.5)
         if (this.isHeroLyingOnChair) {
-            const breath = Math.sin(elapsed * 1.85) * 0.015;
-            this.heroCat.position.set(-10.8, 0.74 + 0.56 + breath, 30.2);
-            this.heroCat.rotation.set(-1.32, -0.45, 0);
+            const breath = Math.sin(elapsed * 1.85) * 0.012;
+            const mattressTopY = HOME_FLOOR_Y + 0.85 * 0.95 + 0.16;
+            // Feet at z=58.48 -> Head at z=60.53 (right on the headboard pillow!), X=-13.60 dead center, zero roll/crookedness!
+            this.heroCat.position.set(-13.60, mattressTopY + breath, 58.48);
+            this.heroCat.rotation.order = "YXZ";
+            this.heroCat.rotation.set(-Math.PI / 2, Math.PI, 0);
             if (activeHumanModel) activeHumanModel.position.set(0, 0, 0);
             if (activeHumanMesh) {
-                animateWowHumanoidDeform(activeHumanMesh, { isRunning: false, moveSpeed: 0, isAirborne: false, isMounted: false, dt });
+                animateWowHumanoidDeform(activeHumanMesh, {
+                    isRunning: false,
+                    moveSpeed: 0,
+                    isAirborne: false,
+                    isSwimming: false,
+                    isMounted: false,
+                    dt
+                });
             }
             return;
         }
 
+        this.heroCat.rotation.order = "XYZ";
         this.heroCat.rotation.x = 0;
 
         // Continuous Camera-Relative WASD Movement
@@ -2193,7 +2456,7 @@ export class CozyForestWorld3D {
             const len = Math.hypot(dirX, dirZ) || 1;
             dirX /= len;
             dirZ /= len;
-            const maxSpeed = this.isHeroMountedOnTiger ? 14.5 : 8.6;
+            const maxSpeed = this.isHeroSwimming ? 6.6 : (this.isHeroMountedOnTiger ? 15.5 : 9.4);
             targetVx = dirX * maxSpeed;
             targetVz = dirZ * maxSpeed;
         }
@@ -2219,7 +2482,6 @@ export class CozyForestWorld3D {
             this.heroPos.copy(next);
             if (fwdInput !== 0 || rightInput !== 0) {
                 this.heroFacingYaw = Math.atan2(this.keyVelX, this.keyVelZ);
-                this._checkProximityTriggers();
             } else if (Math.hypot(movedX, movedZ) > 0.001) {
                 this.heroFacingYaw = Math.atan2(movedX, movedZ);
             }
@@ -2231,10 +2493,10 @@ export class CozyForestWorld3D {
                 const dx = this.heroTarget.x - this.heroPos.x;
                 const dz = this.heroTarget.z - this.heroPos.z;
                 const dist = Math.hypot(dx, dz);
-                if (dist < 0.14) {
+                if (dist < 0.18) {
                     this.heroPos.x = this.heroTarget.x;
                     this.heroPos.z = this.heroTarget.z;
-                    this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z);
+                    this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z, this.isHeroSwimming);
                     if (this.heroWaypointQueue && this.heroWaypointQueue.length > 0) {
                         this.heroTarget = this.heroWaypointQueue.shift();
                     } else {
@@ -2245,35 +2507,58 @@ export class CozyForestWorld3D {
                     }
                 } else {
                     isRunning = true;
-                    const moveSpeed = this.isHeroMountedOnTiger ? 15.2 : 9.6;
+                    const moveSpeed = this.isHeroSwimming ? 7.2 : (this.isHeroMountedOnTiger ? 16.5 : 10.6);
                     actualMoveSpeed = moveSpeed;
                     const step = Math.min(dist, moveSpeed * dt);
                     const ux = dx / dist;
                     const uz = dz / dist;
                     this.heroPos.x += ux * step;
                     this.heroPos.z += uz * step;
-                    this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z);
+                    this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z, this.isHeroSwimming);
                     this.heroFacingYaw = Math.atan2(ux, uz);
                 }
             } else if (this._manualWalkPulse > 0) {
                 isRunning = true;
-                actualMoveSpeed = this.isHeroMountedOnTiger ? 12.0 : 7.5;
+                actualMoveSpeed = this.isHeroSwimming ? 6.0 : (this.isHeroMountedOnTiger ? 12.0 : 7.5);
                 this._manualWalkPulse -= dt;
             }
         }
 
-        // Authentic World of Warcraft Spacebar Jump Physics (~0.79s hang time matching JumpStart -> Jump -> JumpEnd!)
+        // Detect Authentic WoW Deep-Water Swimming State (in 5x Wider River or Wetlands Great Sea!)
+        const rawGroundY = getElwynnTerrainHeight(this.heroPos.x, this.heroPos.z);
+        const onBridgeDeckNow = !this.isHeroSwimming && this._isOnBridgeSpan(this.heroPos.x, this.heroPos.z);
+        const waterDepth = WATER_SURFACE_Y - rawGroundY;
+
+        if (!onBridgeDeckNow && this._detectBuildingZone(this.heroPos.x, this.heroPos.z) === "yard" && waterDepth > 1.05) {
+            this.isHeroSwimming = true;
+            if (this.isHeroMountedOnTiger) {
+                this.setTigerMountState({ owned: this.ownsTigerMount, mounted: false });
+                this.onToggleTigerMount?.(false);
+            }
+        } else if (this.isHeroSwimming && waterDepth < 0.78) {
+            this.isHeroSwimming = false;
+            this.heroPos.y = this._getWalkSurfaceElevation(this.heroPos.x, this.heroPos.z, false);
+        }
+
+        if (this.isHeroSwimming && !this._wasSwimming) {
+            this.onSwimSplash?.();
+            this._spawnSwimRipple(this.heroPos.x, this.heroPos.z, 1.5);
+        }
+        this._wasSwimming = this.isHeroSwimming;
+
+        // Jump / Buoyancy Physics
         const jumpTriggered = Boolean(this._jumpJustTriggered);
         this._jumpJustTriggered = false;
         if (this.heroJumpY > 0 || this.heroJumpVel !== 0) {
             this.heroJumpY += this.heroJumpVel * dt;
-            this.heroJumpVel -= 19.2 * dt;
+            this.heroJumpVel -= (this.isHeroSwimming ? 14.0 : 19.2) * dt;
             if (this.heroJumpY <= 0) {
                 this.heroJumpY = 0;
                 this.heroJumpVel = 0;
             }
         }
-        const isAirborne = this.heroJumpY > 0.035 || jumpTriggered;
+
+        const isAirborne = !this.isHeroSwimming && (this.heroJumpY > 0.035 || jumpTriggered);
         if (this._wasAirborne && !isAirborne) {
             this.onFootstep?.({
                 surface: this._detectFootstepSurface(this.heroPos.x, this.heroPos.z),
@@ -2282,17 +2567,29 @@ export class CozyForestWorld3D {
         }
         this._wasAirborne = isAirborne;
 
-        this.heroCat.position.set(this.heroPos.x, this.heroPos.y + this.heroJumpY, this.heroPos.z);
+        // Buoyant water surface floating height when swimming vs grounded terrain/bridge height
+        let displayY;
+        if (this.isHeroSwimming) {
+            const swimBob = Math.sin(elapsed * 2.6) * 0.045;
+            displayY = WATER_SURFACE_Y - 1.24 + swimBob + this.heroJumpY;
+            this._swimRippleTimer -= dt * (isRunning ? 2.8 : 1.0);
+            if (this._swimRippleTimer <= 0) {
+                this._swimRippleTimer = 0.65;
+                this._spawnSwimRipple(this.heroPos.x, this.heroPos.z, isRunning ? 1.25 : 0.85);
+            }
+        } else {
+            displayY = this.heroPos.y + this.heroJumpY;
+        }
+        this.heroCat.position.set(this.heroPos.x, displayY, this.heroPos.z);
 
         let angleDiff = this.heroFacingYaw - this.heroCat.rotation.y;
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
         this.heroCat.rotation.y += angleDiff * Math.min(1, dt * 16);
-        // Subtle WoW athletic turn-banking during high-speed runs
         const targetBankZ = isRunning ? Math.max(-0.048, Math.min(0.048, -angleDiff * 0.085)) : 0;
         this.heroCat.rotation.z += (targetBankZ - this.heroCat.rotation.z) * Math.min(1, dt * 12);
 
-        // Sync Authentic WoW Footsteps & GPU M2 Skeletal Bone Animations
+        // Sync Authentic WoW Footsteps / Swim Strokes & GPU M2 Skeletal Animations
         if (this.isHeroMountedOnTiger && this.riderTigerMount.visible) {
             if (isRunning && !isAirborne) {
                 this._tigerWalkCycle += dt * (actualMoveSpeed * 1.12);
@@ -2319,12 +2616,12 @@ export class CozyForestWorld3D {
                     isRunning,
                     moveSpeed: actualMoveSpeed,
                     isAirborne,
+                    isSwimming: false,
                     isMounted: true,
                     jumpTriggered,
                     dt
                 });
             }
-            // Lock rider pelvis origin (0,0,0 in WoW animId=91 Mount) directly to Frostsaber's live saddle bone (attId=0)!
             if (activeHumanModel && this.riderTigerMesh?.userData?.attachments?.mountSeat) {
                 this.heroCat.updateMatrixWorld(true);
                 const seatWorld = new THREE.Vector3();
@@ -2339,7 +2636,7 @@ export class CozyForestWorld3D {
                 activeHumanModel.position.set(0, 0, 0);
             }
             if (isRunning && !isAirborne) {
-                const cadence = Math.max(8.5, actualMoveSpeed * 1.55);
+                const cadence = this.isHeroSwimming ? 7.2 : Math.max(8.5, actualMoveSpeed * 1.52);
                 this._walkCycle += dt * cadence;
                 const strideIdx = Math.floor(this._walkCycle / Math.PI);
                 if (strideIdx !== this._lastStrideHalfIdx) {
@@ -2355,6 +2652,7 @@ export class CozyForestWorld3D {
                     isRunning,
                     moveSpeed: actualMoveSpeed,
                     isAirborne,
+                    isSwimming: this.isHeroSwimming,
                     isMounted: false,
                     jumpTriggered,
                     dt
@@ -2365,21 +2663,89 @@ export class CozyForestWorld3D {
 
     _updateNpcsAndEnvironment(dt, elapsed) {
         for (const entry of this.npcEntries.values()) {
-            const baseMarkerY = entry.id === "quartermaster" ? 1.92 : 2.45;
+            const baseMarkerY = entry.id === "quartermaster" ? 1.98 : (entry.id === "commander" ? 2.75 : 2.45);
             entry.marker.rotation.y = elapsed * 1.9;
             entry.marker.position.y = baseMarkerY + Math.sin(elapsed * 3.1) * 0.08;
         }
 
+        // Rigged Stormwind King Varian breathing Stand animation
+        if (this.stormwindKingMesh) {
+            animateWowHumanoidDeform(this.stormwindKingMesh, { isRunning: false, dt });
+        }
+
         if (this.waterMesh) {
-            this.waterMesh.position.y = Math.sin(elapsed * 2.1) * 0.018;
+            this.waterMesh.position.y = Math.sin(elapsed * 2.0) * 0.022;
         }
         if (this.waterTex) {
-            this.waterTex.offset.x = (elapsed * 0.045) % 1;
+            this.waterTex.offset.x = -(elapsed * 0.038) % 1; // Flows eastward toward the Great Sea!
         }
+        if (this.seaTex) {
+            this.seaTex.offset.x = Math.sin(elapsed * 0.35) * 0.08;
+            this.seaTex.offset.y = (elapsed * 0.015) % 1;
+        }
+        for (const sf of this.surfFoamStrips) {
+            const wave = Math.sin(elapsed * 1.8 + sf.phase);
+            sf.mesh.position.x = sf.baseX - wave * 1.65;
+            sf.mesh.material.opacity = 0.28 + Math.max(0, wave) * 0.42;
+            sf.mesh.scale.x = 0.75 + Math.abs(wave) * 0.65;
+        }
+
+        // Update Swimming Water Ripples
+        for (let i = this.swimRipples.length - 1; i >= 0; i--) {
+            const rp = this.swimRipples[i];
+            rp.age += dt;
+            if (rp.age >= rp.maxAge) {
+                rp.mesh.parent?.remove(rp.mesh);
+                this.swimRipples.splice(i, 1);
+                continue;
+            }
+            const u = rp.age / rp.maxAge;
+            const sc = (0.45 + u * 2.2) * rp.maxScale;
+            rp.mesh.scale.set(sc, sc, 1);
+            rp.mesh.material.opacity = 0.75 * (1 - u);
+        }
+
+        // Update Druid Shapeshift Cyclone VFX
+        for (let i = this.shapeshiftEffects.length - 1; i >= 0; i--) {
+            const fx = this.shapeshiftEffects[i];
+            fx.age += dt;
+            if (fx.age >= fx.maxAge) {
+                fx.root.parent?.remove(fx.root);
+                this.shapeshiftEffects.splice(i, 1);
+                continue;
+            }
+            const u = fx.age / fx.maxAge;
+            const fade = 1 - u;
+            fx.root.position.set(this.heroPos.x, this.heroPos.y + this.heroJumpY, this.heroPos.z);
+            fx.ring1.position.y = 0.15 + u * 2.15;
+            fx.ring1.scale.setScalar(0.65 + u * 1.25);
+            fx.ring1.rotation.z = fx.age * 11.0;
+            fx.ring1.material.opacity = fade * 0.92;
+
+            fx.ring2.position.y = 1.95 - u * 1.45;
+            fx.ring2.scale.setScalar(0.75 + u * 0.95);
+            fx.ring2.rotation.z = -fx.age * 13.0;
+            fx.ring2.material.opacity = fade * 0.85;
+
+            fx.auraSprite.material.opacity = Math.sin(u * Math.PI) * 0.92;
+            const as = 2.2 + Math.sin(u * Math.PI) * 1.3;
+            fx.auraSprite.scale.set(as, as * 1.15, as);
+            fx.flashLight.intensity = fade * 3.8;
+
+            for (const lf of fx.leaves) {
+                const ang = lf.baseAng + fx.age * lf.spinSpeed;
+                const rad = lf.baseR + u * 1.05;
+                lf.mesh.position.set(Math.cos(ang) * rad, lf.baseY + u * 1.45, Math.sin(ang) * rad);
+                lf.mesh.rotation.y = -ang;
+                lf.mesh.rotation.z = fx.age * 8.0;
+                lf.mesh.material.opacity = fade * 0.95;
+            }
+        }
+
         for (const f of this.koiFish) {
             const t = elapsed * f.speed + f.phase;
             const nx = f.centerX + Math.sin(t) * f.radiusX;
-            const nz = getCrystalbrookCenterZ(nx) + Math.cos(t * 0.82) * 0.65;
+            const nz = getCrystalbrookCenterZ(nx) + Math.cos(t * 0.82) * 3.2;
             f.group.position.x = nx;
             f.group.position.z = nz;
             f.group.rotation.y = Math.atan2(Math.cos(t), -Math.sin(t * 0.82)) - Math.PI / 2;
@@ -2399,13 +2765,13 @@ export class CozyForestWorld3D {
             fl.mesh.scale.set(1, s, 1);
         }
         if (this.innHearthLight) {
-            this.innHearthLight.intensity = 2.9 + Math.sin(elapsed * 11) * 0.45;
+            this.innHearthLight.intensity = 3.8 + Math.sin(elapsed * 11) * 0.55;
         }
         for (const sp of this.smokePuffs) {
             const cycle = (elapsed * 0.28 + sp.offset) % 1;
-            sp.mesh.position.y = 18.5 + cycle * 3.2;
-            sp.mesh.position.x = -31.8 + Math.sin(cycle * 5) * 0.35;
-            const s = 0.7 + cycle * 1.3;
+            sp.mesh.position.y = 36.5 + cycle * 5.8;
+            sp.mesh.position.x = -54.6 + Math.sin(cycle * 5) * 0.55;
+            const s = 0.8 + cycle * 1.5;
             sp.mesh.scale.set(s, s, s);
             sp.mesh.material.opacity = (1 - cycle) * 0.48;
         }
@@ -2415,7 +2781,7 @@ export class CozyForestWorld3D {
         }
         if (this.homeCrystalMesh) {
             this.homeCrystalMesh.rotation.y = elapsed * 0.85;
-            this.homeCrystalMesh.position.y = Math.sin(elapsed * 2.1) * 0.07;
+            this.homeCrystalMesh.position.y = Math.sin(elapsed * 2.1) * 0.08;
         }
         if (this.kidScarecrowPivot) {
             if (this._scarecrowWaveTimer > 0) {
@@ -2430,17 +2796,19 @@ export class CozyForestWorld3D {
         if (this.parkedTigerMesh && this.yardTigerProp?.visible) {
             animateWowQuadrupedDeform(this.parkedTigerMesh, { isRunning: false, isAirborne: false, dt });
         }
+
+        // Rigged White Tiger King Bangalash (虎王邦加拉什): Stand breathing + authentic WoW skeletal Roar (animId=16)!
         if (this.homeCatMesh) {
-            const catJumping = this._catPetAnimTimer > 0;
-            animateWowQuadrupedDeform(this.homeCatMesh, { isRunning: false, isAirborne: catJumping, dt });
-            if (catJumping) {
+            const roarTrig = Boolean(this._catPetRoarTrigger);
+            this._catPetRoarTrigger = false;
+            animateWowQuadrupedDeform(this.homeCatMesh, {
+                isRunning: false,
+                isAirborne: false,
+                roarTriggered: roarTrig,
+                dt
+            });
+            if (this._catPetAnimTimer > 0) {
                 this._catPetAnimTimer -= dt;
-                const boost = this._catPetIsRare ? 0.24 : 0.12;
-                this.homeCatMesh.position.y = 0.03 + Math.abs(Math.sin(elapsed * 16)) * boost;
-                this.homeCatMesh.rotation.y = Math.sin(elapsed * 12) * 0.28;
-            } else {
-                this.homeCatMesh.position.y = 0.03;
-                this.homeCatMesh.rotation.y *= 0.9;
             }
         }
         for (let i = this.catHeartPuffs.length - 1; i >= 0; i--) {
@@ -2471,12 +2839,13 @@ export class CozyForestWorld3D {
     }
 
     _updateCameraAndZones(dt) {
-        const focusX = this.isHeroLyingOnChair ? -10.8 : this.heroPos.x;
-        const focusZ = this.isHeroLyingOnChair ? 30.2 : this.heroPos.z;
-        const baseY = this.isHeroLyingOnChair ? 1.25 : this.heroPos.y;
-        const focusY = baseY + 1.24 + this.heroJumpY * 0.35;
+        const focusX = this.isHeroLyingOnChair ? -13.60 : this.heroPos.x;
+        const focusZ = this.isHeroLyingOnChair ? 59.50 : this.heroPos.z;
+        const baseY = this.isHeroLyingOnChair
+            ? (HOME_FLOOR_Y + 0.95)
+            : (this.isHeroSwimming ? (WATER_SURFACE_Y - 0.85) : this.heroPos.y);
+        const focusY = baseY + 1.28 + this.heroJumpY * 0.35;
 
-        // Detect live spatial zone ("yard" | "inn" | "home") -> auto-switch cutaway & tavern/nature music!
         const zone = this._detectBuildingZone(focusX, focusZ);
         if (zone !== this.activeBuildingZone) {
             this.activeBuildingZone = zone;
@@ -2490,7 +2859,7 @@ export class CozyForestWorld3D {
         }
 
         const aspect = this.camera.aspect || 1.5;
-        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.0 : 0;
+        const portraitBoost = aspect < 1.15 ? (1.15 - aspect) * 6.5 : 0;
         const effDist = this.cameraDist + portraitBoost;
 
         const sinY = Math.sin(this.cameraYaw);
@@ -2498,8 +2867,8 @@ export class CozyForestWorld3D {
         const horizDist = Math.cos(this.cameraPitch) * effDist;
         const camX = focusX + sinY * horizDist;
         const camZ = focusZ + cosY * horizDist;
-        // Prevent low-pitch camera from dipping below rolling hills outdoors!
-        const groundAtCam = zone === "yard" ? (getElwynnTerrainHeight(camX, camZ) + 0.65) : (baseY + 0.65);
+        const minSurfaceY = Math.max(WATER_SURFACE_Y + 0.55, getElwynnTerrainHeight(camX, camZ) + 0.65);
+        const groundAtCam = zone === "yard" ? minSurfaceY : (baseY + 0.65);
         const camY = Math.max(groundAtCam, focusY + Math.sin(this.cameraPitch) * effDist);
 
         this.camera.position.lerp(new THREE.Vector3(camX, camY, camZ), Math.min(1, dt * 12.0));
@@ -2513,7 +2882,7 @@ export class CozyForestWorld3D {
             if (!this.sunLight.target.parent) {
                 this.scene.add(this.sunLight.target);
             }
-            this.sunLight.position.set(focusX - 20, focusY + 30, focusZ + 20);
+            this.sunLight.position.set(focusX - 24, focusY + 36, focusZ + 24);
             this.sunLight.target.position.set(focusX, focusY - 1.2, focusZ);
             this.sunLight.target.updateMatrixWorld();
         }
@@ -2525,83 +2894,92 @@ export class CozyForestWorld3D {
         const H = this.container.clientHeight;
         if (W <= 0 || H <= 0) return;
 
-        // Keep legacy portal buttons permanently hidden in the unified walk-in open world
-        if (this.portalBtnEl) this.portalBtnEl.style.display = "none";
-        if (this.bridgePortalBtnEl) this.bridgePortalBtnEl.style.display = "none";
-        if (this.homeDoorPortalBtnEl) this.homeDoorPortalBtnEl.style.display = "none";
-
-        const camForward = new THREE.Vector3();
-        this.camera.getWorldDirection(camForward);
-
-        const project = (worldVec, el) => {
-            const toPt = worldVec.clone().sub(this.camera.position);
-            if (toPt.dot(camForward) <= 0.35) {
+        const projectOne = (el, worldVec3) => {
+            if (!el) return;
+            const p = worldVec3.clone().project(this.camera);
+            if (p.z > 1 || p.z < -1) {
                 el.style.display = "none";
                 return;
             }
-            const v = worldVec.clone().project(this.camera);
-            if (v.z > 1 || v.z < -1 || Math.abs(v.x) > 1.22 || Math.abs(v.y) > 1.22) {
+            const sx = (p.x * 0.5 + 0.5) * W;
+            const sy = (-p.y * 0.5 + 0.5) * H;
+            if (sx < -90 || sx > W + 90 || sy < -60 || sy > H + 60) {
                 el.style.display = "none";
                 return;
             }
-            const sx = (v.x * 0.5 + 0.5) * W;
-            const sy = (-v.y * 0.5 + 0.5) * H;
             el.style.display = "";
             el.style.left = `${sx}px`;
             el.style.top = `${sy}px`;
         };
 
-        if (this.heroCat && this.heroLabelEl) {
-            const hx = this.isHeroLyingOnChair ? -10.8 : this.heroPos.x;
-            const hy = this.isHeroLyingOnChair ? 2.15 : (this.heroPos.y - 0.14 + this.heroJumpY);
-            const hz = this.isHeroLyingOnChair ? 30.2 : this.heroPos.z;
-            project(new THREE.Vector3(hx, hy, hz), this.heroLabelEl);
+        const heroTopOffset = this.isHeroLyingOnChair
+            ? 0.85
+            : (this.isHeroSwimming ? 1.55 : (this.isHeroMountedOnTiger ? 2.68 : 2.32));
+        const heroWorldY = this.isHeroLyingOnChair
+            ? (HOME_FLOOR_Y + 0.95)
+            : (this.isHeroSwimming ? (WATER_SURFACE_Y - 0.95) : this.heroPos.y);
+        projectOne(
+            this.heroLabelEl,
+            new THREE.Vector3(
+                this.isHeroLyingOnChair ? -13.60 : this.heroPos.x,
+                heroWorldY + this.heroJumpY + heroTopOffset,
+                this.isHeroLyingOnChair ? 59.50 : this.heroPos.z
+            )
+        );
+
+        for (const entry of this.npcEntries.values()) {
+            const dist = Math.hypot(this.heroPos.x - entry.group.position.x, this.heroPos.z - entry.group.position.z);
+            if (dist > 64.0) {
+                entry.labelWrap.style.display = "none";
+                continue;
+            }
+            const labelH = entry.id === "quartermaster" ? 2.48 : (entry.id === "commander" ? 3.25 : 2.95);
+            projectOne(
+                entry.labelWrap,
+                new THREE.Vector3(entry.group.position.x, entry.group.position.y + labelH, entry.group.position.z)
+            );
         }
 
         if (this.yardTigerLabelEl && this.yardTigerProp) {
-            if (this.yardTigerProp.visible && Math.hypot(this.heroPos.x - 11.5, this.heroPos.z - 22.5) < 32) {
-                project(new THREE.Vector3(11.5, this.yardTigerProp.position.y - 0.12, 23.1), this.yardTigerLabelEl);
+            if (this.yardTigerProp.visible && Math.hypot(this.heroPos.x - 18.0, this.heroPos.z - 40.0) < 42.0) {
+                projectOne(
+                    this.yardTigerLabelEl,
+                    new THREE.Vector3(18.0, this.yardTigerProp.position.y + 1.95, 40.0)
+                );
             } else {
                 this.yardTigerLabelEl.style.display = "none";
             }
         }
 
         if (this.scarecrowLabelEl && this.frontFarmGroup) {
-            if (Math.hypot(this.heroPos.x + 15.3, this.heroPos.z - 18.8) < 28) {
-                project(new THREE.Vector3(-15.3, 2.72, 18.8), this.scarecrowLabelEl);
+            const dCrow = Math.hypot(this.heroPos.x + 24.2, this.heroPos.z - 39.2);
+            if (dCrow < 34.0 && this.activeBuildingZone === "yard") {
+                projectOne(this.scarecrowLabelEl, new THREE.Vector3(-24.1, 0.72 + 1.72, 39.2));
             } else {
                 this.scarecrowLabelEl.style.display = "none";
             }
         }
 
-        for (const entry of this.npcEntries.values()) {
-            // Marshal Dughan is inside Lion's Pride Inn: show label when inside Inn or near Inn front porch (< 18m)
-            if (entry.id === "commander" && this.activeBuildingZone !== "inn") {
-                const distInnDoor = Math.hypot(this.heroPos.x + 15.38, this.heroPos.z + 9.56);
-                if (distInnDoor > 15.0) {
-                    entry.labelWrap.style.display = "none";
-                    continue;
-                }
-            }
-            const p = entry.group.position;
-            project(new THREE.Vector3(p.x, p.y - 0.14, p.z), entry.labelWrap);
-        }
-
-        const showHomeLabels = this.activeBuildingZone === "home" || Math.hypot(this.heroPos.x + 14.0, this.heroPos.z - 24.0) < 12.0;
         for (const item of this.homeInteractables.values()) {
-            if (!showHomeLabels) {
+            const dist = Math.hypot(this.heroPos.x - item.labelWorldPos.x, this.heroPos.z - item.labelWorldPos.z);
+            if (this.activeBuildingZone === "home" || dist < 24.0) {
+                projectOne(item.labelWrap, item.labelWorldPos);
+            } else {
                 item.labelWrap.style.display = "none";
-                continue;
             }
-            project(item.labelWorldPos, item.labelWrap);
         }
 
-        if (this.catSpeechEl) {
-            if (showHomeLabels && !this.catSpeechEl.classList.contains("is-hidden")) {
-                project(new THREE.Vector3(-15.6, 1.95, 28.4), this.catSpeechEl);
-            } else {
-                this.catSpeechEl.style.display = "none";
-            }
+        if (this.catSpeechEl && !this.catSpeechEl.classList.contains("is-hidden") && this.homeCatGroup) {
+            projectOne(
+                this.catSpeechEl,
+                new THREE.Vector3(
+                    this.homeCatGroup.position.x,
+                    this.homeCatGroup.position.y + 2.38,
+                    this.homeCatGroup.position.z
+                )
+            );
+        } else if (this.catSpeechEl) {
+            this.catSpeechEl.style.display = "none";
         }
     }
 }

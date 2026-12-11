@@ -61,8 +61,8 @@ export const NPCS = [
         avatar: "/apps/wow-quest-log/assets/npc-indoor.webp",
         posX: 0.49,
         posY: 0.41,
-        greetingIdle: "愿圣光护佑你，奎尔萨拉斯的精灵勇士！狮王之傲旅馆的炉火正旺，今日有哪些现实主线战役要立下军令状？",
-        greetingTurnIn: "干得漂亮，勇士！立约卷轴上的目标与战功奖赏均已锁定，无需繁琐凭证，点击下方「快捷交付」即可立即领赏凯旋！"
+        greetingIdle: "愿圣光护佑你，奥术大法师！狮王之傲旅店的炉火正旺，两位暴风城女卫兵正在两旁戒备，今日有哪些主线委托要检阅？",
+        greetingTurnIn: "干得漂亮，大法师！点击下方「完成任务」即可立即领赏凯旋！"
     },
     {
         id: "loremaster",
@@ -134,8 +134,8 @@ export function createDefaultState() {
         quests: [
             {
                 id: "q_seed_1",
-                title: "推进今日核心主线工作并进狮王之傲旅馆交差",
-                description: "完成现实中最重要的主线工作后，推门进入闪金镇【狮王之傲旅馆】向治安官·杜汉一键快捷交付，直接按立约锁定的金、经验与属性结算！",
+                title: "推进今日核心主线工作",
+                description: "专注完成今日最关键的一项核心工作产出。",
                 rarity: "epic",
                 isDaily: false,
                 npcId: "commander",
@@ -143,8 +143,7 @@ export function createDefaultState() {
                 baseXp: 120,
                 skillPlan: { specialty: 5, vision: 2 },
                 objectives: [
-                    { id: "obj_1", text: "完成今日核心主线工作产出", done: true },
-                    { id: "obj_2", text: "向旅馆大厅治安官·杜汉快捷交付任务", done: true }
+                    { id: "obj_1", text: "完成今日核心主线工作产出", done: true }
                 ],
                 status: "active",
                 createdAt: now - 3600_000,
@@ -158,8 +157,8 @@ export function createDefaultState() {
             },
             {
                 id: "q_seed_2",
-                title: "闪金镇日常巡礼：运动锻炼或专注进修 30 分钟",
-                description: "完成现实运动或学习后，在闪金镇旅店外找暴风城卫兵一键快捷交付，免传照片直接提升角色属性面板！",
+                title: "运动锻炼或深度阅读 30 分钟",
+                description: "进行 30 分钟运动锻炼，或保持无干扰深度阅读 30 分钟。",
                 rarity: "rare",
                 isDaily: true,
                 npcId: "loremaster",
@@ -167,7 +166,7 @@ export function createDefaultState() {
                 baseXp: 80,
                 skillPlan: { physique: 4, family: 2 },
                 objectives: [
-                    { id: "obj_2a", text: "完成 30 分钟运动锻炼或深度阅读打卡", done: false }
+                    { id: "obj_2a", text: "完成 30 分钟运动锻炼或深度阅读", done: false }
                 ],
                 status: "active",
                 createdAt: now - 1800_000,
@@ -268,6 +267,22 @@ function normalizeLoadedState(state) {
             q.title = replaceBellsWithGold(q.title);
             q.description = replaceBellsWithGold(q.description);
             q.settleNote = replaceBellsWithGold(q.settleNote);
+            if (q.id === "q_seed_1") {
+                if (q.title.includes("进狮王之傲旅馆交差")) q.title = "推进今日核心主线工作";
+                if (q.description && q.description.includes("快捷交付")) q.description = "专注完成今日最关键的一项核心工作产出。";
+                if (Array.isArray(q.objectives)) {
+                    q.objectives = q.objectives.filter((o) => !String(o.text || "").includes("快捷交付"));
+                }
+            }
+            if (q.id === "q_seed_2") {
+                if (q.title.includes("闪金镇日常巡礼")) q.title = "运动锻炼或深度阅读 30 分钟";
+                if (q.description && q.description.includes("属性面板")) q.description = "进行 30 分钟运动锻炼，或保持无干扰深度阅读 30 分钟。";
+                if (Array.isArray(q.objectives)) {
+                    q.objectives.forEach((o) => {
+                        if (o.text === "完成 30 分钟运动锻炼或深度阅读打卡") o.text = "完成 30 分钟运动锻炼或深度阅读";
+                    });
+                }
+            }
         }
     }
     if (!Array.isArray(state.redemptions)) {

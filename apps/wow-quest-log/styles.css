@@ -3300,3 +3300,243 @@ button:disabled {
         font-size: 10px;
     }
 }
+
+
+/* ================= v6.0.0 Authentic World of Warcraft Top-Right Circular Minimap & Classic WoW Attribute Frame ================= */
+.wow-minimap-cluster {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    z-index: 34;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    user-select: none;
+    pointer-events: auto;
+}
+
+.wow-minimap-zone-bar {
+    min-width: 126px;
+    max-width: 172px;
+    padding: 2px 12px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(28, 22, 14, 0.94) 0%, rgba(12, 10, 8, 0.94) 100%);
+    border: 1.5px solid #c59b47;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 236, 179, 0.25);
+    text-align: center;
+    font-size: 12px;
+    font-weight: 800;
+    color: #fde68a;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wow-minimap-bezel {
+    position: relative;
+    width: 148px;
+    height: 148px;
+    border-radius: 50%;
+    padding: 4px;
+    background: conic-gradient(from 0deg, #8a6421, #f3ce73, #7a561a, #e2b857, #6d4c16, #f5d680, #8a6421);
+    box-shadow:
+        0 8px 24px rgba(0, 0, 0, 0.72),
+        inset 0 0 0 2px #2a1d08,
+        0 0 0 1.5px #1f1608;
+}
+
+.wow-minimap-canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 50%;
+    background: #102a45;
+    box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.78);
+    cursor: pointer;
+}
+
+.wow-minimap-north {
+    position: absolute;
+    top: -6px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #3b2710, #120c05);
+    border: 1.5px solid #facc15;
+    color: #fde047;
+    font-size: 11px;
+    font-weight: 900;
+    line-height: 17px;
+    text-align: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+    pointer-events: none;
+    z-index: 3;
+}
+
+.wow-minimap-zoom-btn {
+    position: absolute;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #4b3416, #1a1207);
+    border: 1.5px solid #d4af37;
+    color: #fef08a;
+    font-size: 14px;
+    font-weight: 900;
+    line-height: 19px;
+    text-align: center;
+    padding: 0;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.78);
+    z-index: 3;
+}
+
+.wow-minimap-zoom-btn:hover {
+    background: radial-gradient(circle at 35% 30%, #6b4c21, #2a1d0c);
+    color: #ffffff;
+}
+
+.wow-minimap-zoom-btn.is-plus {
+    right: -2px;
+    bottom: 26px;
+}
+
+.wow-minimap-zoom-btn.is-minus {
+    right: 16px;
+    bottom: 2px;
+}
+
+/* Classic World of Warcraft Parchment Attribute & Skill Bars */
+.wow-classic-attr-frame {
+    max-width: 440px;
+}
+
+.wow-classic-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 6px;
+}
+
+.wow-classic-stat-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 9px;
+    border-radius: 4px;
+    background: rgba(62, 36, 10, 0.12);
+    border: 1px solid rgba(92, 54, 18, 0.34);
+    font-size: 13px;
+    color: #261404;
+}
+
+.wow-classic-stat-row strong {
+    color: #14532d;
+    font-weight: 900;
+}
+
+.wow-classic-skill-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.wow-classic-skill-item {
+    padding: 6px 9px;
+    border-radius: 4px;
+    background: rgba(54, 31, 8, 0.11);
+    border: 1px solid rgba(92, 54, 18, 0.35);
+}
+
+.wow-classic-skill-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+    font-size: 13px;
+    font-weight: 800;
+    color: #1e1004;
+}
+
+.wow-classic-skill-bar-outer {
+    position: relative;
+    height: 15px;
+    border-radius: 3px;
+    background: #131926;
+    border: 1.5px solid #4a2e10;
+    overflow: hidden;
+    box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.wow-classic-skill-bar-fill {
+    height: 100%;
+    background: linear-gradient(180deg, #3b82f6 0%, #1d4ed8 55%, #1e3a8a 100%);
+    transition: width 0.25s ease;
+}
+
+.wow-classic-skill-bar-text {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 800;
+    color: #f8fafc;
+    text-shadow: 0 1px 2px #000000;
+    pointer-events: none;
+}
+
+/* Classic WoW Parchment Sheet styling for #tabViewSkills */
+.wow-classic-tab-sheet {
+    background: linear-gradient(180deg, #1b1510 0%, #110d09 100%);
+    border: 2.5px solid #b58d3d;
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+}
+
+.wow-classic-tab-parchment {
+    background: linear-gradient(180deg, #e8d0a3 0%, #d9bc87 52%, #cda96f 100%);
+    border: 2px solid #5c3a14;
+    border-radius: 8px;
+    padding: 14px;
+    color: #211204;
+}
+
+@media (max-width: 760px) {
+    .wow-minimap-cluster {
+        top: 52px;
+        right: 8px;
+        gap: 2px;
+    }
+    .wow-minimap-zone-bar {
+        min-width: 96px;
+        max-width: 120px;
+        font-size: 10.5px;
+        padding: 1px 8px;
+    }
+    .wow-minimap-bezel {
+        width: 106px;
+        height: 106px;
+        padding: 3px;
+    }
+    .wow-minimap-zoom-btn {
+        width: 20px;
+        height: 20px;
+        font-size: 12px;
+        line-height: 16px;
+    }
+    .wow-minimap-zoom-btn.is-plus {
+        right: -2px;
+        bottom: 18px;
+    }
+    .wow-minimap-zoom-btn.is-minus {
+        right: 12px;
+        bottom: -2px;
+    }
+}

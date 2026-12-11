@@ -39,8 +39,11 @@ const WOW_SFX_FILES = {
     stepStoneB: `${WOW_SFX_BASE}/step-stone-b.mp3`,
     stepWoodA: `${WOW_SFX_BASE}/step-wood-a.mp3`,
     stepWoodB: `${WOW_SFX_BASE}/step-wood-b.mp3`,
-    jumpElf: `${WOW_SFX_BASE}/jump-elf.mp3`,
-    jumpMentor: `${WOW_SFX_BASE}/jump-mentor.mp3`
+    bangalashRoarA: `${WOW_SFX_BASE}/bangalash-roar-a.mp3`,
+    bangalashRoarB: `${WOW_SFX_BASE}/bangalash-roar-b.mp3`,
+    druidShapeshift: `${WOW_SFX_BASE}/druid-shapeshift.mp3`,
+    swimSplash: `${WOW_SFX_BASE}/swim-splash.mp3`,
+    swimStroke: `${WOW_SFX_BASE}/swim-stroke.mp3`
 };
 
 export class CozyForestAudioEngine {
@@ -303,25 +306,67 @@ export class CozyForestAudioEngine {
     setZoneMusic(zoneName) {
         const isTavern = zoneName === "tavern" || zoneName === "inn" || zoneName === "cabin";
         const nextZone = isTavern ? "tavern" : "nature";
+        const changed = this.currentZone !== nextZone;
         this.currentZone = nextZone;
         this.currentScene = isTavern ? "cabin" : "yard";
 
         const tavernVol = isTavern ? 0.38 : 0.0001;
         const forestVol = isTavern ? 0.0001 : 0.36;
         const ambVol = isTavern ? 0.0001 : 0.20;
+        const fadeDur = changed ? 2.4 : 1.2;
 
         if (this.ctx && this.bgmPlaying && !this.muted) {
             const now = this.ctx.currentTime;
-            if (this._bgmGainNode) this._bgmGainNode.gain.setTargetAtTime(tavernVol, now, 0.55);
-            if (this._forestGainNode) this._forestGainNode.gain.setTargetAtTime(forestVol, now, 0.55);
-            if (this._natureAmbGainNode) this._natureAmbGainNode.gain.setTargetAtTime(ambVol, now, 0.55);
+            const rampGain = (gNode, target) => {
+                if (!gNode) return;
+                const cur = Math.max(0.0001, gNode.gain.value || 0.0001);
+                gNode.gain.cancelScheduledValues(now);
+                gNode.gain.setValueAtTime(cur, now);
+                gNode.gain.linearRampToValueAtTime(target, now + fadeDur);
+            };
+            rampGain(this._bgmGainNode, tavernVol);
+            rampGain(this._forestGainNode, forestVol);
+            rampGain(this._natureAmbGainNode, ambVol);
         }
         if (this.bgmPlaying && !this.muted) {
-            if (this._fallbackAudioEl) this._fallbackAudioEl.volume = isTavern ? 0.38 : 0.0;
-            if (this._fallbackForestEl) this._fallbackForestEl.volume = isTavern ? 0.0 : 0.36;
-            if (this._fallbackNatureAmbEl) this._fallbackNatureAmbEl.volume = isTavern ? 0.0 : 0.20;
+            this._smoothFadeHtmlAudio({
+                tavern: isTavern ? 0.38 : 0.0,
+                forest: isTavern ? 0.0 : 0.36,
+                amb: isTavern ? 0.0 : 0.20,
+                durationMs: fadeDur * 1000
+            });
         }
         return nextZone;
+    }
+
+    _smoothFadeHtmlAudio({ tavern = 0, forest = 0, amb = 0, durationMs = 2400 } = {}) {
+        if (this._htmlFadeTimer) {
+            clearInterval(this._htmlFadeTimer);
+            this._htmlFadeTimer = null;
+        }
+        const entries = [
+            [this._fallbackAudioEl, tavern],
+            [this._fallbackForestEl, forest],
+            [this._fallbackNatureAmbEl, amb]
+        ].filter(([el]) => Boolean(el));
+        if (entries.length === 0) return;
+
+        const starts = entries.map(([el]) => Number(el.volume) || 0);
+        const t0 = performance.now();
+        this._htmlFadeTimer = setInterval(() => {
+            const u = Math.min(1, (performance.now() - t0) / Math.max(120, durationMs));
+            // Smooth cosine S-curve fade-in / fade-out
+            const s = 0.5 - 0.5 * Math.cos(u * Math.PI);
+            entries.forEach(([el, target], i) => {
+                try {
+                    el.volume = Math.max(0, Math.min(1, starts[i] + (target - starts[i]) * s));
+                } catch (_) {}
+            });
+            if (u >= 1) {
+                clearInterval(this._htmlFadeTimer);
+                this._htmlFadeTimer = null;
+            }
+        }, 45);
     }
 
     setSceneAmbience(scene) {
@@ -408,7 +453,7 @@ export class CozyForestAudioEngine {
                     const g = ctx.createGain();
                     const tv = isTavern ? 0.38 : 0.0001;
                     g.gain.setValueAtTime(0.0001, now);
-                    g.gain.linearRampToValueAtTime(tv, now + 0.85);
+                    g.gain.linearRampToValueAtTime(tv, now + 2.2);
                     src.connect(g);
                     g.connect(ctx.destination);
                     src.start(0);
@@ -423,7 +468,7 @@ export class CozyForestAudioEngine {
                     const g = ctx.createGain();
                     const fv = isTavern ? 0.0001 : 0.36;
                     g.gain.setValueAtTime(0.0001, now);
-                    g.gain.linearRampToValueAtTime(fv, now + 0.85);
+                    g.gain.linearRampToValueAtTime(fv, now + 2.2);
                     src.connect(g);
                     g.connect(ctx.destination);
                     src.start(0);
@@ -438,7 +483,7 @@ export class CozyForestAudioEngine {
                     const g = ctx.createGain();
                     const av = isTavern ? 0.0001 : 0.20;
                     g.gain.setValueAtTime(0.0001, now);
-                    g.gain.linearRampToValueAtTime(av, now + 0.85);
+                    g.gain.linearRampToValueAtTime(av, now + 2.2);
                     src.connect(g);
                     g.connect(ctx.destination);
                     src.start(0);
@@ -967,15 +1012,25 @@ export class CozyForestAudioEngine {
         this._playWowSample(isLyingDown ? "stepWoodA" : "stepWoodB", { volume: 0.65, rate: isLyingDown ? 0.88 : 1.04 });
     }
 
-    playHeroJump(role = "hero") {
-        const jumpKey = role === "mentor" ? "jumpMentor" : "jumpElf";
-        this._playWowSample(jumpKey, { volume: 0.68 });
+    playHeroJump() {
+        // Silent vocal-free jump per user requirement (2f946: 人物跳起来不要发出人声)
+        return false;
+    }
+
+    playDruidShapeshift() {
+        // Authentic WoW Druid Shapeshift Sound (`druidmorph_impact_base`)
+        this._playWowSample("druidShapeshift", { volume: 0.82 });
+    }
+
+    playSwimSplash() {
+        // Authentic WoW Water Entry Splash (`enterwatermediuma`)
+        this._playWowSample("swimSplash", { volume: 0.72 });
     }
 
     playFootstep(surface = "grass", isMounted = false) {
         if (this.muted) return;
         const nowMs = performance.now();
-        const minGapMs = isMounted ? 135 : 155;
+        const minGapMs = surface === "water" ? 360 : (isMounted ? 135 : 155);
         if (nowMs - this._lastFootstepAt < minGapMs) return;
         this._lastFootstepAt = nowMs;
 
@@ -983,7 +1038,10 @@ export class CozyForestAudioEngine {
         const isA = this._footstepToggle === 0;
         let key;
         let vol = 0.56;
-        if (isMounted) {
+        if (surface === "water") {
+            key = "swimStroke";
+            vol = 0.54;
+        } else if (isMounted) {
             key = isA ? "tigerStepA" : "tigerStepB";
             vol = 0.62;
         } else if (surface === "wood") {
@@ -1136,32 +1194,41 @@ export class CozyForestAudioEngine {
      * - 47.5% probability (0.05 <= r < 0.525): Variant 1 "sweet_meow" (软萌撒娇上扬喵呜～)
      * - 47.5% probability (0.525 <= r < 1.0): Variant 2 "purr_chirp" (慵懒呼噜双音咪嗷～)
      */
+    /**
+     * Rolls and plays authentic World of Warcraft Tiger Roars for King Bangalash (虎王邦加拉什):
+     * - 8% Rare Royal Stranglethorn King Roar (dual layered deep resonant WoW tiger roar!)
+     * - 46% Authentic WoW mTigerAggroA Roar
+     * - 46% Authentic WoW mTigerAttackA Roar
+     */
     rollAndPlayCatMeow() {
         const roll = Math.random();
-        if (roll < 0.05) {
-            this.playCatMeowByVariant("rare_royal");
+        if (roll < 0.08) {
+            this._playWowSample("bangalashRoarA", { volume: 0.92, rate: 0.88 });
+            setTimeout(() => {
+                if (!this.muted) this._playWowSample("bangalashRoarB", { volume: 0.82, rate: 0.94 });
+            }, 220);
             return {
                 variant: "rare_royal",
                 isRare: true,
-                label: "【5% 稀有彩蛋叫声！】咪咪唱出了传说级奥术呼噜三连颤音喵歌：喵呜噜～咪啪～喵♪✨",
-                bubble: "✨ 喵呜噜～咪啪～喵♪ (5%稀有!)"
+                label: "【稀有王者虎啸！】虎王邦加拉什仰天发出荆棘谷百兽之王的震天咆哮！！",
+                bubble: "✦ 吼嗷——！！👑 (王者虎啸!)"
             };
         }
-        if (roll < 0.525) {
-            this.playCatMeowByVariant("sweet_meow");
+        if (roll < 0.54) {
+            this._playWowSample("bangalashRoarA", { volume: 0.86, rate: 1.0 });
             return {
-                variant: "sweet_meow",
+                variant: "roar_aggro",
                 isRare: false,
-                label: "咪咪蹭了蹭你的手心，发出软萌撒娇的长音：喵呜～",
-                bubble: "喵呜～ ♥"
+                label: "虎王邦加拉什威风凛凛地甩动虎尾，发出一声浑厚的魔兽虎啸！",
+                bubble: "吼嗷——！！🐅"
             };
         }
-        this.playCatMeowByVariant("purr_chirp");
+        this._playWowSample("bangalashRoarB", { volume: 0.86, rate: 0.98 });
         return {
-            variant: "purr_chirp",
+            variant: "roar_attack",
             isRare: false,
-            label: "咪咪翻出肚皮打着小呼噜，发出俏皮短促双音：咕噜～咪嗷♪",
-            bubble: "咕噜～咪嗷♪"
+            label: "白虎之王邦加拉什低伏前爪，发出震彻庄园的威严虎啸！",
+            bubble: "嗷呜——！！⚡"
         };
     }
 

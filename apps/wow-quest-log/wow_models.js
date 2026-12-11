@@ -1,19 +1,21 @@
 /**
  * wow_models.js - Authentic World of Warcraft WMO / Rigged M2 Binary Mesh & Skeleton Loader (.wmesh),
- * GPU THREE.SkinnedMesh + THREE.AnimationMixer WoW Movement/Jump State Machine,
- * High-Luminosity Back-Sheathed Arcane Mage Greatstaff, and Continuous 3D Rolling Elwynn Terrain
+ * GPU THREE.SkinnedMesh + THREE.AnimationMixer (Stand / Walk / Run / 3-Stage Jump / SwimIdle / Swim / Roar / Mount),
+ * High-Luminosity Back-Sheathed Arcane Mage Greatstaff, and 340m x 340m 2x-Scale World + 5x River + Wetlands Coast Terrain
  */
 import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
 
+export const WATER_SURFACE_Y = -0.22;
+
 function smoothstep(edge0, edge1, x) {
     const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-5, edge1 - edge0)));
     return t * t * (3 - 2 * t);
 }
 
-function rectFlatWeight(x, z, minX, maxX, minZ, maxZ, margin = 5.0) {
+function rectFlatWeight(x, z, minX, maxX, minZ, maxZ, margin = 6.0) {
     const dx = x < minX ? (minX - x) : (x > maxX ? (x - maxX) : 0);
     const dz = z < minZ ? (minZ - z) : (z > maxZ ? (z - maxZ) : 0);
     const dist = Math.hypot(dx, dz);
@@ -25,69 +27,92 @@ function circleFlatWeight(x, z, cx, cz, innerR, outerR) {
     return 1.0 - smoothstep(innerR, outerR, d);
 }
 
+export function getCrystalbrookCenterZ(x) {
+    if (Math.abs(x - 2.0) < 11.0) return 16.0;
+    const blend = smoothstep(11.0, 22.0, Math.abs(x - 2.0));
+    return 16.0 + Math.sin(x * 0.042) * 2.4 * blend;
+}
+
+export function getRiverHalfWidth(x) {
+    // 5x wider navigable river (26.0m total width = 13.0m half-width), widening smoothly into an estuary at the East Great Sea Coast!
+    const estuaryBoost = x > 72.0 ? smoothstep(72.0, 108.0, x) * 14.0 : 0.0;
+    return 13.0 + estuaryBoost;
+}
+
 /**
- * Continuous 3D Rolling Elwynn Forest Terrain Heightfield
+ * 340m x 340m Continuous 3D Rolling Elwynn & Wetlands-Coast Terrain Heightfield:
+ * - Supports 2x-scaled WoW WMO buildings (Lion's Pride Inn, Manor Home, Blacksmith, Watchtower, Coplanar Bridge)
+ * - 5x wider (26m+) navigable & swimmable Crystalbrook River flowing east into the Great Sea coastal bay
  */
 export function getElwynnTerrainHeight(x, z) {
-    const wave1 = Math.sin(x * 0.068 + 0.55) * Math.cos(z * 0.060 - 0.35) * 1.55;
-    const wave2 = Math.sin((x * 0.8 + z * 1.1) * 0.046 + 1.15) * 1.10;
-    const wave3 = Math.cos(x * 0.135 - z * 0.115) * 0.42;
-    const valleyRim = Math.pow(Math.max(0, (Math.hypot(x, z - 6.0) - 28.0) / 36.0), 1.45) * 3.4;
+    // 1. Multi-octave rolling hills
+    const wave1 = Math.sin(x * 0.045 + 0.55) * Math.cos(z * 0.042 - 0.35) * 1.75;
+    const wave2 = Math.sin((x * 0.8 + z * 1.1) * 0.032 + 1.15) * 1.20;
+    const wave3 = Math.cos(x * 0.095 - z * 0.085) * 0.45;
+    // Rise gently toward West/North/South woodland ridges while staying open toward the East Wetlands sea coast!
+    const westNorthRim = x < 85.0
+        ? Math.pow(Math.max(0, (Math.hypot(Math.min(x, 40) - 5.0, z - 16.0) - 68.0) / 58.0), 1.38) * 3.8
+        : 0.0;
 
-    const watchtowerHill = 2.25 * Math.exp(-((x - 19.5) ** 2 + (z + 15.5) ** 2) / 115.0);
-    const smithyKnoll = 0.92 * Math.exp(-((x - 23.0) ** 2 + (z - 3.0) ** 2) / 90.0);
-    const frostsaberKnoll = 1.28 * Math.exp(-((x - 11.5) ** 2 + (z - 22.5) ** 2) / 85.0);
-    const westWoodRidge = 2.10 * Math.exp(-((x + 42.0) ** 2 + (z - 2.0) ** 2) / 160.0);
+    // Scenic hill landmarks for 2x buildings
+    const watchtowerHill = 2.85 * Math.exp(-((x - 39.0) ** 2 + (z + 31.0) ** 2) / 280.0);
+    const smithyKnoll = 0.95 * Math.exp(-((x - 45.0) ** 2 + (z + 6.0) ** 2) / 210.0);
+    const frostsaberKnoll = 1.15 * Math.exp(-((x - 18.0) ** 2 + (z - 40.0) ** 2) / 180.0);
 
-    let h = 0.42 + wave1 * 0.65 + wave2 * 0.55 + wave3 * 0.45 + valleyRim + watchtowerHill + smithyKnoll + frostsaberKnoll + westWoodRidge;
+    let h = 0.48 + wave1 * 0.62 + wave2 * 0.52 + wave3 * 0.40 + westNorthRim + watchtowerHill + smithyKnoll + frostsaberKnoll;
 
-    // Crossroads Wishing Well Plaza around (1.2, -3.4) -> y = 0.24m
-    const wPlaza = circleFlatWeight(x, z, 1.2, -3.4, 4.6, 10.5);
-    h = h * (1 - wPlaza) + 0.24 * wPlaza;
+    // 2. Smooth architectural terraces for 2x Buildings & Coplanar Bridge Abutments
+    // Crossroads Wishing Well Plaza around (1.2, -5.5) -> y = 0.36m
+    const wPlaza = circleFlatWeight(x, z, 1.2, -5.5, 6.5, 14.0);
+    h = h * (1 - wPlaza) + 0.36 * wPlaza;
 
-    // Authentic Goldshire Lion's Pride Inn pad: Inn root at (-18.0, 0.0, -30.0)
-    const wInn = rectFlatWeight(x, z, -36.5, -4.0, -66.0, -8.2, 6.2);
+    // 2x Lion's Pride Inn pad: Inn root at (-27.24, 0.0, -54.88), front porch at (-22.0, -14.0)
+    const wInn = rectFlatWeight(x, z, -66.0, 1.0, -132.0, -10.0, 8.0);
     h = h * (1 - wInn) + 0.00 * wInn;
-    const wInnSub = rectFlatWeight(x, z, -36.0, -5.0, -65.0, -10.2, 1.2);
-    h = h * (1 - wInnSub) + (-0.45) * wInnSub;
+    const wInnSub = rectFlatWeight(x, z, -64.0, -1.5, -129.0, -14.2, 1.6);
+    h = h * (1 - wInnSub) + (-0.65) * wInnSub;
 
-    // Watchtower hilltop crown pad around (19.5, -15.5) -> y = 2.35m
-    const wTower = circleFlatWeight(x, z, 19.5, -15.5, 4.2, 8.8);
-    h = h * (1 - wTower) + 2.35 * wTower;
+    // 2x Watchtower hilltop crown pad around (39.0, -31.0) -> y = 3.20m
+    const wTower = circleFlatWeight(x, z, 39.0, -31.0, 8.5, 16.5);
+    h = h * (1 - wTower) + 3.20 * wTower;
 
-    // Blacksmith forge pad around (23.0, 3.2) -> y = 0.95m
-    const wSmith = circleFlatWeight(x, z, 23.0, 3.2, 4.8, 9.2);
-    h = h * (1 - wSmith) + 0.95 * wSmith;
+    // 2x Blacksmith forge pad around (45.0, -6.0) -> y = 1.15m
+    const wSmith = circleFlatWeight(x, z, 45.0, -6.0, 9.0, 16.0);
+    h = h * (1 - wSmith) + 1.15 * wSmith;
 
-    // South-Bank Two-Story Manor Home & Front-Door Farmland pad
-    const wHome = rectFlatWeight(x, z, -39.0, -2.5, 16.4, 56.0, 4.5);
+    // 2x South-Bank Two-Story Manor Home & Front-Door Farmland pad: front door at (-20.0, 48.0) -> y = 0.72m outside!
+    const wHome = rectFlatWeight(x, z, -68.0, -3.0, 34.0, 96.0, 6.5);
     h = h * (1 - wHome) + 0.72 * wHome;
-    const wHomeSub = rectFlatWeight(x, z, -37.0, -8.5, 24.4, 48.0, 1.0);
-    h = h * (1 - wHomeSub) + 0.25 * wHomeSub;
+    const wHomeSub = rectFlatWeight(x, z, -64.0, -7.5, 48.2, 92.0, 1.4);
+    h = h * (1 - wHomeSub) + 0.22 * wHomeSub;
 
-    // North & South Stone Bridge Ramps around x = 2.0, z = 4.2 and z = 19.2 -> y = 0.18m
-    const wBridgeN = circleFlatWeight(x, z, 2.0, 4.2, 2.5, 6.8);
-    h = h * (1 - wBridgeN) + 0.18 * wBridgeN;
-    const wBridgeS = circleFlatWeight(x, z, 2.0, 19.2, 2.5, 6.8);
-    h = h * (1 - wBridgeS) + 0.18 * wBridgeS;
+    // North & South Bridge Abutment Terraces at (2.0, 0.58) and (2.0, 31.42) -> y = 0.36m (100% flush with 3D bridge deck ends!)
+    const wBridgeN = circleFlatWeight(x, z, 2.0, -0.4, 4.8, 10.5);
+    h = h * (1 - wBridgeN) + 0.36 * wBridgeN;
+    const wBridgeS = circleFlatWeight(x, z, 2.0, 32.4, 4.8, 10.5);
+    h = h * (1 - wBridgeS) + 0.36 * wBridgeS;
 
-    // Carve winding Crystalbrook River channel centered at z = 11.7
-    const riverCenterZ = 11.7 + (Math.abs(x - 2.0) < 6.0 ? 0.0 : Math.sin(x * 0.085) * 1.15);
+    // 3. Carve 5x Wider Navigable & Swimmable Crystalbrook River Channel (26m+ wide, depth -2.85m!)
+    const riverCenterZ = getCrystalbrookCenterZ(x);
+    const halfW = getRiverHalfWidth(x);
     const distRiver = Math.abs(z - riverCenterZ);
-    if (distRiver < 5.4) {
-        const wRiver = 1.0 - smoothstep(1.45, 5.4, distRiver);
-        h = h * (1 - wRiver) + (-1.22) * wRiver;
+    if (distRiver < halfW + 2.4) {
+        const wRiver = 1.0 - smoothstep(halfW - 3.6, halfW + 2.4, distRiver);
+        h = h * (1 - wRiver) + (-2.85) * wRiver;
+    }
+
+    // 4. Carve East Wetlands Coastal Beach & Great Sea Bay (x > 96m slopes smoothly into the open sea!)
+    const coastLineX = 104.0 + Math.sin(z * 0.038) * 5.5;
+    if (x > coastLineX - 11.0) {
+        const wSea = smoothstep(coastLineX - 11.0, coastLineX + 12.0, x);
+        h = h * (1 - wSea) + (-3.15) * wSea;
     }
 
     return h;
 }
 
-export function getCrystalbrookCenterZ(x) {
-    return 11.7 + (Math.abs(x - 2.0) < 6.0 ? 0.0 : Math.sin(x * 0.085) * 1.15);
-}
-
-export function buildRollingElwynnTerrainMesh(grassTex, { segs = 176 } = {}) {
-    const size = 184;
+export function buildRollingElwynnTerrainMesh(grassTex, { segs = 192 } = {}) {
+    const size = 340;
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
     geo.rotateX(-Math.PI / 2);
 
@@ -100,19 +125,27 @@ export function buildRollingElwynnTerrainMesh(grassTex, { segs = 176 } = {}) {
         const vy = getElwynnTerrainHeight(vx, vz);
         pos.setY(i, vy);
 
-        let r = 0.96;
+        let r = 0.95;
         let g = 1.00;
-        let b = 0.92;
-        if (vy < -0.05) {
-            const t = Math.min(1, (-vy - 0.05) / 0.95);
-            r = 0.96 * (1 - t) + 0.58 * t;
-            g = 1.00 * (1 - t) + 0.64 * t;
-            b = 0.92 * (1 - t) + 0.52 * t;
-        } else if (vy > 1.0) {
-            const t = Math.min(1, (vy - 1.0) / 3.2);
-            r = 0.96 + t * 0.10;
+        let b = 0.91;
+        if (vy < 0.12) {
+            // Sandy Wetlands shoreline & mossy underwater riverbed/seabed
+            const t = Math.min(1, (0.12 - vy) / 1.45);
+            if (vx > 88.0) {
+                // Warm coastal beach sand along the Great Sea
+                r = 0.95 * (1 - t) + 0.92 * t;
+                g = 1.00 * (1 - t) + 0.84 * t;
+                b = 0.91 * (1 - t) + 0.64 * t;
+            } else {
+                r = 0.95 * (1 - t) + 0.62 * t;
+                g = 1.00 * (1 - t) + 0.66 * t;
+                b = 0.91 * (1 - t) + 0.50 * t;
+            }
+        } else if (vy > 1.2) {
+            const t = Math.min(1, (vy - 1.2) / 3.6);
+            r = 0.95 + t * 0.10;
             g = 1.00 + t * 0.05;
-            b = 0.92 - t * 0.04;
+            b = 0.91 - t * 0.04;
         }
         colors[i * 3] = r;
         colors[i * 3 + 1] = g;
@@ -124,7 +157,7 @@ export function buildRollingElwynnTerrainMesh(grassTex, { segs = 176 } = {}) {
 
     grassTex.wrapS = THREE.RepeatWrapping;
     grassTex.wrapT = THREE.RepeatWrapping;
-    grassTex.repeat.set(46, 46);
+    grassTex.repeat.set(82, 82);
 
     const mat = new THREE.MeshStandardMaterial({
         map: grassTex,
@@ -140,11 +173,11 @@ export function buildRollingElwynnTerrainMesh(grassTex, { segs = 176 } = {}) {
 
 /**
  * Authentic World of Warcraft Skeletal Animation State Machine (THREE.AnimationMixer):
- * Drives Blizzard M2 bone animations for:
- *   - stand (animId 0): Natural breathing, head/shoulder micro-sway & robe settle
- *   - walk (animId 4) & run (animId 5): Speed-matched stride cadence (zero foot sliding!)
- *   - 3-stage WoW Jump: jumpStart (37, crisp takeoff coil) -> jump (38, mid-air hang) -> jumpEnd (39, knee-flex landing or seamless sprint resume!)
- *   - mount (animId 91): Authentic astride riding posture gripping saddle reins
+ *   - stand (0), walk (4), run (5)
+ *   - 3-stage Jump: jumpStart (37) -> jump (38) -> jumpEnd (39)
+ *   - Swimming: swimIdle (41) & swim (42)
+ *   - Tiger Roar: roar (16)
+ *   - Mounted Riding: mount (91)
  */
 export class WowSkeletalAnimator {
     constructor(rootGroup, clips) {
@@ -154,7 +187,7 @@ export class WowSkeletalAnimator {
 
         for (const clip of clips) {
             const action = this.mixer.clipAction(clip);
-            if (clip.name === "jumpStart" || clip.name === "jumpEnd") {
+            if (clip.name === "jumpStart" || clip.name === "jumpEnd" || clip.name === "roar") {
                 action.setLoop(THREE.LoopOnce, 1);
                 action.clampWhenFinished = true;
             } else {
@@ -166,6 +199,7 @@ export class WowSkeletalAnimator {
         this.currentName = "";
         this._wasAirborne = false;
         this._landingTimer = 0;
+        this._roarTimer = 0;
 
         if (this.actions.has("stand")) {
             this.play("stand", 0.0);
@@ -175,7 +209,10 @@ export class WowSkeletalAnimator {
     play(name, fadeDuration = 0.14, { restart = false, timeScale = 1.0 } = {}) {
         let targetName = name;
         if (!this.actions.has(targetName)) {
-            if (targetName === "walk" && this.actions.has("run")) targetName = "run";
+            if (targetName === "swim" && this.actions.has("run")) targetName = "run";
+            else if (targetName === "swimIdle" && this.actions.has("stand")) targetName = "stand";
+            else if (targetName === "roar" && this.actions.has("jumpStart")) targetName = "jumpStart";
+            else if (targetName === "walk" && this.actions.has("run")) targetName = "run";
             else if (targetName === "jumpStart" && this.actions.has("jump")) targetName = "jump";
             else if (targetName === "jumpEnd" && this.actions.has("stand")) targetName = "stand";
             else if (this.actions.has("stand")) targetName = "stand";
@@ -190,7 +227,7 @@ export class WowSkeletalAnimator {
         }
 
         const prevAction = this.currentName ? this.actions.get(this.currentName) : null;
-        if (restart || targetName === "jumpStart" || targetName === "jumpEnd") {
+        if (restart || targetName === "jumpStart" || targetName === "jumpEnd" || targetName === "roar") {
             nextAction.reset();
         }
         nextAction.enabled = true;
@@ -207,15 +244,47 @@ export class WowSkeletalAnimator {
         this.currentName = targetName;
     }
 
+    triggerRoar(duration = 1.05) {
+        this._roarTimer = duration;
+        this.play("roar", 0.08, { restart: true, timeScale: 0.95 });
+    }
+
     update(dt, {
         isRunning = false,
         moveSpeed = 0,
-        baseRunSpeed = 8.4,
+        baseRunSpeed = 8.6,
         isAirborne = false,
+        isSwimming = false,
         isMounted = false,
-        jumpTriggered = false
+        jumpTriggered = false,
+        roarTriggered = false
     } = {}) {
-        // 1. Seated astride mount (animId = 91)
+        if (roarTriggered) {
+            this.triggerRoar(1.1);
+        }
+        if (this._roarTimer > 0) {
+            this._roarTimer -= dt;
+            if (this._roarTimer > 0) {
+                this.mixer.update(dt);
+                return;
+            }
+        }
+
+        // 1. Authentic World of Warcraft Swimming (swimIdle=41 & swim=42)
+        if (isSwimming) {
+            this._wasAirborne = false;
+            this._landingTimer = 0;
+            if (isRunning) {
+                const swimRate = moveSpeed > 0.2 ? Math.max(0.85, Math.min(1.35, moveSpeed / 6.2)) : 1.0;
+                this.play("swim", 0.18, { timeScale: swimRate });
+            } else {
+                this.play("swimIdle", 0.20, { timeScale: 1.0 });
+            }
+            this.mixer.update(dt);
+            return;
+        }
+
+        // 2. Seated astride mount (animId = 91)
         if (isMounted && this.actions.has("mount")) {
             this._wasAirborne = false;
             this._landingTimer = 0;
@@ -224,7 +293,7 @@ export class WowSkeletalAnimator {
             return;
         }
 
-        // 2. Crisp WoW 3-Stage Jump State Machine (jumpStart -> jump -> jumpEnd / sprint-resume)
+        // 3. Crisp WoW 3-Stage Jump State Machine (jumpStart -> jump -> jumpEnd / sprint-resume)
         if (jumpTriggered || (isAirborne && !this._wasAirborne)) {
             this._landingTimer = 0;
             this.play("jumpStart", 0.05, { restart: true, timeScale: 1.32 });
@@ -239,7 +308,6 @@ export class WowSkeletalAnimator {
                 this.play("jump", 0.10, { timeScale: 1.0 });
             }
         } else if (this._wasAirborne && !isAirborne) {
-            // Touchdown! In WoW: running jump chains fluidly back into sprint; standing jump plays knee-flex jumpEnd!
             if (isRunning) {
                 this._landingTimer = 0;
                 const runRate = moveSpeed > 0.2 ? Math.max(0.86, Math.min(1.34, moveSpeed / baseRunSpeed)) : 1.05;
@@ -251,7 +319,6 @@ export class WowSkeletalAnimator {
                 this.play("stand", 0.14);
             }
         } else {
-            // Grounded locomotion (Run / Walk / Landing Settle / Stand)
             if (isRunning) {
                 this._landingTimer = 0;
                 if (moveSpeed > 0.15 && moveSpeed < 3.1 && this.actions.has("walk")) {
@@ -277,7 +344,7 @@ export class WowSkeletalAnimator {
 }
 
 let _cachedArcaneGlowTex = null;
-function getArcaneRadialGlowTexture() {
+export function getArcaneRadialGlowTexture() {
     if (_cachedArcaneGlowTex) return _cachedArcaneGlowTex;
     const c = document.createElement("canvas");
     c.width = 128;
@@ -297,12 +364,6 @@ function getArcaneRadialGlowTexture() {
     return tex;
 }
 
-/**
- * Attaches an authentic World of Warcraft Glowing Arcane Greatstaff ("亮度法杖") diagonally across
- * the Mage's spine weapon-sheath bone (sheathCenterBack / sheathStaff), complete with self-luminous
- * floating arcane crystal core, dual counter-rotating Kirin Tor rune rings, optical starlight bloom halo,
- * and dynamic real-time point light!
- */
 export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
     headOffsetZ = 1.18,
     scale = 0.72,
@@ -318,12 +379,10 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
     const holder = new THREE.Group();
     holder.name = "mageBackGlowingStaff";
     if (sheathSocket !== mageMeshGroup) {
-        // Snug behind upper-back cloak mantle, tilting diagonally (~22°) from hip to shoulder like WoW!
         holder.position.set(0.03, -0.06, -0.098);
     } else {
         holder.position.set(0.03, 1.38, -0.37);
     }
-    // In XYZ Euler order: Rx(-90°) maps +Z staff headpiece to +Y (up), and Ry(-tiltZ) tilts diagonally across back!
     holder.rotation.set(-Math.PI / 2, -tiltZ, 0.0);
 
     staffModelGroup.scale.setScalar(scale);
@@ -337,7 +396,6 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
                 mat.roughness = 0.10;
                 mat.metalness = 0.20;
             } else {
-                // Warm golden-arcane sheen on the carved Archmage staff shaft & crown prongs
                 mat.emissive = new THREE.Color(0x1e3a8a);
                 mat.emissiveIntensity = 0.28;
                 mat.roughness = 0.32;
@@ -348,7 +406,6 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
     });
     holder.add(staffModelGroup);
 
-    // High-Luminosity Arcane Crown Assembly at the top crystal head of the staff
     const crown = new THREE.Group();
     crown.position.set(0, 0, headOffsetZ * scale);
 
@@ -385,7 +442,6 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
     const runeRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.010, 8, 36), ringMat2);
     runeRing2.rotation.x = Math.PI / 3;
 
-    // 3 Orbiting Arcane Starlight Motes
     const motesPivot = new THREE.Group();
     for (let i = 0; i < 3; i++) {
         const ang = (i / 3) * Math.PI * 2;
@@ -397,7 +453,6 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
         motesPivot.add(mote);
     }
 
-    // Soft Optical Bloom Halo Sprite (always camera-facing, high brightness!)
     const haloSprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
             map: getArcaneRadialGlowTexture(),
@@ -422,6 +477,11 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
     sheathSocket.add(holder);
 
     holder.userData.updateStaffGlow = (elapsed, isVisible = true) => {
+        holder.visible = isVisible;
+        if (!isVisible) {
+            if (staffLight) staffLight.visible = false;
+            return;
+        }
         const pulse = 0.92 + Math.sin(elapsed * 4.2) * 0.14;
         innerStar.rotation.y = elapsed * 2.4;
         innerStar.rotation.z = elapsed * 1.7;
@@ -436,8 +496,8 @@ export function attachGlowingMageBackStaff(mageMeshGroup, staffModelGroup, {
         const haloScale = 0.90 + Math.sin(elapsed * 3.6) * 0.12;
         haloSprite.scale.set(haloScale, haloScale, haloScale);
         if (staffLight) {
-            staffLight.visible = isVisible;
-            staffLight.intensity = isVisible ? (1.42 + Math.sin(elapsed * 4.2) * 0.28) : 0;
+            staffLight.visible = true;
+            staffLight.intensity = 1.42 + Math.sin(elapsed * 4.2) * 0.28;
         }
     };
 
@@ -558,13 +618,13 @@ export class WowBinaryModelRegistry {
 
                 const map = this.getTexture(sub.tex);
                 const isEmissiveCrystal = sub.tag === "emissive_crystal";
-                const forceDouble = sub.doubleSide || sub.tag === "cutaway_top" || sub.tag === "interior_floor" || isEmissiveCrystal;
+                const forceDouble = sub.doubleSide || sub.tag === "cutaway_top" || sub.tag === "interior_floor" || sub.tag === "exterior" || isEmissiveCrystal;
                 const matOpts = {
                     map,
                     alphaTest: sub.alphaTest > 0 ? sub.alphaTest : 0,
                     side: forceDouble ? THREE.DoubleSide : THREE.FrontSide,
-                    roughness: isEmissiveCrystal ? 0.14 : 0.70,
-                    metalness: isEmissiveCrystal ? 0.22 : 0.08
+                    roughness: isEmissiveCrystal ? 0.14 : 0.72,
+                    metalness: isEmissiveCrystal ? 0.22 : 0.06
                 };
                 if (isEmissiveCrystal) {
                     matOpts.emissive = new THREE.Color(0x7dd3fc);
@@ -661,13 +721,11 @@ export class WowBinaryModelRegistry {
     }
 }
 
-/**
- * Drives authentic GPU M2 Skeletal Animation for any WoW Humanoid (Protagonist Archmage, Cloud Mentor Khadgar)
- */
 export function animateWowHumanoidDeform(group, {
     isRunning = false,
     moveSpeed = 0,
     isAirborne = false,
+    isSwimming = false,
     isMounted = false,
     jumpTriggered = false,
     dt = 0.016
@@ -679,19 +737,19 @@ export function animateWowHumanoidDeform(group, {
         moveSpeed,
         baseRunSpeed: 8.6,
         isAirborne,
+        isSwimming,
         isMounted,
         jumpTriggered
     });
 }
 
-/**
- * Drives authentic GPU M2 Skeletal Animation for WoW Quadrupeds (Armored Frostsaber War Mount / Silver Cat)
- */
 export function animateWowQuadrupedDeform(group, {
     isRunning = false,
     moveSpeed = 0,
     isAirborne = false,
+    isSwimming = false,
     jumpTriggered = false,
+    roarTriggered = false,
     dt = 0.016
 } = {}) {
     const animator = group?.userData?.animator;
@@ -701,7 +759,9 @@ export function animateWowQuadrupedDeform(group, {
         moveSpeed,
         baseRunSpeed: 14.5,
         isAirborne,
+        isSwimming,
         isMounted: false,
-        jumpTriggered
+        jumpTriggered,
+        roarTriggered
     });
 }

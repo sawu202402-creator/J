@@ -137,23 +137,37 @@
             <div id="campStage" class="camp-stage" data-scene="yard">
                 <div class="camp-hint-bar">
                     <div class="stage-utility-group">
-                        <button id="stageMentorDispatchBtn" class="wow-btn-crimson wow-btn-sm is-hidden" type="button">✦ 派发任务</button>
+                        <button id="stageMentorDispatchBtn" class="wow-btn-crimson wow-btn-sm is-hidden" type="button">✦ 创建任务</button>
                         <button id="openLQuestLogBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button">任务 (L)</button>
                         <button id="stageBgmQuickBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill is-music-on" type="button">艾尔文森林: 开</button>
+                        <button id="cameraZoomPresetBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button" title="一键切换人物超清特写 / 标准 / 山海全景视野">视角: 标准</button>
+                        <button id="toggleTigerMountBtn" class="wow-btn-gold wow-btn-sm is-hidden" type="button">
+                            <img src="/apps/wow-quest-log/assets/icon-reward-tiger.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
+                            <span>骑乘战虎</span>
+                        </button>
                         <button id="openManualBookBtn" class="wow-btn-gold wow-btn-sm" type="button">
                             <img src="/apps/wow-quest-log/assets/icon-quest-scroll.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
                             <span>冒险手册</span>
                         </button>
                     </div>
-                    <div class="scene-switch-group">
-                        <button id="toggleTigerMountBtn" class="wow-btn-gold wow-btn-sm is-hidden" type="button">
-                            <img src="/apps/wow-quest-log/assets/icon-reward-tiger.webp" alt="" class="ai-icon-inline" style="width:16px;height:16px;" />
-                            <span>骑乘战虎</span>
-                        </button>
-                        <button id="cameraZoomPresetBtn" class="wow-btn-stone wow-btn-sm stage-chrome-pill" type="button" title="一键切换人物超清特写 / 标准 / 全景视野">视角: 标准</button>
+                    <!-- Legacy rectangular place-name boxes hidden per user request (i92d6: 右上角显示魔兽小地图，不出现地名方框) -->
+                    <div class="scene-switch-group is-hidden" style="display: none;" aria-hidden="true">
                         <button id="switchYardBtn" class="wow-btn-crimson wow-btn-sm" type="button">闪金镇</button>
                         <button id="switchCabinBtn" class="wow-btn-stone wow-btn-sm" type="button">狮王旅店</button>
                         <button id="switchHomeBtn" class="wow-btn-stone wow-btn-sm" type="button">我的家</button>
+                    </div>
+                </div>
+
+                <!-- Authentic World of Warcraft Top-Right Circular Minimap (i92d6) -->
+                <div id="wowMinimapCluster" class="wow-minimap-cluster" aria-label="魔兽世界小地图">
+                    <div class="wow-minimap-zone-bar">
+                        <span id="wowMinimapZoneText">艾尔文森林</span>
+                    </div>
+                    <div class="wow-minimap-bezel">
+                        <span class="wow-minimap-north" aria-hidden="true">N</span>
+                        <canvas id="wowMinimapCanvas" class="wow-minimap-canvas" width="164" height="164" title="点击小地图任意位置即可自动寻路或下水畅游"></canvas>
+                        <button id="wowMinimapZoomInBtn" class="wow-minimap-zoom-btn is-plus" type="button" title="放大小地图" aria-label="放大小地图">+</button>
+                        <button id="wowMinimapZoomOutBtn" class="wow-minimap-zoom-btn is-minus" type="button" title="缩小小地图" aria-label="缩小小地图">−</button>
                     </div>
                 </div>
 
@@ -183,56 +197,42 @@
             <div id="npcQuickGrid" class="npc-quick-grid is-collapsed"></div>
         </section>
 
-        <!-- Directory 2: Dedicated Personal Attributes Panel (查看我的属性) -->
-        <section id="tabViewSkills" class="is-hidden" aria-label="查看我的属性面板">
-            <div class="attr-hero-banner">
-                <div style="display: flex; align-items: center; gap: 14px;">
-                    <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="精灵法师头像" style="width: 68px; height: 68px; border-radius: 50%; border: 3px solid var(--honey-bright); object-fit: cover;" />
+        <!-- Directory 2: Classic World of Warcraft Character & Quest Attributes Panel (查看我的属性) -->
+        <section id="tabViewSkills" class="is-hidden wow-classic-tab-sheet" aria-label="查看我的属性面板">
+            <div class="wow-classic-npc-topbar" style="position: relative; margin-bottom: 10px; border-radius: 6px;">
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="奥术大法师头像" style="width: 38px; height: 38px; border-radius: 50%; border: 2px solid #facc15; object-fit: cover;" />
                     <div>
-                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <h2 id="attrHeroName" style="margin: 0; font-size: 20px; color: var(--wood-dark);">艾泽拉斯奥术大法师</h2>
-                            <span id="attrHeroTitle" class="hero-rank-badge">闪金镇奥术法师</span>
-                        </div>
+                        <strong id="attrHeroName" class="wow-classic-npc-title">奥术大法师</strong>
+                        <span id="attrHeroTitle" style="margin-left: 8px; font-size: 12px; color: #fde68a;">闪金镇奥术法师</span>
                     </div>
                 </div>
-
-                <div class="attr-stat-cards">
-                    <div class="attr-stat-pill">
-                        <div id="attrCardLevel" class="num">Lv.1</div>
-                        <div class="lbl">当前英雄等级</div>
-                    </div>
-                    <div class="attr-stat-pill">
-                        <div id="attrCardBells" class="num" style="color: #facc15;">0</div>
-                        <div class="lbl">持有金</div>
-                    </div>
-                    <div class="attr-stat-pill">
-                        <div id="attrCardQuests" class="num">0</div>
-                        <div class="lbl">累计凯旋委托</div>
-                    </div>
-                    <div class="attr-stat-pill">
-                        <div id="attrCardTotalSkill" class="num" style="color: #38bdf8;">0</div>
-                        <div class="lbl">全维属性总点</div>
-                    </div>
+                <div style="display: flex; gap: 8px;">
+                    <button id="demoFanfareBtn" class="wow-classic-red-btn" type="button">升级金光</button>
+                    <button id="addDimensionBtn" class="wow-classic-red-btn" type="button">+ 新增属性</button>
                 </div>
             </div>
 
-            <div class="skills-layout">
-                <div class="radar-card">
-                    <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 12px;">
-                        <h3 style="margin: 0; color: var(--wood-dark);">艾泽拉斯奥术属性星盘</h3>
-                        <button id="demoFanfareBtn" class="wow-btn-stone wow-btn-sm" type="button">预览升级金光</button>
-                    </div>
-                    <div class="astrolabe-canvas-box">
-                        <canvas id="astrolabeCanvas" width="360" height="360"></canvas>
-                    </div>
+            <div class="wow-classic-tab-parchment">
+                <h4 class="wow-qdetail-h">角色战绩概览</h4>
+                <div class="wow-classic-stat-grid" style="margin-bottom: 14px;">
+                    <div class="wow-classic-stat-row"><span>英雄等级</span><strong id="attrCardLevel">Lv.1</strong></div>
+                    <div class="wow-classic-stat-row"><span>持有金</span><strong id="attrCardBells">0</strong></div>
+                    <div class="wow-classic-stat-row"><span>已完成任务</span><strong id="attrCardQuests">0</strong></div>
+                    <div class="wow-classic-stat-row"><span>属性总点数</span><strong id="attrCardTotalSkill">0</strong></div>
                 </div>
 
-                <div class="dimensions-pane">
-                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
-                        <h3 style="margin: 0; color: var(--wood-dark);">我的多维属性熟练度</h3>
-                        <button id="addDimensionBtn" class="wow-btn-gold wow-btn-sm" type="button">+ 新增个人属性</button>
+                <div class="skills-layout">
+                    <div class="dimensions-pane" style="background: transparent; border: none; padding: 0; box-shadow: none;">
+                        <h4 class="wow-qdetail-h">多维属性熟练度</h4>
+                        <div id="dimensionsList" class="wow-classic-skill-bars"></div>
                     </div>
-                    <div id="dimensionsList" class="dimensions-list"></div>
+                    <div class="radar-card" style="background: rgba(24, 15, 7, 0.88); border: 2px solid #5c3a14;">
+                        <h4 style="margin: 0 0 8px; color: #fde68a; font-size: 14px;">奥术五维星盘</h4>
+                        <div class="astrolabe-canvas-box">
+                            <canvas id="astrolabeCanvas" width="320" height="320"></canvas>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -392,8 +392,8 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="qFormObjectives">拆解子目标（创建后锁定，每行一条，留空则自动以任务名为目标）</label>
-                    <textarea id="qFormObjectives" class="wow-textarea" rows="2" placeholder="完成核心工作产出&#10;向闪金镇对应统帅一键快捷交付领赏"></textarea>
+                    <label for="qFormObjectives">任务具体内容（每行一条，留空则自动以任务名为目标）</label>
+                    <textarea id="qFormObjectives" class="wow-textarea" rows="2" placeholder="完成核心项目方案终稿&#10;整理归档输出文档"></textarea>
                 </div>
 
                 <div class="modal-footer-btns">
@@ -528,34 +528,30 @@
         </div>
     </div>
 
-    <!-- Modal 6: In-Home Arcane Attributes Mirror Modal (家里直接查看自己的属性) -->
-    <div id="homeAttrMirrorModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true">
-        <div class="wow-modal-card" style="max-width: 720px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px;">
-                <div style="display: flex; align-items: center; gap: 10px;">
-                    <img src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="精灵英雄头像" style="width: 48px; height: 48px; border-radius: 50%; border: 2px solid #facc15; object-fit: cover;" />
-                    <div>
-                        <h3 id="homeMirrorHeroName" style="margin: 0; font-size: 17px; color: var(--wood-dark);">奎尔萨拉斯精灵领主 · 宅邸属性魔镜</h3>
-                        <span id="homeMirrorHeroRank" class="hero-rank-badge">Lv.1 闪金镇新锐精灵游侠</span>
+    <!-- Modal 6: 1:1 Classic World of Warcraft Quest/Character Attributes Parchment Frame (amyro) -->
+    <div id="homeAttrMirrorModal" class="wow-modal-backdrop is-hidden" role="dialog" aria-modal="true" aria-labelledby="homeMirrorHeroName">
+        <div class="wow-classic-npc-frame wow-classic-attr-frame">
+            <img class="wow-classic-npc-portrait" src="/apps/wow-quest-log/assets/hero-avatar.webp" alt="奥术大法师头像" />
+            <div class="wow-classic-npc-topbar">
+                <strong id="homeMirrorHeroName" class="wow-classic-npc-title">奥术大法师 · 角色属性面板</strong>
+                <button id="closeHomeAttrMirrorBtn" class="wow-classic-close-x" type="button" aria-label="关闭">✕</button>
+            </div>
+            <div class="wow-classic-parchment-wrap">
+                <div id="homeMirrorHeroRank" class="wow-qdetail-desc" style="font-weight: 800; color: #3b1e06; margin-bottom: 10px;">Lv.1 闪金镇奥术法师</div>
+                <h4 class="wow-qdetail-h">角色战绩概览</h4>
+                <div id="homeMirrorStatsRow" class="wow-classic-stat-grid"></div>
+                <h4 class="wow-qdetail-h" style="margin-top: 12px;">多维属性熟练度</h4>
+                <div id="homeMirrorDimsList" class="wow-classic-skill-bars"></div>
+                <h4 class="wow-qdetail-h" style="margin-top: 12px;">奥术五维星盘</h4>
+                <div style="display: flex; justify-content: center; margin: 6px 0 4px;">
+                    <div class="astrolabe-canvas-box" style="max-width: 220px; background: rgba(24, 15, 7, 0.86); border: 2px solid #5c3a14; border-radius: 10px;">
+                        <canvas id="homeAstrolabeCanvas" width="280" height="280"></canvas>
                     </div>
                 </div>
-                <button id="closeHomeAttrMirrorBtn" class="wow-btn-stone wow-btn-sm" type="button">关闭</button>
             </div>
-
-            <div id="homeMirrorStatsRow" class="attr-stat-cards" style="margin-bottom: 14px;"></div>
-
-            <div class="home-mirror-grid">
-                <div style="display: flex; flex-direction: column; align-items: center;">
-                    <div class="astrolabe-canvas-box" style="max-width: 240px;">
-                        <canvas id="homeAstrolabeCanvas" width="320" height="320"></canvas>
-                    </div>
-                </div>
-                <div id="homeMirrorDimsList" class="dimensions-list"></div>
-            </div>
-
-            <div class="modal-footer-btns" style="margin-top: 14px;">
-                <button id="homeMirrorFullTabBtn" class="wow-btn-stone wow-btn-sm" type="button">前往属性工坊新增/自定义属性</button>
-                <button id="homeMirrorDoneBtn" class="wow-btn-gold wow-btn-sm" type="button">继续在家里休息</button>
+            <div class="wow-classic-npc-bottombar">
+                <button id="homeMirrorFullTabBtn" class="wow-classic-red-btn" type="button">自定义属性</button>
+                <button id="homeMirrorDoneBtn" class="wow-classic-red-btn" type="button">关闭</button>
             </div>
         </div>
     </div>

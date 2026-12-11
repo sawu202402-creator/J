@@ -176,6 +176,15 @@ class CozyForestQuestApp {
         this.manualBookModal = document.getElementById("manualBookModal");
         this.closeManualBookBtn = document.getElementById("closeManualBookBtn");
 
+        // Authentic World of Warcraft Top-Right Circular Minimap (i92d6)
+        this.wowMinimapCluster = document.getElementById("wowMinimapCluster");
+        this.wowMinimapZoneText = document.getElementById("wowMinimapZoneText");
+        this.wowMinimapCanvas = document.getElementById("wowMinimapCanvas");
+        this.wowMinimapZoomInBtn = document.getElementById("wowMinimapZoomInBtn");
+        this.wowMinimapZoomOutBtn = document.getElementById("wowMinimapZoomOutBtn");
+        this._minimapZoomSteps = [54, 84, 126];
+        this._minimapZoomIdx = 1;
+
         // Classic WoW "L" Key Quest Log Panel
         this.openLQuestLogBtn = document.getElementById("openLQuestLogBtn");
         this.wowQuestLogModal = document.getElementById("wowQuestLogModal");
@@ -866,6 +875,8 @@ class CozyForestQuestApp {
             },
             onHomeAction: (action, payload) => this._handleHomeAction(action, payload),
             onFootstep: ({ surface, isMounted }) => this.sfx.playFootstep(surface, isMounted),
+            onSwimSplash: () => this.sfx.playSwimSplash(),
+            onShapeshift: () => this.sfx.playDruidShapeshift(),
             onToggleTigerMount: (mounted) => {
                 if (mounted) {
                     this.sfx.playTigerRoar();
@@ -882,6 +893,266 @@ class CozyForestQuestApp {
 
         this._renderAudioButtons();
         this.renderAll();
+        this._initWowMinimap();
+    }
+
+    _initWowMinimap() {
+        if (!this.wowMinimapCanvas) return;
+
+        if (this.wowMinimapZoomInBtn) {
+            this.wowMinimapZoomInBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this._minimapZoomIdx = Math.max(0, this._minimapZoomIdx - 1);
+                this._renderWowMinimapFrame();
+            });
+        }
+        if (this.wowMinimapZoomOutBtn) {
+            this.wowMinimapZoomOutBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this._minimapZoomIdx = Math.min(this._minimapZoomSteps.length - 1, this._minimapZoomIdx + 1);
+                this._renderWowMinimapFrame();
+            });
+        }
+
+        this.wowMinimapCanvas.addEventListener("click", (e) => {
+            if (!this.world3d || !this.world3d.webglReady) return;
+            const rect = this.wowMinimapCanvas.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const snap = this.world3d.getMinimapSnapshot();
+            const halfSpan = this._minimapZoomSteps[this._minimapZoomIdx] || 84;
+            const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+            if (nx * nx + ny * ny > 1.02) return;
+            const wx = snap.heroX + nx * halfSpan;
+            const wz = snap.heroZ + ny * halfSpan;
+            this.world3d.walkHeroToWorldXZ(wx, wz);
+        });
+
+        this._renderWowMinimapFrame();
+        if (this._minimapTimer) clearInterval(this._minimapTimer);
+        this._minimapTimer = setInterval(() => this._renderWowMinimapFrame(), 110);
+    }
+
+    _renderWowMinimapFrame() {
+        if (!this.wowMinimapCanvas || !this.world3d || this.activeTab !== "camp") return;
+        const ctx = this.wowMinimapCanvas.getContext("2d");
+        if (!ctx) return;
+
+        const snap = this.world3d.getMinimapSnapshot();
+        if (this.wowMinimapZoneText && this.wowMinimapZoneText.textContent !== snap.zoneLabel) {
+            this.wowMinimapZoneText.textContent = snap.zoneLabel;
+        }
+
+        const W = this.wowMinimapCanvas.width;
+        const H = this.wowMinimapCanvas.height;
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const R = Math.min(cx, cy) - 1;
+        const halfSpan = this._minimapZoomSteps[this._minimapZoomIdx] || 84;
+        const scale = R / halfSpan;
+
+        const toX = (wx) => cx + (wx - snap.heroX) * scale;
+        const toY = (wz) => cy + (wz - snap.heroZ) * scale;
+
+        ctx.clearRect(0, 0, W, H);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, R, 0, Math.PI * 2);
+        ctx.clip();
+
+        // 1. Elwynn Forest Topographic Grass Base
+        const bgGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, R);
+        bgGrad.addColorStop(0, "#3f6e2c");
+        bgGrad.addColorStop(1, "#2a4c1d");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        // Subtle forest contour dots
+        ctx.fillStyle = "rgba(22, 46, 14, 0.34)";
+        const treeSeeds = [
+            [-45, -6], [-18, -2], [18, -22], [28, -14], [62, -26],
+            [-48, 38], [-6, 40], [26, 44], [52, 42], [72, 36], [-62, 72]
+        ];
+        for (const [tx, tz] of treeSeeds) {
+            ctx.beginPath();
+            ctx.arc(toX(tx), toY(tz), Math.max(2.2, 4.2 * scale), 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 2. East Wetlands Sandy Coast (x > 90) & Great Sea (x > 103)
+        const sandX = toX(90);
+        if (sandX < W) {
+            ctx.fillStyle = "#bfa46f";
+            ctx.fillRect(sandX, 0, W - sandX + 4, H);
+        }
+        const seaX = toX(103);
+        if (seaX < W) {
+            const seaGrad = ctx.createLinearGradient(seaX, 0, seaX + 44, 0);
+            seaGrad.addColorStop(0, "#247ba0");
+            seaGrad.addColorStop(0.35, "#155e8a");
+            seaGrad.addColorStop(1, "#0c3c60");
+            ctx.fillStyle = seaGrad;
+            ctx.fillRect(seaX, 0, W - seaX + 4, H);
+
+            ctx.strokeStyle = "rgba(224, 242, 254, 0.72)";
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(seaX + 1, 0);
+            ctx.lineTo(seaX + 1, H);
+            ctx.stroke();
+        }
+
+        // 3. 5x Wide Swimmable Crystalbrook River (z ≈ 16 ± 13.5)
+        ctx.beginPath();
+        for (let wx = -170; wx <= 112; wx += 8) {
+            const rz = 16.0 + Math.sin(wx * 0.045) * 1.35 - 13.4;
+            const px = toX(wx);
+            const py = toY(rz);
+            if (wx === -170) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        for (let wx = 112; wx >= -170; wx -= 8) {
+            const rz = 16.0 + Math.sin(wx * 0.045) * 1.35 + 13.4;
+            ctx.lineTo(toX(wx), toY(rz));
+        }
+        ctx.closePath();
+        ctx.fillStyle = "#1b6ca0";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(186, 230, 253, 0.42)";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        // 4. Goldshire Cobblestone & Dirt Roads (stopping cleanly at bridge ends)
+        ctx.strokeStyle = "#b8965a";
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.lineWidth = Math.max(2.5, 4.6 * scale);
+        const drawRoad = (pts) => {
+            ctx.beginPath();
+            pts.forEach(([rx, rz], idx) => {
+                if (idx === 0) ctx.moveTo(toX(rx), toY(rz));
+                else ctx.lineTo(toX(rx), toY(rz));
+            });
+            ctx.stroke();
+        };
+        drawRoad([[1.5, -30], [1.6, -5.5], [2.0, 0.58]]);
+        drawRoad([[-22.0, -11.5], [-10.0, -7.2], [1.2, -5.5], [26.0, -5.8], [48.5, -6.0]]);
+        drawRoad([[2.0, 31.42], [1.8, 39.0], [-10.0, 44.0], [-20.0, 47.0]]);
+
+        // 5. Coplanar Elwynn Stone-Wood Bridge (x = -2.2..6.2, z = 0.58..31.42)
+        const bx = toX(-2.3);
+        const by = toY(0.58);
+        const bw = Math.max(4.5, 8.6 * scale);
+        const bh = Math.max(8, 30.84 * scale);
+        ctx.fillStyle = "#8c5d32";
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 1.3;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        // 6. 2x Expanded Buildings & Landmarks (Pure WoW Cartography Roofs — No Text Boxes!)
+        const drawBuildingRect = (x0, z0, x1, z1, fill, stroke) => {
+            const px = toX(x0);
+            const py = toY(z0);
+            const pw = (x1 - x0) * scale;
+            const ph = (z1 - z0) * scale;
+            ctx.fillStyle = fill;
+            ctx.fillRect(px, py, pw, ph);
+            ctx.strokeStyle = stroke;
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(px, py, pw, ph);
+        };
+        // 2x Lion's Pride Inn
+        drawBuildingRect(-62, -92, -3, -11.5, "#3b587c", "#e2c779");
+        // 2x South-Bank Manor Home
+        drawBuildingRect(-53, 47.5, -9.5, 88.5, "#74492d", "#e2c779");
+        // 2x Goldshire Blacksmith
+        drawBuildingRect(47.5, -13.5, 62.5, 1.5, "#4b5563", "#cbd5e1");
+        // 2x Elwynn Watchtower
+        ctx.beginPath();
+        ctx.arc(toX(42.5), toY(-34.5), Math.max(3.2, 5.6 * scale), 0, Math.PI * 2);
+        ctx.fillStyle = "#526071";
+        ctx.fill();
+        ctx.strokeStyle = "#e2c779";
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Crossroads Wishing Well
+        ctx.beginPath();
+        ctx.arc(toX(1.2), toY(-5.5), Math.max(1.8, 2.2 * scale), 0, Math.PI * 2);
+        ctx.fillStyle = "#38bdf8";
+        ctx.fill();
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // 7. Camera View Cone
+        const lookAngle = Math.atan2(-Math.sin(snap.cameraYaw), -Math.cos(snap.cameraYaw));
+        const coneGrad = ctx.createRadialGradient(cx, cy, 2, cx, cy, 38);
+        coneGrad.addColorStop(0, "rgba(254, 240, 138, 0.28)");
+        coneGrad.addColorStop(1, "rgba(254, 240, 138, 0.0)");
+        ctx.fillStyle = coneGrad;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, 38, lookAngle - 0.44, lookAngle + 0.44);
+        ctx.closePath();
+        ctx.fill();
+
+        // 8. NPC Quest Markers (! / ?) on Minimap
+        for (const npc of snap.npcs) {
+            let nx = toX(npc.x);
+            let ny = toY(npc.z);
+            const dx = nx - cx;
+            const dy = ny - cy;
+            const dist = Math.hypot(dx, dy);
+            if (dist > R - 9) {
+                nx = cx + (dx / dist) * (R - 9);
+                ny = cy + (dy / dist) * (R - 9);
+            }
+            const isGold = npc.mode === "turnin" || npc.mode === "available" || npc.mode === "mentor_dispatch";
+            ctx.beginPath();
+            ctx.arc(nx, ny, 5.2, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(18, 12, 5, 0.88)";
+            ctx.fill();
+            ctx.strokeStyle = isGold ? "#facc15" : "#cbd5e1";
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+
+            ctx.fillStyle = isGold ? "#fde047" : "#e2e8f0";
+            ctx.font = "900 9px system-ui, sans-serif";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            const sym = npc.mode === "turnin" || npc.mode === "active"
+                ? "?"
+                : (npc.mode === "none" ? "•" : "!");
+            ctx.fillText(sym, nx, ny + 0.5);
+        }
+
+        // 9. Rotating WoW Silver-Gold Player Direction Arrow at Center
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(Math.PI - (snap.heroYaw || 0));
+        ctx.beginPath();
+        ctx.moveTo(0, -8.5);
+        ctx.lineTo(5.6, 6.2);
+        ctx.lineTo(0, 3.0);
+        ctx.lineTo(-5.6, 6.2);
+        ctx.closePath();
+        ctx.fillStyle = snap.isSwimming ? "#7dd3fc" : "#fef08a";
+        ctx.fill();
+        ctx.strokeStyle = "#1c1206";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+
+        // Inner Rim Vignette
+        const rimGrad = ctx.createRadialGradient(cx, cy, R - 10, cx, cy, R);
+        rimGrad.addColorStop(0, "rgba(0, 0, 0, 0)");
+        rimGrad.addColorStop(1, "rgba(8, 5, 2, 0.58)");
+        ctx.fillStyle = rimGrad;
+        ctx.fillRect(0, 0, W, H);
+
+        ctx.restore();
     }
 
     _isNoModalOpen() {
@@ -1047,6 +1318,25 @@ class CozyForestQuestApp {
         if (this.stageMentorDispatchBtn) {
             this.stageMentorDispatchBtn.classList.toggle("is-hidden", !isMentor);
         }
+        // Strict Mentor Rule (es7o2): Cloud Mentor has NO do-quest interface, ONLY Create Quest interface!
+        if (this.openLQuestLogBtn) {
+            this.openLQuestLogBtn.classList.toggle("is-hidden", isMentor);
+        }
+        const logTabBtn = document.querySelector('.wow-tab[data-tab="log"]');
+        if (logTabBtn) {
+            logTabBtn.classList.toggle("is-hidden", isMentor);
+        }
+        if (isMentor && this.activeTab === "log") {
+            this.activeTab = "camp";
+            if (this.tabViews.log) this.tabViews.log.classList.add("is-hidden");
+            if (this.tabViews.camp) this.tabViews.camp.classList.remove("is-hidden");
+        }
+        if (isMentor && this.wowQuestLogModal && !this.wowQuestLogModal.classList.contains("is-hidden")) {
+            this.wowQuestLogModal.classList.add("is-hidden");
+        }
+        if (isMentor && this.npcDialogModal && !this.npcDialogModal.classList.contains("is-hidden")) {
+            this.npcDialogModal.classList.add("is-hidden");
+        }
         if (this.logNewQuestBtn) {
             this.logNewQuestBtn.classList.toggle("is-hidden", !isMentor);
         }
@@ -1098,10 +1388,10 @@ class CozyForestQuestApp {
 
         // Sync top summary banner in "查看我的属性" directory
         if (this.attrHeroName) {
-            this.attrHeroName.textContent = h.name || "奎尔萨拉斯精灵领主";
+            this.attrHeroName.textContent = h.name || "奥术大法师";
             this.attrHeroTitle.textContent = rankTitle;
             this.attrCardLevel.textContent = `Lv.${h.level || 1}`;
-            this.attrCardBells.textContent = String(h.points || 0);
+            this.attrCardBells.textContent = `${h.points || 0} 金`;
             this.attrCardQuests.textContent = String(completedQuests.length);
             this.attrCardTotalSkill.textContent = String(totalSkillPts);
         }
@@ -1353,21 +1643,21 @@ class CozyForestQuestApp {
             {
                 key: "chair",
                 icon: ASSET_ICONS.rewards.rw_1,
-                loc: "我的家·壁炉暖火旁",
-                title: "壁炉软垫躺椅",
-                desc: isLying ? "你正舒舒服服躺在椅子上休息 Zzz" : "走过去躺在松软的长椅上放松片刻",
-                btnText: isLying ? "从躺椅起身" : "去椅子躺下",
+                loc: "我的家·东侧卧室",
+                title: "雕花橡木大床",
+                desc: isLying ? "你正笔直平躺在雕花大床上休息 Zzz" : "走过去笔直平躺在松软大床上放松片刻",
+                btnText: isLying ? "从大床起身" : "去大床躺下",
                 btnClass: isLying ? "wow-btn-stone wow-btn-sm" : "wow-btn-gold wow-btn-sm"
             },
             {
                 key: "cat",
-                icon: "/apps/wow-quest-log/assets/home-cat.webp",
-                loc: "我的家·天鹅绒猫垫 · 3种叫声 (5%稀有)",
-                title: "家养灵猫·咪咪",
+                icon: "/apps/wow-quest-log/assets/icon-reward-tiger.webp",
+                loc: "我的家·荆棘谷白虎之王",
+                title: "虎王邦加拉什",
                 desc: petCount > 0
-                    ? `已摸 ${petCount} 次 · 触发 5% 稀有叫声 ${rareCount} 次`
-                    : "摸摸猫咪会发出 3 种叫声，有 5% 几率触发稀有传说喵歌！",
-                btnText: "摸摸猫咪",
+                    ? `已抚摸 ${petCount} 次 · 触发王者虎啸 ${rareCount} 次`
+                    : "抚摸虎王邦加拉什会仰首发出威严的魔兽原版老虎咆哮！",
+                btnText: "摸摸邦加拉什",
                 btnClass: "wow-btn-gold wow-btn-sm"
             }
         ];
@@ -1428,8 +1718,8 @@ class CozyForestQuestApp {
             this.renderCamp();
             this.showLootToast(
                 lying
-                    ? "已在自家壁炉软垫躺椅惬意躺下（点击地面、按方向键或再点躺椅即可起身）"
-                    : "已从软垫躺椅精神饱满地起身！"
+                    ? "已在自家雕花橡木大床笔直躺平休息（点击地面、按方向键或再点大床即可起身）"
+                    : "已从雕花橡木大床精神饱满地起身！"
             );
             return;
         }
@@ -1440,7 +1730,7 @@ class CozyForestQuestApp {
             if (meowRes.isRare) {
                 h.catRareMeowCount = (Number(h.catRareMeowCount) || 0) + 1;
             }
-            const subText = `已摸 ${h.catPetCount} 次 · 稀有 ${h.catRareMeowCount || 0} 次`;
+            const subText = `已摸 ${h.catPetCount} 次 · 王者虎啸 ${h.catRareMeowCount || 0} 次`;
             if (this.world3d) {
                 this.world3d.triggerPetCatFeedback({
                     bubbleText: meowRes.bubble,
@@ -1465,26 +1755,14 @@ class CozyForestQuestApp {
         const completedCount = this.state.quests.filter((q) => q.status === "completed").length;
         const totalSkillPts = dims.reduce((acc, d) => acc + (Number(d.points) || 0), 0);
 
-        this.homeMirrorHeroName.textContent = `${h.name || "奎尔萨拉斯精灵领主"} · 宅邸奥术属性魔镜`;
-        this.homeMirrorHeroRank.textContent = `Lv.${h.level || 1} ${getHeroRankTitle(h.level)}`;
+        this.homeMirrorHeroName.textContent = `${h.name || "奥术大法师"} · 角色属性`;
+        this.homeMirrorHeroRank.textContent = `等级 ${h.level || 1}  ${getHeroRankTitle(h.level)}`;
 
         this.homeMirrorStatsRow.innerHTML = `
-            <div class="attr-stat-pill">
-                <div class="num">Lv.${h.level || 1}</div>
-                <div class="lbl">英雄等级</div>
-            </div>
-            <div class="attr-stat-pill">
-                <div class="num" style="color: #facc15;">${h.points || 0}</div>
-                <div class="lbl">持有金</div>
-            </div>
-            <div class="attr-stat-pill">
-                <div class="num">${completedCount}</div>
-                <div class="lbl">累计凯旋委托</div>
-            </div>
-            <div class="attr-stat-pill">
-                <div class="num" style="color: #38bdf8;">${totalSkillPts}</div>
-                <div class="lbl">全维属性总点</div>
-            </div>
+            <div class="wow-classic-stat-row"><span>英雄等级</span><strong>Lv.${h.level || 1}</strong></div>
+            <div class="wow-classic-stat-row"><span>持有金</span><strong>${h.points || 0} 金</strong></div>
+            <div class="wow-classic-stat-row"><span>已完成任务</span><strong>${completedCount}</strong></div>
+            <div class="wow-classic-stat-row"><span>属性总点数</span><strong>${totalSkillPts}</strong></div>
         `;
 
         this.homeMirrorDimsList.innerHTML = "";
@@ -1496,27 +1774,25 @@ class CozyForestQuestApp {
             const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
 
             const card = document.createElement("div");
-            card.className = "dim-row-card";
-            card.style.padding = "9px 12px";
+            card.className = "wow-classic-skill-item";
             card.innerHTML = `
-                <div class="dim-row-top" style="margin-bottom:6px;">
-                    <div class="dim-title-group" style="font-size:14px;">
-                        <div class="dim-icon-box" style="width:34px;height:34px;">
-                            <img src="${iconSrc}" alt="${dim.name}" class="dim-icon-img" />
-                        </div>
-                        <span style="color:${dim.color || "#38bdf8"};">${dim.name}</span>
-                        <span class="dim-lv-badge">Lv.${lv}</span>
-                    </div>
-                    <strong style="color:var(--wood-dark); font-size:12.5px;">${pts} 点 (${inLvPts}/20)</strong>
+                <div class="wow-classic-skill-head">
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                        <img src="${iconSrc}" alt="" style="width:20px;height:20px;border-radius:3px;border:1px solid #4a2e10;object-fit:cover;" />
+                        <span>${dim.name}</span>
+                        <span style="font-size:11.5px;color:#5c3208;">(等级 ${lv})</span>
+                    </span>
+                    <span style="font-size:12px;color:#3b1e06;">总计 ${pts}</span>
                 </div>
-                <div class="dim-prof-track" style="height:10px;">
-                    <div class="dim-prof-fill" style="width:${pct}%; background:${dim.color || "#38bdf8"};"></div>
+                <div class="wow-classic-skill-bar-outer">
+                    <div class="wow-classic-skill-bar-fill" style="width:${pct}%;"></div>
+                    <span class="wow-classic-skill-bar-text">${inLvPts} / 20</span>
                 </div>
             `;
             this.homeMirrorDimsList.appendChild(card);
         }
 
-        this._renderAstrolabeCanvas(dims, this.homeAstrolabeCanvas, 94);
+        this._renderAstrolabeCanvas(dims, this.homeAstrolabeCanvas, 84);
         this.homeAttrMirrorModal.classList.remove("is-hidden");
     }
 
@@ -1543,6 +1819,15 @@ class CozyForestQuestApp {
         if (!npc) return;
 
         this.world3d?.clearMoveKeys();
+
+        // STRICT RULE (es7o2: 云端导师不能做任务，没有做任务界面，只有创建任务的界面):
+        // Clicking any NPC while in Cloud Mentor mode opens ONLY the Create Quest dialog targeted to that NPC!
+        if (this.isMentorMode()) {
+            this.npcDialogModal.classList.add("is-hidden");
+            this.openQuestForm({ defaultNpcId: npc.id });
+            return;
+        }
+
         if (!skipOpenSfx) {
             this.sfx.playQuestOpen();
         }
@@ -1775,17 +2060,7 @@ class CozyForestQuestApp {
             opts.appendChild(newQuestRow);
         }
 
-        // Classic WoW Gossip Option to Open "L" Quest Log
-        const openLogRow = document.createElement("button");
-        openLogRow.type = "button";
-        openLogRow.className = "wow-gossip-option-btn";
-        openLogRow.innerHTML = `<span class="wow-gossip-sym is-bag">志</span><span>翻阅全部任务日志 (L)。</span>`;
-        openLogRow.addEventListener("click", () => {
-            this.npcDialogModal.classList.add("is-hidden");
-            this.toggleClassicQuestLog(true);
-        });
-        opts.appendChild(openLogRow);
-
+        // Removed "翻阅全部任务日志 (L)" row per user request (flt64: 接任务的界面去掉“翻阅全部任务日志”这个栏目)
         this.npcDialogBody.appendChild(opts);
 
         this._setNpcFooterButtons([
@@ -1796,26 +2071,27 @@ class CozyForestQuestApp {
         ], true);
     }
 
-    /* State B: 1:1 Classic WoW Specific Quest Detail Parchment Page (u3q2i - 01_截屏2026-12-11_11.30.58.png) */
+    /* State B: 1:1 Classic WoW Specific Quest Detail Parchment Page — Pure Quest Content Only (o7g9c) */
     _renderClassicQuestDetailParchment(npc, quest) {
         this.npcDialogBody.innerHTML = "";
         const basePts = Math.max(1, Math.floor(Number(quest.status === "completed" ? quest.settledPoints : quest.basePoints) || 50));
         const baseXp = Math.max(10, Math.floor(Number(quest.status === "completed" ? quest.settledXp : quest.baseXp) || Math.round(basePts * 1.2)));
-        const plan = (quest.status === "completed" ? quest.settledSkills : quest.skillPlan) || {};
 
         const titleEl = document.createElement("h3");
         titleEl.className = "wow-qdetail-title";
         titleEl.textContent = quest.title;
         this.npcDialogBody.appendChild(titleEl);
 
-        const descEl = document.createElement("p");
-        descEl.className = "wow-qdetail-desc";
-        descEl.textContent = quest.description || `这是你在【${npc.locationBadge} · ${npc.name}】处立下的${quest.isDaily ? "日常试炼" : "战役委托"}。所有约定目标与奖赏均已锁定，完成后可直接完成任务领取赏金与经验！`;
-        this.npcDialogBody.appendChild(descEl);
+        if (quest.description && quest.description.trim()) {
+            const descEl = document.createElement("p");
+            descEl.className = "wow-qdetail-desc";
+            descEl.textContent = quest.description.trim();
+            this.npcDialogBody.appendChild(descEl);
+        }
 
         const objH = document.createElement("h4");
         objH.className = "wow-qdetail-h";
-        objH.textContent = "任务目标";
+        objH.textContent = "任务内容";
         this.npcDialogBody.appendChild(objH);
 
         const objWrap = document.createElement("div");
@@ -1836,7 +2112,7 @@ class CozyForestQuestApp {
         const goldLine = document.createElement("div");
         goldLine.className = "wow-qdetail-reward-line";
         goldLine.innerHTML = `
-            <span>你将得到：</span>
+            <span>赏金：</span>
             <span class="wow-qdetail-num">${basePts}</span>
             <img src="${ASSET_ICONS.goldCoin}" alt="金" style="width:20px;height:20px;border-radius:50%;object-fit:cover;" />
             <span style="font-size:13.5px;font-weight:800;">金</span>
@@ -1847,19 +2123,6 @@ class CozyForestQuestApp {
         xpLine.className = "wow-qdetail-reward-line";
         xpLine.innerHTML = `<span>经验值：</span><span class="wow-qdetail-num">${baseXp}</span>`;
         this.npcDialogBody.appendChild(xpLine);
-
-        const skillParts = [];
-        for (const dim of this.state.dimensions || []) {
-            const val = Math.max(0, Math.floor(Number(plan[dim.id]) || 0));
-            if (val > 0) skillParts.push(`${dim.name} +${val}`);
-        }
-        if (skillParts.length > 0) {
-            const skLine = document.createElement("div");
-            skLine.className = "wow-qdetail-reward-line";
-            skLine.style.fontSize = "13.5px";
-            skLine.textContent = `属性成长： ${skillParts.join("  ·  ")}`;
-            this.npcDialogBody.appendChild(skLine);
-        }
 
         if (quest.status === "active") {
             const optFold = document.createElement("details");
@@ -1946,6 +2209,13 @@ class CozyForestQuestApp {
     /* ================= Classic WoW "L" Key Quest Log Panel (fcryp & l03ky) ================= */
 
     toggleClassicQuestLog(forceOpen = null) {
+        // Cloud Mentor has NO do-quest panel, ONLY Create Quest interface (es7o2)!
+        if (this.isMentorMode()) {
+            if (forceOpen !== false) {
+                this.openQuestForm();
+            }
+            return;
+        }
         if (!this.wowQuestLogModal) return;
         const isHidden = this.wowQuestLogModal.classList.contains("is-hidden");
         const nextOpen = forceOpen !== null ? Boolean(forceOpen) : isHidden;
@@ -2598,32 +2868,34 @@ class CozyForestQuestApp {
             const pts = Number(dim.points) || 0;
             const dimLv = Math.floor(pts / 20) + 1;
             const inLvPts = pts % 20;
-            const pct = Math.round((inLvPts / 20) * 100);
+            const pct = Math.min(100, Math.round((inLvPts / 20) * 100));
             const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
 
             const card = document.createElement("div");
-            card.className = "dim-row-card";
+            card.className = "wow-classic-skill-item";
 
-            const top = document.createElement("div");
-            top.className = "dim-row-top";
+            const head = document.createElement("div");
+            head.className = "wow-classic-skill-head";
 
-            const left = document.createElement("div");
-            left.className = "dim-title-group";
+            const left = document.createElement("span");
+            left.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
             left.innerHTML = `
-                <div class="dim-icon-box"><img src="${iconSrc}" alt="${dim.name}" class="dim-icon-img" /></div>
-                <span style="color:${dim.color || "#38a169"};">${dim.name}</span>
-                <span class="dim-lv-badge">Lv.${dimLv}</span>
+                <img src="${iconSrc}" alt="${dim.name}" style="width:20px;height:20px;border-radius:3px;border:1px solid #4a2e10;object-fit:cover;" />
+                <span>${dim.name}</span>
+                <span style="font-size:11.5px;color:#5c3208;">(等级 ${dimLv})</span>
             `;
 
             const right = document.createElement("div");
-            right.style.display = "flex";
-            right.style.alignItems = "center";
-            right.style.gap = "8px";
-            right.innerHTML = `<strong style="color:var(--wood-dark); font-size:13.5px;">累计 ${pts} 点 (${inLvPts}/20)</strong>`;
+            right.style.cssText = "display:inline-flex;align-items:center;gap:6px;";
+            const totalSpan = document.createElement("span");
+            totalSpan.style.cssText = "font-size:12px;color:#3b1e06;";
+            totalSpan.textContent = `总计 ${pts}`;
+            right.appendChild(totalSpan);
 
             const editBtn = document.createElement("button");
             editBtn.type = "button";
-            editBtn.className = "wow-btn-stone wow-btn-sm";
+            editBtn.className = "wow-classic-red-btn";
+            editBtn.style.cssText = "min-width:44px;height:22px;padding:0 8px;font-size:11px;";
             editBtn.textContent = "编辑";
             editBtn.addEventListener("click", () => this.openDimensionForm(dim));
             right.appendChild(editBtn);
@@ -2631,7 +2903,8 @@ class CozyForestQuestApp {
             if (dims.length > 3) {
                 const delBtn = document.createElement("button");
                 delBtn.type = "button";
-                delBtn.className = "wow-btn-stone wow-btn-sm";
+                delBtn.className = "wow-classic-red-btn";
+                delBtn.style.cssText = "min-width:26px;height:22px;padding:0 6px;font-size:11px;";
                 delBtn.textContent = "✕";
                 delBtn.title = "删除此属性";
                 delBtn.addEventListener("click", async () => {
@@ -2644,23 +2917,20 @@ class CozyForestQuestApp {
                 right.appendChild(delBtn);
             }
 
-            top.append(left, right);
-            card.appendChild(top);
+            head.append(left, right);
+            card.appendChild(head);
 
-            const track = document.createElement("div");
-            track.className = "dim-prof-track";
-            const fill = document.createElement("div");
-            fill.className = "dim-prof-fill";
-            fill.style.width = `${pct}%`;
-            fill.style.background = dim.color || "#38a169";
-            track.appendChild(fill);
-            card.appendChild(track);
+            const barOuter = document.createElement("div");
+            barOuter.className = "wow-classic-skill-bar-outer";
+            barOuter.innerHTML = `
+                <div class="wow-classic-skill-bar-fill" style="width:${pct}%;"></div>
+                <span class="wow-classic-skill-bar-text">${inLvPts} / 20</span>
+            `;
+            card.appendChild(barOuter);
 
             if (dim.desc) {
                 const dEl = document.createElement("div");
-                dEl.style.fontSize = "12px";
-                dEl.style.color = "var(--ink-sub)";
-                dEl.style.marginTop = "6px";
+                dEl.style.cssText = "font-size:11.5px;color:#4a2b0d;margin-top:4px;";
                 dEl.textContent = dim.desc;
                 card.appendChild(dEl);
             }
@@ -3027,16 +3297,13 @@ class CozyForestQuestApp {
         rTag.textContent = RARITY_LABELS[q.rarity] || "轻松日常";
         const cTag = document.createElement("span");
         cTag.className = "parchment-tag";
-        cTag.textContent = q.isDaily ? "日常试炼委托" : "单次战役委托";
-        const nTag = document.createElement("span");
-        nTag.className = "parchment-tag";
-        nTag.textContent = `${npc.locationBadge} · ${npc.name}`;
-        tags.append(rTag, cTag, nTag);
+        cTag.textContent = q.isDaily ? "日常任务" : "主线任务";
+        tags.append(rTag, cTag);
 
         if (q.completedMonth) {
             const mTag = document.createElement("span");
             mTag.className = "parchment-tag";
-            mTag.textContent = `归档月份：${formatMonthLabel(q.completedMonth)}`;
+            mTag.textContent = `完成月份：${formatMonthLabel(q.completedMonth)}`;
             tags.appendChild(mTag);
         }
 
@@ -3049,7 +3316,7 @@ class CozyForestQuestApp {
         if (q.description) {
             const dTitle = document.createElement("div");
             dTitle.className = "parchment-section-title";
-            dTitle.textContent = "委托说明";
+            dTitle.textContent = "任务内容";
             const desc = document.createElement("p");
             desc.className = "parchment-desc";
             desc.textContent = q.description;
@@ -3058,7 +3325,7 @@ class CozyForestQuestApp {
 
         const oTitle = document.createElement("div");
         oTitle.className = "parchment-section-title";
-        oTitle.textContent = "执行目标（创建时锁定 · 只读）";
+        oTitle.textContent = "任务目标";
         const oList = document.createElement("div");
         oList.className = "turnin-objectives-readonly";
 
@@ -3077,22 +3344,13 @@ class CozyForestQuestApp {
 
         const rTitle = document.createElement("div");
         rTitle.className = "parchment-section-title";
-        rTitle.textContent = q.status === "completed" ? "结算奖励与个人属性成长" : "约定奖励与属性成长（创建时锁定 · 不可更改）";
-
-        const skillsMap = q.status === "completed" ? (q.settledSkills || {}) : (q.skillPlan || {});
-        const skillLabels = Object.entries(skillsMap)
-            .filter(([, v]) => Number(v) > 0)
-            .map(([dimId, v]) => {
-                const dim = (this.state.dimensions || []).find((d) => d.id === dimId);
-                return dim ? `${dim.name} +${v}` : "";
-            })
-            .filter(Boolean);
+        rTitle.textContent = "任务奖赏";
 
         const rBox = document.createElement("div");
         rBox.className = "parchment-reward-box";
         const ptsVal = q.status === "completed" ? q.settledPoints : q.basePoints;
         const xpVal = q.status === "completed" ? (q.settledXp || 0) : (q.baseXp || Math.round(ptsVal * 1.2));
-        rBox.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${ptsVal} 金  ·  ${xpVal} XP${skillLabels.length ? `  ·  ${skillLabels.join(" / ")}` : ""}</span>`;
+        rBox.innerHTML = `<img src="${ASSET_ICONS.goldCoin}" alt="" class="ai-icon-inline" /><span>${ptsVal} 金  ·  ${xpVal} 经验</span>`;
         this.questDetailPane.append(rTitle, rBox);
 
         if (q.status === "completed") {
@@ -3100,7 +3358,7 @@ class CozyForestQuestApp {
                 const noteP = document.createElement("p");
                 noteP.className = "parchment-desc";
                 noteP.style.marginTop = "10px";
-                noteP.textContent = `收获备注：${q.settleNote}`;
+                noteP.textContent = `备注：${q.settleNote}`;
                 this.questDetailPane.appendChild(noteP);
             }
 
@@ -3108,7 +3366,7 @@ class CozyForestQuestApp {
             if (proofs.length > 0) {
                 const pTitle = document.createElement("div");
                 pTitle.className = "parchment-section-title";
-                pTitle.textContent = "归档的打卡文件（已存入打卡资料库）";
+                pTitle.textContent = "归档文件";
                 const grid = document.createElement("div");
                 grid.style.display = "flex";
                 grid.style.flexWrap = "wrap";
@@ -3137,12 +3395,6 @@ class CozyForestQuestApp {
                         grid.appendChild(fBtn);
                     }
                 }
-            } else {
-                const modeNote = document.createElement("p");
-                modeNote.className = "parchment-desc";
-                modeNote.style.marginTop = "10px";
-                modeNote.textContent = "交付方式：快捷交付（免传照片/截图/文件，按立约奖励直接结算）";
-                this.questDetailPane.appendChild(modeNote);
             }
 
             if (this.isMentorMode()) {
@@ -3151,43 +3403,37 @@ class CozyForestQuestApp {
                 const repeatBtn = document.createElement("button");
                 repeatBtn.type = "button";
                 repeatBtn.className = "wow-btn-crimson";
-                repeatBtn.textContent = "✦ 云端导师：再次向该 NPC 派发同款任务";
+                repeatBtn.textContent = "✦ 云端导师：再次派发此任务";
                 repeatBtn.addEventListener("click", () => this._cloneQuestAsActive(q));
                 actBar.appendChild(repeatBtn);
                 this.questDetailPane.appendChild(actBar);
             }
-        } else {
+        } else if (!this.isMentorMode()) {
             const actBar = document.createElement("div");
             actBar.className = "parchment-actions";
 
             const quickTurnInBtn = document.createElement("button");
             quickTurnInBtn.type = "button";
             quickTurnInBtn.className = "wow-btn-gold";
-            quickTurnInBtn.textContent = `快捷交付 · 立即领赏 (+${q.basePoints} 金)`;
+            quickTurnInBtn.textContent = `完成任务 (+${q.basePoints} 金)`;
             quickTurnInBtn.addEventListener("click", () => {
                 this.stagedProofs = [];
                 this._completeQuestTurnIn(q);
             });
 
-            const goTurnInBtn = document.createElement("button");
-            goTurnInBtn.type = "button";
-            goTurnInBtn.className = "wow-btn-crimson wow-btn-sm";
-            goTurnInBtn.textContent = `去${npc.locationBadge}找 ${npc.name} 交付`;
-            goTurnInBtn.addEventListener("click", () => this.approachAndInteractNpc(npc.id, q.id));
-
             const delBtn = document.createElement("button");
             delBtn.type = "button";
             delBtn.className = "wow-btn-stone wow-btn-sm";
-            delBtn.textContent = "放弃委托";
+            delBtn.textContent = "放弃任务";
             delBtn.addEventListener("click", async () => {
-                if (confirm(`确定要放弃并删除委托「${q.title}」吗？`)) {
+                if (confirm(`确定要放弃任务「${q.title}」吗？`)) {
                     this.state.quests = this.state.quests.filter((x) => x.id !== q.id);
                     await saveGameState(this.state);
                     this.renderAll();
                 }
             });
 
-            actBar.append(quickTurnInBtn, goTurnInBtn, delBtn);
+            actBar.append(quickTurnInBtn, delBtn);
             this.questDetailPane.appendChild(actBar);
         }
     }
