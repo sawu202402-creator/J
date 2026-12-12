@@ -27,10 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.9.0";
+} from "/apps/wow-quest-log/wow_models.js?v=7.0.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.9.0";
+const WOW_ASSET_VER = "7.0.0";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
@@ -316,6 +316,8 @@ export class CozyForestWorld3D {
         onSwimSplash,
         onShapeshift,
         onToggleTigerMount,
+        onGatlingPeaFire,
+        initialGatlingPeaPose,
         isNpcInteractLocked
     }) {
         this.container = container;
@@ -331,6 +333,8 @@ export class CozyForestWorld3D {
         this.onSwimSplash = onSwimSplash;
         this.onShapeshift = onShapeshift;
         this.onToggleTigerMount = onToggleTigerMount;
+        this.onGatlingPeaFire = onGatlingPeaFire;
+        this.initialGatlingPeaPose = initialGatlingPeaPose || null;
         this.isNpcInteractLocked = isNpcInteractLocked;
 
         this.webglReady = false;
@@ -339,8 +343,9 @@ export class CozyForestWorld3D {
         this.activeBuildingZone = "yard"; // "yard" | "inn" | "home"
 
         this.clock = new THREE.Clock();
-        this.heroPos = new THREE.Vector3(0.8, getElwynnTerrainHeight(0.8, -2.8), -2.8);
-        this.heroFacingYaw = 3.08;
+        // Step protagonist 1.7m behind default standing spot (0.8, -2.8) so the newly placed Gatling Pea at (0.8, -2.8) stands right in front of the player!
+        this.heroPos = new THREE.Vector3(2.0, getElwynnTerrainHeight(2.0, -1.3), -1.3);
+        this.heroFacingYaw = -2.48;
         this.heroTarget = null;
         this.heroWaypointQueue = [];
         this.heroArriveCallback = null;
@@ -1555,6 +1560,34 @@ export class CozyForestWorld3D {
             this.walkToAndMountTiger();
         });
         this.labelsLayer.appendChild(this.yardTigerLabelEl);
+
+        // Plants vs. Zombies 3D Gatling Pea (机枪射手, og70m: 在我站的位置放一个机枪射手)!
+        // Default placed right on the protagonist's exact standing coordinate (0.8, y, -2.8), or saved custom standing pose!
+        this.gatlingPeaShots = [];
+        this.gatlingPeaSplatPuffs = [];
+        this.gatlingPeaGroup = this._createPvzGatlingPea3D();
+        const initGp = this.initialGatlingPeaPose;
+        const gpX = Number.isFinite(Number(initGp?.x)) ? Number(initGp.x) : 0.8;
+        const gpZ = Number.isFinite(Number(initGp?.z)) ? Number(initGp.z) : -2.8;
+        const gpY = Number.isFinite(Number(initGp?.y))
+            ? Number(initGp.y)
+            : this._getWalkSurfaceElevation(gpX, gpZ, false);
+        const gpYaw = Number.isFinite(Number(initGp?.yaw)) ? Number(initGp.yaw) : -1.15;
+        this.gatlingPeaZone = initGp?.zone || this._detectBuildingZone(gpX, gpZ);
+        this.gatlingPeaGroup.position.set(gpX, gpY, gpZ);
+        this.gatlingPeaGroup.rotation.y = gpYaw;
+        this.yardGroup.add(this.gatlingPeaGroup);
+
+        this.gatlingPeaLabelEl = document.createElement("button");
+        this.gatlingPeaLabelEl.type = "button";
+        this.gatlingPeaLabelEl.className = "char3d-floating-label is-npc has-turnin";
+        this.gatlingPeaLabelEl.style.display = "none";
+        this.gatlingPeaLabelEl.innerHTML = `<span class="char3d-name">机枪射手</span><span class="char3d-sub">&lt;四管豌豆卫士 · 点击齐射 / 按G移至脚下&gt;</span>`;
+        this.gatlingPeaLabelEl.addEventListener("click", (ev) => {
+            ev.stopPropagation();
+            this.triggerGatlingPeaVolley(8, true);
+        });
+        this.labelsLayer.appendChild(this.gatlingPeaLabelEl);
 
         // NPC 1: Illidan Stormrage (伊利丹·怒风, solo without flanking soldiers — ra9e2) inside East Lion's Pride Inn Grand Hall (16.2, 0.44, -36.5)!
         const marshalGroup = new THREE.Group();
@@ -2792,6 +2825,284 @@ export class CozyForestWorld3D {
         this._dhAirBursts.push({ mesh: ring, age: 0, maxAge: 0.48, maxScale });
     }
 
+    /**
+     * Builds an Iconic 3D Plants vs. Zombies Gatling Pea (机枪射手 — og70m):
+     * - 4 lush emerald base leaves, S-curved flexible green stem, glossy lime pea head + back leaf sprout
+     * - Fierce determined PvZ eyes + angled dark eyebrows under an olive-drab steel Brodie/M1 military combat helmet + chinstrap
+     * - Flared trumpet snout housing a 4-barrel rotating gunmetal Gatling cannon that fires rapid 4-pea volleys!
+     */
+    _createPvzGatlingPea3D() {
+        const root = new THREE.Group();
+
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x35a81c, roughness: 0.48, side: THREE.DoubleSide });
+        const darkGreenMat = new THREE.MeshStandardMaterial({ color: 0x1f6e0f, roughness: 0.55 });
+        const stemMat = new THREE.MeshStandardMaterial({ color: 0x45b822, roughness: 0.42 });
+        const headMat = new THREE.MeshStandardMaterial({ color: 0x6ce026, roughness: 0.30, metalness: 0.04 });
+        const helmetMat = new THREE.MeshStandardMaterial({ color: 0x3f5232, roughness: 0.40, metalness: 0.48 });
+        const strapMat = new THREE.MeshStandardMaterial({ color: 0x2a1c11, roughness: 0.78 });
+        const barrelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.24, metalness: 0.85 });
+        const boreMat = new THREE.MeshBasicMaterial({ color: 0x090d16 });
+        const eyeWhiteMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+        const flashMat = new THREE.MeshBasicMaterial({
+            color: 0xbef264,
+            transparent: true,
+            opacity: 0.0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        // 1. Four Lush Base Leaves
+        const leafRing = new THREE.Group();
+        leafRing.position.y = 0.04;
+        const leafShape = new THREE.Shape();
+        leafShape.moveTo(0, 0);
+        leafShape.quadraticCurveTo(0.24, 0.18, 0.0, 0.58);
+        leafShape.quadraticCurveTo(-0.24, 0.18, 0, 0);
+        const leafGeo = new THREE.ShapeGeometry(leafShape, 10);
+        leafGeo.rotateX(-Math.PI / 2);
+        const leaves = [];
+        for (let i = 0; i < 4; i++) {
+            const lp = new THREE.Group();
+            lp.rotation.y = (i * Math.PI) / 2 + 0.38;
+            const lm = new THREE.Mesh(leafGeo, leafMat);
+            lm.rotation.x = -0.18;
+            lm.castShadow = true;
+            const vein = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.48), darkGreenMat);
+            vein.position.set(0, 0.05, 0.24);
+            vein.rotation.x = 0.18;
+            lp.add(lm, vein);
+            leafRing.add(lp);
+            leaves.push(lp);
+        }
+        root.add(leafRing);
+
+        // 2. Flexible S-Curved Stem Pivot
+        const stemPivot = new THREE.Group();
+        const stemCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.0, 0.0),
+            new THREE.Vector3(0, 0.34, -0.09),
+            new THREE.Vector3(0, 0.70, 0.04),
+            new THREE.Vector3(0, 1.00, 0.0)
+        ]);
+        const stemMesh = new THREE.Mesh(new THREE.TubeGeometry(stemCurve, 18, 0.088, 12, false), stemMat);
+        stemMesh.castShadow = true;
+        const neckCollar = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.10, 0.12, 14), darkGreenMat);
+        neckCollar.position.set(0, 0.98, 0);
+        stemPivot.add(stemMesh, neckCollar);
+        root.add(stemPivot);
+
+        // 3. Head + Military Helmet + 4-Barrel Gatling Snout
+        const headPivot = new THREE.Group();
+        headPivot.position.set(0, 1.24, 0.02);
+        stemPivot.add(headPivot);
+
+        const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 20), headMat);
+        headSphere.scale.set(0.96, 0.94, 1.08);
+        headSphere.castShadow = true;
+        headPivot.add(headSphere);
+
+        // Back-of-head curved leaf sprout
+        const backLeaf = new THREE.Mesh(leafGeo, leafMat);
+        backLeaf.scale.setScalar(0.55);
+        backLeaf.position.set(0, -0.02, -0.35);
+        backLeaf.rotation.set(-0.45, Math.PI, 0);
+        headPivot.add(backLeaf);
+
+        // Fierce Determined PvZ Eyes + Furrowed Combat Eyebrows
+        for (const side of [-1, 1]) {
+            const eye = new THREE.Mesh(new THREE.SphereGeometry(0.064, 14, 12), boreMat);
+            eye.scale.set(0.88, 1.12, 0.65);
+            eye.position.set(side * 0.145, 0.045, 0.325);
+            const highlight = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), eyeWhiteMat);
+            highlight.position.set(side * 0.132, 0.072, 0.365);
+            const brow = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.036, 0.055), strapMat);
+            brow.position.set(side * 0.145, 0.132, 0.34);
+            brow.rotation.z = -side * 0.28;
+            headPivot.add(eye, highlight, brow);
+        }
+
+        // Military Olive-Steel Combat Helmet + Flared Brim + Leather Chinstrap
+        const helmetGroup = new THREE.Group();
+        helmetGroup.position.set(0, 0.07, -0.01);
+        helmetGroup.rotation.x = -0.10;
+        const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(0.395, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.55),
+            helmetMat
+        );
+        dome.scale.set(1.03, 0.90, 1.10);
+        dome.castShadow = true;
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.485, 0.042, 24), helmetMat);
+        brim.position.y = 0.03;
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.405, 0.408, 0.048, 24), strapMat);
+        band.position.y = 0.07;
+        helmetGroup.add(dome, brim, band);
+        headPivot.add(helmetGroup);
+
+        const chinStrap = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.020, 8, 20, Math.PI), strapMat);
+        chinStrap.rotation.z = Math.PI;
+        chinStrap.rotation.x = 0.15;
+        chinStrap.position.set(0, 0.02, 0.02);
+        headPivot.add(chinStrap);
+
+        // Flared Green Trumpet Snout + Mouth Cavity
+        const snoutTube = new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.15, 0.27, 20), headMat);
+        snoutTube.rotation.x = Math.PI / 2;
+        snoutTube.position.set(0, -0.05, 0.40);
+        snoutTube.castShadow = true;
+        const snoutLip = new THREE.Mesh(new THREE.TorusGeometry(0.185, 0.046, 12, 24), headMat);
+        snoutLip.position.set(0, -0.05, 0.52);
+        const mouthHole = new THREE.Mesh(new THREE.CircleGeometry(0.165, 20), boreMat);
+        mouthHole.position.set(0, -0.05, 0.522);
+        headPivot.add(snoutTube, snoutLip, mouthHole);
+
+        // 4-Barrel Spinning Gunmetal Gatling Rotor Assembly!
+        const gatlingRotor = new THREE.Group();
+        gatlingRotor.position.set(0, -0.05, 0.53);
+        const centerAxle = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 0.46, 10), barrelMat);
+        centerAxle.rotation.x = Math.PI / 2;
+        centerAxle.position.z = 0.20;
+        const clampBack = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.038, 18), barrelMat);
+        clampBack.rotation.x = Math.PI / 2;
+        clampBack.position.z = 0.10;
+        const clampFront = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.042, 18), barrelMat);
+        clampFront.rotation.x = Math.PI / 2;
+        clampFront.position.z = 0.33;
+        gatlingRotor.add(centerAxle, clampBack, clampFront);
+
+        const offsets = [
+            [0.058, 0.058],
+            [-0.058, 0.058],
+            [-0.058, -0.058],
+            [0.058, -0.058]
+        ];
+        for (const [bx, by] of offsets) {
+            const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.46, 12), barrelMat);
+            barrel.rotation.x = Math.PI / 2;
+            barrel.position.set(bx, by, 0.21);
+            barrel.castShadow = true;
+            const tipRing = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 8, 12), barrelMat);
+            tipRing.position.set(bx, by, 0.44);
+            const bore = new THREE.Mesh(new THREE.CircleGeometry(0.026, 10), boreMat);
+            bore.position.set(bx, by, 0.443);
+            gatlingRotor.add(barrel, tipRing, bore);
+        }
+
+        const muzzleFlash = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), flashMat);
+        muzzleFlash.scale.set(1.0, 1.0, 1.45);
+        muzzleFlash.position.set(0, 0, 0.48);
+        gatlingRotor.add(muzzleFlash);
+        headPivot.add(gatlingRotor);
+
+        root.traverse((c) => {
+            if (c.isMesh) c.userData.isGatlingPea = true;
+        });
+
+        root.userData = {
+            isGatlingPeaRoot: true,
+            leaves,
+            stemPivot,
+            headPivot,
+            gatlingRotor,
+            muzzleFlash,
+            burstQueue: 4,
+            shotCooldown: 0.15,
+            nextVolleyTimer: 2.6,
+            recoil: 0,
+            flashAlpha: 0,
+            barrelIdx: 0
+        };
+        return root;
+    }
+
+    triggerGatlingPeaVolley(numShots = 4, notifyUser = false) {
+        if (!this.gatlingPeaGroup?.userData) return false;
+        const ud = this.gatlingPeaGroup.userData;
+        ud.burstQueue = Math.min(12, Math.max(ud.burstQueue, numShots));
+        ud.shotCooldown = 0.01;
+        ud.nextVolleyTimer = 2.9;
+        if (notifyUser) {
+            this.onGatlingPeaFire?.({ shots: numShots, manual: true });
+        }
+        return true;
+    }
+
+    deployGatlingPeaAtHeroPosition() {
+        if (!this.gatlingPeaGroup) return null;
+        const gx = Number(this.heroPos.x.toFixed(3));
+        const gz = Number(this.heroPos.z.toFixed(3));
+        const gy = Number((this.isHeroSwimming ? WATER_SURFACE_Y : this.heroPos.y).toFixed(3));
+        const yaw = Number(this.heroFacingYaw.toFixed(3));
+        const zone = this.activeBuildingZone || this._detectBuildingZone(gx, gz);
+
+        this.gatlingPeaZone = zone;
+        this.gatlingPeaGroup.position.set(gx, gy, gz);
+        this.gatlingPeaGroup.rotation.y = yaw;
+        this._spawnDemonHunterAirBurst(0x6ce026, 1.55);
+        this.triggerGatlingPeaVolley(4, false);
+        return { x: gx, y: gy, z: gz, yaw, zone };
+    }
+
+    _spawnGatlingPeaProjectile() {
+        if (!this.gatlingPeaGroup) return;
+        if (!this._peaProjGeo) {
+            this._peaProjGeo = new THREE.SphereGeometry(0.108, 12, 10);
+            this._peaProjMat = new THREE.MeshStandardMaterial({
+                color: 0x7ef52c,
+                emissive: 0x3eb800,
+                emissiveIntensity: 0.65,
+                roughness: 0.22
+            });
+        }
+        const ud = this.gatlingPeaGroup.userData;
+        const barrelAngles = [0.25 * Math.PI, 0.75 * Math.PI, 1.25 * Math.PI, 1.75 * Math.PI];
+        const ang = barrelAngles[(ud.barrelIdx++) % 4] + ud.gatlingRotor.rotation.z;
+        const localMuzzle = new THREE.Vector3(
+            Math.cos(ang) * 0.06,
+            1.19 + Math.sin(ang) * 0.06,
+            0.98
+        );
+        this.gatlingPeaGroup.updateMatrixWorld(true);
+        const worldMuzzle = localMuzzle.applyMatrix4(this.gatlingPeaGroup.matrixWorld);
+        const yaw = this.gatlingPeaGroup.rotation.y;
+        const speed = 19.5;
+        const pea = new THREE.Mesh(this._peaProjGeo, this._peaProjMat);
+        pea.position.copy(worldMuzzle);
+        this.scene.add(pea);
+        this.gatlingPeaShots.push({
+            mesh: pea,
+            vx: Math.sin(yaw) * speed,
+            vy: 0.08,
+            vz: Math.cos(yaw) * speed,
+            age: 0,
+            maxAge: 0.92
+        });
+    }
+
+    _spawnPeaSplatDroplets(originPos) {
+        if (!this._peaDropGeo) {
+            this._peaDropGeo = new THREE.SphereGeometry(0.048, 8, 8);
+        }
+        for (let i = 0; i < 3; i++) {
+            const mat = new THREE.MeshBasicMaterial({
+                color: 0x9ef01a,
+                transparent: true,
+                opacity: 0.9
+            });
+            const drop = new THREE.Mesh(this._peaDropGeo, mat);
+            drop.position.copy(originPos);
+            this.scene.add(drop);
+            const a = (i / 3) * Math.PI * 2 + Math.random() * 0.6;
+            this.gatlingPeaSplatPuffs.push({
+                mesh: drop,
+                vx: Math.cos(a) * 1.9,
+                vy: 2.2 + Math.random() * 1.1,
+                vz: Math.sin(a) * 1.9,
+                age: 0,
+                maxAge: 0.36
+            });
+        }
+    }
+
     _normalizeControlKey(codeOrKey) {
         const s = String(codeOrKey || "").toLowerCase();
         if (s === "keyw" || s === "w" || s === "arrowup") return "w";
@@ -3059,6 +3370,10 @@ export class CozyForestWorld3D {
                 if (!obj.visible) break;
                 if (obj.userData?.isTigerMount) {
                     this.walkToAndMountTiger();
+                    return;
+                }
+                if (obj.userData?.isGatlingPea) {
+                    this.triggerGatlingPeaVolley(8, true);
                     return;
                 }
                 if (obj.userData?.isKidScarecrow) {
@@ -4101,6 +4416,76 @@ export class CozyForestWorld3D {
             }
         }
 
+        // 4. Plants vs. Zombies 3D Gatling Pea Idle Bounce, 4-Barrel Rotor Spin & Rapid Pea-Volley Projectiles! (og70m)
+        if (this.gatlingPeaGroup?.userData) {
+            const ud = this.gatlingPeaGroup.userData;
+            // Classic PvZ rhythmic bounce & leaf wave
+            const bounce = Math.sin(elapsed * 4.6) * 0.045;
+            const sway = Math.cos(elapsed * 2.3) * 0.045;
+            ud.stemPivot.scale.y = 1.0 + bounce * 0.85;
+            ud.stemPivot.rotation.z = sway;
+            for (let i = 0; i < ud.leaves.length; i++) {
+                ud.leaves[i].rotation.x = Math.sin(elapsed * 4.6 + i * 1.2) * 0.08;
+            }
+
+            // Barrel rotor spin (fast spin during active 4-pea burst, steady idle cruise spin otherwise)
+            const spinRate = ud.burstQueue > 0 ? 22.0 : 3.2;
+            ud.gatlingRotor.rotation.z += dt * spinRate;
+
+            if (ud.burstQueue > 0) {
+                ud.shotCooldown -= dt;
+                if (ud.shotCooldown <= 0) {
+                    ud.burstQueue -= 1;
+                    ud.shotCooldown = 0.092;
+                    ud.recoil = 0.11;
+                    ud.flashAlpha = 0.92;
+                    this._spawnGatlingPeaProjectile();
+                }
+            } else {
+                ud.nextVolleyTimer -= dt;
+                if (ud.nextVolleyTimer <= 0) {
+                    ud.nextVolleyTimer = 2.85;
+                    ud.burstQueue = 4;
+                    ud.shotCooldown = 0.02;
+                }
+            }
+
+            ud.recoil = Math.max(0, ud.recoil - dt * 0.85);
+            ud.flashAlpha = Math.max(0, ud.flashAlpha - dt * 9.5);
+            ud.headPivot.position.z = 0.02 - ud.recoil;
+            ud.headPivot.rotation.x = -ud.recoil * 0.65;
+            ud.muzzleFlash.material.opacity = ud.flashAlpha;
+            ud.muzzleFlash.visible = ud.flashAlpha > 0.02;
+        }
+
+        // Update flying Green Pea projectiles & pea-splat droplets
+        for (let i = (this.gatlingPeaShots?.length || 0) - 1; i >= 0; i--) {
+            const p = this.gatlingPeaShots[i];
+            p.age += dt;
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y += p.vy * dt;
+            p.mesh.position.z += p.vz * dt;
+            if (p.age >= p.maxAge) {
+                this._spawnPeaSplatDroplets(p.mesh.position);
+                p.mesh.parent?.remove(p.mesh);
+                this.gatlingPeaShots.splice(i, 1);
+            }
+        }
+        for (let i = (this.gatlingPeaSplatPuffs?.length || 0) - 1; i >= 0; i--) {
+            const sp = this.gatlingPeaSplatPuffs[i];
+            sp.age += dt;
+            if (sp.age >= sp.maxAge) {
+                sp.mesh.parent?.remove(sp.mesh);
+                this.gatlingPeaSplatPuffs.splice(i, 1);
+                continue;
+            }
+            sp.mesh.position.x += sp.vx * dt;
+            sp.mesh.position.y += sp.vy * dt;
+            sp.mesh.position.z += sp.vz * dt;
+            sp.vy -= 9.8 * dt;
+            sp.mesh.material.opacity = Math.max(0, 1 - sp.age / sp.maxAge);
+        }
+
         if (this.waterMesh) {
             this.waterMesh.position.y = Math.sin(elapsed * 2.0) * 0.022;
         }
@@ -4421,6 +4806,21 @@ export class CozyForestWorld3D {
                 );
             } else {
                 this.yardTigerLabelEl.style.display = "none";
+            }
+        }
+
+        if (this.gatlingPeaLabelEl && this.gatlingPeaGroup) {
+            const gpPos = this.gatlingPeaGroup.position;
+            const sameZone = !this.gatlingPeaZone || this.gatlingPeaZone === "yard"
+                ? this.activeBuildingZone === "yard"
+                : this.activeBuildingZone === this.gatlingPeaZone;
+            if (sameZone && Math.hypot(this.heroPos.x - gpPos.x, this.heroPos.z - gpPos.z) < 48.0) {
+                projectOne(
+                    this.gatlingPeaLabelEl,
+                    new THREE.Vector3(gpPos.x, gpPos.y + 2.05, gpPos.z)
+                );
+            } else {
+                this.gatlingPeaLabelEl.style.display = "none";
             }
         }
 

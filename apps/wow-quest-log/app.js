@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.9.0";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.9.0";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=7.0.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=7.0.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.9.0";
+} from "/apps/wow-quest-log/db.js?v=7.0.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -837,6 +837,16 @@ class CozyForestQuestApp {
 
             if (this.activeTab !== "camp" || !this._isNoModalOpen() || !this.world3d) return;
 
+            // Hotkey G: Deploy Gatling Pea (机枪射手) right at protagonist's exact current standing spot (og70m)
+            if (
+                (ev.key === "g" || ev.key === "G" || ev.code === "KeyG") &&
+                !ev.repeat && !ev.ctrlKey && !ev.metaKey && !ev.altKey
+            ) {
+                ev.preventDefault();
+                this.deployGatlingPeaHere();
+                return;
+            }
+
             // Shift Key 2x Run Sprint Hold Support (s95te)
             if (ev.key === "Shift" || ev.code === "ShiftLeft" || ev.code === "ShiftRight") {
                 this.world3d.setRunModeState({ shift: true });
@@ -997,6 +1007,11 @@ class CozyForestQuestApp {
             onSwimSplash: () => this.sfx.playSwimSplash(),
             onShapeshift: () => this.sfx.playDruidShapeshift(),
             isNpcInteractLocked: () => this.isNpcClickLocked(),
+            initialGatlingPeaPose: this.state?.hero?.gatlingPeaPose || null,
+            onGatlingPeaFire: ({ shots }) => {
+                this.sfx.playGatlingPeaBurst(shots || 4);
+                this.showLootToast("✦ 机枪射手四管齐射！（走到任意位置按 G 键或在背包使用【机枪射手植物卡】即可移到你站的位置）");
+            },
             onToggleTigerMount: (mounted) => {
                 if (mounted) {
                     this.sfx.playTigerRoar();
@@ -4594,6 +4609,17 @@ class CozyForestQuestApp {
                 actionLabel: "打开日历",
                 desc: "与管家博丁同步的随身记事怀表。点击随时翻阅并记录【每日记事日历】。",
                 kind: "calendar"
+            },
+            {
+                key: "item_gatling_pea",
+                title: "机枪射手植物卡",
+                rarity: "legendary",
+                tag: "四管豌豆卫士 · 放置到我站的位置 (G)",
+                iconUrl: this._getGatlingPeaIconDataUrl(),
+                count: 1,
+                actionLabel: "放置到我站的位置",
+                desc: "头戴钢盔的四管旋转【机枪射手】！走到任意地点点击使用（或直接按快捷键 G），即可把机枪射手放置到你当前站立的位置并自动四连发射击。",
+                kind: "gatling_pea"
             }
         ];
 
@@ -4812,6 +4838,14 @@ class CozyForestQuestApp {
             this.toggleHeroTigerMount();
             return;
         }
+        if (item.kind === "gatling_pea") {
+            this.toggleClassicBackpack(false);
+            if (this.activeTab !== "camp") {
+                await this.switchTab("camp");
+            }
+            await this.deployGatlingPeaHere();
+            return;
+        }
         if (item.kind === "redemption") {
             const rec = (this.state?.redemptions || []).find((r) => r.id === item.firstRecordId);
             if (rec) {
@@ -4826,6 +4860,121 @@ class CozyForestQuestApp {
                 await saveGameState(this.state);
             }
         }
+    }
+
+    async deployGatlingPeaHere() {
+        if (!this.world3d || !this.world3d.deployGatlingPeaAtHeroPosition) return null;
+        const pose = this.world3d.deployGatlingPeaAtHeroPosition();
+        if (!pose) return null;
+        if (this.state?.hero) {
+            this.state.hero.gatlingPeaPose = pose;
+            await saveGameState(this.state);
+        }
+        this.sfx.playGatlingPeaBurst(4);
+        this.showLootToast("✦ 已在你当前站立位置放置【机枪射手】！（点击它可触发八连发超强齐射，按 G 可随时重放）");
+        return pose;
+    }
+
+    _getGatlingPeaIconDataUrl() {
+        if (this._gatlingPeaIconCache) return this._gatlingPeaIconCache;
+        const c = document.createElement("canvas");
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext("2d");
+        if (!ctx) return ASSET_ICONS.goldCoin;
+
+        // Deep forest emerald backdrop
+        const bg = ctx.createRadialGradient(30, 28, 6, 32, 32, 36);
+        bg.addColorStop(0, "#1f4e28");
+        bg.addColorStop(1, "#0b1f12");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, 64, 64);
+
+        // Leafy stem base
+        ctx.strokeStyle = "#22a538";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(26, 58);
+        ctx.quadraticCurveTo(22, 46, 26, 36);
+        ctx.stroke();
+
+        ctx.fillStyle = "#34c749";
+        ctx.beginPath();
+        ctx.ellipse(18, 56, 9, 4.5, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(34, 56, 9, 4.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Lime pea head
+        const headGrad = ctx.createRadialGradient(23, 27, 3, 26, 31, 15);
+        headGrad.addColorStop(0, "#b8ff66");
+        headGrad.addColorStop(0.6, "#57d131");
+        headGrad.addColorStop(1, "#278718");
+        ctx.fillStyle = headGrad;
+        ctx.beginPath();
+        ctx.arc(26, 31, 13.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Snout & 4 gunmetal Gatling barrels
+        ctx.fillStyle = "#45b827";
+        ctx.beginPath();
+        ctx.ellipse(41, 32, 7.5, 6.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#1e293b";
+        ctx.beginPath();
+        ctx.arc(46, 32, 6.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        const barrelOffsets = [[-3, -2.5], [-3, 2.5], [1, -3.5], [1, 3.5]];
+        for (const [bx, by] of barrelOffsets) {
+            ctx.fillStyle = "#64748b";
+            ctx.fillRect(45 + bx, 30.6 + by, 13, 2.8);
+            ctx.fillStyle = "#cbd5e1";
+            ctx.fillRect(56 + bx, 30.2 + by, 2.4, 3.6);
+        }
+
+        // Fierce eye & brow
+        ctx.fillStyle = "#090d16";
+        ctx.beginPath();
+        ctx.arc(31.5, 28.5, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(32.3, 27.6, 1.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = "#14380c";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(27.5, 24.5);
+        ctx.lineTo(35.0, 26.8);
+        ctx.stroke();
+
+        // Olive-steel military helmet + rim
+        const helmGrad = ctx.createLinearGradient(12, 12, 38, 25);
+        helmGrad.addColorStop(0, "#7c8b6f");
+        helmGrad.addColorStop(0.55, "#4b5742");
+        helmGrad.addColorStop(1, "#2b3326");
+        ctx.fillStyle = helmGrad;
+        ctx.beginPath();
+        ctx.arc(25.5, 24, 14.2, Math.PI * 1.03, Math.PI * 2.02);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = "#94a386";
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.moveTo(9.5, 24.2);
+        ctx.quadraticCurveTo(26, 21.5, 41.5, 24.5);
+        ctx.stroke();
+
+        // Golden legendary border frame
+        ctx.strokeStyle = "rgba(251, 191, 36, 0.85)";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(1.5, 1.5, 61, 61);
+
+        this._gatlingPeaIconCache = c.toDataURL("image/png");
+        return this._gatlingPeaIconCache;
     }
 
     _beginWowHearthstoneCast() {

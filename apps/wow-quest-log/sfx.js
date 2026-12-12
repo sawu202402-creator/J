@@ -39,11 +39,11 @@ const WOW_SFX_FILES = {
     stepStoneB: `${WOW_SFX_BASE}/step-stone-b.mp3`,
     stepWoodA: `${WOW_SFX_BASE}/step-wood-a.mp3`,
     stepWoodB: `${WOW_SFX_BASE}/step-wood-b.mp3`,
-    bangalashRoarA: `${WOW_SFX_BASE}/bangalash-roar-a.mp3?v=6.9.0`,
-    bangalashRoarB: `${WOW_SFX_BASE}/bangalash-roar-b.mp3?v=6.9.0`,
-    druidShapeshift: `${WOW_SFX_BASE}/druid-shapeshift.mp3?v=6.9.0`,
-    swimSplash: `${WOW_SFX_BASE}/swim-splash.mp3?v=6.9.0`,
-    swimStroke: `${WOW_SFX_BASE}/swim-stroke.mp3?v=6.9.0`
+    bangalashRoarA: `${WOW_SFX_BASE}/bangalash-roar-a.mp3?v=7.0.0`,
+    bangalashRoarB: `${WOW_SFX_BASE}/bangalash-roar-b.mp3?v=7.0.0`,
+    druidShapeshift: `${WOW_SFX_BASE}/druid-shapeshift.mp3?v=7.0.0`,
+    swimSplash: `${WOW_SFX_BASE}/swim-splash.mp3?v=7.0.0`,
+    swimStroke: `${WOW_SFX_BASE}/swim-stroke.mp3?v=7.0.0`
 };
 
 export class CozyForestAudioEngine {
@@ -1297,5 +1297,27 @@ export class CozyForestAudioEngine {
             peakRatio: 0.35, startOffset: 0.0, duration: 0.56,
             vibratoHz: 6.2, vibratoDepth: 15, gain: 0.18
         });
+    }
+
+    playGatlingPeaBurst(shots = 4) {
+        if (this.muted) return;
+        const ctx = this._ensureCtx();
+        if (!ctx) return;
+        const baseNow = ctx.currentTime;
+        for (let i = 0; i < shots; i++) {
+            const t0 = baseNow + i * 0.085;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(340, t0);
+            osc.frequency.exponentialRampToValueAtTime(115, t0 + 0.068);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.linearRampToValueAtTime(0.16, t0 + 0.008);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.072);
+            osc.connect(gain);
+            this._connectToHall(gain, { dry: 0.90, wet: 0.14 });
+            osc.start(t0);
+            osc.stop(t0 + 0.075);
+        }
     }
 }
