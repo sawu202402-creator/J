@@ -310,7 +310,6 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/api/mailbox" && req.method === "GET") {
-<<<<<<< Updated upstream
         if (reqUrl.searchParams.get("summary") === "1") {
             const pendingUndispatchedCount = memMessages.filter((m) => (!m.status || m.status === "pending") && !m.dispatched).length;
             return sendJson(res, 200, {
@@ -325,47 +324,10 @@ const server = http.createServer(async (req, res) => {
                 serverTime: Date.now()
             });
         }
-=======
-        const mode = (reqUrl.searchParams.get("mode") || "").toLowerCase();
-        if (mode === "summary") {
-            const pending = memMessages.filter((m) => !m.status || m.status === "pending");
-            const pendingUndispatchedCount = pending.filter((m) => !m.dispatched).length;
-            const latestMessageAt = memMessages.reduce((mx, m) => Math.max(mx, Number(m.createdAt) || 0), 0);
-            const replyTimestamps = memReplies
-                .map((r) => Number(r.createdAt) || 0)
-                .filter((n) => n > 0)
-                .sort((a, b) => b - a)
-                .slice(0, 60);
-            const latestReplyAt = replyTimestamps[0] || 0;
-            return sendJson(res, 200, {
-                ok: true,
-                summaryOnly: true,
-                totalMessages: memMessages.length,
-                totalReplies: memReplies.length,
-                pendingCount: pending.length,
-                pendingUndispatchedCount,
-                latestMessageAt,
-                latestReplyAt,
-                replyTimestamps,
-                dispatchRequestedAt: memDispatchRequestedAt,
-                revision: `${memMessages.length}:${memReplies.length}:${pending.length}:${pendingUndispatchedCount}:${latestMessageAt}:${latestReplyAt}:${memDispatchRequestedAt}`,
-                guard: memGuard,
-                accessCodeRequired: Boolean(memAccessCode),
-                serverTime: Date.now()
-            });
-        }
-
-        const limit = Math.min(250, Math.max(1, Math.floor(Number(reqUrl.searchParams.get("limit") || 250))));
-        const slicedMessages = memMessages.slice(-limit);
-        const slicedReplies = memReplies.slice(-limit);
->>>>>>> Stashed changes
         return sendJson(res, 200, {
             ok: true,
-            messages: slicedMessages,
-            replies: slicedReplies,
-            totalMessages: memMessages.length,
-            totalReplies: memReplies.length,
-            hasMore: memMessages.length > slicedMessages.length || memReplies.length > slicedReplies.length,
+            messages: memMessages,
+            replies: memReplies,
             presence: getPresenceSummary(),
             guard: memGuard,
             accessCodeRequired: Boolean(memAccessCode),

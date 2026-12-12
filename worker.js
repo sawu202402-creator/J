@@ -748,66 +748,15 @@ export class StudioMailboxDO extends DurableObject {
         }
     }
 
-    _readSummary() {
-        const msgStat = this.ctx.storage.sql.exec(
-            `SELECT COUNT(*) AS totalMessages,
-                    COALESCE(SUM(CASE WHEN (status IS NULL OR status = '' OR status = 'pending') AND dispatched = 0 THEN 1 ELSE 0 END), 0) AS pendingUndispatchedCount,
-                    COALESCE(SUM(CASE WHEN (status IS NULL OR status = '' OR status = 'pending') THEN 1 ELSE 0 END), 0) AS pendingCount,
-                    COALESCE(MAX(created_at), 0) AS latestMessageAt
-             FROM client_messages`
-        ).toArray()[0] || {};
-
-        const replyRows = this.ctx.storage.sql.exec(
-            `SELECT created_at AS createdAt FROM builder_replies ORDER BY created_at DESC LIMIT 60`
-        ).toArray();
-
-        const totalRepliesRow = this.ctx.storage.sql.exec(
-            `SELECT COUNT(*) AS totalReplies FROM builder_replies`
-        ).toArray()[0] || {};
-
-        const replyTimestamps = replyRows.map((r) => Number(r.createdAt) || 0).filter((n) => n > 0);
-        const latestReplyAt = replyTimestamps[0] || 0;
-        const totalMessages = Number(msgStat.totalMessages) || 0;
-        const totalReplies = Number(totalRepliesRow.totalReplies) || 0;
-        const pendingUndispatchedCount = Number(msgStat.pendingUndispatchedCount) || 0;
-        const pendingCount = Number(msgStat.pendingCount) || 0;
-        const latestMessageAt = Number(msgStat.latestMessageAt) || 0;
-        const dispatchRequestedAt = this._getDispatchRequestedAt();
-
-        return {
-            summaryOnly: true,
-            totalMessages,
-            totalReplies,
-            pendingCount,
-            pendingUndispatchedCount,
-            latestMessageAt,
-            latestReplyAt,
-            replyTimestamps,
-            dispatchRequestedAt,
-            revision: `${totalMessages}:${totalReplies}:${pendingCount}:${pendingUndispatchedCount}:${latestMessageAt}:${latestReplyAt}:${dispatchRequestedAt}`
-        };
-    }
-
-    _readWindow(limit = 250) {
-        const safeLimit = Math.min(250, Math.max(1, Math.floor(Number(limit) || 250)));
-        const countsRow = this.ctx.storage.sql.exec(
-            `SELECT (SELECT COUNT(*) FROM client_messages) AS totalMessages,
-                    (SELECT COUNT(*) FROM builder_replies) AS totalReplies`
-        ).toArray()[0] || {};
-        const totalMessages = Number(countsRow.totalMessages) || 0;
-        const totalReplies = Number(countsRow.totalReplies) || 0;
-
+    _readAll() {
         const msgRows = this.ctx.storage.sql.exec(
-            `SELECT * FROM (
-                SELECT id, author_name AS authorName, app_id AS appId, app_title AS appTitle,
-                       view_mode AS viewMode, target_json AS targetJson, text,
-                       attachments_json AS attachmentsJson, ai_ack_text AS aiAckText,
-                       status, dispatched, created_at AS createdAt, created_str AS createdStr
-                FROM client_messages
-                ORDER BY created_at DESC
-                LIMIT ?
-             ) ORDER BY createdAt ASC`,
-            safeLimit
+            `SELECT id, author_name AS authorName, app_id AS appId, app_title AS appTitle,
+                    view_mode AS viewMode, target_json AS targetJson, text,
+                    attachments_json AS attachmentsJson, ai_ack_text AS aiAckText,
+                    status, dispatched, created_at AS createdAt, created_str AS createdStr
+             FROM client_messages
+             ORDER BY created_at ASC
+             LIMIT 250`
         ).toArray();
 
         const messages = msgRows.map((r) => ({
@@ -827,15 +776,12 @@ export class StudioMailboxDO extends DurableObject {
         }));
 
         const replyRows = this.ctx.storage.sql.exec(
-            `SELECT * FROM (
-                SELECT id, reply_to_id AS replyToId, sender_name AS senderName,
-                       badge_title AS badgeTitle, text, app_id AS appId, app_url AS appUrl,
-                       attachments_json AS attachmentsJson, created_at AS createdAt, created_str AS createdStr
-                FROM builder_replies
-                ORDER BY created_at DESC
-                LIMIT ?
-             ) ORDER BY createdAt ASC`,
-            safeLimit
+            `SELECT id, reply_to_id AS replyToId, sender_name AS senderName,
+                    badge_title AS badgeTitle, text, app_id AS appId, app_url AS appUrl,
+                    attachments_json AS attachmentsJson, created_at AS createdAt, created_str AS createdStr
+             FROM builder_replies
+             ORDER BY created_at ASC
+             LIMIT 250`
         ).toArray();
 
         const replies = replyRows.map((r) => ({
@@ -851,18 +797,7 @@ export class StudioMailboxDO extends DurableObject {
             createdStr: r.createdStr || ""
         }));
 
-        return {
-            messages,
-            replies,
-            totalMessages,
-            totalReplies,
-            hasMore: totalMessages > messages.length || totalReplies > replies.length
-        };
-    }
-
-    _readAll() {
-        const res = this._readWindow(250);
-        return { messages: res.messages, replies: res.replies };
+        return { messages, replies };
     }
 
     _insertMessage(raw) {
@@ -1318,7 +1253,6 @@ export class StudioMailboxDO extends DurableObject {
                 return jsonResponse({ ok: true, presence, serverTime: Date.now() }, 200, cors);
             }
 
-<<<<<<< Updated upstream
             // Lightweight summary OR full mailbox state fetch
             if (request.method === "GET" && (pathname === "/api/mailbox" || pathname === "/api/mailbox/")) {
                 const presence = this._getPresenceSummary();
@@ -1343,38 +1277,13 @@ export class StudioMailboxDO extends DurableObject {
                     }, 200, cors);
                 }
                 const { messages, replies } = this._readAll();
-=======
-            // Full or lightweight summary/windowed mailbox state fetch
-            if (request.method === "GET" && (pathname === "/api/mailbox" || pathname === "/api/mailbox/")) {
-                const mode = (url.searchParams.get("mode") || "").toLowerCase();
-                const guard = this._getGuardState();
-                const accessCodeRequired = Boolean(this._getEffectiveAccessCode());
-
-                if (mode === "summary") {
-                    const summary = this._readSummary();
-                    return jsonResponse({
-                        ok: true,
-                        ...summary,
-                        guard,
-                        accessCodeRequired,
-                        serverTime: Date.now()
-                    }, 200, cors);
-                }
-
-                const rawLimit = Number(url.searchParams.get("limit") || 250);
-                const win = this._readWindow(rawLimit);
-                const presence = this._getPresenceSummary();
->>>>>>> Stashed changes
                 return jsonResponse({
                     ok: true,
-                    messages: win.messages,
-                    replies: win.replies,
-                    totalMessages: win.totalMessages,
-                    totalReplies: win.totalReplies,
-                    hasMore: win.hasMore,
+                    messages,
+                    replies,
                     presence,
                     guard,
-                    accessCodeRequired,
+                    accessCodeRequired: Boolean(this._getEffectiveAccessCode()),
                     dispatchRequestedAt: this._getDispatchRequestedAt(),
                     serverTime: Date.now()
                 }, 200, cors);
@@ -1894,68 +1803,69 @@ async function handleMediaServe(request, url, env, cors, ctx = null) {
         } catch (_) {}
     }
 
-    // 1. Primary R2 Bucket path
+    // 1. Primary R2 Bucket path (falls through cleanly to DO chunks for legacy pre-R2 media)
     if (env && env.MEDIA_BUCKET) {
         if (request.method === "HEAD") {
             const headObj = await env.MEDIA_BUCKET.head(key);
-            if (!headObj) return new Response("Not Found", { status: 404, headers: cors });
-            const headers = buildMediaHeaders({
-                key,
-                name: headObj.customMetadata?.name || key.split("/").pop(),
-                mime: headObj.httpMetadata?.contentType,
-                size: headObj.size,
-                etag: headObj.httpEtag || immutableEtag
-            }, cors);
-            return new Response(null, { status: 200, headers });
-        }
-
-        if (rangeHeader) {
-            const headObj = await env.MEDIA_BUCKET.head(key);
-            if (!headObj) return new Response("Not Found", { status: 404, headers: cors });
-            const parsedRange = parseHttpRange(rangeHeader, headObj.size);
-            if (parsedRange?.unsatisfiable) {
-                return new Response(null, {
-                    status: 416,
-                    headers: {
-                        "Content-Range": `bytes */${headObj.size}`,
-                        ...cors
-                    }
-                });
+            if (headObj) {
+                const headers = buildMediaHeaders({
+                    key,
+                    name: headObj.customMetadata?.name || key.split("/").pop(),
+                    mime: headObj.httpMetadata?.contentType,
+                    size: headObj.size,
+                    etag: headObj.httpEtag || immutableEtag
+                }, cors);
+                return new Response(null, { status: 200, headers });
             }
-            if (parsedRange) {
-                const obj = await env.MEDIA_BUCKET.get(key, { range: parsedRange.r2Range });
-                if (!obj) return new Response("Not Found", { status: 404, headers: cors });
+        } else if (rangeHeader) {
+            const headObj = await env.MEDIA_BUCKET.head(key);
+            if (headObj) {
+                const parsedRange = parseHttpRange(rangeHeader, headObj.size);
+                if (parsedRange?.unsatisfiable) {
+                    return new Response(null, {
+                        status: 416,
+                        headers: {
+                            "Content-Range": `bytes */${headObj.size}`,
+                            ...cors
+                        }
+                    });
+                }
+                if (parsedRange) {
+                    const obj = await env.MEDIA_BUCKET.get(key, { range: parsedRange.r2Range });
+                    if (obj) {
+                        const headers = buildMediaHeaders({
+                            key,
+                            name: obj.customMetadata?.name || key.split("/").pop(),
+                            mime: obj.httpMetadata?.contentType,
+                            size: obj.size,
+                            etag: obj.httpEtag || immutableEtag
+                        }, cors, true, {
+                            start: parsedRange.start,
+                            end: parsedRange.end,
+                            length: parsedRange.length,
+                            total: obj.size
+                        });
+                        return new Response(obj.body, { status: 206, headers });
+                    }
+                }
+            }
+        } else {
+            const obj = await env.MEDIA_BUCKET.get(key);
+            if (obj) {
                 const headers = buildMediaHeaders({
                     key,
                     name: obj.customMetadata?.name || key.split("/").pop(),
                     mime: obj.httpMetadata?.contentType,
                     size: obj.size,
                     etag: obj.httpEtag || immutableEtag
-                }, cors, true, {
-                    start: parsedRange.start,
-                    end: parsedRange.end,
-                    length: parsedRange.length,
-                    total: obj.size
-                });
-                return new Response(obj.body, { status: 206, headers });
+                }, cors);
+                const resp = new Response(obj.body, { status: 200, headers });
+                if (edgeCache && edgeCacheKey && obj.size > 0 && obj.size <= MAX_EDGE_CACHE_MEDIA_BYTES) {
+                    const putPromise = edgeCache.put(edgeCacheKey, resp.clone()).catch(() => {});
+                    if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(putPromise);
+                }
+                return resp;
             }
-        }
-
-        const obj = await env.MEDIA_BUCKET.get(key);
-        if (obj) {
-            const headers = buildMediaHeaders({
-                key,
-                name: obj.customMetadata?.name || key.split("/").pop(),
-                mime: obj.httpMetadata?.contentType,
-                size: obj.size,
-                etag: obj.httpEtag || immutableEtag
-            }, cors);
-            const resp = new Response(obj.body, { status: 200, headers });
-            if (edgeCache && edgeCacheKey && obj.size > 0 && obj.size <= MAX_EDGE_CACHE_MEDIA_BYTES) {
-                const putPromise = edgeCache.put(edgeCacheKey, resp.clone()).catch(() => {});
-                if (ctx && typeof ctx.waitUntil === "function") ctx.waitUntil(putPromise);
-            }
-            return resp;
         }
     }
 
@@ -2222,13 +2132,8 @@ export default {
                 });
             }
             if (
-<<<<<<< Updated upstream
                 /^\/apps\/[^/]+\/(assets|vendor)\//.test(url.pathname) ||
                 (/\.(js|mjs|css|webp|png|jpg|jpeg|mp3|mp4|wmesh|woff2)$/i.test(url.pathname) && url.searchParams.has("v"))
-=======
-                /^\/apps\/[^/]+\/assets\//.test(url.pathname) ||
-                /\.(webp|png|jpe?g|gif|avif|svg|ico|mp4|webm|mov|mp3|m4a|wav|ogg|glb|gltf|bin|wasm|woff2?)$/i.test(url.pathname)
->>>>>>> Stashed changes
             ) {
                 const headers = new Headers(assetResp.headers);
                 headers.set("Cache-Control", "public, max-age=604800, stale-while-revalidate=2592000");

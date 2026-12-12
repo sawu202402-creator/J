@@ -190,6 +190,19 @@ function main() {
         fs.writeFileSync(path.join(ROOT, "version.json"), JSON.stringify(nextVerObj, null, 2) + "\n", "utf8");
 
         git(["add", `apps/${appId}`, "apps/manifest.json", "version.json", ...args.extra]);
+
+        // Guard against any autostash conflict markers before committing
+        const stagedFiles = git(["diff", "--cached", "--name-only"]).split("\n").map((s) => s.trim()).filter(Boolean);
+        for (const rel of stagedFiles) {
+            const full = path.join(ROOT, rel);
+            if (fs.existsSync(full) && fs.statSync(full).isFile() && /\.(js|mjs|css|html|json|jsonc)$/i.test(rel)) {
+                const txt = fs.readFileSync(full, "utf8");
+                if (/^(<<<<<<<|=======|>>>>>>>)/m.test(txt)) {
+                    throw new Error(`检测到未解决的合并冲突标记: ${rel}，已中止发布！`);
+                }
+            }
+        }
+
         const msg = `feat(${appId}): v${mergedEntry.version} (build ${nextBuild}) ${summary.slice(0, 60)}`;
         git(["commit", "-m", msg]);
 

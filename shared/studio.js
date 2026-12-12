@@ -9,10 +9,6 @@
  */
 import { CollaboratorController } from "/shared/collaborator.js?v=1.9.0";
 
-const INITIAL_MANIFEST_PROMISE = fetch("/apps/manifest.json", { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .catch(() => null);
-
 (function detectIosStandaloneSafeArea() {
     try {
         const ua = navigator.userAgent || "";
@@ -142,30 +138,18 @@ class JStudioApp {
     }
 
     async init() {
-<<<<<<< Updated upstream
         await Promise.all([this._loadManifest(), this._checkVersionOnce({ initial: true })]);
         this._syncFromHash();
         this._startVersionWatcher();
         // Do not block initial workspace / app-stage rendering on mailbox sync
-=======
-        const verPromise = this._checkVersionOnce({ initial: true });
-        await this._loadManifest({ initialPromise: INITIAL_MANIFEST_PROMISE });
-        this._syncFromHash();
-        this._startVersionWatcher();
-        verPromise.catch(() => {});
-        // Non-blocking background summary sync so workspace & iframe render without waiting on Durable Object
->>>>>>> Stashed changes
         this.collaborator.init().catch(() => {});
     }
 
-    async _loadManifest({ initialPromise = null } = {}) {
+    async _loadManifest() {
         try {
-            let data = initialPromise ? await initialPromise : null;
-            if (!data) {
-                const res = await fetch("/apps/manifest.json", { cache: "no-store" });
-                if (!res.ok) return;
-                data = await res.json();
-            }
+            const res = await fetch(`/apps/manifest.json?t=${Date.now()}`, { cache: "no-store" });
+            if (!res.ok) return;
+            const data = await res.json();
             this.apps = Array.isArray(data?.apps) ? data.apps : [];
             this._renderWorkspaceHome();
             this.collaborator.refreshTargetOptions();
@@ -177,14 +161,14 @@ class JStudioApp {
         this._versionTimer = setInterval(() => {
             if (document.hidden) return;
             this._checkVersionOnce();
-        }, 3500);
+        }, 3000);
     }
 
     async _checkVersionOnce({ initial = false } = {}) {
         if (this._versionInFlight) return;
         this._versionInFlight = true;
         try {
-            const res = await fetch("/version.json", { cache: "no-store" });
+            const res = await fetch(`/version.json?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) {
                 this.versionBtn.classList.remove("is-connected");
                 return;
@@ -332,7 +316,6 @@ class JStudioApp {
                 img.src = app.cover;
                 img.alt = app.title || app.id;
                 img.loading = "lazy";
-                img.decoding = "async";
                 cover.appendChild(img);
             } else {
                 const mono = document.createElement("span");
@@ -388,7 +371,7 @@ class JStudioApp {
         }
     }
 
-    openApp(appId, { snapshotVersion = "", updateHash = true, bustCache = false } = {}) {
+    openApp(appId, { snapshotVersion = "", updateHash = true } = {}) {
         const app = this.apps.find((a) => a.id === appId);
         if (!app) return;
 
@@ -414,21 +397,11 @@ class JStudioApp {
         }
 
         const sep = entryUrl.includes("?") ? "&" : "?";
-<<<<<<< Updated upstream
         const verKey = encodeURIComponent(this.activeSnapshotVer || app.version || "1");
         const buildKey = encodeURIComponent(this.versionData?.build ?? 1);
         const bustSuffix = this._forceReloadNonce ? `&_r=${this._forceReloadNonce}` : "";
         this._forceReloadNonce = 0;
         this.appFrame.src = `${entryUrl}${sep}v=${verKey}&b=${buildKey}${bustSuffix}`;
-=======
-        const buildTag = this.versionData?.build ?? 1;
-        const verTag = encodeURIComponent(app.version || "1");
-        const reloadNonce = bustCache ? `&r=${Date.now()}` : "";
-        const targetSrc = `${entryUrl}${sep}v=${verTag}&b=${buildTag}${reloadNonce}`;
-        if (this.appFrame.getAttribute("src") !== targetSrc) {
-            this.appFrame.src = targetSrc;
-        }
->>>>>>> Stashed changes
         this.standaloneLink.href = app.entry || `/apps/${app.id}/`;
 
         if (updateHash) {
@@ -472,8 +445,7 @@ class JStudioApp {
         this._forceReloadNonce = Date.now();
         this.openApp(this.activeAppId, {
             snapshotVersion: this.activeSnapshotVer,
-            updateHash: false,
-            bustCache: true
+            updateHash: false
         });
     }
 

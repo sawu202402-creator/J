@@ -148,15 +148,6 @@ export class CollaboratorController {
         this.stagedItems = []; // { localId, file, status, progress, media, previewUrl, error }
         this.activeUploads = 0;
 
-        this.showAllHistory = false;
-        this.hasMoreHistory = false;
-        this.totalMessagesCount = 0;
-        this.totalRepliesCount = 0;
-        this._summaryPendingUndispatchedCount = null;
-        this._summaryReplyTimestamps = null;
-        this._renderedSignature = "";
-        this._syncInFlight = false;
-
         this._pollTimer = null;
         this._presenceTimer = null;
         this._passcodeWaiters = [];
@@ -224,7 +215,7 @@ export class CollaboratorController {
             else this.open();
         });
         this.closeBtn.addEventListener("click", () => this.close());
-        this.refreshBtn.addEventListener("click", () => this.syncNow({ forceFull: true }));
+        this.refreshBtn.addEventListener("click", () => this.syncNow());
 
         this.guardBtn.addEventListener("click", () => this.toggleGuard());
         this.passcodeBtn.addEventListener("click", () => this.promptPasscodeDialog({ forceOpen: true }).catch(() => {}));
@@ -477,18 +468,9 @@ export class CollaboratorController {
         this.panel.classList.remove("is-hidden");
         this.appRoot.dataset.collab = "open";
         this.refreshTargetOptions();
-<<<<<<< Updated upstream
         if (this._hasFullHistory) {
             this._renderTimeline();
             this._markRepliesSeen();
-=======
-        this._markRepliesSeen();
-        if (this.messages.length > 0 || this.replies.length > 0) {
-            const sig = this._computeTimelineSignature();
-            if (sig !== this._renderedSignature) {
-                this._renderTimeline({ forceScrollBottom: true });
-            }
->>>>>>> Stashed changes
         }
         this.syncNow({ forceFull: true });
         this._refreshBackgroundTimers();
@@ -546,11 +528,10 @@ export class CollaboratorController {
 
         const shouldPoll = this.isOpen || this.guard.enabled;
         if (shouldPoll) {
-            const intervalMs = this.isOpen ? 8000 : 12000;
             this._pollTimer = setInterval(() => {
                 if (document.hidden) return;
                 this.syncNow();
-            }, intervalMs);
+            }, 8000);
         }
 
         if (this.guard.enabled) {
@@ -579,39 +560,21 @@ export class CollaboratorController {
     }
 
     async syncNow({ forceFull = false } = {}) {
-<<<<<<< Updated upstream
         try {
             const wantSummary = !this.isOpen && !forceFull;
             const url = wantSummary
                 ? `/api/mailbox?summary=1&t=${Date.now()}`
                 : `/api/mailbox?t=${Date.now()}`;
             const res = await fetch(url, { cache: "no-store" });
-=======
-        if (this._syncInFlight && !forceFull) return;
-        this._syncInFlight = true;
-        try {
-            const wantFull = this.isOpen || forceFull;
-            const endpoint = wantFull
-                ? `/api/mailbox?limit=${this.showAllHistory ? 250 : 30}`
-                : "/api/mailbox?mode=summary";
-            const res = await fetch(endpoint, { cache: "no-store" });
->>>>>>> Stashed changes
             if (!res.ok) return;
             const data = await res.json();
             if (!data || !data.ok) return;
-            if (data.summaryOnly) {
-                this._applyMailboxSummary(data);
-            } else {
-                this._applyMailboxData(data);
-            }
+            this._applyMailboxData(data);
         } catch (_) {
             this.syncHint.textContent = "连接重试中...";
-        } finally {
-            this._syncInFlight = false;
         }
     }
 
-<<<<<<< Updated upstream
     _applyMailboxData(data) {
         const isSummary = Boolean(data.summary);
         if (isSummary) {
@@ -623,9 +586,6 @@ export class CollaboratorController {
             this._hasFullHistory = true;
             this._summaryPendingUndispatched = -1;
         }
-=======
-    _applyCommonMeta(data) {
->>>>>>> Stashed changes
         if (data.guard) {
             const prevGuard = this.guard.enabled;
             this.guard = data.guard;
@@ -639,68 +599,13 @@ export class CollaboratorController {
             this._renderPasscodeButton();
         }
         this.syncHint.textContent = this.guard.enabled ? "在线协作已开启" : "云端已同步";
-    }
-
-    _applyMailboxSummary(data) {
-        this._summaryPendingUndispatchedCount = Number(data.pendingUndispatchedCount) || 0;
-        this._summaryReplyTimestamps = Array.isArray(data.replyTimestamps) ? data.replyTimestamps : [];
-        this.totalMessagesCount = Number(data.totalMessages) || 0;
-        this.totalRepliesCount = Number(data.totalReplies) || 0;
-        this._applyCommonMeta(data);
         this._renderDispatchBanner();
-        this._updateUnreadBadge();
-    }
-
-    _applyMailboxData(data, { forceScrollBottom = false } = {}) {
-        this._summaryPendingUndispatchedCount = null;
-        this._summaryReplyTimestamps = null;
-
-        if (Array.isArray(data.messages)) {
-            const totalM = Number(data.totalMessages) || data.messages.length;
-            this.totalMessagesCount = totalM;
-            this.messages = (!this.showAllHistory && data.messages.length > 30)
-                ? data.messages.slice(-30)
-                : data.messages;
-        }
-        if (Array.isArray(data.replies)) {
-            const totalR = Number(data.totalReplies) || data.replies.length;
-            this.totalRepliesCount = totalR;
-            this.replies = (!this.showAllHistory && data.replies.length > 30)
-                ? data.replies.slice(-30)
-                : data.replies;
-        }
-        this.hasMoreHistory = Boolean(data.hasMore) ||
-            this.totalMessagesCount > this.messages.length ||
-            this.totalRepliesCount > this.replies.length;
-
-        this._applyCommonMeta(data);
-        this._renderDispatchBanner();
-<<<<<<< Updated upstream
         if (!isSummary && this.isOpen) {
             this._renderTimeline();
         } else if (!isSummary) {
             this._lastTimelineSig = "";
-=======
-        if (this.isOpen) {
-            const nextSig = this._computeTimelineSignature();
-            if (nextSig !== this._renderedSignature) {
-                this._renderTimeline({ forceScrollBottom });
-            } else if (forceScrollBottom) {
-                this.timeline.scrollTop = this.timeline.scrollHeight;
-            }
->>>>>>> Stashed changes
         }
         this._updateUnreadBadge();
-    }
-
-    _computeTimelineSignature() {
-        const mPart = this.messages
-            .map((m) => `${m.id}:${m.status || "p"}:${m.dispatched ? 1 : 0}:${(m.aiAckText || "").length}:${(m.attachments || []).length}`)
-            .join("|");
-        const rPart = this.replies
-            .map((r) => `${r.id}:${(r.text || "").length}:${(r.attachments || []).length}`)
-            .join("|");
-        return `${this.showAllHistory ? "all" : "win"}#${this.hasMoreHistory ? 1 : 0}#${mPart}#${rPart}`;
     }
 
     _renderGuardPill() {
@@ -737,13 +642,8 @@ export class CollaboratorController {
     }
 
     _renderDispatchBanner() {
-<<<<<<< Updated upstream
         const count = this._summaryPendingUndispatched >= 0
             ? this._summaryPendingUndispatched
-=======
-        const count = this._summaryPendingUndispatchedCount !== null
-            ? this._summaryPendingUndispatchedCount
->>>>>>> Stashed changes
             : this.messages.filter((m) => (!m.status || m.status === "pending") && !m.dispatched).length;
         if (count === 0) {
             this.dispatchBanner.classList.add("is-hidden");
@@ -755,13 +655,7 @@ export class CollaboratorController {
 
     _markRepliesSeen() {
         const latestFromReplies = this.replies.reduce((mx, r) => Math.max(mx, Number(r.createdAt) || 0), 0);
-<<<<<<< Updated upstream
         const latestFromSummary = (this._summaryReplyTimestamps || []).reduce((mx, ts) => Math.max(mx, Number(ts) || 0), 0);
-=======
-        const latestFromSummary = (this._summaryReplyTimestamps && this._summaryReplyTimestamps.length > 0)
-            ? Number(this._summaryReplyTimestamps[0]) || 0
-            : 0;
->>>>>>> Stashed changes
         const latest = Math.max(latestFromReplies, latestFromSummary);
         if (latest > 0) {
             try {
@@ -780,16 +674,9 @@ export class CollaboratorController {
         try {
             seenAt = Number(localStorage.getItem(STORAGE_SEEN_REPLY_KEY) || 0);
         } catch (_) {}
-<<<<<<< Updated upstream
         const unread = this._hasFullHistory
             ? this.replies.filter((r) => (Number(r.createdAt) || 0) > seenAt).length
             : (this._summaryReplyTimestamps || []).filter((ts) => (Number(ts) || 0) > seenAt).length;
-=======
-        const timestamps = this._summaryReplyTimestamps !== null
-            ? this._summaryReplyTimestamps
-            : this.replies.map((r) => Number(r.createdAt) || 0);
-        const unread = timestamps.filter((ts) => (Number(ts) || 0) > seenAt).length;
->>>>>>> Stashed changes
         if (unread > 0) {
             this.unreadBadge.textContent = String(unread);
             this.unreadBadge.classList.remove("is-hidden");
@@ -1115,7 +1002,7 @@ export class CollaboratorController {
             }
             this.stagedItems = [];
             this._renderStagingTray();
-            this._applyMailboxData(data, { forceScrollBottom: true });
+            this._applyMailboxData(data);
         } catch (_) {
             // Cancelled or network failure; preserve input and staged attachments
         } finally {
@@ -1212,7 +1099,6 @@ export class CollaboratorController {
         }
     }
 
-<<<<<<< Updated upstream
     _renderTimeline({ force = false, preserveScroll = false } = {}) {
         const lastM = this.messages[this.messages.length - 1];
         const lastR = this.replies[this.replies.length - 1];
@@ -1227,11 +1113,6 @@ export class CollaboratorController {
         this._lastTimelineSig = sig;
 
         const prevScrollHeight = this.timeline.scrollHeight;
-=======
-    _renderTimeline({ forceScrollBottom = false } = {}) {
-        const wasNearBottom = !this._renderedSignature ||
-            (this.timeline.scrollHeight - this.timeline.scrollTop - this.timeline.clientHeight < 96);
->>>>>>> Stashed changes
         const prevScrollTop = this.timeline.scrollTop;
 
         const events = [];
@@ -1243,7 +1124,7 @@ export class CollaboratorController {
         }
         events.sort((a, b) => a.ts - b.ts);
 
-        const frag = document.createDocumentFragment();
+        this.timeline.innerHTML = "";
 
         if (events.length === 0) {
             const empty = document.createElement("div");
@@ -1253,13 +1134,10 @@ export class CollaboratorController {
             const p = document.createElement("div");
             p.textContent = "支持文字描述、粘贴截图、上传参考图片与操作录屏视频。你可以分多条补充细节，说完整后点击「提交执行」。";
             empty.append(strong, p);
-            frag.appendChild(empty);
-            this.timeline.replaceChildren(frag);
-            this._renderedSignature = this._computeTimelineSignature();
+            this.timeline.appendChild(empty);
             return;
         }
 
-<<<<<<< Updated upstream
         const winSize = Math.max(20, this._timelineWindowSize || 30);
         const startIdx = Math.max(0, events.length - winSize);
         const hiddenCount = startIdx;
@@ -1280,49 +1158,18 @@ export class CollaboratorController {
 
         for (let i = startIdx; i < events.length; i++) {
             const ev = events[i];
-=======
-        if (this.hasMoreHistory && !this.showAllHistory) {
-            const olderCount = Math.max(0, (this.totalMessagesCount + this.totalRepliesCount) - events.length);
-            const loadMoreBtn = document.createElement("button");
-            loadMoreBtn.type = "button";
-            loadMoreBtn.className = "ghost-btn btn-sm history-load-more-btn";
-            loadMoreBtn.textContent = olderCount > 0
-                ? `加载更早的 ${olderCount} 条历史记录`
-                : "加载全部历史记录";
-            loadMoreBtn.addEventListener("click", () => {
-                this.showAllHistory = true;
-                loadMoreBtn.disabled = true;
-                loadMoreBtn.textContent = "正在加载...";
-                this.syncNow({ forceFull: true });
-            });
-            frag.appendChild(loadMoreBtn);
-        }
-
-        for (const ev of events) {
->>>>>>> Stashed changes
             if (ev.kind === "message") {
                 frag.appendChild(this._createMessageDom(ev.item));
             } else {
                 frag.appendChild(this._createReplyDom(ev.item));
             }
         }
-<<<<<<< Updated upstream
         this.timeline.appendChild(frag);
 
         if (preserveScroll) {
             this.timeline.scrollTop = Math.max(0, this.timeline.scrollHeight - prevScrollHeight + prevScrollTop);
         } else {
             this.timeline.scrollTop = this.timeline.scrollHeight;
-=======
-
-        this.timeline.replaceChildren(frag);
-        this._renderedSignature = this._computeTimelineSignature();
-
-        if (forceScrollBottom || wasNearBottom) {
-            this.timeline.scrollTop = this.timeline.scrollHeight;
-        } else {
-            this.timeline.scrollTop = prevScrollTop;
->>>>>>> Stashed changes
         }
     }
 
@@ -1440,7 +1287,6 @@ export class CollaboratorController {
                 img.src = imgAtt.url;
                 img.alt = imgAtt.name;
                 img.loading = "lazy";
-                img.decoding = "async";
                 btn.appendChild(img);
                 btn.addEventListener("click", () => this.openLightbox(imgAtt));
                 grid.appendChild(btn);

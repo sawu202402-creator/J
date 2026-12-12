@@ -1,12 +1,19 @@
 {
-  "version": "1.8.38",
-  "build": 51,
+  "version": "1.8.39",
+  "build": 52,
   "activeAppId": "planet-lumina-doc",
   "silent": true,
   "announcement": "",
-  "summary": "性能优化：信箱摘要按需加载、消除隐藏面板313MB历史媒体并发预载与8秒重绘抖动、媒体边缘缓存及放映厅首屏零视频预载",
-  "updatedAt": "2026-12-12T17:09:09+05:30",
+  "summary": "合并双窗口性能优化并新增 /api/media 边缘缓存与 R2/DO 历史媒体无缝双读兼容",
+  "updatedAt": "2026-12-12T17:28:44+05:30",
   "history": [
+    {
+      "version": "1.8.39",
+      "build": 52,
+      "appId": "planet-lumina-doc",
+      "summary": "合并双窗口性能优化并新增 /api/media 边缘缓存与 R2/DO 历史媒体无缝双读兼容",
+      "updatedAt": "2026-12-12T17:28:44+05:30"
+    },
     {
       "version": "1.8.38",
       "build": 51,
@@ -174,13 +181,6 @@
       "appId": "wow-quest-log",
       "summary": "《云端开悟》v6.0.0：全建筑扩大一倍且修复透明材质、5倍宽可游泳大河与共面石桥、湿地海岸雪山远景、右上角魔兽小地图、暴风城国王与双女卫兵、虎王邦加拉什与德鲁伊变身特效",
       "updatedAt": "2026-12-11T21:23:30+05:30"
-    },
-    {
-      "version": "1.8.14",
-      "build": 27,
-      "appId": "wow-quest-log",
-      "summary": "《云端开悟》v5.7.0：升级魔兽世界原版 M2 全骨骼行走/奔跑/三段跳跃动态，主角焕新为背负高亮度奥术法杖的大法师",
-      "updatedAt": "2026-12-11T20:25:39+05:30"
     }
   ]
 }
