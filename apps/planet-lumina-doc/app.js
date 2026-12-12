@@ -1,43 +1,59 @@
 /**
  * apps/planet-lumina-doc/app.js
- * jm ·《心回家的路》（金鸣 43 年 · 第一段 + 第二段 + 第三段迪奥工坊手工篇 v2.2.0）
+ * jm ·《心回家的路》（金鸣 43 年 · 第一至四段连贯预览版 v2.3.0）
  */
 const CLIPS = [
     {
         index: 0,
-        badge: "第一至三段完整片 · 01:00",
-        title: "《心回家的路》第一至三段完整版",
-        lens: "开篇归途 → 43年致辞 → 黄鹤楼胭脂路寻根 → 真实4K迪奥工坊手工篇",
+        badge: "第一至四段完整片 · 01:20",
+        title: "《心回家的路》第一至四段完整版",
+        lens: "开篇归途 → 43年致辞 → 黄鹤楼胭脂路 → 微距手工 → 高定纸版与面料篇",
         videoUrl: "/apps/planet-lumina-doc/assets/jm_preview_full.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/cover.webp",
-        downloadName: "jm_心回家的路_第一至三段完整连贯版.mp4",
-        quote: "从第二段推近「金鸣服饰」门头自然过渡至高定工坊：基于 4K 匠人实拍原片精修迪奥微距光影，100% 真实正向走针无重复。",
-        scriptInfo: `【第一至三段 60 秒完整时间轴】
+        downloadName: "jm_心回家的路_第一至四段完整连贯版.mp4",
+        quote: "四段无缝串联：从开篇山居归途、胭脂路金鸣老店，深入迪奥高定工坊级微距珠绣走针与极简规整的纸版面料殿堂。",
+        scriptInfo: `【第一至四段 80 秒完整时间轴】
 00:00.0 - 00:27.4  [第一段 · 心回家的路开篇 & 43 年初心致辞]
   “各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”
 00:27.4 - 00:45.6  [第二段 · 黄鹤楼大景 → 脚下胭脂路推进 → 美化后金鸣服饰门头与旗袍佳人]
   “到今天为止，我们金鸣有了 1 家老店和 1 家沙龙店，还有 5 位全国深度合作伙伴。”
-00:45.6 - 00:59.6  [第三段 · 真实 4K 匠人原片迪奥高定工坊 Dior Savoir-Faire 微距手工篇]
-  · 00:45.6 - 00:50.2  红呢礼服立体珍珠与母贝花瓣实拍穿针引线（4K 100mm 微距慢镜头）
-  · 00:50.2 - 00:54.2  斜侧宝蓝与朱红真丝云肩织金滚边微距弧线走针（已删除前置跳切重复段并按要求倒放顺滑衔接）
-  · 00:54.2 - 00:59.1  正面双手沉稳压线收针（固定机位 100mm 微距，针脚高频上下走针且红蓝织金面料平稳推进）`
+00:45.6 - 00:57.7  [第三段 · 迪奥高定工坊微距手工篇]
+  手工立体母贝珠绣 → 斜侧云肩织金滚边（去重倒放） → 正面针脚高频缝合与面料微移推进
+00:57.7 - 01:20.0  [第四段 · 迪奥高定工坊服装纸版与丝绸面料空间篇（空间去杂极简规整）]
+  · 00:57.7 - 01:03.0  高定服装牛皮纸版档案长廊对称缓慢推进
+  · 01:03.0 - 01:08.3  100mm 微距牛皮纸版制版线条与剪口横向滑轨
+  · 01:08.3 - 01:13.8  极简净空后的高定裁剪大案（织金丝绸、纸版、黄铜剪）与两侧通顶面料墙推进
+  · 01:13.8 - 01:20.0  深胡桃木高定丝绸、翡翠缎、朱红暗花织锦与粗花呢面料柜微距滑轨`
     },
     {
         index: 1,
-        badge: "新增第三段 · 14s",
-        title: "第三段 · 迪奥高定工坊手工展示篇",
-        lens: "4K 原片精剪去重 · Dior 100mm 微距浅景深与 Kodak 500T 滤镜",
-        videoUrl: "/apps/planet-lumina-doc/assets/jm_section3_dior.mp4",
-        posterUrl: "/apps/planet-lumina-doc/assets/cmp5_beading_dior.webp",
-        downloadName: "jm_第三段_迪奥高定工坊手工展示篇.mp4",
-        quote: "精选三镜一气呵成：手工母贝珠绣 → 斜侧云肩织金滚边（去重倒放） → 正面针脚高频缝合与面料自然微移推进。",
-        scriptInfo: `【第三段独立检视 · 迪奥高定工坊精剪与动态调优（v2.2.3）】
-第 1 镜（00:00 - 00:05）：手工珠绣穿针 —— 4K 实拍升格慢镜头，柔化过曝为香槟暖光，径向 f/1.8 微距浅景深聚焦针尖与母贝珍珠。
-第 2 镜（00:05 - 00:09）：斜侧云肩织金滚边 —— 已完整去掉原第二镜头跳切前的重复半段，单独保留原第三镜头并按要求执行倒放升格与迪奥胶片调色。
-第 3 镜（00:09 - 00:14）：正面双手压线收针 —— 固定 100mm 微距取景（完全裁净上方衣袖干扰），精钢针脚真实高频上下缝合，同时红蓝织金面料向压脚内自然平稳微移推进。`
+        badge: "新增第四段 · 22s",
+        title: "第四段 · 高定服装纸版与面料工坊篇",
+        lens: "杂乱场景极简规整 · Dior 蒙田大道工坊光影与 Kodak 500T 滤镜",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_section4_atelier.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cmp10_hall_dior.webp",
+        downloadName: "jm_第四段_迪奥工坊服装纸版与面料篇.mp4",
+        quote: "彻底清除原片塑料筐、垃圾桶、塑料袋与裸露管线，将服装纸版与工坊面料重塑为简洁干净的高级高定质感。",
+        scriptInfo: `【第四段独立检视 · 服装纸版与工坊面料规整细节】
+第 1 镜（00:00 - 00:05.5）：服装纸版档案长廊 —— 规整对齐成百上千套悬挂牛皮纸版，净化裸露铁管与地面，稳定器沿中轴缓慢推进。
+第 2 镜（00:05.5 - 00:11.0）：服装纸版 100mm 微距 —— 以素白纯棉绳与黄铜挂钩替代原蓝色塑料绳，浅景深呈现精细制版铅笔线与剪口。
+第 3 镜（00:11.0 - 00:16.5）：高定裁剪与面料大厅 —— 保留原片对称长裁剪台与两侧面料墙结构，清空全部地面塑料筐、垃圾桶与杂乱顶管，呈现博物馆级洁净高级感。
+第 4 镜（00:16.5 - 00:22.3）：高定面料陈列柜 —— 去除反光塑料包装袋与杂签，宝蓝真丝、翡翠缎、朱红织锦与粗花呢整齐列于深胡桃木格架，柔光掠过丝绸纹理。`
     },
     {
         index: 2,
+        badge: "第三段 · 14s",
+        title: "第三段 · 迪奥高定工坊微距手工篇",
+        lens: "4K 原片精剪去重 · 珠绣钉珠 + 云肩滚边倒放 + 正面高频走针",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_section3_dior.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cmp5_beading_dior.webp",
+        downloadName: "jm_第三段_迪奥高定工坊手工展示篇.mp4",
+        quote: "精选三镜一气呵成：手工母贝珠绣 → 斜侧云肩织金滚边（去重倒放） → 正面针脚高频缝合与面料自然微移。",
+        scriptInfo: `【第三段独立回顾】
+手工珠绣穿针 → 斜侧云肩织金花边（去重倒放） → 正面针脚高频缝合与红蓝织金面料微移推进。`
+    },
+    {
+        index: 3,
         badge: "第二段 · 20s",
         title: "第二段 · 黄鹤楼至胭脂路金鸣服饰",
         lens: "黄鹤楼大景转下 → 胭脂路路口慢推 → 美化后金鸣服饰旗袍门头",
@@ -49,7 +65,7 @@ const CLIPS = [
 黄鹤楼晨雾金晖大景 → 俯转至脚下胭脂路路口推进 → 推近至美化后的金鸣服饰旗袍女性门头。`
     },
     {
-        index: 3,
+        index: 4,
         badge: "第一段 · 27s",
         title: "第一段 · 开篇与 43 年初心致辞",
         lens: "心回家的路开篇 + 青林谜镇牌坊与暮色山亭 AI 超清环绕",
@@ -83,7 +99,7 @@ class JinmingPreviewCinema {
         this.chaptersGrid = document.getElementById("chaptersGrid");
 
         this.playFullFilmBtn = document.getElementById("playFullFilmBtn");
-        this.playSec3OnlyBtn = document.getElementById("playSec3OnlyBtn");
+        this.playSec4OnlyBtn = document.getElementById("playSec4OnlyBtn");
         this.playPauseBtn = document.getElementById("playPauseBtn");
         this.restartBtn = document.getElementById("restartBtn");
         this.muteBtn = document.getElementById("muteBtn");
@@ -138,7 +154,7 @@ class JinmingPreviewCinema {
             this.video.currentTime = 0;
         });
 
-        this.playSec3OnlyBtn.addEventListener("click", () => {
+        this.playSec4OnlyBtn.addEventListener("click", () => {
             this.selectClip(1, true);
             this.video.currentTime = 0;
         });
@@ -201,7 +217,7 @@ class JinmingPreviewCinema {
     }
 
     _updateProgress() {
-        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 66;
+        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 80;
         const cur = this.video.currentTime || 0;
         const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
         this.progressFill.style.width = `${pct}%`;

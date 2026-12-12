@@ -4,23 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d12" />
-    <title>jm · 心回家的路（金鸣 43 年 · 第一至三段连贯预览版）</title>
+    <title>jm · 心回家的路（金鸣 43 年 · 第一至四段连贯预览版）</title>
     <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
 </head>
 <body>
     <main class="doc-shell">
         <header class="doc-header">
             <div class="header-copy">
-                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 迪奥高定工坊工艺篇（v2.2.3）</div>
+                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 迪奥高定工坊纸版面料篇（v2.3.0）</div>
                 <h1 class="doc-title">jm ·《心回家的路》</h1>
                 <p class="doc-subtitle">
-                    已无缝续接<strong>第三段（迪奥高定工坊 Dior Savoir-Faire 真实 4K 微距手工篇）</strong>：直接基于上传的 4K 匠人实拍原片，采用 100mm 微距光学取景、径向浅景深虚化、明暗对照柔光（Chiaroscuro）与 Kodak 500T 香槟暖调胶片滤镜精修，100% 真实正向流畅走针、零重复镜头，配穿针走线工坊原声与室内弦乐钢琴。
+                    已无缝续接<strong>第四段（迪奥高定工坊 Dior Savoir-Faire 纸版与面料空间篇）</strong>：深度规整净化原片中的地面塑料筐、垃圾桶、碎布、塑料包装袋与天花管线，将<strong>服装牛皮纸版长廊、微距纸版细节、裁剪大案大厅与丝绸织锦面料墙</strong>升级为简洁干净、极简高级的巴黎高定工坊质感。
                 </p>
             </div>
             <div class="header-actions">
-                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至三段 · 01:00）</button>
-                <button id="playSec3OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达新增第三段（迪奥工坊手工篇）</button>
-                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至三段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
+                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至四段 · 01:20）</button>
+                <button id="playSec4OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达新增第四段（纸版与面料篇）</button>
+                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至四段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
                 <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_当前片段.mp4">下载当前段</a>
             </div>
         </header>
@@ -42,7 +42,7 @@
                 <div id="bigPlayOverlay" class="big-play-overlay">
                     <button class="cinema-launch-pill" type="button">
                         <span class="launch-triangle">▶</span>
-                        <span>点击有声播放《心回家的路》第一至三段完整成片（01:00）</span>
+                        <span>点击有声播放《心回家的路》第一至四段完整成片（01:20）</span>
                     </button>
                 </div>
             </div>
@@ -57,7 +57,7 @@
                         <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
                         <button id="restartBtn" class="btn-ghost" type="button">↺ 重播当前段</button>
                         <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
-                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 01:00</span>
+                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 01:20</span>
                     </div>
                     <div class="ctrl-right">
                         <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
@@ -66,109 +66,109 @@
             </div>
         </section>
 
-        <!-- 4 Switchable Modes: Full 66s Master + Section 3 Dior Craft + Section 2 + Section 1 -->
-        <section aria-label="全片与三段独立检视">
+        <!-- 5 Switchable Modes: Full 80s Master + Section 4 + Section 3 + Section 2 + Section 1 -->
+        <section aria-label="全片与四段独立检视">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>全片连播与各段落独立检视</h2>
-                <span class="section-hint">默认播放 1 分 06 秒三段一镜到底合成版；点击「新增第三段」可单独检视或下载迪奥高定工坊手工展示段落</span>
+                <h2>全片连播与四段独立检视</h2>
+                <span class="section-hint">默认播放 1 分 20 秒四段一镜到底合成版；点击「新增第四段」卡片可单独检视或下载服装纸版与面料工坊展示篇</span>
             </div>
-            <div id="chaptersGrid" class="chapters-grid is-four-cols"></div>
+            <div id="chaptersGrid" class="chapters-grid"></div>
         </section>
 
-        <!-- Before vs After Dior Atelier & Songtsam Beautification Showcase -->
-        <section class="compare-section" aria-label="迪奥高定工坊与松赞电影滤镜加工前后对比">
+        <!-- Before vs After Dior Atelier Decluttering & Beautification Showcase -->
+        <section class="compare-section" aria-label="第四段工坊杂乱场景规整净化与迪奥滤镜对比">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>提供素材高定工艺美化对比 · 迪奥工坊（Dior Savoir-Faire）&amp; 松赞电影质感</h2>
-                <span class="section-hint">第三段三组手工微距镜头均 1:1 忠实保留金鸣原服装珠绣与织金滚边细节，重塑为巴黎高定工坊微距浅景深与暖金暗调胶片光影</span>
+                <h2>第四段工坊空间去杂规整对比 · 简洁干净、极简高级高定质感</h2>
+                <span class="section-hint">严格保留原片对称裁剪台、整墙面料架与悬挂牛皮纸版结构，彻底清除地面杂物筐、塑料袋与裸露管线</span>
             </div>
 
             <div class="compare-stack">
-                <!-- Section 3 Dior Craft Pair 1: Hand Beading -->
+                <!-- Section 4 Pair 1: Grand Cutting Table & Fabric Hall -->
                 <div class="compare-grid">
                     <figure class="compare-card">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp5_beading_orig.webp" alt="第三段珠绣原始画面" loading="lazy" />
-                            <span class="compare-tag">第三段原片 01 · 手机顶光直射偏曝</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp10_hall_orig.webp" alt="第四段裁剪大厅原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 地面塑料筐垃圾桶碎布与顶管杂乱</span>
                         </div>
-                        <figcaption>原始手工素材 1：红呢立体珍珠母贝钉珠（日常强光直射、缺乏景深层次）</figcaption>
+                        <figcaption>原工坊裁剪大厅：地面红塑料筐、垃圾桶、碎布屑、桌面堆叠杂物与黄色明装顶管干扰视线</figcaption>
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp5_beading_dior.webp" alt="第三段珠绣迪奥工坊微距滤镜" loading="lazy" />
-                            <span class="compare-tag is-gold">第三段迪奥工坊重塑 01 · 100mm 微距浅景深 + 香槟暖光暗调台面</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp10_hall_dior.webp" alt="第四段裁剪大厅迪奥工坊规整版" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段规整重塑 · 极简净空高定裁剪与胡桃木面料大厅</span>
                         </div>
-                        <figcaption>Dior Lesage 刺绣工坊同款侧顶柔光与深胡桃木虚化背景，母贝花瓣光泽、针尖与拉紧的丝线纤毫毕现</figcaption>
+                        <figcaption>1:1 保留中央长裁剪大案与两侧通顶面料墙格局，彻底清空地面杂物，桌案仅陈列展开的织金丝绸、牛皮纸版与黄铜裁衣剪</figcaption>
                     </figure>
                 </div>
 
-                <!-- Section 3 Dior Craft Pair 2: Curved Gold Brocade Piping -->
+                <!-- Section 4 Pair 2: Silk & Brocade Fabric Bolts Library -->
                 <div class="compare-grid">
                     <figure class="compare-card">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp6_piping_orig.webp" alt="第三段织金滚边原始画面" loading="lazy" />
-                            <span class="compare-tag">第三段原片 02 · 冷白日光灯管反光</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp11_fabrics_orig.webp" alt="第四段面料架原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 仓储角钢架、塑料包装袋与杂签</span>
                         </div>
-                        <figcaption>原始手工素材 2：宝蓝与朱红真丝云肩织金滚边（冷白灯光、面料暗部发灰）</figcaption>
+                        <figcaption>原工坊面料架：角钢货架、反光塑料袋与凌乱纸签遮挡了高定面料本身的光泽</figcaption>
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp6_piping_dior.webp" alt="第三段织金滚边迪奥工坊微距滤镜" loading="lazy" />
-                            <span class="compare-tag is-gold">第三段迪奥工坊重塑 02 · Kodak 500T 胶片微距 + 宝石蓝朱红丝绸质感</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp11_fabrics_dior.webp" alt="第四段面料架迪奥工坊规整版" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段规整重塑 · 深胡桃木极简高定丝绸织锦陈列柜</span>
                         </div>
-                        <figcaption>压脚精钢针尖高光与云肩织金花边金线立体璀璨，宝蓝与暗纹朱红丝绸呈现深邃高定绒感</figcaption>
+                        <figcaption>去除全部塑料袋与杂乱标签，将宝蓝真丝、翡翠缎、朱红暗花织锦与香槟粗花呢整齐划一收纳于胡桃木高定格架</figcaption>
                     </figure>
                 </div>
 
-                <!-- Section 3 Dior Craft Pair 3: Symmetrical Master Tailor & Ivory Atelier Smock -->
+                <!-- Section 4 Pair 3: Hanging Garment Paper Pattern Aisle -->
                 <div class="compare-grid">
                     <figure class="compare-card">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp7_tailor_orig.webp" alt="第三段正面压线原始画面" loading="lazy" />
-                            <span class="compare-tag">第三段原片 03 · 蓝色像素迷彩袖口干扰</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp8_aisle_orig.webp" alt="第四段服装纸版长廊原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 裸露镀锌管与杂乱走道</span>
                         </div>
-                        <figcaption>原始手工素材 3：正面双手压线走针（背景蓝色迷彩外套袖口与冷白桌面抢戏）</figcaption>
+                        <figcaption>原服装纸版过道：裸露工业铁管与冷灰水泥地面</figcaption>
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp7_tailor_dior.webp" alt="第三段正面压线迪奥工坊素白匠人袍滤镜" loading="lazy" />
-                            <span class="compare-tag is-gold">第三段迪奥工坊精修 03 · 4K 微距取景净空袖口 + 真实正向平稳收针</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp8_aisle_dior.webp" alt="第四段服装纸版长廊迪奥工坊规整版" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段规整重塑 · 巴黎高定档案廊级服装纸版长廊</span>
                         </div>
-                        <figcaption>4K 100mm 微距光学构图彻底裁除原画面上方迷彩衣袖干扰，聚焦匠人沉稳双手与精钢压脚正向平稳走针，Kodak 500T 暖金暗调胶片光影</figcaption>
+                        <figcaption>成百上千套高定牛皮纸版整齐对称垂挂于暖木哑光铜架，香槟暖调画廊光影干净纯粹</figcaption>
                     </figure>
                 </div>
 
-                <!-- Section 2 Storefront Beautification -->
+                <!-- Section 4 Pair 4: Macro Kraft-Paper Patterns -->
                 <div class="compare-grid">
                     <figure class="compare-card">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp4_shop_orig.webp" alt="金鸣服饰原始参考图" loading="lazy" />
-                            <span class="compare-tag">第二段店铺原图 · 惨白天空与左上旧楼</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp9_pattern_orig.webp" alt="第四段牛皮纸版近景原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 蓝色塑料绳与杂乱背景窗框</span>
                         </div>
-                        <figcaption>第二段金鸣服饰与旗袍女性提供原图</figcaption>
+                        <figcaption>原牛皮纸版特写：刺眼蓝色塑料扎绳与后方杂乱管线窗框</figcaption>
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp4_shop_ai.webp" alt="金鸣服饰美化重绘版" loading="lazy" />
-                            <span class="compare-tag is-gold">第二段店铺美化 · 净空树冠 + 晨雾暖阳电影光影</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp9_pattern_dior.webp" alt="第四段牛皮纸版微距迪奥工坊规整版" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段规整重塑 · 100mm 微距素白棉绳黄铜挂杆牛皮纸版</span>
                         </div>
-                        <figcaption>净空杂乱旧楼与电线，保留门头红字白柱与旗袍佳人，统一全片电影色调</figcaption>
+                        <figcaption>统一换为素白棉绳与拉丝黄铜挂钩，f/2.0 微距浅景深突出纸版制版线条与剪口肌理</figcaption>
                     </figure>
                 </div>
             </div>
         </section>
 
         <!-- Full Script & Craftsmanship Specs -->
-        <section class="director-card" aria-label="第一至三段完整时间轴与高定工坊工艺规格">
+        <section class="director-card" aria-label="第一至四段完整时间轴与高定工坊规整工艺">
             <div>
                 <h3 class="panel-heading-gold">当前选中片段 · 时间轴与镜头脚本</h3>
                 <div id="promptCodeBox" class="prompt-code-box"></div>
             </div>
             <div>
-                <h3 class="panel-heading-sub">第三段迪奥高定工坊（Dior Savoir-Faire）加工说明</h3>
+                <h3 class="panel-heading-sub">第四段服装纸版与工坊面料规整说明</h3>
                 <ul class="meta-list">
-                    <li><strong>100mm 微距浅景深与升格慢动作</strong>：严格对标巴黎蒙田大道三十号 Dior Haute Couture《Savoir-Faire》工艺纪录片摄影语言——f/2.0 浅景深聚焦针尖、丝线张力、母贝花瓣与织金滚边，升格慢动作呈现匠人指尖定力。</li>
-                    <li><strong>工坊明暗对照滤镜与素白匠人袍净化</strong>：采用 Kodak Vision3 500T 香槟暖调高光 + 深邃胡桃木暗部虚化（Chiaroscuro），并将原视频后半段的蓝色迷彩袖口自然重塑为迪奥高定工坊标志性的纯白亚麻匠人服。</li>
-                    <li><strong>沉浸式穿针走线音效与弦乐衔接</strong>：配以细腻的丝线穿引与精工走针微距环境声、极简室内钢琴与大提琴和声，从第二段「金鸣服饰」门头自然过渡至推门而入的匠心工坊。如需为第三段补充画外音或继续发送第四段，随时留言！</li>
+                    <li><strong>空间去杂与秩序重构</strong>：针对原 47 秒工坊视频中的视觉杂乱点（地面红塑料筐、垃圾桶、碎布屑、面料塑料包装袋、蓝色塑料扎绳与明装黄色顶管）做全量净空，升级为极简对称的高定工坊陈列秩序。</li>
+                    <li><strong>四大高定意象递进运镜</strong>：按「服装纸版档案长廊推进 → 100mm 微距牛皮纸版制版线条平移 → 极简高定裁剪与面料大厅推进 → 胡桃木丝绸织锦面料架滑轨」四镜舒缓铺陈。</li>
+                    <li><strong>统一迪奥工坊胶片影调与弦乐</strong>：延续第三段 Kodak Vision3 500T 香槟暖光、深邃暗角（Chiaroscuro）与温润室内钢琴大提琴，四段合一总长 1 分 20 秒。如需为第三、四段配入丁天惠画外音或继续做第五段，随时告知！</li>
                 </ul>
             </div>
         </section>
