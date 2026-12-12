@@ -5,6 +5,7 @@
 const CLIPS = [
     {
         index: 0,
+        durationSec: 100,
         badge: "第一至五段完整片 · 01:40",
         title: "《心回家的路》第一至五段完整版",
         lens: "开篇归途 → 43年致辞 → 黄鹤楼胭脂路 → 微距手工 → 纸版面料 → 量体打版缝制手工",
@@ -29,6 +30,7 @@ const CLIPS = [
     },
     {
         index: 1,
+        durationSec: 22,
         badge: "新增第五段 · 22s",
         title: "第五段 · 量体·打版·缝制·手工四道工序篇",
         lens: "参考素材一对一代入 · 全程颈肩以下零人脸 · 迪奥工坊微距滤镜",
@@ -44,6 +46,7 @@ const CLIPS = [
     },
     {
         index: 2,
+        durationSec: 21,
         badge: "第四段 · 21s",
         title: "第四段 · 满架客订纸版与中文木牌面料篇",
         lens: "真实客订纸版原貌满满当当 · 裁剪大厅净空规整 · 纯中文木牌面料柜",
@@ -59,6 +62,7 @@ const CLIPS = [
     },
     {
         index: 3,
+        durationSec: 14,
         badge: "第三段 · 14s",
         title: "第三段 · 迪奥高定工坊微距手工篇",
         lens: "4K 原片精剪去重 · 珠绣钉珠 + 云肩滚边倒放 + 正面高频走针",
@@ -71,6 +75,7 @@ const CLIPS = [
     },
     {
         index: 4,
+        durationSec: 20,
         badge: "第二段 · 20s",
         title: "第二段 · 黄鹤楼至胭脂路金鸣服饰",
         lens: "黄鹤楼大景转下 → 胭脂路路口慢推 → 美化后金鸣服饰旗袍门头",
@@ -83,6 +88,7 @@ const CLIPS = [
     },
     {
         index: 5,
+        durationSec: 27,
         badge: "第一段 · 27s",
         title: "第一段 · 开篇与 43 年初心致辞",
         lens: "心回家的路开篇 + 青林谜镇牌坊与暮色山亭 AI 超清环绕",
@@ -125,21 +131,22 @@ class JinmingPreviewCinema {
         this.progressTrack = document.getElementById("masterProgressTrack");
         this.progressFill = document.getElementById("masterProgressFill");
 
+        this._ambiTimer = null;
+
         this._renderClipCards();
         this._bindEvents();
         this.selectClip(0, false);
-        this._startAmbilightLoop();
     }
 
     _renderClipCards() {
-        this.chaptersGrid.innerHTML = "";
+        const frag = document.createDocumentFragment();
         for (const clip of CLIPS) {
             const card = document.createElement("article");
             card.className = "chapter-card";
             card.dataset.idx = String(clip.index);
             card.innerHTML = `
                 <div class="chapter-thumb-box">
-                    <img src="${clip.posterUrl}" alt="${clip.title}" loading="lazy" />
+                    <img src="${clip.posterUrl}" alt="${clip.title}" loading="lazy" decoding="async" />
                     <span class="chapter-idx-tag">${clip.badge}</span>
                 </div>
                 <div class="chapter-body">
@@ -149,13 +156,15 @@ class JinmingPreviewCinema {
                 </div>
             `;
             card.addEventListener("click", () => this.selectClip(clip.index, true));
-            this.chaptersGrid.appendChild(card);
+            frag.appendChild(card);
         }
+        this.chaptersGrid.replaceChildren(frag);
     }
 
     _bindEvents() {
         const togglePlay = () => {
             if (this.video.paused) {
+                this.video.preload = "auto";
                 this.video.play().catch(() => {});
             } else {
                 this.video.pause();
@@ -206,19 +215,33 @@ class JinmingPreviewCinema {
             }
         });
 
-        this.video.addEventListener("play", () => this._syncControlStates());
-        this.video.addEventListener("pause", () => this._syncControlStates());
+        this.video.addEventListener("play", () => {
+            this._syncControlStates();
+            this._syncAmbilightTimer();
+        });
+        this.video.addEventListener("pause", () => {
+            this._syncControlStates();
+            this._syncAmbilightTimer();
+        });
         this.video.addEventListener("timeupdate", () => this._updateProgress());
         this.video.addEventListener("loadedmetadata", () => this._updateProgress());
-        this.video.addEventListener("ended", () => this._syncControlStates());
+        this.video.addEventListener("ended", () => {
+            this._syncControlStates();
+            this._syncAmbilightTimer();
+        });
     }
 
     selectClip(index, autoplay = false) {
         const clip = CLIPS[index] || CLIPS[0];
         this.currentIndex = clip.index;
 
-        this.video.src = clip.videoUrl;
-        this.video.poster = clip.posterUrl;
+        this.video.preload = autoplay ? "auto" : "none";
+        if (this.video.getAttribute("src") !== clip.videoUrl) {
+            this.video.src = clip.videoUrl;
+        }
+        if (this.video.getAttribute("poster") !== clip.posterUrl) {
+            this.video.poster = clip.posterUrl;
+        }
         this.downloadChapterLink.href = clip.videoUrl;
         this.downloadChapterLink.download = clip.downloadName;
         this.promptCodeBox.textContent = clip.scriptInfo;
@@ -236,12 +259,14 @@ class JinmingPreviewCinema {
     }
 
     _updateProgress() {
-        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 100;
+        const clip = CLIPS[this.currentIndex] || CLIPS[0];
+        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0
+            ? this.video.duration
+            : (clip.durationSec || 100);
         const cur = this.video.currentTime || 0;
         const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
         this.progressFill.style.width = `${pct}%`;
 
-        const clip = CLIPS[this.currentIndex] || CLIPS[0];
         this.timeReadout.textContent = `${clip.title} · ${fmtSec(cur)} / ${fmtSec(dur)}`;
     }
 
@@ -252,16 +277,24 @@ class JinmingPreviewCinema {
         this.muteBtn.textContent = this.video.muted ? "声音: 静音" : "声音: 开";
     }
 
-    _startAmbilightLoop() {
-        const tick = () => {
-            if (!this.video.paused && !this.video.ended && this.video.readyState >= 2) {
-                try {
-                    this.ambiCtx.drawImage(this.video, 0, 0, 64, 36);
-                } catch (_) {}
+    _syncAmbilightTimer() {
+        const playing = !this.video.paused && !this.video.ended;
+        if (!playing || window.innerWidth <= 768) {
+            if (this._ambiTimer) {
+                clearInterval(this._ambiTimer);
+                this._ambiTimer = null;
             }
-            requestAnimationFrame(tick);
-        };
-        requestAnimationFrame(tick);
+            return;
+        }
+        if (!this._ambiTimer) {
+            this._ambiTimer = setInterval(() => {
+                if (!this.video.paused && !this.video.ended && this.video.readyState >= 2) {
+                    try {
+                        this.ambiCtx.drawImage(this.video, 0, 0, 64, 36);
+                    } catch (_) {}
+                }
+            }, 110);
+        }
     }
 }
 

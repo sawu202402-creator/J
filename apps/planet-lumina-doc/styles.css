@@ -152,11 +152,12 @@ html, body {
 
 .ambilight-canvas {
     position: absolute;
-    inset: -20px;
-    width: calc(100% + 40px);
-    height: calc(100% + 40px);
-    filter: blur(50px) saturate(1.45);
-    opacity: 0.38;
+    inset: -16px;
+    width: calc(100% + 32px);
+    height: calc(100% + 32px);
+    filter: blur(22px) saturate(1.35);
+    transform: translateZ(0);
+    opacity: 0.36;
     pointer-events: none;
     z-index: 0;
 }
@@ -496,6 +497,11 @@ html, body {
 }
 
 /* Before / After AI Re-imagination Comparison */
+.compare-section {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 960px;
+}
+
 .compare-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -559,6 +565,8 @@ html, body {
 
 /* Director's Storyboard Inspector */
 .director-card {
+    content-visibility: auto;
+    contain-intrinsic-size: 1px 360px;
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     border-radius: 18px;
@@ -625,6 +633,9 @@ html, body {
 }
 
 @media (max-width: 768px) {
+    .ambilight-canvas {
+        display: none;
+    }
     .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }

@@ -757,6 +757,13 @@ button:disabled {
     gap: 14px;
 }
 
+.history-load-more-btn {
+    align-self: center;
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12px;
+}
+
 .chat-empty-hint {
     margin: auto 0;
     text-align: center;

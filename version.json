@@ -1,12 +1,19 @@
 {
-  "version": "1.8.37",
-  "build": 50,
-  "activeAppId": "wow-quest-log",
+  "version": "1.8.38",
+  "build": 51,
+  "activeAppId": "planet-lumina-doc",
   "silent": true,
   "announcement": "",
-  "summary": "前台打开与 3D 场景加载全面性能优化：工作台非阻塞启动与 /api/mailbox?summary=1 摘要同步、关闭态零 DOM 与零历史 4K 视频预加载、边缘静态缓存加速、取消 30+ 音频启动抢占下载、3D 模型分帧渐进加载与点光源精简及贴图瘦身 (-5.27 MB)",
-  "updatedAt": "2026-12-12T16:44:10+05:30",
+  "summary": "性能优化：信箱摘要按需加载、消除隐藏面板313MB历史媒体并发预载与8秒重绘抖动、媒体边缘缓存及放映厅首屏零视频预载",
+  "updatedAt": "2026-12-12T17:09:09+05:30",
   "history": [
+    {
+      "version": "1.8.38",
+      "build": 51,
+      "appId": "planet-lumina-doc",
+      "summary": "性能优化：信箱摘要按需加载、消除隐藏面板313MB历史媒体并发预载与8秒重绘抖动、媒体边缘缓存及放映厅首屏零视频预载",
+      "updatedAt": "2026-12-12T17:09:09+05:30"
+    },
     {
       "version": "1.8.37",
       "build": 50,
@@ -174,13 +181,6 @@
       "appId": "wow-quest-log",
       "summary": "《云端开悟》v5.7.0：升级魔兽世界原版 M2 全骨骼行走/奔跑/三段跳跃动态，主角焕新为背负高亮度奥术法杖的大法师",
       "updatedAt": "2026-12-11T20:25:39+05:30"
-    },
-    {
-      "version": "1.8.13",
-      "build": 26,
-      "appId": "planet-lumina-doc",
-      "summary": "上线金鸣《心回家的路》v2.1.0：续接第二段黄鹤楼大景至胭脂路金鸣服饰旗袍门头推镜及丁天惠同步画外音",
-      "updatedAt": "2026-12-11T20:12:05+05:30"
     }
   ]
 }
