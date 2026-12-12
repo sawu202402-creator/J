@@ -1,63 +1,56 @@
 /**
  * apps/planet-lumina-doc/app.js
- * jm ·《心回家的路》（金鸣 43 年 · 第一段 + 第二段连贯预览版 v2.1.0）
+ * jm ·《心回家的路》（金鸣 43 年 · 第一段 + 第二段 + 第三段迪奥工坊手工篇 v2.2.0）
  */
 const CLIPS = [
     {
         index: 0,
-        badge: "第一+二段完整片 · 47s",
-        title: "《心回家的路》第一+二段完整版",
-        lens: "开篇片头 → 牌坊山亭致辞 → 黄鹤楼大景 → 胭脂路推进至金鸣服饰",
+        badge: "第一至三段完整片 · 01:06",
+        title: "《心回家的路》第一至三段完整版",
+        lens: "开篇归途 → 43年致辞 → 黄鹤楼胭脂路寻根 → 迪奥工坊微距手工篇",
         videoUrl: "/apps/planet-lumina-doc/assets/jm_preview_full.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/cover.webp",
-        downloadName: "jm_心回家的路_第一二段完整连贯版.mp4",
-        quote: "全片统一松赞电影质感：完整串联第一段 43 年深情开场与第二段黄鹤楼脚下胭脂路金鸣服饰寻根动线。",
-        scriptInfo: `【第一段 + 第二段 47 秒完整时间轴 & 逐字同步画外音】
-00:00.0 - 00:06.5  [第一段 · 开篇片头] 心回家的路（上传院落图 AI 晨雾暖阳重构 + 大气中式器乐引子）
-00:06.5 - 00:16.8  [第一段 · 瑞雪牌坊 AI 超清慢环绕]
-  “各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。”
-00:16.8 - 00:27.4  [第一段 · 暮色山亭 AI 超清慢环绕]
-  “这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”
-00:27.4 - 00:33.2  [第二段 · 黄鹤楼宏伟大景] 晨雾金晖下的黄鹤楼大景，镜头缓缓俯转至黄鹤楼脚下老武昌街巷
-00:33.2 - 00:39.0  [第二段 · 黄鹤楼脚下胭脂路路口向前推进] 沿胭脂路香樟树影与旗袍街铺慢慢向前直望金鸣服饰
-  “到今天为止，我们金鸣有了 1 家老店和 1 家沙龙店，”
-00:39.0 - 00:47.1  [第二段 · 镜头推进至美化后的金鸣服饰店铺与时髦旗袍女性]
-  “还有 5 位全国深度合作伙伴。”`
+        downloadName: "jm_心回家的路_第一至三段完整连贯版.mp4",
+        quote: "从第二段推近「金鸣服饰」门头自然过渡至室内高定工坊：微距慢镜头呈现立体母贝珠绣与云肩织金滚边匠心。",
+        scriptInfo: `【第一至三段 66 秒完整时间轴】
+00:00.0 - 00:27.4  [第一段 · 心回家的路开篇 & 43 年初心致辞]
+  “各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”
+00:27.4 - 00:45.6  [第二段 · 黄鹤楼大景 → 脚下胭脂路推进 → 美化后金鸣服饰门头与旗袍佳人]
+  “到今天为止，我们金鸣有了 1 家老店和 1 家沙龙店，还有 5 位全国深度合作伙伴。”
+00:45.6 - 01:05.8  [第三段 · 迪奥高定工坊 Dior Savoir-Faire 微距手工展示篇]
+  · 00:45.6 - 00:52.1  红呢礼服立体珍珠与母贝花瓣手工穿针钉珠（100mm 微距升格慢动作）
+  · 00:52.1 - 00:58.5  皇家宝蓝与暗纹朱红真丝云肩织金滚边曲线精工辑线
+  · 00:58.5 - 01:05.8  素白高定匠人袍双手沉稳走针，微距缓缓推向精钢针尖与金线特写`
     },
     {
         index: 1,
-        badge: "新增第二段 · 20s",
+        badge: "新增第三段 · 20s",
+        title: "第三段 · 迪奥高定工坊手工展示篇",
+        lens: "Dior Savoir-Faire 100mm 微距浅景深 · 香槟暖光暗调胶片滤镜",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_section3_dior.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cmp5_beading_dior.webp",
+        downloadName: "jm_第三段_迪奥高定工坊手工展示篇.mp4",
+        quote: "1:1 保留上传素材中的珠绣母贝花瓣与宝蓝朱红织金滚边，按巴黎高定工坊微距柔光、素白匠人袍与升格慢动作加工。",
+        scriptInfo: `【第三段独立检视 · 迪奥高定工坊（Dior Savoir-Faire）加工细节】
+第 1 镜（00:00 - 00:07）：手工立体珠绣微距 —— 侧顶柔光勾勒珍珠集群与心形母贝亮片温润光泽，指尖轻挑细针将真丝线缓缓拉出，深胡桃木工坊台面奶油级虚化。
+第 2 镜（00:07 - 00:13）：云肩织金滚边弧线走针 —— Kodak 500T 胶片色泽还原皇家宝蓝与暗纹朱红丝绸绒感，精钢压脚沿织金花边曲线平稳推进。
+第 3 镜（00:13 - 00:20）：素白匠人袍正面对称极微距推镜 —— 消除原素材蓝色迷彩袖口干扰，升级为迪奥工坊纯白亚麻匠人服，镜头缓缓推向针尖与金线特写，配沉浸穿针走线微距声效与室内钢琴大提琴。`
+    },
+    {
+        index: 2,
+        badge: "第二段 · 20s",
         title: "第二段 · 黄鹤楼至胭脂路金鸣服饰",
         lens: "黄鹤楼大景转下 → 胭脂路路口慢推 → 美化后金鸣服饰旗袍门头",
         videoUrl: "/apps/planet-lumina-doc/assets/jm_section2_only.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/sec2_huanghelou.webp",
         downloadName: "jm_第二段_黄鹤楼至胭脂路金鸣服饰.mp4",
         quote: "“到今天为止我们金鸣有了 1 家老店和 1 家沙龙店，还有 5 位全国深度合作伙伴。”",
-        scriptInfo: `【第二段独立检视 · 空间动线与美化细节】
-第 1 镜（00:00 - 00:06）：黄鹤楼晨雾金晖宏伟大景，镜头缓慢转向黄鹤楼脚下的武昌老街片区
-第 2 镜（00:06 - 00:12）：落至黄鹤楼脚下的「胭脂路」路口（远处可见黄鹤楼飞檐），从路口沿街慢慢向前推进，正前方映出白柱豆青墙的金鸣服饰
-第 3 镜（00:12 - 00:20）：基于更新后的旗袍女性店铺附件图深度美化（净空杂乱旧楼与电线、注入统一晨雾斑驳暖阳），镜头稳稳推进至「金鸣服饰」门头
-同步画外音：“到今天为止我们金鸣有了1家老店和1家沙龙店，还有5位全国深度合作伙伴。”`
-    },
-    {
-        index: 2,
-        badge: "第二段特写 · 08s",
-        title: "金鸣服饰门头与旗袍佳人推镜",
-        lens: "更新附件图深度美化加工 · 晨雾暖阳与松赞电影影调",
-        videoUrl: "/apps/planet-lumina-doc/assets/jm_shot6_shop.mp4",
-        posterUrl: "/apps/planet-lumina-doc/assets/cmp4_shop_ai.webp",
-        downloadName: "jm_金鸣服饰门头美化推进特写.mp4",
-        quote: "1:1 保留「金鸣服饰」红字门头、古典白柱与两位时髦旗袍女性，净化杂乱背景并统一电影光影。",
-        scriptInfo: `【提供素材美化加工说明】
-参考底图：最新更改上传的「金鸣服饰 + 两位穿着时髦旗袍女性」照片
-美化升级：
-1. 彻底清除原图左上角突兀的老旧水泥居民楼、过曝惨白天空与半空杂乱电线，替换为蛇山苍翠树冠与晨雾蓝金天空；
-2. 完整保留「金鸣服饰」立体红字、四根古典白柱、豆青色拱窗外墙、开业花篮及两位绿/红刺绣旗袍女性；
-3. 注入与参考原片一致的斑驳暖金阳光与温润胶片对比度，镜头缓慢向店铺门头推进。`
+        scriptInfo: `【第二段独立回顾】
+黄鹤楼晨雾金晖大景 → 俯转至脚下胭脂路路口推进 → 推近至美化后的金鸣服饰旗袍女性门头。`
     },
     {
         index: 3,
-        badge: "第一段回顾 · 27s",
+        badge: "第一段 · 27s",
         title: "第一段 · 开篇与 43 年初心致辞",
         lens: "心回家的路开篇 + 青林谜镇牌坊与暮色山亭 AI 超清环绕",
         videoUrl: "/apps/planet-lumina-doc/assets/jm_section1_only.mp4",
@@ -65,9 +58,7 @@ const CLIPS = [
         downloadName: "jm_第一段_心回家的路开篇与致辞.mp4",
         quote: "“各位金鸣的家人，大家好。我是丁天惠……这条路，我们一走就是 43 年。”",
         scriptInfo: `【第一段独立回顾】
-开篇：上传院落图片 AI 晨雾暖阳重构 + 宋刻题记「心回家的路」
-致辞镜头：青林谜镇石牌坊 & 暮色山顶双层飞檐古亭 AI 超清松赞滤镜慢环绕
-同步画外音：“各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”`
+上传院落图 AI 晨雾暖阳重构「心回家的路」片头 + 两段环绕视频 AI 超清松赞滤镜重制 + 丁天惠致辞。`
     }
 ];
 
@@ -92,7 +83,7 @@ class JinmingPreviewCinema {
         this.chaptersGrid = document.getElementById("chaptersGrid");
 
         this.playFullFilmBtn = document.getElementById("playFullFilmBtn");
-        this.playSec2OnlyBtn = document.getElementById("playSec2OnlyBtn");
+        this.playSec3OnlyBtn = document.getElementById("playSec3OnlyBtn");
         this.playPauseBtn = document.getElementById("playPauseBtn");
         this.restartBtn = document.getElementById("restartBtn");
         this.muteBtn = document.getElementById("muteBtn");
@@ -147,7 +138,7 @@ class JinmingPreviewCinema {
             this.video.currentTime = 0;
         });
 
-        this.playSec2OnlyBtn.addEventListener("click", () => {
+        this.playSec3OnlyBtn.addEventListener("click", () => {
             this.selectClip(1, true);
             this.video.currentTime = 0;
         });
@@ -210,7 +201,7 @@ class JinmingPreviewCinema {
     }
 
     _updateProgress() {
-        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 47;
+        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 66;
         const cur = this.video.currentTime || 0;
         const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
         this.progressFill.style.width = `${pct}%`;

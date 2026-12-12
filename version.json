@@ -1,12 +1,19 @@
 {
-  "version": "1.8.26",
-  "build": 39,
-  "activeAppId": "wow-quest-log",
+  "version": "1.8.27",
+  "build": 40,
+  "activeAppId": "planet-lumina-doc",
   "silent": false,
-  "announcement": "《云端开悟》v6.9.0 已上线：新增恶魔猎手三段跳展翼滑翔、炉石魔兽读条施法、·/～键自动行走、右下角背包图标与完整双端立柱木栏杆。",
-  "summary": "《云端开悟》v6.9.0：恶魔猎手三段跳空翻展翼滑翔、炉石魔兽读条与双手施法法阵、·/～自动行走、右下角背包图标与包内任务笔记、移除雷米及完整闭合双端立柱栏杆",
-  "updatedAt": "2026-12-12T06:06:17+05:30",
+  "announcement": "「jm · 心回家的路」v2.2.0 已上线！新增第三段迪奥高定工坊微距手工篇，支持 1 分 06 秒全片连播与第三段直达预览。",
+  "summary": "上线金鸣《心回家的路》v2.2.0：新增第三段迪奥高定工坊（Dior Savoir-Faire）微距慢镜头与胶片滤镜手工展示篇",
+  "updatedAt": "2026-12-12T06:39:29+05:30",
   "history": [
+    {
+      "version": "1.8.27",
+      "build": 40,
+      "appId": "planet-lumina-doc",
+      "summary": "上线金鸣《心回家的路》v2.2.0：新增第三段迪奥高定工坊（Dior Savoir-Faire）微距慢镜头与胶片滤镜手工展示篇",
+      "updatedAt": "2026-12-12T06:39:29+05:30"
+    },
     {
       "version": "1.8.26",
       "build": 39,
@@ -174,13 +181,6 @@
       "appId": "wow-quest-log",
       "summary": "升级魔兽世界恢弘交响史诗背景配乐（皇家圆号铜管、大教堂混声合唱团、大提琴低音弦乐群、战鼓定音鼓与 2.8s 音乐厅卷积混响）v4.7.0",
       "updatedAt": "2026-12-11T11:19:18+05:30"
-    },
-    {
-      "version": "1.8.2",
-      "build": 15,
-      "appId": "wow-quest-log",
-      "summary": "优化全屏 3D 画布 ResizeObserver 实时拉伸与繁花草甸双面阳光受光细节 v4.6.1",
-      "updatedAt": "2026-12-11T10:08:27+05:30"
     }
   ]
 }

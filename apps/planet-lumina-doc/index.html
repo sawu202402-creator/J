@@ -4,29 +4,29 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d12" />
-    <title>jm · 心回家的路（金鸣 43 年 · 第一段+第二段连贯预览版）</title>
+    <title>jm · 心回家的路（金鸣 43 年 · 第一至三段连贯预览版）</title>
     <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
 </head>
 <body>
     <main class="doc-shell">
         <header class="doc-header">
             <div class="header-copy">
-                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享篇 · 第一段 + 第二段连贯预览（v2.1.0）</div>
+                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 迪奥高定工坊工艺篇（v2.2.0）</div>
                 <h1 class="doc-title">jm ·《心回家的路》</h1>
                 <p class="doc-subtitle">
-                    全片统一对齐《松赞23年｜一条回家的路》电影质感与调色：第一段无缝衔接到新增<strong>第二段（黄鹤楼晨雾金晖大景 → 缓缓转向脚下胭脂路路口向前推进 → 推近至美化后的「金鸣服饰」旗袍佳人门头）</strong>，配丁天惠两段逐字同步画外音与大气中式器乐。
+                    已无缝续接<strong>第三段（迪奥高定工坊 Dior Savoir-Faire 微距手工篇）</strong>：将上传的珠绣与织金滚边手工素材按巴黎高定工坊 100mm 微距浅景深、明暗对照柔光（Chiaroscuro）、Kodak 500T 香槟暖调胶片滤镜与素白亚麻匠人袍重塑，配沉浸穿针走线工坊原声与室内弦乐钢琴。
                 </p>
             </div>
             <div class="header-actions">
-                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一+二段 · 47s）</button>
-                <button id="playSec2OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达新增第二段（黄鹤楼→金鸣服饰）</button>
-                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一二段完整预览版.mp4">⬇ 下载完整片 (.mp4)</a>
+                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至三段 · 1分06秒）</button>
+                <button id="playSec3OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达新增第三段（迪奥工坊手工篇）</button>
+                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至三段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
                 <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_当前片段.mp4">下载当前段</a>
             </div>
         </header>
 
         <!-- Main Cinema Theater -->
-        <section class="theater-wrap" aria-label="金鸣人文纪录片主放映厅">
+        <section class="theater-wrap" aria-label="金鸣人文与高定工坊主放映厅">
             <canvas id="ambilightCanvas" class="ambilight-canvas" width="64" height="36"></canvas>
 
             <div id="videoViewport" class="video-viewport is-opening-chapter">
@@ -42,14 +42,14 @@
                 <div id="bigPlayOverlay" class="big-play-overlay">
                     <button class="cinema-launch-pill" type="button">
                         <span class="launch-triangle">▶</span>
-                        <span>点击有声播放《心回家的路》第一+二段完整成片（47s）</span>
+                        <span>点击有声播放《心回家的路》第一至三段完整成片（01:06）</span>
                     </button>
                 </div>
             </div>
 
             <div class="cinema-controls">
                 <div id="timelineSegments" class="timeline-segments is-four" aria-label="播放进度条">
-                    <div class="seg-track" id="masterProgressTrack" title="点击跳转全片任意时间点"><div class="seg-fill" id="masterProgressFill"></div></div>
+                    <div class="seg-track" id="masterProgressTrack" title="点击跳转任意时间点"><div class="seg-fill" id="masterProgressFill"></div></div>
                 </div>
 
                 <div class="controls-row">
@@ -57,7 +57,7 @@
                         <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
                         <button id="restartBtn" class="btn-ghost" type="button">↺ 重播当前段</button>
                         <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
-                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 00:47</span>
+                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 01:06</span>
                     </div>
                     <div class="ctrl-right">
                         <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
@@ -66,108 +66,109 @@
             </div>
         </section>
 
-        <!-- 4 Switchable Modes: Full 47s Master + Section 2 Standalone + Shop Close-up + Section 1 -->
-        <section aria-label="全片与新增第二段分镜检视">
+        <!-- 4 Switchable Modes: Full 66s Master + Section 3 Dior Craft + Section 2 + Section 1 -->
+        <section aria-label="全片与三段独立检视">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>全片连播与第二段独立检视</h2>
-                <span class="section-hint">默认播放 47 秒第一+二段一镜到底合成版；点击「新增第二段」卡片可单独检视或下载黄鹤楼至胭脂路金鸣服饰段落</span>
+                <h2>全片连播与各段落独立检视</h2>
+                <span class="section-hint">默认播放 1 分 06 秒三段一镜到底合成版；点击「新增第三段」可单独检视或下载迪奥高定工坊手工展示段落</span>
             </div>
             <div id="chaptersGrid" class="chapters-grid is-four-cols"></div>
         </section>
 
-        <!-- 4-Pair Before vs After AI Beautification & Songtsam Filter Showcase -->
-        <section class="compare-section" aria-label="上传素材美化加工与参考视频质感统一对比">
+        <!-- Before vs After Dior Atelier & Songtsam Beautification Showcase -->
+        <section class="compare-section" aria-label="迪奥高定工坊与松赞电影滤镜加工前后对比">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>全片提供素材美化加工对比 · 统一松赞参考片电影质感</h2>
-                <span class="section-hint">所有提供的店铺照片、开篇照片与环绕视频均经过一对一 AI 超清美化、背景净空与高山冷蓝+破晓暖金统一调色</span>
+                <h2>提供素材高定工艺美化对比 · 迪奥工坊（Dior Savoir-Faire）&amp; 松赞电影质感</h2>
+                <span class="section-hint">第三段三组手工微距镜头均 1:1 忠实保留金鸣原服装珠绣与织金滚边细节，重塑为巴黎高定工坊微距浅景深与暖金暗调胶片光影</span>
             </div>
 
             <div class="compare-stack">
-                <!-- New Section 2 Storefront Beautification -->
+                <!-- Section 3 Dior Craft Pair 1: Hand Beading -->
                 <div class="compare-grid">
                     <figure class="compare-card">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp4_shop_orig.webp" alt="金鸣服饰更新后原始参考图" loading="lazy" />
-                            <span class="compare-tag">第二段提供原图 · 阴天惨白天空与左上杂乱旧楼</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp5_beading_orig.webp" alt="第三段珠绣原始画面" loading="lazy" />
+                            <span class="compare-tag">第三段原片 01 · 手机顶光直射偏曝</span>
                         </div>
-                        <figcaption>提供的金鸣服饰旗袍女性参考原图（天空过曝惨白、左上老旧居民楼与电线干扰、光线平淡）</figcaption>
+                        <figcaption>原始手工素材 1：红呢立体珍珠母贝钉珠（日常强光直射、缺乏景深层次）</figcaption>
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp4_shop_ai.webp" alt="金鸣服饰松赞电影质感美化重绘版" loading="lazy" />
-                            <span class="compare-tag is-gold">第二段美化定帧 · 净空树冠 + 晨雾斑驳暖阳 + 门头旗袍超清保留</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp5_beading_dior.webp" alt="第三段珠绣迪奥工坊微距滤镜" loading="lazy" />
+                            <span class="compare-tag is-gold">第三段迪奥工坊重塑 01 · 100mm 微距浅景深 + 香槟暖光暗调台面</span>
                         </div>
-                        <figcaption>1:1 保留「金鸣服饰」立体红字、四根白柱豆青门头、花篮与两位时髦旗袍女性，净化杂乱背景楼与电线，注入与全片一致的晨雾暖阳电影光影</figcaption>
+                        <figcaption>Dior Lesage 刺绣工坊同款侧顶柔光与深胡桃木虚化背景，母贝花瓣光泽、针尖与拉紧的丝线纤毫毕现</figcaption>
                     </figure>
                 </div>
 
-                <!-- Section 2 Geographic Continuity: Yellow Crane Tower -> Yanzhi Road -->
-                <div class="compare-grid">
-                    <figure class="compare-card is-highlight">
-                        <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/sec2_huanghelou.webp" alt="第二段开镜黄鹤楼大景" loading="lazy" />
-                            <span class="compare-tag is-gold">第二段第 1 镜 · 黄鹤楼晨雾金晖大景转向脚下街巷</span>
-                        </div>
-                        <figcaption>黄鹤楼与长江晨雾宏伟大景，色调与第一段无缝衔接，镜头缓慢俯转至蛇山脚下胭脂路片区</figcaption>
-                    </figure>
-                    <figure class="compare-card is-highlight">
-                        <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/sec2_yanzhilu.webp" alt="第二段第2镜黄鹤楼脚下胭脂路推进至金鸣服饰" loading="lazy" />
-                            <span class="compare-tag is-gold">第二段第 2 镜 · 黄鹤楼脚下胭脂路路口推进直望金鸣服饰</span>
-                        </div>
-                        <figcaption>抬头可见晨雾中的黄鹤楼飞檐，沿「胭脂路」香樟树影与旗袍街铺缓缓向前，尽头正对白柱豆青墙的金鸣服饰老店</figcaption>
-                    </figure>
-                </div>
-
-                <!-- Section 1 Comparisons -->
+                <!-- Section 3 Dior Craft Pair 2: Curved Gold Brocade Piping -->
                 <div class="compare-grid">
                     <figure class="compare-card">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp1_courtyard_orig.webp" alt="开篇上传山居原图" loading="lazy" />
-                            <span class="compare-tag">第一段开篇原图 · 散射平光</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp6_piping_orig.webp" alt="第三段织金滚边原始画面" loading="lazy" />
+                            <span class="compare-tag">第三段原片 02 · 冷白日光灯管反光</span>
                         </div>
-                        <figcaption>开篇上传的院落航拍原始素材</figcaption>
+                        <figcaption>原始手工素材 2：宝蓝与朱红真丝云肩织金滚边（冷白灯光、面料暗部发灰）</figcaption>
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cover.webp" alt="开篇 AI 重绘心回家的路" loading="lazy" />
-                            <span class="compare-tag is-gold">第一段开篇 AI 重绘 +「心回家的路」宋刻题记</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp6_piping_dior.webp" alt="第三段织金滚边迪奥工坊微距滤镜" loading="lazy" />
+                            <span class="compare-tag is-gold">第三段迪奥工坊重塑 02 · Kodak 500T 胶片微距 + 宝石蓝朱红丝绸质感</span>
                         </div>
-                        <figcaption>破晓晨雾暖阳重构 + 参考片同款宋刻题记「心回家的路」</figcaption>
+                        <figcaption>压脚精钢针尖高光与云肩织金花边金线立体璀璨，宝蓝与暗纹朱红丝绸呈现深邃高定绒感</figcaption>
                     </figure>
                 </div>
 
+                <!-- Section 3 Dior Craft Pair 3: Symmetrical Master Tailor & Ivory Atelier Smock -->
                 <div class="compare-grid">
                     <figure class="compare-card">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp2_paifang_orig.webp" alt="附件视频1原始帧" loading="lazy" />
-                            <span class="compare-tag">第一段牌坊原视频 · 阴天灰平光</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp7_tailor_orig.webp" alt="第三段正面压线原始画面" loading="lazy" />
+                            <span class="compare-tag">第三段原片 03 · 蓝色像素迷彩袖口干扰</span>
                         </div>
-                        <figcaption>第一段提供视频 1（青林谜镇石牌坊）与视频 2（山顶飞檐古亭）原始低清画面</figcaption>
+                        <figcaption>原始手工素材 3：正面双手压线走针（背景蓝色迷彩外套袖口与冷白桌面抢戏）</figcaption>
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/cmp2_paifang_ai.webp" alt="附件视频1 AI 超清松赞滤镜帧" loading="lazy" />
-                            <span class="compare-tag is-gold">第一段环绕视频 · AI 超清化 + 松赞高山冷蓝暖金滤镜</span>
+                            <img src="/apps/planet-lumina-doc/assets/cmp7_tailor_dior.webp" alt="第三段正面压线迪奥工坊素白匠人袍滤镜" loading="lazy" />
+                            <span class="compare-tag is-gold">第三段迪奥工坊重塑 03 · 纯白亚麻高定匠人袍 + 极微距推镜收尾</span>
                         </div>
-                        <figcaption>统一超清强化石雕与飞檐木构细节，贯穿全片的松赞高山冷黛蓝与暖琥珀金电影影调</figcaption>
+                        <figcaption>保留匠人双手与红蓝织金面料，将迷彩袖口升级为迪奥高定工坊标志性的素白亚麻匠人袍（Blouse Blanche），镜头缓缓推向针尖金线特写</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 2 Storefront Beautification -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp4_shop_orig.webp" alt="金鸣服饰原始参考图" loading="lazy" />
+                            <span class="compare-tag">第二段店铺原图 · 惨白天空与左上旧楼</span>
+                        </div>
+                        <figcaption>第二段金鸣服饰与旗袍女性提供原图</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp4_shop_ai.webp" alt="金鸣服饰美化重绘版" loading="lazy" />
+                            <span class="compare-tag is-gold">第二段店铺美化 · 净空树冠 + 晨雾暖阳电影光影</span>
+                        </div>
+                        <figcaption>净空杂乱旧楼与电线，保留门头红字白柱与旗袍佳人，统一全片电影色调</figcaption>
                     </figure>
                 </div>
             </div>
         </section>
 
-        <!-- Full Script & Timeline -->
-        <section class="director-card" aria-label="第一二段完整时间轴与画外音台词">
+        <!-- Full Script & Craftsmanship Specs -->
+        <section class="director-card" aria-label="第一至三段完整时间轴与高定工坊工艺规格">
             <div>
-                <h3 class="panel-heading-gold">当前选中片段 · 时间轴与同步画外音台词</h3>
+                <h3 class="panel-heading-gold">当前选中片段 · 时间轴与镜头脚本</h3>
                 <div id="promptCodeBox" class="prompt-code-box"></div>
             </div>
             <div>
-                <h3 class="panel-heading-sub">全片质感统一与分段续接说明</h3>
+                <h3 class="panel-heading-sub">第三段迪奥高定工坊（Dior Savoir-Faire）加工说明</h3>
                 <ul class="meta-list">
-                    <li><strong>黄鹤楼 → 胭脂路 → 金鸣服饰空间动线连贯</strong>：第二段严格按「黄鹤楼晨雾金晖大景缓慢转向蛇山脚下 → 从黄鹤楼下的胭脂路路口沿香樟树影慢慢向前 → 稳稳推进至美化后的金鸣服饰旗袍女性门头」三镜一气呵成。</li>
-                    <li><strong>提供素材深度美化加工</strong>：移除店铺照片左上角杂乱水泥旧楼、过曝白空与高空黑电线，完整保留「金鸣服饰」门头红字、四根古典白柱、开业花篮与两位时髦旗袍女性，打上与参考视频一致的晨雾暖阳光影。</li>
-                    <li><strong>同一创始人声线与配乐无缝延续</strong>：使用完全一致的丁天惠温润女声配好第二段画外音，中式器乐在换场黄鹤楼大景时自然扬起、人声进入时平滑闪避。检视满意后可随时继续发送第三段！</li>
+                    <li><strong>100mm 微距浅景深与升格慢动作</strong>：严格对标巴黎蒙田大道三十号 Dior Haute Couture《Savoir-Faire》工艺纪录片摄影语言——f/2.0 浅景深聚焦针尖、丝线张力、母贝花瓣与织金滚边，升格慢动作呈现匠人指尖定力。</li>
+                    <li><strong>工坊明暗对照滤镜与素白匠人袍净化</strong>：采用 Kodak Vision3 500T 香槟暖调高光 + 深邃胡桃木暗部虚化（Chiaroscuro），并将原视频后半段的蓝色迷彩袖口自然重塑为迪奥高定工坊标志性的纯白亚麻匠人服。</li>
+                    <li><strong>沉浸式穿针走线音效与弦乐衔接</strong>：配以细腻的丝线穿引与精工走针微距环境声、极简室内钢琴与大提琴和声，从第二段「金鸣服饰」门头自然过渡至推门而入的匠心工坊。如需为第三段补充画外音或继续发送第四段，随时留言！</li>
                 </ul>
             </div>
         </section>

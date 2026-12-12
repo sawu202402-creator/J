@@ -3,15 +3,21 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "金鸣 43 年《心回家的路》第一+二段连贯预览篇（丁天惠分享）：统一借鉴《松赞23年｜一条回家的路》高山冷蓝与破晓暖金电影质感，串联开篇 AI 重绘片头、两段超清环绕致辞，以及新增第二段「黄鹤楼大景 → 黄鹤楼脚下胭脂路路口推进 → 美化后的金鸣服饰旗袍门头推镜」与同步画外音。",
+      "description": "金鸣 43 年《心回家的路》第一至三段连贯成片（v2.2.0）：串联开篇 AI 重绘片头、43 年致辞、第二段黄鹤楼至胭脂路金鸣服饰寻根动线，以及新增第三段「迪奥高定工坊（Dior Savoir-Faire）100mm 微距浅景深与暖金暗调胶片滤镜手工展示篇」。",
       "category": "ai-video",
       "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "2.1.0",
-      "updatedAt": "2026-12-11T20:12:05+05:30",
+      "version": "2.2.0",
+      "updatedAt": "2026-12-12T06:39:29+05:30",
       "versions": [
+        {
+          "version": "2.1.0",
+          "label": "v2.1.0 第一二段连贯版",
+          "note": "新增第三段迪奥工坊风高定手工展示前的第一二段完整快照",
+          "createdAt": "2026-12-12T06:30:44+05:30"
+        },
         {
           "version": "2.0.0",
           "label": "v2.0.0 第一段先行预览版",
