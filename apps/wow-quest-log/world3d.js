@@ -27,10 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.7.0";
+} from "/apps/wow-quest-log/wow_models.js?v=6.8.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.7.0";
+const WOW_ASSET_VER = "6.8.0";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
@@ -1246,10 +1246,12 @@ export class CozyForestWorld3D {
         ];
 
         this._roadSamplePoints = [];
+        this._roadCurves = [];
         for (const rd of roadDefs) {
             const pts3 = rd.pts.map(([x, z]) => new THREE.Vector3(x, 0, z));
             const curve = new THREE.CatmullRomCurve3(pts3);
             const totalLen = curve.getLength();
+            this._roadCurves.push({ curve, totalLen, halfW: rd.halfW });
             const segs = Math.min(this.isSoftwareWebGL ? 110 : 320, Math.max(28, Math.ceil(totalLen * 0.55)));
 
             const pos = [];
@@ -1533,17 +1535,17 @@ export class CozyForestWorld3D {
         });
         this.labelsLayer.appendChild(this.yardTigerLabelEl);
 
-        // NPC 1: Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers inside East Lion's Pride Inn Grand Hall (16.2, 0.44, -36.5)!
+        // NPC 1: Illidan Stormrage (伊利丹·怒风, solo without flanking soldiers — ra9e2) inside East Lion's Pride Inn Grand Hall (16.2, 0.44, -36.5)!
         const marshalGroup = new THREE.Group();
         marshalGroup.position.set(16.2, INN_FLOOR_Y, -36.5);
         marshalGroup.rotation.y = 0.38;
         const marshalMarker = buildQuestMarker3D();
-        marshalMarker.position.set(0, 2.75, 0);
+        marshalMarker.position.set(0, 3.25, 0);
         marshalGroup.add(marshalMarker);
         this.yardGroup.add(marshalGroup);
         this._registerNpc3D("commander", "yard", marshalGroup, marshalMarker, new THREE.Vector3(18.2, INN_FLOOR_Y, -32.8));
 
-        // NPC 2: Canonical Goldshire Marshal Dughan (治安官·杜汉, 42.1, 65.9) right at Goldshire Central Crossroads (-3.8, y, -11.6)!
+        // NPC 2: Arthas wielding Frostmourne with Original-Game Dynamic Actions & Patrol (阿尔萨斯, 8679g) at Goldshire Central Crossroads (-3.8, y, -11.6)!
         const gx = -3.8;
         const gz = -11.6;
         const gy = getElwynnTerrainHeight(gx, gz);
@@ -1551,7 +1553,7 @@ export class CozyForestWorld3D {
         guardGroup.position.set(gx, gy, gz);
         guardGroup.rotation.y = 0.42;
         const guardMarker = buildQuestMarker3D();
-        guardMarker.position.set(0, 2.45, 0);
+        guardMarker.position.set(0, 2.68, 0);
         guardGroup.add(guardMarker);
         this.yardGroup.add(guardGroup);
         this._registerNpc3D(
@@ -1562,15 +1564,15 @@ export class CozyForestWorld3D {
             new THREE.Vector3(-2.0, getElwynnTerrainHeight(-2.0, -9.6), -9.6)
         );
 
-        // NPC 3: Canonical Northwest Goldshire Blacksmith Smith Argus / Quartermaster (铁匠阿古斯·军需官, 41.6, 65.6 -> -17.8, y, -16.8)!
-        const dx = -17.8;
-        const dz = -16.8;
+        // NPC 3: Priestess of the Moon Tyrande Whisperwind Riding Her White Tiger (骑着老虎的月之女祭司·泰兰德, mqqsp -> -17.0, y, -16.2)!
+        const dx = -17.0;
+        const dz = -16.2;
         const dy = getElwynnTerrainHeight(dx, dz);
         const dwarfGroup = new THREE.Group();
         dwarfGroup.position.set(dx, dy, dz);
         dwarfGroup.rotation.y = 0.62;
         const dwarfMarker = buildQuestMarker3D();
-        dwarfMarker.position.set(0, 1.98, 0);
+        dwarfMarker.position.set(0, 3.18, 0);
         dwarfMarker.userData.setMode("gift");
         dwarfGroup.add(dwarfMarker);
         this.yardGroup.add(dwarfGroup);
@@ -1579,7 +1581,7 @@ export class CozyForestWorld3D {
             "yard",
             dwarfGroup,
             dwarfMarker,
-            new THREE.Vector3(-15.8, getElwynnTerrainHeight(-15.8, -15.0), -15.0)
+            new THREE.Vector3(-14.8, getElwynnTerrainHeight(-14.8, -14.4), -14.4)
         );
 
         // All Additional Goldshire & Homestead First-Class Quest NPCs (hltcl: 导师和谁对话就是派发给谁 — zero redirection!)
@@ -1601,20 +1603,20 @@ export class CozyForestWorld3D {
     }
 
     _buildCanonicalGoldshireTownsfolkSlots() {
-        // 4. Innkeeper Farley (旅店老板·法雷, id="innkeeper") inside East Lion's Pride Inn
+        // 4. Innkeeper Farley (旅店老板·法雷, id="innkeeper") relocated onto the open tavern floor right in front of the foyer/bar (nquoi)!
         this._townInnkeeperGroup = this._spawnFirstClassTownNpc(
             "innkeeper",
-            new THREE.Vector3(30.2, INN_FLOOR_Y, -35.6),
-            -1.45,
-            new THREE.Vector3(27.8, INN_FLOOR_Y, -35.2),
+            new THREE.Vector3(24.5, INN_FLOOR_Y, -27.2),
+            -0.25,
+            new THREE.Vector3(24.2, INN_FLOOR_Y, -24.6),
             { indoorZone: "inn", markerY: 2.36 }
         );
-        // 5. Corina Steele (科瑞娜·斯蒂利, id="weaponsmith") beside Northwest Goldshire Blacksmith
+        // 5. Corina Steele (科瑞娜·斯蒂利, id="weaponsmith") relocated out of Blacksmith wall onto the exact road-front spot from user screenshot (tevoa)!
         this._townWeaponsmithGroup = this._spawnFirstClassTownNpc(
             "weaponsmith",
-            new THREE.Vector3(-21.6, getElwynnTerrainHeight(-21.6, -14.8), -14.8),
-            0.78,
-            new THREE.Vector3(-19.8, getElwynnTerrainHeight(-19.8, -13.2), -13.2),
+            new THREE.Vector3(-19.8, getElwynnTerrainHeight(-19.8, -12.6), -12.6),
+            0.42,
+            new THREE.Vector3(-18.4, getElwynnTerrainHeight(-18.4, -11.2), -11.2),
             { markerY: 2.38 }
         );
         // 6. Stormwind Guard (暴风城卫兵, id="guard") standing watch at Goldshire Crossroads
@@ -1804,80 +1806,84 @@ export class CozyForestWorld3D {
                 this.yardTigerProp.add(parkedSaber);
             }),
 
-            // 9. Commander NPC: Rigged Stormwind King Varian Wrynn + Two Flanking Female Stormwind Soldiers!
+            // 9. Commander NPC: Rigged Illidan Stormrage + Twin Warglaives of Azzinoth — NO Flanking Soldiers! (ra9e2)
             (async () => {
                 const entry = this.npcEntries.get("commander");
                 if (!entry) return;
                 try {
-                    const [king, guardL, guardR] = await Promise.all([
-                        reg.instantiate("npc-stormwind-king", { deformable: true }),
-                        reg.instantiate("npc-female-guard-a", { deformable: false }),
-                        reg.instantiate("npc-female-guard-b", { deformable: false })
+                    const [illidan, glaiveR, glaiveL] = await Promise.all([
+                        reg.instantiate("npc-illidan", { deformable: true }),
+                        reg.instantiate("wow-illidan-glaive", { deformable: false, castShadow: true }),
+                        reg.instantiate("wow-illidan-glaive", { deformable: false, castShadow: true })
                     ]);
-                    king.scale.setScalar(1.08);
-                    const crown = buildRoyalCrown3D();
-                    if (king.userData?.attachments?.headTop) {
-                        crown.position.set(0, 0.04, 0.01);
-                        king.userData.attachments.headTop.add(crown);
-                    } else {
-                        crown.position.set(0, 2.08, 0.02);
-                        king.add(crown);
-                    }
-                    this.stormwindKingMesh = king;
+                    illidan.scale.setScalar(0.56);
 
-                    // Left & Right Female Stormwind Honor Guards standing symmetrically beside the King with Royal Halberds!
-                    const makeRoyalHalberd = (sideSign) => {
-                        const h = new THREE.Group();
-                        const shaft = new THREE.Mesh(
-                            new THREE.CylinderGeometry(0.024, 0.026, 2.45, 10),
-                            new THREE.MeshStandardMaterial({ color: 0x5c3a1a, roughness: 0.75 })
-                        );
-                        shaft.position.y = 1.22;
-                        const goldCollar = new THREE.Mesh(
-                            new THREE.CylinderGeometry(0.042, 0.036, 0.14, 12),
-                            new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.78, roughness: 0.25 })
-                        );
-                        goldCollar.position.y = 2.18;
-                        const spearTip = new THREE.Mesh(
-                            new THREE.ConeGeometry(0.055, 0.42, 4),
-                            new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.20 })
-                        );
-                        spearTip.position.y = 2.46;
-                        const axeBlade = new THREE.Mesh(
-                            new THREE.BoxGeometry(0.22, 0.26, 0.022),
-                            new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.22 })
-                        );
-                        axeBlade.position.set(sideSign * 0.11, 2.26, 0);
-                        h.add(shaft, goldCollar, spearTip, axeBlade);
-                        h.position.set(sideSign * 0.34, 0.0, 0.08);
-                        return h;
-                    };
-                    guardL.add(makeRoyalHalberd(-1));
-                    guardR.add(makeRoyalHalberd(1));
-                    guardL.position.set(-1.75, 0.0, -0.25);
-                    guardL.rotation.y = 0.14;
-                    guardR.position.set(1.75, 0.0, -0.25);
-                    guardR.rotation.y = -0.14;
-
-                    for (const obj of [king, guardL, guardR]) {
-                        obj.traverse((c) => {
-                            if (c.isMesh) c.userData.npcId = "commander";
+                    const styleAndMountGlaive = (glaiveMesh, socket, sideSign) => {
+                        if (!glaiveMesh || !socket) return;
+                        glaiveMesh.traverse((c) => {
+                            if (c.isMesh && c.material) {
+                                c.material = c.material.clone();
+                                c.material.emissive = new THREE.Color(0x22c55e);
+                                c.material.emissiveIntensity = 0.55;
+                                c.material.roughness = 0.32;
+                                c.material.metalness = 0.45;
+                            }
                         });
-                        entry.group.add(obj);
-                    }
+                        const gripPivot = new THREE.Group();
+                        glaiveMesh.position.set(0, -0.92, 0);
+                        gripPivot.add(glaiveMesh);
+                        gripPivot.scale.setScalar(1.18);
+                        gripPivot.rotation.set(0.18, sideSign * 0.25, sideSign * 1.42);
+                        socket.add(gripPivot);
+                    };
+                    styleAndMountGlaive(glaiveR, illidan.userData?.attachments?.handRight, 1);
+                    styleAndMountGlaive(glaiveL, illidan.userData?.attachments?.handLeft, -1);
+
+                    const felLight = new THREE.PointLight(0x4ade80, 1.35, 6.8, 1.4);
+                    felLight.position.set(0, 1.85, 0.75);
+                    entry.group.add(felLight);
+
+                    illidan.traverse((c) => {
+                        if (c.isMesh) c.userData.npcId = "commander";
+                    });
+                    this.illidanNpcMesh = illidan;
+                    this._illidanAnimState = { timer: 3.4, stepIdx: 0 };
+                    entry.group.add(illidan);
                 } catch (err) {
-                    console.warn("[wow-models] commander king/guards error:", err);
+                    console.warn("[wow-models] commander illidan error:", err);
                 }
             })(),
 
-            // 10. Canonical Goldshire Crossroads Marshal Dughan, Northwest Blacksmith Smith Argus & Goldshire Townsfolk!
-            safeLoad("npc-marshal-dughan", { deformable: false }, (m) => {
+            // 10a. Crossroads NPC ("loremaster"): Arthas Wielding Frostmourne with Original-Game Dynamic Actions & Patrol! (8679g)
+            (async () => {
                 const entry = this.npcEntries.get("loremaster");
-                if (entry) {
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "loremaster"; });
-                    entry.group.add(m);
+                if (!entry) return;
+                try {
+                    const arthas = await reg.instantiate("npc-arthas-lichking", { deformable: true });
+                    arthas.scale.setScalar(1.08);
+                    arthas.traverse((c) => {
+                        if (c.isMesh) c.userData.npcId = "loremaster";
+                    });
+                    const frostLight = new THREE.PointLight(0x38bdf8, 1.45, 6.5, 1.35);
+                    frostLight.position.set(0.25, 1.55, 0.85);
+                    entry.group.add(frostLight);
+                    this.arthasFrostLight = frostLight;
+                    this.arthasNpcMesh = arthas;
+                    this._arthasDirector = {
+                        phaseIdx: 0,
+                        timer: 3.2,
+                        homeX: -3.6,
+                        homeZ: -11.2,
+                        patrolX: -4.4,
+                        patrolZ: -8.6
+                    };
+                    entry.group.add(arthas);
+                } catch (err) {
+                    console.warn("[wow-models] arthas-lichking error:", err);
                 }
-            }),
+            })(),
+
+            // 10b. Goldshire Townsfolk (Guard, Innkeeper Farley, Weaponsmith Corina Steele, Remy)
             safeLoad("npc-stormwind-guard", { deformable: false }, (m) => {
                 if (this._townCrossroadsGuardGroup) {
                     m.traverse((c) => { if (c.isMesh) c.userData.npcId = "guard"; });
@@ -1903,18 +1909,53 @@ export class CozyForestWorld3D {
                     this._townRemyGroup.add(m);
                 }
             }),
-            safeLoad("npc-dwarf-quartermaster", { deformable: false }, (m) => {
+
+            // 10c. Quartermaster NPC: Priestess of the Moon Tyrande Whisperwind Riding Her White Frostsaber Tiger! (mqqsp)
+            (async () => {
                 const entry = this.npcEntries.get("quartermaster");
-                if (entry) {
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
-                    entry.group.add(m);
+                if (!entry) return;
+                try {
+                    const [whiteTiger, tyrande] = await Promise.all([
+                        reg.instantiate("king-bangalash", { deformable: true }),
+                        reg.instantiate("npc-tyrande", { deformable: true })
+                    ]);
+                    whiteTiger.scale.setScalar(1.04);
+                    whiteTiger.traverse((c) => {
+                        if (c.isMesh) {
+                            c.userData.npcId = "quartermaster";
+                            if (c.material) {
+                                c.material = c.material.clone();
+                                c.material.emissive = new THREE.Color(0x475569);
+                                c.material.emissiveIntensity = 0.36;
+                            }
+                        }
+                    });
+                    tyrande.scale.setScalar(0.96);
+                    tyrande.traverse((c) => {
+                        if (c.isMesh) c.userData.npcId = "quartermaster";
+                    });
+
+                    const riderHolder = new THREE.Group();
+                    riderHolder.position.set(0, 1.24, -0.26);
+                    riderHolder.add(tyrande);
+
+                    const eluneLight = new THREE.PointLight(0xbae6fd, 1.35, 7.0, 1.35);
+                    eluneLight.position.set(0.3, 2.5, 0.8);
+
+                    entry.group.add(whiteTiger, riderHolder, eluneLight);
+                    this.tyrandeTigerMesh = whiteTiger;
+                    this.tyrandeNpcMesh = tyrande;
+                    this.tyrandeRiderHolder = riderHolder;
+                    this._tyrandeRoarTimer = 9.5;
+                } catch (err) {
+                    console.warn("[wow-models] tyrande riding tiger error:", err);
                 }
-            }),
+            })(),
             safeLoad("wow-treasure-chest", { deformable: false }, (chest) => {
                 const entry = this.npcEntries.get("quartermaster");
                 if (entry) {
                     chest.scale.setScalar(0.82);
-                    chest.position.set(1.25, 0.0, 0.28);
+                    chest.position.set(1.45, 0.0, 0.35);
                     chest.rotation.y = -0.35;
                     chest.traverse((c) => { if (c.isMesh) c.userData.npcId = "quartermaster"; });
                     entry.group.add(chest);
@@ -2073,26 +2114,133 @@ export class CozyForestWorld3D {
             this.yardGroup.add(signPost, sign);
         } catch (_) {}
 
-        try {
-            const lampSpots = [
-                [-14.2, -14.2, 0.4], [-5.2, -9.2, 0.3], [7.8, -9.2, -0.4], [22.0, -10.8, -0.2],
-                [30.2, -10.8, 0.2], [-0.8, 0.2, 0.0], [4.8, 32.0, Math.PI], [-13.5, 43.2, 0.4], [11.5, 37.5, -0.5]
-            ];
-            for (const [lx, lz, ry] of lampSpots) {
-                const lamp = await reg.instantiate("elwynn-lamppost");
-                lamp.scale.setScalar(0.95);
-                lamp.position.set(lx, getElwynnTerrainHeight(lx, lz), lz);
-                lamp.rotation.y = ry;
-                this.yardGroup.add(lamp);
-            }
-        } catch (_) {}
-
         const isStrictlyOnDryLand = (px, pz, margin = 4.8) => {
             if (Math.abs(pz - getCrystalbrookCenterZ(px)) < getRiverHalfWidth(px) + margin) return false;
             if (Math.hypot((px - 106.0) / (30.0 + margin), (pz + 38.0) / (21.0 + margin)) < 1.05) return false;
             if (getElwynnTerrainHeight(px, pz) < WATER_SURFACE_Y + 0.65) return false;
             return true;
         };
+
+        // Helper ensuring roadside lampposts & intermittent fences NEVER overlap road pavement, intersections, doorways, or NPCs!
+        const isCleanRoadsideSpot = (px, pz, roadClearExtra = 0.55) => {
+            if (!isStrictlyOnDryLand(px, pz, 2.2)) return false;
+            // Keep Goldshire Central Crossroads & Wishing Well open
+            if (Math.hypot(px - 0.5, pz + 9.8) < 9.2) return false;
+            if (Math.hypot(px - 5.2, pz + 5.8) < 6.4) return false;
+            // Keep Bridge approaches clear
+            if (Math.abs(px - 2.0) < 7.0 && pz > -2.5 && pz < 34.5) return false;
+            // Keep Building footprints & front doorways unobstructed
+            if (px > 0.5 && px < 41.0 && pz > -78.0 && pz < -10.8) return false; // Lion's Pride Inn & North Porch
+            if (Math.hypot(px - 25.0, pz + 12.5) < 6.5) return false; // Inn doorway approach
+            if (px > -34.0 && px < -13.5 && pz > -32.0 && pz < -11.8) return false; // Blacksmith Forge & yard
+            if (px > -77.0 && px < -46.5 && pz > -49.5 && pz < -15.5) return false; // West Goldshire Cottage
+            if (px > -47.0 && px < -9.5 && pz > 34.5 && pz < 82.0) return false; // South-Bank Manor Home & Farm
+            // Must not intrude onto ANY road pavement (including cross-roads at junctions!)
+            for (const sp of this._roadSamplePoints || []) {
+                if (Math.hypot(px - sp.pt.x, pz - sp.pt.z) < sp.halfW + roadClearExtra) {
+                    return false;
+                }
+            }
+            // Keep clear of all NPC standing positions
+            for (const entry of this.npcEntries.values()) {
+                if (Math.hypot(px - entry.group.position.x, pz - entry.group.position.z) < 3.4) {
+                    return false;
+                }
+            }
+            return true;
+        };
+
+        // 1. Roadside Streetlamps Along Both Sides of Goldshire & Elwynn Roads (d0hzg: 路灯放到道路两旁)!
+        const placedLamps = [];
+        try {
+            for (let ri = 0; ri < (this._roadCurves || []).length; ri++) {
+                const rc = this._roadCurves[ri];
+                const maxD = Math.min(rc.totalLen - 4.0, 175.0);
+                const stepD = 18.0;
+                let pairIdx = 0;
+                for (let d = 8.0; d <= maxD; d += stepD) {
+                    const t = Math.max(0.01, Math.min(0.99, d / rc.totalLen));
+                    const pt = rc.curve.getPoint(t);
+                    if (Math.hypot(pt.x - 0.5, pt.z + 9.8) > 185.0) continue;
+                    const tan = rc.curve.getTangent(t);
+                    const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+
+                    // Place lamps along both sides of the road (paired near town hub, alternating further out)
+                    const sides = Math.hypot(pt.x - 0.5, pt.z + 9.8) < 78.0
+                        ? [-1, 1]
+                        : [pairIdx % 2 === 0 ? -1 : 1];
+                    pairIdx++;
+
+                    for (const side of sides) {
+                        const off = rc.halfW + 0.92;
+                        const lx = pt.x + perp.x * off * side;
+                        const lz = pt.z + perp.z * off * side;
+                        if (!isCleanRoadsideSpot(lx, lz, 0.48)) continue;
+                        // Opposite-side paired lamps across the road are ~6.2m apart; keep >= 4.8m min spacing so both left & right sides light up!
+                        if (placedLamps.some(([ox, oz]) => Math.hypot(lx - ox, lz - oz) < 4.8)) continue;
+
+                        const lamp = await reg.instantiate("elwynn-lamppost");
+                        lamp.scale.setScalar(0.96);
+                        const ly = getElwynnTerrainHeight(lx, lz);
+                        lamp.position.set(lx, ly, lz);
+                        // Orient local -X hanging lantern arm INWARD toward the road center!
+                        const inX = -perp.x * side;
+                        const inZ = -perp.z * side;
+                        lamp.rotation.y = Math.atan2(inZ, -inX);
+                        this.yardGroup.add(lamp);
+                        placedLamps.push([lx, lz]);
+                    }
+                }
+            }
+        } catch (_) {}
+
+        // 2. Intermittent Wooden Fences Along Both Sides of the Roads (pg5wd: 把路的两旁断断续续的摆设一些栏杆)!
+        const placedFences = [];
+        try {
+            for (let ri = 0; ri < (this._roadCurves || []).length; ri++) {
+                const rc = this._roadCurves[ri];
+                const maxD = Math.min(rc.totalLen - 5.0, 210.0);
+                // Walk in 3.25m fence-length steps; place intermittent 1-2 rail clusters separated by natural open gaps!
+                let stepIdx = 0;
+                for (let d = 9.5; d <= maxD; d += 3.25) {
+                    stepIdx++;
+                    const t = Math.max(0.01, Math.min(0.99, d / rc.totalLen));
+                    const pt = rc.curve.getPoint(t);
+                    if (Math.hypot(pt.x - 0.5, pt.z + 9.8) > 215.0) continue;
+                    const tan = rc.curve.getTangent(t);
+                    const perp = new THREE.Vector3(-tan.z, 0, tan.x).normalize();
+                    const roadYaw = Math.atan2(-tan.z, tan.x);
+
+                    for (const side of [-1, 1]) {
+                        // Intermittent pattern (2 rails ON, 3-4 steps OFF, staggered between left & right sides of the road!)
+                        const cycle = (stepIdx + (side > 0 ? 3 : 0) + ri * 2) % 6;
+                        if (cycle >= 2) continue;
+
+                        const off = rc.halfW + 1.15;
+                        // Offset by +1.45m along tangent because elwynn-fence extends [-3.04 .. +0.15] along local X
+                        const fx = pt.x + perp.x * off * side + tan.x * 1.45;
+                        const fz = pt.z + perp.z * off * side + tan.z * 1.45;
+                        const midX = fx - tan.x * 1.45;
+                        const midZ = fz - tan.z * 1.45;
+                        const tailX = fx - tan.x * 2.90;
+                        const tailZ = fz - tan.z * 2.90;
+
+                        if (!isCleanRoadsideSpot(fx, fz, 0.62) || !isCleanRoadsideSpot(midX, midZ, 0.62) || !isCleanRoadsideSpot(tailX, tailZ, 0.62)) {
+                            continue;
+                        }
+                        if (placedLamps.some(([lx, lz]) => Math.hypot(midX - lx, midZ - lz) < 1.8)) continue;
+                        if (placedFences.some(([ox, oz]) => Math.hypot(midX - ox, midZ - oz) < 2.6)) continue;
+
+                        const fence = await reg.instantiate("elwynn-fence");
+                        fence.scale.setScalar(1.02);
+                        fence.position.set(fx, getElwynnTerrainHeight(midX, midZ) - 0.04, fz);
+                        fence.rotation.y = roadYaw;
+                        this.yardGroup.add(fence);
+                        placedFences.push([midX, midZ]);
+                    }
+                }
+            }
+        } catch (_) {}
 
         // Broadleaf Canopy Trees placed strictly on dry land outside Goldshire buildings, Crystal Lake & 5x River (5wr5f)!
         const oakSpots = [
@@ -3481,14 +3629,113 @@ export class CozyForestWorld3D {
 
     _updateNpcsAndEnvironment(dt, elapsed) {
         for (const entry of this.npcEntries.values()) {
-            const baseMarkerY = entry.id === "quartermaster" ? 1.98 : (entry.id === "commander" ? 2.75 : 2.45);
+            const baseMarkerY = entry.id === "quartermaster"
+                ? 3.18
+                : (entry.id === "commander" ? 3.25 : (entry.id === "loremaster" ? 2.68 : 2.45));
             entry.marker.rotation.y = elapsed * 1.9;
             entry.marker.position.y = baseMarkerY + Math.sin(elapsed * 3.1) * 0.08;
         }
 
-        // Rigged Stormwind King Varian breathing Stand animation
-        if (this.stormwindKingMesh) {
-            animateWowHumanoidDeform(this.stormwindKingMesh, { isRunning: false, dt });
+        // 1. Illidan Stormrage (commander) — keeps Demon Wings majestically spread open in authentic Blizzard stand & battle-roar poses (ra9e2)
+        if (this.illidanNpcMesh?.userData?.animator) {
+            const anim = this.illidanNpcMesh.userData.animator;
+            const st = this._illidanAnimState || (this._illidanAnimState = { timer: 4.8, stepIdx: 0 });
+            const seq = [
+                ["stand", 5.5],
+                ["roar", 1.6]
+            ];
+            st.timer -= dt;
+            if (st.timer <= 0) {
+                st.stepIdx = (st.stepIdx + 1) % seq.length;
+                st.timer = seq[st.stepIdx][1];
+                anim.playDirectClip(seq[st.stepIdx][0], dt, { fadeDuration: 0.30, restart: true });
+            } else {
+                anim.playDirectClip(seq[st.stepIdx][0], dt, { fadeDuration: 0.30 });
+            }
+        }
+
+        // 2. Priestess of the Moon Tyrande Whisperwind Riding Her White Tiger (quartermaster — mqqsp)
+        if (this.tyrandeTigerMesh) {
+            this._tyrandeRoarTimer = (this._tyrandeRoarTimer ?? 9.5) - dt;
+            const doRoar = this._tyrandeRoarTimer <= 0;
+            if (doRoar) this._tyrandeRoarTimer = 14.0;
+            animateWowQuadrupedDeform(this.tyrandeTigerMesh, {
+                isRunning: false,
+                isAirborne: false,
+                roarTriggered: doRoar,
+                dt
+            });
+        }
+        if (this.tyrandeNpcMesh?.userData?.animator) {
+            this.tyrandeNpcMesh.userData.animator.playDirectClip("mount", dt, { fadeDuration: 0.20 });
+            const qmEntry = this.npcEntries.get("quartermaster");
+            if (qmEntry && this.tyrandeRiderHolder && this.tyrandeTigerMesh?.userData?.attachments?.mountSeat) {
+                qmEntry.group.updateMatrixWorld(true);
+                const seatWorld = new THREE.Vector3();
+                this.tyrandeTigerMesh.userData.attachments.mountSeat.getWorldPosition(seatWorld);
+                qmEntry.group.worldToLocal(seatWorld);
+                this.tyrandeRiderHolder.position.copy(seatWorld);
+            }
+        }
+
+        // 3. Arthas Wielding Frostmourne (loremaster) — Original-Game Dynamic Actions & Crossroads Patrol! (8679g)
+        if (this.arthasNpcMesh?.userData?.animator && this._arthasDirector) {
+            const anim = this.arthasNpcMesh.userData.animator;
+            const dir = this._arthasDirector;
+            const entry = this.npcEntries.get("loremaster");
+            // Original Wrath of the Lich King animation & patrol script:
+            // stand -> stand1 (survey & shift Frostmourne) -> walk patrol to East Crossroads -> stand3 (channel Frostmourne runes) -> roar/castOmni -> walk back -> stand2 -> salute
+            const script = [
+                { clip: "stand", dur: 3.0, move: null, yaw: 0.42 },
+                { clip: "stand1", dur: 7.2, move: null, yaw: 0.42 },
+                { clip: "walk", dur: 1.65, move: "toPatrol", yaw: 1.22 },
+                { clip: "stand3", dur: 6.4, move: null, yaw: 0.65 },
+                { clip: "roar", dur: 1.48, move: null, yaw: 0.55 },
+                { clip: "stand2", dur: 4.2, move: null, yaw: 0.55 },
+                { clip: "walk", dur: 1.65, move: "toHome", yaw: -1.92 },
+                { clip: "salute", dur: 4.8, move: null, yaw: 0.42 }
+            ];
+            dir.timer -= dt;
+            let restartClip = false;
+            if (dir.timer <= 0) {
+                dir.phaseIdx = (dir.phaseIdx + 1) % script.length;
+                dir.timer = script[dir.phaseIdx].dur;
+                restartClip = true;
+            }
+            const cur = script[dir.phaseIdx];
+            anim.playDirectClip(cur.clip, dt, {
+                fadeDuration: 0.25,
+                timeScale: cur.clip === "walk" ? 0.96 : 1.0,
+                restart: restartClip
+            });
+
+            if (entry) {
+                const g = entry.group;
+                if (cur.move === "toPatrol" || cur.move === "toHome") {
+                    const tx = cur.move === "toPatrol" ? dir.patrolX : dir.homeX;
+                    const tz = cur.move === "toPatrol" ? dir.patrolZ : dir.homeZ;
+                    const progress = 1.0 - Math.max(0, Math.min(1, dir.timer / cur.dur));
+                    const sx = cur.move === "toPatrol" ? dir.homeX : dir.patrolX;
+                    const sz = cur.move === "toPatrol" ? dir.homeZ : dir.patrolZ;
+                    const nx = sx + (tx - sx) * progress;
+                    const nz = sz + (tz - sz) * progress;
+                    g.position.set(nx, getElwynnTerrainHeight(nx, nz), nz);
+                }
+                // Smoothly turn Arthas toward target yaw
+                let dYaw = cur.yaw - g.rotation.y;
+                while (dYaw > Math.PI) dYaw -= Math.PI * 2;
+                while (dYaw < -Math.PI) dYaw += Math.PI * 2;
+                g.rotation.y += dYaw * Math.min(1, dt * 5.2);
+
+                // Keep click-to-talk approach position smoothly in front of Arthas
+                const apX = g.position.x + Math.sin(0.42) * 2.0;
+                const apZ = g.position.z + Math.cos(0.42) * 2.0;
+                entry.approachPos.set(apX, getElwynnTerrainHeight(apX, apZ), apZ);
+            }
+            if (this.arthasFrostLight) {
+                const boost = (cur.clip === "stand3" || cur.clip === "roar" || cur.clip === "salute") ? 2.15 : 1.35;
+                this.arthasFrostLight.intensity = boost + Math.sin(elapsed * 4.5) * 0.25;
+            }
         }
 
         if (this.waterMesh) {
@@ -3794,7 +4041,9 @@ export class CozyForestWorld3D {
                 entry.labelWrap.style.display = "none";
                 continue;
             }
-            const labelH = entry.id === "quartermaster" ? 2.48 : (entry.id === "commander" ? 3.25 : 2.88);
+            const labelH = entry.id === "quartermaster"
+                ? 3.72
+                : (entry.id === "commander" ? 3.75 : (entry.id === "loremaster" ? 3.42 : 2.88));
             projectOne(
                 entry.labelWrap,
                 new THREE.Vector3(entry.group.position.x, entry.group.position.y + labelH, entry.group.position.z)

@@ -56,15 +56,15 @@ export const NPCS = [
         scene: "cabin",
         indoorZone: "inn",
         locationBadge: "闪金镇东侧·狮王之傲旅馆",
-        name: "瓦里安·乌瑞恩国王",
-        guildTitle: "暴风城至高王",
-        title: "暴风城至高王 · 主线与工作统帅",
+        name: "伊利丹·怒风",
+        guildTitle: "恶魔猎手之王",
+        title: "背叛者伊利丹 · 主线与核心攻坚统帅",
         roleTag: "主线任务 / 核心工作",
         avatar: "/apps/wow-quest-log/assets/npc-indoor.webp",
         posX: 0.62,
         posY: 0.41,
-        greetingIdle: "为了联盟，奥术大法师！狮王之傲旅馆的炉火正旺，今日有哪些主线委托要检阅？",
-        greetingTurnIn: "干得漂亮，大法师！点击具体委托进入「完成任务」即可立即领赏凯旋！"
+        greetingIdle: "埃辛诺斯战刃的邪能正在共鸣，大法师！你准备好迎接今日的主线试炼了吗？",
+        greetingTurnIn: "干得漂亮，你果然早有准备！点击具体委托进入「完成任务」即可立即领赏凯旋！"
     },
     {
         id: "innkeeper",
@@ -76,8 +76,8 @@ export const NPCS = [
         title: "狮王之傲旅馆主人 · 休憩与炉石日常委托",
         roleTag: "生活起居 / 阅读休整",
         avatar: "/apps/wow-quest-log/assets/npc-chronicler.webp",
-        posX: 0.68,
-        posY: 0.43,
+        posX: 0.65,
+        posY: 0.46,
         greetingIdle: "欢迎回到狮王之傲旅馆！壁炉火正暖，要在这里查看导师交托给老法雷的委托吗？",
         greetingTurnIn: "哈哈，辛苦啦！快来看看你在旅馆登记的委托并领赏吧！"
     },
@@ -85,15 +85,15 @@ export const NPCS = [
         id: "loremaster",
         scene: "yard",
         locationBadge: "闪金镇·中心十字路口",
-        name: "治安官·杜汉",
-        guildTitle: "闪金镇治安官",
-        title: "闪金镇治安官 · 日常与巡逻委托",
+        name: "阿尔萨斯",
+        guildTitle: "霜之哀伤之主",
+        title: "巫妖王阿尔萨斯 · 日常与试炼统御者",
         roleTag: "日常委托 / 运动训练 / 生活",
         avatar: "/apps/wow-quest-log/assets/npc-yard.webp",
         posX: 0.46,
         posY: 0.56,
-        greetingIdle: "愿圣光护佑你，大法师！我是闪金镇治安官杜汉，今天要查看或交付哪项巡逻试炼？",
-        greetingTurnIn: "干得漂亮，盟友！立约卷轴的奖赏与属性已只读锁定，点击任务即可立即完成领赏！"
+        greetingIdle: "霜之哀伤正在低语，大法师！唯有严苛的自律才能铸就不朽之力——今天要检阅或交付哪项试炼？",
+        greetingTurnIn: "凛冬见证了你的意志！立约卷轴的奖赏与属性已锁定，点击任务即可立即完成领赏！"
     },
     {
         id: "guard",
@@ -112,16 +112,16 @@ export const NPCS = [
     {
         id: "quartermaster",
         scene: "yard",
-        locationBadge: "闪金镇西北·铁匠铺",
-        name: "铁匠阿古斯 · 军需官",
-        guildTitle: "铁匠与战利品军需官",
-        title: "闪金镇铁匠铺军需官 · 战虎坐骑与礼物兑换",
+        locationBadge: "闪金镇西北·铁匠铺前",
+        name: "月之女祭司·泰兰德",
+        guildTitle: "骑乘白虎 · 战利品军需官",
+        title: "艾露恩高阶女祭司泰兰德 · 战虎坐骑与礼物奖赏军需官",
         roleTag: "虚拟战虎坐骑 / 礼物兑换（金）",
         avatar: "/apps/wow-quest-log/assets/npc-tree.webp",
         posX: 0.34,
         posY: 0.44,
-        greetingIdle: "哈哈哈！闪金镇铁匠铺的炉火永不熄灭！这里既有导师派发的锻造攻坚委托，也备好了 1000 金的【迅捷暗夜装甲战虎】与心愿好礼！",
-        greetingTurnIn: "好手艺！铁砧都为你震响——快点击委托完成交付，或者顺便兑件好礼！"
+        greetingIdle: "愿艾露恩的月光指引你，大法师！我与白虎坐骑在此守护军需宝库——可用金币兑换【迅捷暗夜装甲战虎】与各项心愿奖赏！",
+        greetingTurnIn: "月神眷顾着勤勉的勇者！挑选你的心愿礼物奖赏吧！"
     },
     {
         id: "weaponsmith",

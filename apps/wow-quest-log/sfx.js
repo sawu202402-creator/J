@@ -39,11 +39,11 @@ const WOW_SFX_FILES = {
     stepStoneB: `${WOW_SFX_BASE}/step-stone-b.mp3`,
     stepWoodA: `${WOW_SFX_BASE}/step-wood-a.mp3`,
     stepWoodB: `${WOW_SFX_BASE}/step-wood-b.mp3`,
-    bangalashRoarA: `${WOW_SFX_BASE}/bangalash-roar-a.mp3?v=6.7.0`,
-    bangalashRoarB: `${WOW_SFX_BASE}/bangalash-roar-b.mp3?v=6.7.0`,
-    druidShapeshift: `${WOW_SFX_BASE}/druid-shapeshift.mp3?v=6.7.0`,
-    swimSplash: `${WOW_SFX_BASE}/swim-splash.mp3?v=6.7.0`,
-    swimStroke: `${WOW_SFX_BASE}/swim-stroke.mp3?v=6.7.0`
+    bangalashRoarA: `${WOW_SFX_BASE}/bangalash-roar-a.mp3?v=6.8.0`,
+    bangalashRoarB: `${WOW_SFX_BASE}/bangalash-roar-b.mp3?v=6.8.0`,
+    druidShapeshift: `${WOW_SFX_BASE}/druid-shapeshift.mp3?v=6.8.0`,
+    swimSplash: `${WOW_SFX_BASE}/swim-splash.mp3?v=6.8.0`,
+    swimStroke: `${WOW_SFX_BASE}/swim-stroke.mp3?v=6.8.0`
 };
 
 export class CozyForestAudioEngine {

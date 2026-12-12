@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "6.7.0";
+const ASSET_CACHE_VER = "6.8.0";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -296,6 +296,15 @@ export class WowSkeletalAnimator {
     triggerRoar(duration = 1.05) {
         this._roarTimer = duration;
         this.play("roar", 0.08, { restart: true, timeScale: 0.95 });
+    }
+
+    playDirectClip(clipName, dt, { fadeDuration = 0.24, timeScale = 1.0, restart = false } = {}) {
+        if (!this.actions.has(clipName)) {
+            if (this.actions.has("stand")) clipName = "stand";
+            else return;
+        }
+        this.play(clipName, fadeDuration, { restart, timeScale });
+        this.mixer.update(dt);
     }
 
     update(dt, {
