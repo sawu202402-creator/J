@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.8.0";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.8.0";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=6.9.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=6.9.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=6.8.0";
+} from "/apps/wow-quest-log/db.js?v=6.9.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -195,8 +195,9 @@ class CozyForestQuestApp {
         this._minimapZoomSteps = [54, 125, 320, 820];
         this._minimapZoomIdx = 1;
 
-        // Classic WoW 16-Slot Backpack Panel (Hotkey "B" Toggle — a3ktc)
+        // Classic WoW 16-Slot Backpack Panel (Hotkey "B" + Bottom-Right Bag Icon Toggle — a3ktc, 4l6ob, g14id)
         this.wowBackpackModal = document.getElementById("wowBackpackModal");
+        this.cornerBagToggleBtn = document.getElementById("cornerBagToggleBtn");
         this.closeWowBackpackBtn = document.getElementById("closeWowBackpackBtn");
         this.wowBackpackSlotCount = document.getElementById("wowBackpackSlotCount");
         this.wowBackpackGrid = document.getElementById("wowBackpackGrid");
@@ -209,6 +210,15 @@ class CozyForestQuestApp {
         this.wowBackpackGoldText = document.getElementById("wowBackpackGoldText");
         this.selectedBackpackKey = "item_hearthstone";
         this.backpackSortByRarity = false;
+
+        // Classic WoW Spell Cast Bar (Hearthstone Channeling — 85p69)
+        this.wowCastBarWrap = document.getElementById("wowCastBarWrap");
+        this.wowCastBarIcon = document.getElementById("wowCastBarIcon");
+        this.wowCastBarFill = document.getElementById("wowCastBarFill");
+        this.wowCastBarSpark = document.getElementById("wowCastBarSpark");
+        this.wowCastBarLabel = document.getElementById("wowCastBarLabel");
+        this.wowCastBarTime = document.getElementById("wowCastBarTime");
+        this._castBarHideTimer = null;
 
         // Classic WoW "L" Key Quest Log Panel
         this.openLQuestLogBtn = document.getElementById("openLQuestLogBtn");
@@ -807,6 +817,24 @@ class CozyForestQuestApp {
                 return;
             }
 
+            // Classic World of Warcraft Auto-Walk Hotkey (` / ~ / · / ～) — uvwve
+            if (
+                (ev.code === "Backquote" || ev.key === "`" || ev.key === "~" || ev.key === "·" || ev.key === "～") &&
+                !ev.ctrlKey && !ev.metaKey && !ev.altKey
+            ) {
+                ev.preventDefault();
+                if (!ev.repeat && this.activeTab === "camp" && this._isNoModalOpen() && this.world3d) {
+                    const autoOn = this.world3d.toggleAutoWalk();
+                    this.sfx.playUiClick();
+                    this.showLootToast(
+                        autoOn
+                            ? "✦ 自动行走已开启（转动镜头即可转向，再按 · / ～ 或 W / S 停止）"
+                            : "已停止自动行走"
+                    );
+                }
+                return;
+            }
+
             if (this.activeTab !== "camp" || !this._isNoModalOpen() || !this.world3d) return;
 
             // Shift Key 2x Run Sprint Hold Support (s95te)
@@ -913,6 +941,7 @@ class CozyForestQuestApp {
             modalEl.addEventListener("click", (ev) => {
                 if (ev.target === modalEl && (downTarget === null || downTarget === modalEl)) {
                     modalEl.classList.add("is-hidden");
+                    this._syncCornerBagButtonUi();
                 }
                 downTarget = null;
             });
@@ -1081,9 +1110,11 @@ class CozyForestQuestApp {
         const bindInstantMultiTouchButton = (btn, handler) => {
             if (!btn) return;
             let lastFireMs = 0;
+            let handledByDown = false;
             const fireNow = (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
+                handledByDown = true;
                 const now = performance.now();
                 if (now - lastFireMs < 85) return;
                 lastFireMs = now;
@@ -1103,31 +1134,41 @@ class CozyForestQuestApp {
             btn.addEventListener("click", (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                // Fallback for keyboard accessibility / programmatic click()
-                const now = performance.now();
-                if (now - lastFireMs >= 160) {
-                    lastFireMs = now;
-                    handler();
+                if (handledByDown) {
+                    handledByDown = false;
+                    return;
                 }
+                // Fallback strictly for keyboard Enter/Space accessibility or programmatic el.click()
+                lastFireMs = performance.now();
+                handler();
             });
         };
 
         bindInstantMultiTouchButton(this.virtualJumpBtn, () => {
             if (this.world3d?.triggerHeroJump()) {
-                this.sfx.playHeroJump(this.isMentorMode() ? "mentor" : "hero");
+                if (this.world3d.heroJumpStage >= 2) {
+                    this.sfx.playDruidShapeshift?.() || this.sfx.playHeroJump(this.isMentorMode() ? "mentor" : "hero");
+                } else {
+                    this.sfx.playHeroJump(this.isMentorMode() ? "mentor" : "hero");
+                }
             }
         });
         bindInstantMultiTouchButton(this.virtualMountBtn, () => {
             this.toggleHeroTigerMount();
+        });
+        bindInstantMultiTouchButton(this.cornerBagToggleBtn, () => {
+            this.toggleClassicBackpack();
         });
 
         // 3. Virtual "跑" (Run = 2x Walk Speed) Button Next to Jump — Hybrid Tap-Toggle & Hold-Sprint (s95te)
         if (this.virtualRunBtn) {
             let lastRunPressMs = 0;
             let wasActiveBeforePress = false;
+            let runHandledByDown = false;
             const onRunDown = (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
+                runHandledByDown = true;
                 const now = performance.now();
                 if (now - lastRunPressMs < 85) return;
                 lastRunPressMs = now;
@@ -1170,13 +1211,13 @@ class CozyForestQuestApp {
             this.virtualRunBtn.addEventListener("click", (ev) => {
                 ev.preventDefault();
                 ev.stopPropagation();
-                const now = performance.now();
-                if (now - lastRunPressMs >= 160) {
-                    lastRunPressMs = now;
-                    const next = !this.world3d?.isRunModeActive();
-                    this.world3d?.setRunModeState({ toggled: next, held: false });
-                    this._syncRunButtonUi();
+                if (runHandledByDown) {
+                    runHandledByDown = false;
+                    return;
                 }
+                const next = !this.world3d?.isRunModeActive();
+                this.world3d?.setRunModeState({ toggled: next, held: false });
+                this._syncRunButtonUi();
             });
         }
     }
@@ -1554,6 +1595,7 @@ class CozyForestQuestApp {
         if (this.wowQuestLogModal) this.wowQuestLogModal.classList.add("is-hidden");
         if (this.wowCalendarModal) this.wowCalendarModal.classList.add("is-hidden");
         if (this.wowBackpackModal) this.wowBackpackModal.classList.add("is-hidden");
+        this._syncCornerBagButtonUi();
         this.closeFilePreview();
         this.closeCelebration();
     }
@@ -3929,7 +3971,6 @@ class CozyForestQuestApp {
             guard: "physique",
             quartermaster: "specialty",
             weaponsmith: "specialty",
-            remy: "communication",
             bodin: "family"
         };
         const prefDim = primaryDimByNpc[resolvedNpcId] || "specialty";
@@ -4497,6 +4538,14 @@ class CozyForestQuestApp {
             this.sfx.playQuestClose();
             this.wowBackpackModal.classList.add("is-hidden");
         }
+        this._syncCornerBagButtonUi();
+    }
+
+    _syncCornerBagButtonUi() {
+        if (!this.cornerBagToggleBtn || !this.wowBackpackModal) return;
+        const open = !this.wowBackpackModal.classList.contains("is-hidden");
+        this.cornerBagToggleBtn.classList.toggle("is-bag-open", open);
+        this.cornerBagToggleBtn.setAttribute("aria-pressed", open ? "true" : "false");
     }
 
     _buildBackpackItems() {
@@ -4505,12 +4554,24 @@ class CozyForestQuestApp {
                 key: "item_hearthstone",
                 title: "炉石",
                 rarity: "rare",
-                tag: "灵魂绑定 · 传送物品",
+                tag: "灵魂绑定 · 读条施法回城",
                 iconUrl: ASSET_ICONS.skills.family,
                 count: 1,
                 actionLabel: "使用炉石",
-                desc: "绑定至【闪金镇·十字路口】。点击使用立即传送回闪金镇中心十字路口！",
+                desc: "绑定至【闪金镇·十字路口】。点击开始吟唱炉石法术读条（移动会打断施法），读条完成后传送回闪金镇中心十字路口！",
                 kind: "hearthstone"
+            },
+            {
+                key: "item_quest_notes",
+                title: "任务笔记",
+                rarity: "epic",
+                tag: "随身卷轴 · 点击直开任务面板",
+                iconUrl: ASSET_ICONS.questScroll,
+                count: 1,
+                actionLabel: "打开任务面板",
+                desc: "完整记录着你的所有待办委托与导师指令。点击此笔记即可直接打开【任务面板 (L)】！",
+                kind: "quest_notes",
+                openOnSingleClick: true
             },
             {
                 key: "item_arcane_tome",
@@ -4528,7 +4589,7 @@ class CozyForestQuestApp {
                 title: "每日记事怀表",
                 rarity: "rare",
                 tag: "灵魂绑定 · 随身日历",
-                iconUrl: ASSET_ICONS.questScroll,
+                iconUrl: ASSET_ICONS.goldCoin,
                 count: 1,
                 actionLabel: "打开日历",
                 desc: "与管家博丁同步的随身记事怀表。点击随时翻阅并记录【每日记事日历】。",
@@ -4642,6 +4703,10 @@ class CozyForestQuestApp {
                 slotBtn.addEventListener("click", () => {
                     this.sfx.playUiClick();
                     this.selectedBackpackKey = item.key;
+                    if (item.openOnSingleClick) {
+                        this._useBackpackItem(item);
+                        return;
+                    }
                     this.renderClassicBackpack();
                 });
                 slotBtn.addEventListener("dblclick", () => {
@@ -4711,25 +4776,23 @@ class CozyForestQuestApp {
 
     async _useBackpackItem(item) {
         if (!item) return;
+        if (item.kind === "quest_notes") {
+            this.toggleClassicBackpack(false);
+            if (this.isMentorMode()) {
+                this.sfx.playQuestOpen();
+                const defNpc = this.currentScene === "cabin" ? "commander" : "loremaster";
+                this.openQuestForm({ defaultNpcId: defNpc });
+            } else {
+                this.toggleClassicQuestLog(true);
+            }
+            return;
+        }
         if (item.kind === "hearthstone") {
             this.toggleClassicBackpack(false);
-            this.sfx.playQuestAccept();
             if (this.activeTab !== "camp") {
                 await this.switchTab("camp");
             }
-            if (this.world3d && this.world3d.webglReady) {
-                const w = this.world3d;
-                w.heroTarget = null;
-                w.heroWaypointQueue = [];
-                w.isHeroLyingOnChair = false;
-                w.isHeroSwimming = false;
-                w.heroPos.set(0.5, w._getWalkSurfaceElevation(0.5, -9.8, false), -9.8);
-                w._updateProtagonistMovementAndDeform(0.016, 1.0);
-                w._updateCameraAndZones(1.0);
-            } else {
-                this.setScene("yard");
-            }
-            this.showLootToast("✦ 炉石圣光闪耀！你已回到【闪金镇·中心十字路口】！");
+            this._beginWowHearthstoneCast();
             return;
         }
         if (item.kind === "attributes") {
@@ -4763,6 +4826,72 @@ class CozyForestQuestApp {
                 await saveGameState(this.state);
             }
         }
+    }
+
+    _beginWowHearthstoneCast() {
+        if (this._castBarHideTimer) {
+            clearTimeout(this._castBarHideTimer);
+            this._castBarHideTimer = null;
+        }
+        const castDurationSec = 3.2;
+        if (this.wowCastBarWrap) {
+            this.wowCastBarWrap.classList.remove("is-hidden", "is-complete", "is-interrupted");
+            if (this.wowCastBarIcon) this.wowCastBarIcon.src = ASSET_ICONS.skills.family;
+            if (this.wowCastBarLabel) this.wowCastBarLabel.textContent = "炉石";
+            if (this.wowCastBarTime) this.wowCastBarTime.textContent = `${castDurationSec.toFixed(1)} 秒`;
+            if (this.wowCastBarFill) this.wowCastBarFill.style.width = "0%";
+            if (this.wowCastBarSpark) {
+                this.wowCastBarSpark.style.left = "0%";
+                this.wowCastBarSpark.style.display = "";
+            }
+        }
+        this.sfx.playDruidShapeshift?.() || this.sfx.playPageTurn();
+
+        if (!this.world3d || !this.world3d.webglReady) {
+            this.setScene("yard");
+            if (this.wowCastBarWrap) this.wowCastBarWrap.classList.add("is-hidden");
+            this.showLootToast("✦ 炉石圣光闪耀！你已回到【闪金镇·中心十字路口】！");
+            return;
+        }
+
+        this.world3d.startHearthstoneCast({
+            duration: castDurationSec,
+            onProgress: (elapsedSec, totalSec) => {
+                if (!this.wowCastBarWrap) return;
+                const pct = Math.max(0, Math.min(100, (elapsedSec / totalSec) * 100));
+                const rem = Math.max(0, totalSec - elapsedSec);
+                if (this.wowCastBarFill) this.wowCastBarFill.style.width = `${pct.toFixed(1)}%`;
+                if (this.wowCastBarSpark) this.wowCastBarSpark.style.left = `${pct.toFixed(1)}%`;
+                if (this.wowCastBarTime) this.wowCastBarTime.textContent = `${rem.toFixed(1)} 秒`;
+            },
+            onInterrupt: () => {
+                this.sfx.playQuestClose();
+                if (this.wowCastBarWrap) {
+                    this.wowCastBarWrap.classList.add("is-interrupted");
+                    if (this.wowCastBarLabel) this.wowCastBarLabel.textContent = "炉石 · 已打断";
+                    if (this.wowCastBarTime) this.wowCastBarTime.textContent = "移动打断";
+                    if (this.wowCastBarSpark) this.wowCastBarSpark.style.display = "none";
+                    this._castBarHideTimer = setTimeout(() => {
+                        this.wowCastBarWrap?.classList.add("is-hidden");
+                    }, 650);
+                }
+            },
+            onComplete: () => {
+                this.sfx.playQuestAccept();
+                this.world3d._updateCameraAndZones(1.0);
+                if (this.wowCastBarWrap) {
+                    this.wowCastBarWrap.classList.add("is-complete");
+                    if (this.wowCastBarFill) this.wowCastBarFill.style.width = "100%";
+                    if (this.wowCastBarSpark) this.wowCastBarSpark.style.display = "none";
+                    if (this.wowCastBarLabel) this.wowCastBarLabel.textContent = "炉石 · 施法完成";
+                    if (this.wowCastBarTime) this.wowCastBarTime.textContent = "0.0 秒";
+                    this._castBarHideTimer = setTimeout(() => {
+                        this.wowCastBarWrap?.classList.add("is-hidden");
+                    }, 550);
+                }
+                this.showLootToast("✦ 炉石读条完成！圣光闪耀，你已传送回【闪金镇·中心十字路口】！");
+            }
+        });
     }
 
     /* ================= Toast & Backup ================= */

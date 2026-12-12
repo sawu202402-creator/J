@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "6.8.0";
+const ASSET_CACHE_VER = "6.9.0";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -314,9 +314,19 @@ export class WowSkeletalAnimator {
         isAirborne = false,
         isSwimming = false,
         isMounted = false,
+        isCastingHearthstone = false,
+        isDemonHunterGliding = false,
         jumpTriggered = false,
         roarTriggered = false
     } = {}) {
+        if (isCastingHearthstone) {
+            this._wasAirborne = false;
+            this._landingTimer = 0;
+            this.play("stand", 0.14, { timeScale: 1.0 });
+            this.mixer.update(dt);
+            this._applyLimbBoost(dt, "hearthCast", 1.0);
+            return;
+        }
         if (roarTriggered) {
             this.triggerRoar(1.1);
         }
@@ -404,6 +414,8 @@ export class WowSkeletalAnimator {
 
         if (isRunning && !isAirborne) {
             this._applyLimbBoost(dt, moveSpeed < 3.4 ? "walk" : "run", Math.max(0.9, moveSpeed / 8.2));
+        } else if (isAirborne && isDemonHunterGliding) {
+            this._applyLimbBoost(dt, "dhGlide", 1.0);
         }
     }
 
@@ -449,6 +461,25 @@ export class WowSkeletalAnimator {
             mul(lb.armR, -s * 0.22, -Math.cos(this._locoPhase) * 0.28, -0.24);
             mul(lb.thighL, s * 0.24, 0, 0);
             mul(lb.thighR, -s * 0.24, 0, 0);
+        } else if (mode === "hearthCast") {
+            // Classic World of Warcraft Two-Handed Hearthstone Spell Channeling Gesture! (85p69)
+            this._locoPhase += dt * 5.4;
+            const weave = Math.sin(this._locoPhase);
+            const pulse = Math.cos(this._locoPhase * 2.0);
+            mul(lb.armL, -0.92 + weave * 0.14, -0.36 + pulse * 0.08, 0.22);
+            mul(lb.armR, -0.92 - weave * 0.14, 0.36 - pulse * 0.08, -0.22);
+            mul(lb.chest, -0.06 + pulse * 0.035, weave * 0.06, 0);
+        } else if (mode === "dhGlide") {
+            // World of Warcraft Demon Hunter Winged Glide Posture — arms swept wide & knees tucked! (y8b2k)
+            this._locoPhase += dt * 4.5;
+            const hover = Math.sin(this._locoPhase) * 0.05;
+            mul(lb.armL, -0.22 + hover, 0.18, 0.72);
+            mul(lb.armR, -0.22 + hover, -0.18, -0.72);
+            mul(lb.thighL, -0.28, 0, 0.06);
+            mul(lb.thighR, -0.28, 0, -0.06);
+            mul(lb.kneeL, 0.42, 0, 0);
+            mul(lb.kneeR, 0.42, 0, 0);
+            mul(lb.chest, 0.16, 0, 0);
         }
     }
 }
@@ -867,6 +898,8 @@ export function animateWowHumanoidDeform(group, {
     isAirborne = false,
     isSwimming = false,
     isMounted = false,
+    isCastingHearthstone = false,
+    isDemonHunterGliding = false,
     jumpTriggered = false,
     dt = 0.016
 } = {}) {
@@ -879,6 +912,8 @@ export function animateWowHumanoidDeform(group, {
         isAirborne,
         isSwimming,
         isMounted,
+        isCastingHearthstone,
+        isDemonHunterGliding,
         jumpTriggered
     });
 }

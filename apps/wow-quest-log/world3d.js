@@ -27,10 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=6.8.0";
+} from "/apps/wow-quest-log/wow_models.js?v=6.9.0";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "6.8.0";
+const WOW_ASSET_VER = "6.9.0";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
@@ -1501,7 +1501,28 @@ export class CozyForestWorld3D {
         this.riderTigerMount = new THREE.Group();
         this.riderTigerMount.visible = false;
 
-        this.heroCat.add(this.elfHeroModel, this.cloudMentorModel, this.riderTigerMount);
+        // 1. Demon Hunter Triple-Jump & Glide Spectral Fel-Wings (y8b2k: 让人物可以三段跳，动作模仿魔兽世界的恶魔猎手)
+        this.heroJumpStage = 0;
+        this._dhFlipTimer = 0;
+        this._dhFlipDuration = 0.46;
+        this._dhWingFlapTimer = 0;
+        this._dhAirBursts = [];
+        this.dhSpectralWingsGroup = this._createDemonHunterWingsGroup();
+        this.dhSpectralWingsGroup.visible = false;
+
+        // 2. Classic WoW Auto-Walk (~ / · key) & Hearthstone Channeling Cast State + Ground Rune Swirl (85p69 + uvwve)
+        this.isAutoWalking = false;
+        this.hearthCastState = null;
+        this.hearthCastVfxGroup = this._createHearthstoneCastVfxGroup();
+        this.hearthCastVfxGroup.visible = false;
+
+        this.heroCat.add(
+            this.elfHeroModel,
+            this.cloudMentorModel,
+            this.riderTigerMount,
+            this.dhSpectralWingsGroup,
+            this.hearthCastVfxGroup
+        );
         this.heroCat.position.copy(this.heroPos);
         this.scene.add(this.heroCat);
 
@@ -1627,15 +1648,8 @@ export class CozyForestWorld3D {
             new THREE.Vector3(-5.0, getElwynnTerrainHeight(-5.0, -10.8), -10.8),
             { markerY: 2.42 }
         );
-        // 7. Remy "Two Times" (雷米, id="remy") along the South Goldshire road toward the river bridge
-        this._townRemyGroup = this._spawnFirstClassTownNpc(
-            "remy",
-            new THREE.Vector3(5.6, getElwynnTerrainHeight(5.6, -1.6), -1.6),
-            -0.62,
-            new THREE.Vector3(4.1, getElwynnTerrainHeight(4.1, -0.4), -0.4),
-            { markerY: 2.34 }
-        );
-        // 8. Steward Bodin (博丁, id="bodin") inside South-Bank Manor Home ("我的家")
+        // NOTE (c8srw): Removed Remy ("去掉雷米") per user request!
+        // 7. Steward Bodin (博丁, id="bodin") inside South-Bank Manor Home ("我的家")
         const bodinMarker = buildQuestMarker3D();
         bodinMarker.position.set(0, 2.36, 0);
         this.homeChronicleStallGroup.add(bodinMarker);
@@ -1902,13 +1916,6 @@ export class CozyForestWorld3D {
                     this._townWeaponsmithGroup.add(m);
                 }
             }),
-            safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
-                if (this._townRemyGroup) {
-                    m.scale.setScalar(0.96);
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "remy"; });
-                    this._townRemyGroup.add(m);
-                }
-            }),
 
             // 10c. Quartermaster NPC: Priestess of the Moon Tyrande Whisperwind Riding Her White Frostsaber Tiger! (mqqsp)
             (async () => {
@@ -2089,14 +2096,46 @@ export class CozyForestWorld3D {
         } catch (_) {}
 
         try {
-            for (const [fx, fz, ry] of [[2.1, -3.65, 0.0], [-1.9, -3.65, 0.0], [-5.05, -1.4, Math.PI / 2]]) {
-                const fence = await reg.instantiate("elwynn-fence");
-                fence.scale.setScalar(1.08);
-                fence.position.set(fx, 0.0, fz);
-                fence.rotation.y = ry;
-                this.frontFarmGroup.add(fence);
+            for (const [fx, fz, ry] of [[0.6, -3.65, 0.0], [-4.95, -0.1, Math.PI / 2]]) {
+                const fenceSec = await this._instantiateCompleteFenceSection(reg, 1);
+                fenceSec.scale.setScalar(1.06);
+                fenceSec.position.set(fx, 0.0, fz);
+                fenceSec.rotation.y = ry;
+                this.frontFarmGroup.add(fenceSec);
             }
         } catch (_) {}
+    }
+
+    /**
+     * Assembles a 100% Complete Multi-Post Blizzard Elwynn Wooden Fence Section (69slr: 修复栏杆只有一半缺尾柱的问题):
+     * In Blizzard's `elwynn-fence.wmesh` (`elwynnfence01.m2`), `children[0]` is ONE vertical post at X=0 and
+     * `children[1]` is the 3.00m double horizontal rails extending to X=-3.04m without an end post!
+     * This helper snaps `numSpans` (1 or 2) spans flush at 3.00m pitch AND caps the open tail end with a cloned
+     * Blizzard vertical post (`children[0]`), centered around local X=0 so EVERY fence section has full posts at BOTH ends!
+     */
+    async _instantiateCompleteFenceSection(reg, numSpans = 2) {
+        const section = new THREE.Group();
+        const totalLen = numSpans * 3.0;
+        const startX = totalLen * 0.5;
+        let postTemplate = null;
+
+        for (let s = 0; s < numSpans; s++) {
+            const seg = await reg.instantiate("elwynn-fence");
+            seg.position.x = startX - s * 3.0;
+            if (!postTemplate && seg.children[0]) {
+                postTemplate = seg.children[0];
+            }
+            section.add(seg);
+        }
+        // Cap the open -X rail end with a matching vertical Blizzard wooden post so zero rails ever dangle in thin air!
+        if (postTemplate) {
+            const endPost = postTemplate.clone();
+            endPost.position.x = startX - totalLen;
+            section.add(endPost);
+        }
+        section.userData.isCompleteFenceSection = true;
+        section.userData.fenceSpans = numSpans;
+        return section;
     }
 
     async _populateAuthenticElwynnEnvironment() {
@@ -2194,17 +2233,18 @@ export class CozyForestWorld3D {
             }
         } catch (_) {}
 
-        // 2. Intermittent Wooden Fences Along Both Sides of the Roads (pg5wd: 把路的两旁断断续续的摆设一些栏杆)!
+        // 2. Complete Multi-Post Wooden Fence Sections Intermittently Along Both Sides of the Roads (pg5wd + 69slr)!
+        // Each section is a COMPLETE 2-span (3-post, 6.0m) closed fence unit — NEVER a single-post half-fence!
         const placedFences = [];
         try {
             for (let ri = 0; ri < (this._roadCurves || []).length; ri++) {
                 const rc = this._roadCurves[ri];
-                const maxD = Math.min(rc.totalLen - 5.0, 210.0);
-                // Walk in 3.25m fence-length steps; place intermittent 1-2 rail clusters separated by natural open gaps!
-                let stepIdx = 0;
-                for (let d = 9.5; d <= maxD; d += 3.25) {
-                    stepIdx++;
-                    const t = Math.max(0.01, Math.min(0.99, d / rc.totalLen));
+                const maxD = Math.min(rc.totalLen - 6.0, 210.0);
+                // Step every 16m along each road so complete 6m 3-post fence sections alternate cleanly with 10m open meadow gaps!
+                let secIdx = 0;
+                for (let d = 12.0; d <= maxD; d += 16.0) {
+                    secIdx++;
+                    const t = Math.max(0.02, Math.min(0.98, d / rc.totalLen));
                     const pt = rc.curve.getPoint(t);
                     if (Math.hypot(pt.x - 0.5, pt.z + 9.8) > 215.0) continue;
                     const tan = rc.curve.getTangent(t);
@@ -2212,31 +2252,42 @@ export class CozyForestWorld3D {
                     const roadYaw = Math.atan2(-tan.z, tan.x);
 
                     for (const side of [-1, 1]) {
-                        // Intermittent pattern (2 rails ON, 3-4 steps OFF, staggered between left & right sides of the road!)
-                        const cycle = (stepIdx + (side > 0 ? 3 : 0) + ri * 2) % 6;
-                        if (cycle >= 2) continue;
+                        // Natural intermittent rhythm along both sides of the road
+                        if ((secIdx + (side > 0 ? 1 : 0) + ri) % 3 === 2) continue;
 
-                        const off = rc.halfW + 1.15;
-                        // Offset by +1.45m along tangent because elwynn-fence extends [-3.04 .. +0.15] along local X
-                        const fx = pt.x + perp.x * off * side + tan.x * 1.45;
-                        const fz = pt.z + perp.z * off * side + tan.z * 1.45;
-                        const midX = fx - tan.x * 1.45;
-                        const midZ = fz - tan.z * 1.45;
-                        const tailX = fx - tan.x * 2.90;
-                        const tailZ = fz - tan.z * 2.90;
+                        const off = rc.halfW + 1.22;
+                        const cx = pt.x + perp.x * off * side;
+                        const cz = pt.z + perp.z * off * side;
+                        const headX = cx + tan.x * 3.0;
+                        const headZ = cz + tan.z * 3.0;
+                        const tailX = cx - tan.x * 3.0;
+                        const tailZ = cz - tan.z * 3.0;
 
-                        if (!isCleanRoadsideSpot(fx, fz, 0.62) || !isCleanRoadsideSpot(midX, midZ, 0.62) || !isCleanRoadsideSpot(tailX, tailZ, 0.62)) {
+                        if (
+                            !isCleanRoadsideSpot(cx, cz, 0.65) ||
+                            !isCleanRoadsideSpot(headX, headZ, 0.65) ||
+                            !isCleanRoadsideSpot(tailX, tailZ, 0.65)
+                        ) {
                             continue;
                         }
-                        if (placedLamps.some(([lx, lz]) => Math.hypot(midX - lx, midZ - lz) < 1.8)) continue;
-                        if (placedFences.some(([ox, oz]) => Math.hypot(midX - ox, midZ - oz) < 2.6)) continue;
+                        if (placedLamps.some(([lx, lz]) => Math.hypot(cx - lx, cz - lz) < 3.4 || Math.hypot(headX - lx, headZ - lz) < 1.6 || Math.hypot(tailX - lx, tailZ - lz) < 1.6)) {
+                            continue;
+                        }
+                        if (placedFences.some(([ox, oz]) => Math.hypot(cx - ox, cz - oz) < 7.2)) {
+                            continue;
+                        }
 
-                        const fence = await reg.instantiate("elwynn-fence");
-                        fence.scale.setScalar(1.02);
-                        fence.position.set(fx, getElwynnTerrainHeight(midX, midZ) - 0.04, fz);
-                        fence.rotation.y = roadYaw;
-                        this.yardGroup.add(fence);
-                        placedFences.push([midX, midZ]);
+                        const fenceSec = await this._instantiateCompleteFenceSection(reg, 2);
+                        fenceSec.scale.setScalar(1.0);
+                        const groundY = Math.min(
+                            getElwynnTerrainHeight(cx, cz),
+                            getElwynnTerrainHeight(headX, headZ),
+                            getElwynnTerrainHeight(tailX, tailZ)
+                        );
+                        fenceSec.position.set(cx, groundY - 0.03, cz);
+                        fenceSec.rotation.y = roadYaw;
+                        this.yardGroup.add(fenceSec);
+                        placedFences.push([cx, cz]);
                     }
                 }
             }
@@ -2619,6 +2670,128 @@ export class CozyForestWorld3D {
 
     /* ================= Controls, Raycasting & Unified Pathfinding ================= */
 
+    _createDemonHunterWingsGroup() {
+        const root = new THREE.Group();
+        root.position.set(0, 1.46, -0.14);
+
+        const boneMat = new THREE.MeshStandardMaterial({
+            color: 0x2e1065,
+            emissive: 0x22c55e,
+            emissiveIntensity: 0.45,
+            roughness: 0.38,
+            metalness: 0.30
+        });
+        const membraneMat = new THREE.MeshStandardMaterial({
+            color: 0x14532d,
+            emissive: 0x4ade80,
+            emissiveIntensity: 0.85,
+            transparent: true,
+            opacity: 0.82,
+            side: THREE.DoubleSide,
+            roughness: 0.35
+        });
+
+        const buildOneWing = (sideSign) => {
+            const pivot = new THREE.Group();
+            pivot.position.set(sideSign * 0.14, 0, 0);
+
+            // Sculpted curved Demon Hunter bat-wing membrane shape
+            const shape = new THREE.Shape();
+            shape.moveTo(0, 0);
+            shape.quadraticCurveTo(sideSign * 0.72, 0.88, sideSign * 1.95, 1.05);
+            shape.quadraticCurveTo(sideSign * 1.55, 0.32, sideSign * 1.72, -0.25);
+            shape.quadraticCurveTo(sideSign * 1.22, 0.08, sideSign * 1.15, -0.58);
+            shape.quadraticCurveTo(sideSign * 0.68, -0.15, sideSign * 0.56, -0.72);
+            shape.quadraticCurveTo(sideSign * 0.25, -0.32, 0, -0.18);
+            const wingGeo = new THREE.ShapeGeometry(shape, 12);
+            const wingMesh = new THREE.Mesh(wingGeo, membraneMat);
+            wingMesh.rotation.y = -sideSign * 0.24;
+            pivot.add(wingMesh);
+
+            // Upper fel-horned wing spar & connected knuckle claw hook
+            const spar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.042, 1.95, 8), boneMat);
+            spar.position.set(sideSign * 0.88, 0.48, -0.04);
+            spar.rotation.z = -sideSign * 1.08;
+            spar.rotation.y = -sideSign * 0.24;
+            const claw = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.28, 6), boneMat);
+            claw.position.set(sideSign * 0.88, 0.60, -0.04);
+            claw.rotation.z = -sideSign * 0.18;
+            pivot.add(spar, claw);
+
+            return pivot;
+        };
+
+        const wingL = buildOneWing(1);
+        const wingR = buildOneWing(-1);
+        root.add(wingL, wingR);
+        root.userData.wingL = wingL;
+        root.userData.wingR = wingR;
+        return root;
+    }
+
+    _createHearthstoneCastVfxGroup() {
+        const g = new THREE.Group();
+        g.position.set(0, 0.04, 0);
+
+        const outerMat = new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            transparent: true,
+            opacity: 0.82,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+        const innerMat = new THREE.MeshBasicMaterial({
+            color: 0xfef08a,
+            transparent: true,
+            opacity: 0.85,
+            side: THREE.DoubleSide,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false
+        });
+
+        const ringOuter = new THREE.Mesh(new THREE.RingGeometry(0.95, 1.12, 32), outerMat);
+        ringOuter.rotation.x = -Math.PI / 2;
+        const ringInner = new THREE.Mesh(new THREE.RingGeometry(0.48, 0.62, 6), innerMat);
+        ringInner.rotation.x = -Math.PI / 2;
+        g.add(ringOuter, ringInner);
+
+        const motes = [];
+        const moteGeo = new THREE.SphereGeometry(0.055, 8, 8);
+        for (let i = 0; i < 10; i++) {
+            const m = new THREE.Mesh(moteGeo, i % 2 === 0 ? outerMat : innerMat);
+            g.add(m);
+            motes.push({ mesh: m, phase: (i / 10) * Math.PI * 2 });
+        }
+
+        const castOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 1), innerMat);
+        castOrb.position.set(0, 1.32, 0.42);
+        const castLight = new THREE.PointLight(0x34d399, 1.6, 5.5, 1.4);
+        castLight.position.set(0, 1.25, 0.35);
+        g.add(castOrb, castLight);
+
+        g.userData = { ringOuter, ringInner, motes, castOrb, castLight };
+        return g;
+    }
+
+    _spawnDemonHunterAirBurst(hexColor = 0x22c55e, maxScale = 1.4) {
+        const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.32, 0.56, 28),
+            new THREE.MeshBasicMaterial({
+                color: hexColor,
+                transparent: true,
+                opacity: 0.88,
+                side: THREE.DoubleSide,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false
+            })
+        );
+        ring.rotation.x = -Math.PI / 2;
+        ring.position.set(this.heroPos.x, this.heroPos.y + this.heroJumpY + 0.08, this.heroPos.z);
+        this.scene.add(ring);
+        this._dhAirBursts.push({ mesh: ring, age: 0, maxAge: 0.48, maxScale });
+    }
+
     _normalizeControlKey(codeOrKey) {
         const s = String(codeOrKey || "").toLowerCase();
         if (s === "keyw" || s === "w" || s === "arrowup") return "w";
@@ -2635,8 +2808,12 @@ export class CozyForestWorld3D {
         if (!k) return;
         if (isDown) {
             this.pressedMoveKeys.add(k);
+            if (k === "w" || k === "s") {
+                this.isAutoWalking = false;
+            }
             if (k === "w" || k === "a" || k === "s" || k === "d") {
                 if (this.isHeroLyingOnChair) this.standUpFromChair();
+                if (this.hearthCastState) this.cancelHearthstoneCast("moved");
                 this.heroTarget = null;
                 this.heroWaypointQueue = [];
                 this.heroArriveCallback = null;
@@ -2646,12 +2823,59 @@ export class CozyForestWorld3D {
         }
     }
 
-    clearMoveKeys() {
+    clearMoveKeys({ stopAutoWalk = false } = {}) {
         this.pressedMoveKeys.clear();
+        if (stopAutoWalk) {
+            this.isAutoWalking = false;
+        }
         this.virtualJoyX = 0;
         this.virtualJoyY = 0;
         this.keyVelX = 0;
         this.keyVelZ = 0;
+    }
+
+    toggleAutoWalk(forceState = null) {
+        const next = forceState === null ? !this.isAutoWalking : Boolean(forceState);
+        this.isAutoWalking = next;
+        if (next) {
+            if (this.isHeroLyingOnChair) this.standUpFromChair();
+            if (this.hearthCastState) this.cancelHearthstoneCast("moved");
+            this.heroTarget = null;
+            this.heroWaypointQueue = [];
+            this.heroArriveCallback = null;
+        }
+        return this.isAutoWalking;
+    }
+
+    startHearthstoneCast({ duration = 3.2, onProgress = null, onInterrupt = null, onComplete = null } = {}) {
+        if (this.isHeroLyingOnChair) this.standUpFromChair();
+        this.clearMoveKeys({ stopAutoWalk: true });
+        this.heroTarget = null;
+        this.heroWaypointQueue = [];
+        this.heroArriveCallback = null;
+        this.hearthCastState = {
+            elapsed: 0,
+            duration: Math.max(0.5, Number(duration) || 3.2),
+            onProgress,
+            onInterrupt,
+            onComplete
+        };
+        if (this.hearthCastVfxGroup) {
+            this.hearthCastVfxGroup.visible = true;
+        }
+        onProgress?.(0, this.hearthCastState.duration);
+        return true;
+    }
+
+    cancelHearthstoneCast(reason = "interrupted") {
+        const st = this.hearthCastState;
+        if (!st) return false;
+        this.hearthCastState = null;
+        if (this.hearthCastVfxGroup) {
+            this.hearthCastVfxGroup.visible = false;
+        }
+        st.onInterrupt?.(reason);
+        return true;
     }
 
     setVirtualJoystickVector(jx, jy) {
@@ -2660,7 +2884,9 @@ export class CozyForestWorld3D {
         this.virtualJoyX = Math.max(-1, Math.min(1, x));
         this.virtualJoyY = Math.max(-1, Math.min(1, y));
         if (Math.hypot(this.virtualJoyX, this.virtualJoyY) > 0.08) {
+            this.isAutoWalking = false;
             if (this.isHeroLyingOnChair) this.standUpFromChair();
+            if (this.hearthCastState) this.cancelHearthstoneCast("moved");
             this.heroTarget = null;
             this.heroWaypointQueue = [];
             this.heroArriveCallback = null;
@@ -2681,17 +2907,21 @@ export class CozyForestWorld3D {
     getActiveMoveSpeed() {
         // Exact 2.0x speed when Run ("跑") is active vs Walk ("走")! (s95te)
         const mult = this.isRunModeActive() ? 2.0 : 1.0;
+        const dhGlideBoost = (!this.isHeroSwimming && !this.isHeroMountedOnTiger && this.heroJumpStage === 3 && this.heroJumpY > 0.12)
+            ? 1.28
+            : 1.0;
         if (this.isHeroSwimming) {
             return 3.8 * mult; // Walk-swim 3.8 m/s -> Run-swim 7.6 m/s (2.0x)
         }
         if (this.isHeroMountedOnTiger) {
             return 8.5 * mult; // Mounted trot 8.5 m/s -> Gallop 17.0 m/s (2.0x)
         }
-        return this.walkBaseSpeed * mult; // Walk 5.2 m/s -> Run 10.4 m/s (exact 2.0x!)
+        return this.walkBaseSpeed * mult * dhGlideBoost; // Walk 5.2 m/s -> Run 10.4 m/s (exact 2.0x on ground!)
     }
 
     triggerHeroJump() {
         if (this.isHeroLyingOnChair) this.standUpFromChair();
+        if (this.hearthCastState) this.cancelHearthstoneCast("moved");
         if (this.isHeroSwimming) {
             // In WoW swimming, Spacebar bobs/breaches upward at the water surface with a splash ripple!
             this.heroJumpY = 0.02;
@@ -2699,15 +2929,41 @@ export class CozyForestWorld3D {
             this._spawnSwimRipple(this.heroPos.x, this.heroPos.z, 1.35);
             return true;
         }
-        if (this.heroJumpY > 0.08) return false;
-        this.heroJumpY = Math.max(0.015, this.heroJumpY);
-        this.heroJumpVel = this.isHeroMountedOnTiger ? 8.6 : 7.6;
-        this._jumpJustTriggered = true;
-        if (this.clickRing) {
-            this.clickRing.position.set(this.heroPos.x, this.heroPos.y + 0.05, this.heroPos.z);
-            this._clickRingAge = 0;
+
+        // Authentic World of Warcraft Demon Hunter 3-Stage Triple Jump! (y8b2k: 让人物可以三段跳，动作模仿魔兽世界的恶魔猎手)
+        if (this.heroJumpY <= 0.08 && this.heroJumpStage === 0) {
+            // Stage 1: Crisp Ground Jump
+            this.heroJumpStage = 1;
+            this.heroJumpY = Math.max(0.02, this.heroJumpY);
+            this.heroJumpVel = this.isHeroMountedOnTiger ? 8.6 : 7.8;
+            this._dhFlipTimer = 0;
+            this._jumpJustTriggered = true;
+            if (this.clickRing) {
+                this.clickRing.position.set(this.heroPos.x, this.heroPos.y + 0.05, this.heroPos.z);
+                this._clickRingAge = 0;
+            }
+            return true;
         }
-        return true;
+        if (this.heroJumpStage === 1) {
+            // Stage 2: Demon Hunter Mid-Air 360° Front Somersault Flip + Fel Shockwave Ring!
+            this.heroJumpStage = 2;
+            this.heroJumpVel = this.isHeroMountedOnTiger ? 9.0 : 8.4;
+            this._dhFlipTimer = this._dhFlipDuration;
+            this._jumpJustTriggered = true;
+            this._spawnDemonHunterAirBurst(0x22c55e, 1.38);
+            return true;
+        }
+        if (this.heroJumpStage === 2) {
+            // Stage 3: Demon Hunter Spectral Fel-Wings Unfurl, Upward Wingbeat Surge & Glide!
+            this.heroJumpStage = 3;
+            this.heroJumpVel = this.isHeroMountedOnTiger ? 9.4 : 8.8;
+            this._dhFlipTimer = 0;
+            this._dhWingFlapTimer = 0.55;
+            this._jumpJustTriggered = true;
+            this._spawnDemonHunterAirBurst(0x4ade80, 1.85);
+            return true;
+        }
+        return false;
     }
 
     handleKeyStep(dx, dz) {
@@ -2873,6 +3129,8 @@ export class CozyForestWorld3D {
     }
 
     walkHeroToPoint(targetVec3, onArrive = null) {
+        this.isAutoWalking = false;
+        if (this.hearthCastState) this.cancelHearthstoneCast("moved");
         if (this.isHeroLyingOnChair) {
             this.standUpFromChair();
         }
@@ -3383,10 +3641,11 @@ export class CozyForestWorld3D {
         this.heroCat.rotation.order = "XYZ";
         this.heroCat.rotation.x = 0;
 
-        // Continuous Camera-Relative WASD + 360° On-Screen Virtual Joystick Movement (iqzte)
+        // Continuous Camera-Relative WASD + Auto-Walk (~ / ·) + 360° On-Screen Virtual Joystick Movement (iqzte + uvwve)
         const keyFwd = (this.pressedMoveKeys.has("w") ? 1 : 0) - (this.pressedMoveKeys.has("s") ? 1 : 0);
         const keyRight = (this.pressedMoveKeys.has("d") ? 1 : 0) - (this.pressedMoveKeys.has("a") ? 1 : 0);
-        const fwdInput = Math.abs(this.virtualJoyY) > 0.06 ? -this.virtualJoyY : keyFwd;
+        const rawFwd = Math.abs(this.virtualJoyY) > 0.06 ? -this.virtualJoyY : keyFwd;
+        const fwdInput = (rawFwd === 0 && this.isAutoWalking) ? 1 : rawFwd;
         const rightInput = Math.abs(this.virtualJoyX) > 0.06 ? this.virtualJoyX : keyRight;
 
         let targetVx = 0;
@@ -3490,15 +3749,102 @@ export class CozyForestWorld3D {
         }
         this._wasSwimming = this.isHeroSwimming;
 
-        // Jump / Buoyancy Physics
+        // Jump / Buoyancy / Demon Hunter Triple-Jump & Glide Physics (y8b2k)
         const jumpTriggered = Boolean(this._jumpJustTriggered);
         this._jumpJustTriggered = false;
+        if (this._dhFlipTimer > 0) {
+            this._dhFlipTimer = Math.max(0, this._dhFlipTimer - dt);
+        }
+        if (this._dhWingFlapTimer > 0) {
+            this._dhWingFlapTimer = Math.max(0, this._dhWingFlapTimer - dt);
+        }
         if (this.heroJumpY > 0 || this.heroJumpVel !== 0) {
             this.heroJumpY += this.heroJumpVel * dt;
-            this.heroJumpVel -= (this.isHeroSwimming ? 14.0 : 19.2) * dt;
+            // In Stage 3 (Demon Hunter Fel-Wings Glide) while descending, gravity eases to 9.4 m/s^2 for smooth Demon Hunter gliding!
+            const isDhGlidingDescent = !this.isHeroSwimming && this.heroJumpStage === 3 && this.heroJumpVel < 0;
+            const grav = this.isHeroSwimming ? 14.0 : (isDhGlidingDescent ? 9.4 : 19.2);
+            this.heroJumpVel -= grav * dt;
+            if (isDhGlidingDescent && this.heroJumpVel < -4.2) {
+                this.heroJumpVel = -4.2; // Terminal Demon Hunter glide sink rate
+            }
             if (this.heroJumpY <= 0) {
                 this.heroJumpY = 0;
                 this.heroJumpVel = 0;
+                this.heroJumpStage = 0;
+                this._dhFlipTimer = 0;
+                this._dhWingFlapTimer = 0;
+            }
+        } else if (this.heroJumpStage !== 0 && !jumpTriggered) {
+            this.heroJumpStage = 0;
+        }
+
+        // Update Demon Hunter Spectral Fel-Wings visibility & wingbeat flap (Stage 3 Airborne Glide)
+        const showDhWings = !this.isHeroSwimming && !this.isHeroMountedOnTiger && this.heroJumpStage === 3 && this.heroJumpY > 0.04;
+        if (this.dhSpectralWingsGroup) {
+            this.dhSpectralWingsGroup.visible = showDhWings;
+            if (showDhWings) {
+                const { wingL, wingR } = this.dhSpectralWingsGroup.userData;
+                const flapBurst = this._dhWingFlapTimer > 0
+                    ? Math.sin((1 - this._dhWingFlapTimer / 0.55) * Math.PI) * 0.68
+                    : Math.sin(elapsed * 5.2) * 0.08;
+                if (wingL) wingL.rotation.y = -0.22 + flapBurst;
+                if (wingR) wingR.rotation.y = 0.22 - flapBurst;
+            }
+        }
+
+        // Update Demon Hunter mid-air fel shockwave burst rings
+        for (let i = this._dhAirBursts.length - 1; i >= 0; i--) {
+            const b = this._dhAirBursts[i];
+            b.age += dt;
+            if (b.age >= b.maxAge) {
+                b.mesh.parent?.remove(b.mesh);
+                this._dhAirBursts.splice(i, 1);
+                continue;
+            }
+            const u = b.age / b.maxAge;
+            const sc = (0.55 + u * 2.1) * b.maxScale;
+            b.mesh.scale.set(sc, sc, 1);
+            b.mesh.material.opacity = 0.88 * (1 - u);
+        }
+
+        // Update Classic World of Warcraft Hearthstone Channeling Cast & Ground Rune Circle! (85p69)
+        if (this.hearthCastState) {
+            if (isRunning || this.heroJumpY > 0.06) {
+                this.cancelHearthstoneCast("moved");
+            } else {
+                const st = this.hearthCastState;
+                st.elapsed += dt;
+                const vfx = this.hearthCastVfxGroup?.userData;
+                if (vfx) {
+                    const p = Math.min(1, st.elapsed / st.duration);
+                    vfx.ringOuter.rotation.z = elapsed * 2.2;
+                    vfx.ringInner.rotation.z = -elapsed * 3.4;
+                    const pulseSc = 0.92 + Math.sin(elapsed * 7.0) * 0.08 + p * 0.18;
+                    vfx.ringOuter.scale.setScalar(pulseSc);
+                    vfx.castOrb.position.y = 1.28 + Math.sin(elapsed * 6.5) * 0.08 + p * 0.25;
+                    vfx.castOrb.rotation.y = elapsed * 4.5;
+                    vfx.castOrb.scale.setScalar(0.85 + p * 0.75);
+                    vfx.castLight.intensity = 1.4 + p * 1.6;
+                    for (let mi = 0; mi < vfx.motes.length; mi++) {
+                        const m = vfx.motes[mi];
+                        const hFrac = ((elapsed * 0.85 + mi * 0.1) % 1.0);
+                        const ang = elapsed * 3.4 + m.phase;
+                        const rad = 0.85 * (1 - hFrac * 0.45);
+                        m.mesh.position.set(Math.cos(ang) * rad, 0.12 + hFrac * 2.05, Math.sin(ang) * rad);
+                    }
+                }
+                st.onProgress?.(Math.min(st.duration, st.elapsed), st.duration);
+                if (st.elapsed >= st.duration) {
+                    const doneCb = st.onComplete;
+                    this.hearthCastState = null;
+                    if (this.hearthCastVfxGroup) this.hearthCastVfxGroup.visible = false;
+                    // Teleport cleanly to Goldshire Central Crossroads (0.5, -9.8) with celebratory emerald burst!
+                    this.isHeroSwimming = false;
+                    this.isHeroLyingOnChair = false;
+                    this.heroPos.set(0.5, this._getWalkSurfaceElevation(0.5, -9.8, false), -9.8);
+                    this._spawnDemonHunterAirBurst(0x34d399, 2.2);
+                    doneCb?.();
+                }
             }
         }
 
@@ -3591,6 +3937,21 @@ export class CozyForestWorld3D {
                         isRunning ? Math.sin(this._walkCycle * 0.5) * 0.05 : 0,
                         isRunning ? Math.cos(this._walkCycle * 0.5) * 0.04 : 0
                     );
+                } else if (!this.isHeroSwimming && this._dhFlipTimer > 0) {
+                    // Stage 2 Demon Hunter 360° Mid-Air Front Somersault Flip around waist center-of-mass (Y = 1.02m)! (y8b2k)
+                    const flipU = 1.0 - this._dhFlipTimer / this._dhFlipDuration;
+                    const flipAngle = flipU * Math.PI * 2;
+                    const pivotY = 1.02;
+                    activeHumanModel.rotation.set(flipAngle, 0, 0);
+                    activeHumanModel.position.set(
+                        0,
+                        pivotY * (1 - Math.cos(flipAngle)),
+                        -pivotY * Math.sin(flipAngle)
+                    );
+                } else if (showDhWings) {
+                    // Stage 3 Demon Hunter Winged Glide Forward Lean
+                    activeHumanModel.position.set(0, 0, 0);
+                    activeHumanModel.rotation.set(0.24, 0, 0);
                 } else {
                     const strideBounce = (isRunning && !isAirborne) ? Math.abs(Math.sin(this._walkCycle)) * 0.088 : 0.0;
                     const strideLeanX = (isRunning && !isAirborne) ? 0.10 : 0.0;
@@ -3620,6 +3981,8 @@ export class CozyForestWorld3D {
                     isAirborne,
                     isSwimming: this.isHeroSwimming,
                     isMounted: false,
+                    isCastingHearthstone: Boolean(this.hearthCastState),
+                    isDemonHunterGliding: showDhWings,
                     jumpTriggered,
                     dt
                 });

@@ -27,7 +27,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.8.0" />
+    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=6.9.0" />
 </head>
 <body>
     <div class="ios-safe-top-shield" aria-hidden="true"></div>
@@ -793,9 +793,28 @@
         </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="lootToast" class="loot-toast is-hidden" role="status"></div>
+            <!-- Classic World of Warcraft Spell Cast Bar (Hearthstone Channeling — 85p69) -->
+            <div id="wowCastBarWrap" class="wow-castbar-wrap is-hidden" role="progressbar" aria-label="施法读条">
+                <img id="wowCastBarIcon" src="/apps/wow-quest-log/assets/skill-family.webp" alt="" class="wow-castbar-icon" />
+                <div class="wow-castbar-track">
+                    <div id="wowCastBarFill" class="wow-castbar-fill" style="width: 0%;"></div>
+                    <div id="wowCastBarSpark" class="wow-castbar-spark" style="left: 0%;"></div>
+                    <div class="wow-castbar-text-row">
+                        <strong id="wowCastBarLabel" class="wow-castbar-label">炉石</strong>
+                        <span id="wowCastBarTime" class="wow-castbar-time">3.2 秒</span>
+                    </div>
+                </div>
+            </div>
 
-    <script type="module" src="/apps/wow-quest-log/app.js?v=6.8.0"></script>
+            <!-- Persistent Bottom-Right Classic WoW Backpack Icon Toggle (Click to Open OR Close Backpack — 4l6ob) -->
+            <button id="cornerBagToggleBtn" class="wow-corner-bag-btn" type="button" aria-pressed="false" title="点击打开或关闭背包 (快捷键 B)">
+                <img src="/apps/wow-quest-log/assets/icon-gold-coin.webp" alt="" class="wow-corner-bag-img" />
+                <span class="wow-corner-bag-label">背包</span>
+            </button>
+
+            <!-- Toast Notification -->
+            <div id="lootToast" class="loot-toast is-hidden" role="status"></div>
+
+            <script type="module" src="/apps/wow-quest-log/app.js?v=6.9.0"></script>
 </body>
 </html>

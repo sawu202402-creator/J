@@ -4057,3 +4057,181 @@ body {
     font-size: 13.5px;
     font-weight: 900;
 }
+
+/* Bottom-Right Persistent WoW Backpack Toggle Icon & Action Cluster Spacing (4l6ob) */
+.virtual-action-cluster {
+    right: calc(max(20px, var(--app-safe-right)) + 68px);
+}
+
+.wow-corner-bag-btn {
+    position: fixed;
+    right: max(18px, var(--app-safe-right));
+    bottom: calc(24px + var(--app-safe-bottom));
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    background: radial-gradient(circle at 35% 28%, #3e2712 0%, #170f08 100%);
+    border: 2.5px solid #d4af37;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(254, 240, 138, 0.35);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1px;
+    cursor: pointer;
+    z-index: 265;
+    touch-action: none;
+    user-select: none;
+    transition: transform 0.08s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.wow-corner-bag-btn:hover {
+    border-color: #fef08a;
+}
+
+.wow-corner-bag-btn:active,
+.wow-corner-bag-btn.is-pressed {
+    transform: scale(0.92);
+}
+
+.wow-corner-bag-btn.is-bag-open {
+    border-color: #fef08a;
+    box-shadow: 0 0 20px rgba(250, 204, 21, 0.75), inset 0 0 10px rgba(254, 240, 138, 0.32);
+}
+
+.wow-corner-bag-img {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+}
+
+.wow-corner-bag-label {
+    font-size: 10.5px;
+    font-weight: 900;
+    line-height: 1.1;
+    color: #fef08a;
+    text-shadow: 0 1px 2px #000000;
+    pointer-events: none;
+}
+
+/* Keep open Backpack cleanly above the bottom-right Bag Icon so clicking the Bag Icon closes it anytime! */
+#wowBackpackModal {
+    padding-bottom: calc(88px + var(--app-safe-bottom));
+}
+
+@media (max-width: 760px) {
+    .virtual-action-cluster {
+        right: calc(max(12px, var(--app-safe-right)) + 58px);
+        gap: 8px;
+    }
+    .wow-corner-bag-btn {
+        right: max(12px, var(--app-safe-right));
+        bottom: calc(18px + var(--app-safe-bottom));
+        width: 50px;
+        height: 50px;
+        border-radius: 12px;
+    }
+    .wow-corner-bag-img {
+        width: 25px;
+        height: 25px;
+    }
+    .wow-corner-bag-label {
+        font-size: 9.5px;
+    }
+}
+
+/* Classic World of Warcraft Spell Cast Bar (Hearthstone Channeling — 85p69) */
+.wow-castbar-wrap {
+    position: fixed;
+    left: 50%;
+    bottom: calc(108px + var(--app-safe-bottom));
+    transform: translateX(-50%);
+    width: min(332px, calc(100vw - 36px));
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 8px 5px 6px;
+    border-radius: 9px;
+    background: linear-gradient(180deg, rgba(22, 16, 10, 0.94) 0%, rgba(10, 8, 5, 0.97) 100%);
+    border: 2px solid #c59b47;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(254, 240, 138, 0.28);
+    z-index: 185;
+    pointer-events: none;
+}
+
+.wow-castbar-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 6px;
+    border: 1.5px solid #facc15;
+    object-fit: cover;
+    flex-shrink: 0;
+}
+
+.wow-castbar-track {
+    position: relative;
+    flex: 1 1 auto;
+    height: 24px;
+    border-radius: 5px;
+    background: #090d16;
+    border: 1.5px solid #6b4e1e;
+    overflow: hidden;
+    box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85);
+}
+
+.wow-castbar-fill {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0%;
+    background: linear-gradient(180deg, #fde047 0%, #eab308 48%, #b45309 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    transition: width 0.05s linear;
+}
+
+.wow-castbar-wrap.is-complete .wow-castbar-fill {
+    background: linear-gradient(180deg, #6ee7b7 0%, #10b981 55%, #047857 100%);
+}
+
+.wow-castbar-wrap.is-interrupted .wow-castbar-fill {
+    background: linear-gradient(180deg, #fca5a5 0%, #dc2626 55%, #7f1d1d 100%);
+}
+
+.wow-castbar-spark {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 6px;
+    margin-left: -3px;
+    background: radial-gradient(circle, #ffffff 0%, rgba(254, 240, 138, 0.9) 52%, rgba(254, 240, 138, 0) 100%);
+    pointer-events: none;
+}
+
+.wow-castbar-text-row {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    padding: 0 9px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12.5px;
+    color: #ffffff;
+    text-shadow: 0 1px 3px #000000, 0 0 5px #000000;
+}
+
+.wow-castbar-label {
+    font-weight: 900;
+    letter-spacing: 0.4px;
+}
+
+.wow-castbar-time {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: #fef9c3;
+}

@@ -138,20 +138,6 @@ export const NPCS = [
         greetingTurnIn: "锋芒毕露！你已完成磨砺，点击下方委托即可交付领赏！"
     },
     {
-        id: "remy",
-        scene: "yard",
-        locationBadge: "闪金镇·南侧桥头官道",
-        name: "雷米",
-        guildTitle: "闪金镇行商",
-        title: "闪金镇游历行商 · 沟通拓展与见闻委托",
-        roleTag: "沟通协作 / 视野拓展",
-        avatar: "/apps/wow-quest-log/assets/npc-chronicler.webp",
-        posX: 0.54,
-        posY: 0.64,
-        greetingIdle: "嘿，大法师！我雷米走南闯北消息最灵通，来看看导师派发在我这儿的差事吧，包你收获满满！",
-        greetingTurnIn: "我就知道你准行，两遍都不嫌多！快点击委托结算赏金吧！"
-    },
-    {
         id: "bodin",
         scene: "home",
         indoorZone: "home",
@@ -341,6 +327,7 @@ function normalizeLoadedState(state) {
         state.quests = [];
     } else {
         for (const q of state.quests) {
+            if (q.npcId === "remy") q.npcId = "loremaster";
             q.title = replaceBellsWithGold(q.title);
             q.description = replaceBellsWithGold(q.description);
             q.settleNote = replaceBellsWithGold(q.settleNote);
