@@ -3,14 +3,14 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "金鸣 43 年《心回家的路》第一至三段连贯成片（v2.2.1）：串联开篇 AI 重绘片头、43 年致辞、第二段黄鹤楼至胭脂路金鸣服饰寻根动线，以及新增第三段「迪奥高定工坊（Dior Savoir-Faire）100mm 微距浅景深与暖金暗调胶片滤镜手工展示篇」。",
+      "description": "金鸣 43 年《心回家的路》第一至三段连贯成片（v2.2.2）：串联开篇 AI 重绘片头、43 年致辞、第二段黄鹤楼至胭脂路金鸣服饰寻根动线，以及第三段基于真实 4K 匠人实拍原片精修的「迪奥高定工坊（Dior Savoir-Faire）微距浅景深与暖金暗调胶片滤镜手工篇」。",
       "category": "ai-video",
       "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "2.2.1",
-      "updatedAt": "2026-12-12T07:19:28+05:30",
+      "version": "2.2.2",
+      "updatedAt": "2026-12-12T07:50:10+05:30",
       "versions": [
         {
           "version": "2.1.0",
