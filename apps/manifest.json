@@ -5,12 +5,12 @@
       "title": "jm",
       "description": "金鸣 43 年《心回家的路》第一至四段连贯成片（v2.3.1）：串联开篇 AI 重绘片头、43 年致辞、黄鹤楼至胭脂路金鸣服饰寻根动线、迪奥工坊微距手工篇，以及第四段「满满当当真实客订纸版原貌 + 极简去杂裁剪大厅 + 纯中文木牌高定面料柜篇」。",
       "category": "ai-video",
-      "categoryLabel": "金鸣人文片,",
+      "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
       "version": "2.3.1",
-      "updatedAt": "2026-12-12T10:14:43+05:30",
+      "updatedAt": "2026-12-12T10:15:47+05:30",
       "versions": [
         {
           "version": "2.2.3",
