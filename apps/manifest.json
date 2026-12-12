@@ -53,8 +53,8 @@
       "icon": "悟",
       "cover": "/apps/wow-quest-log/assets/cover.webp",
       "entry": "/apps/wow-quest-log/index.html",
-      "version": "7.1.0",
-      "updatedAt": "2026-12-12T07:51:29+05:30",
+      "version": "7.1.1",
+      "updatedAt": "2026-12-12T16:44:10+05:30",
       "versions": [
         {
           "version": "6.4.0",

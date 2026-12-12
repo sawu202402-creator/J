@@ -7,7 +7,7 @@
  * 3. 管理版本交付历史抽屉与项目历史快照时光机预览；
  * 4. 协同 CollaboratorController 提供当前上下文锚点。
  */
-import { CollaboratorController } from "/shared/collaborator.js";
+import { CollaboratorController } from "/shared/collaborator.js?v=1.9.0";
 
 (function detectIosStandaloneSafeArea() {
     try {
@@ -139,9 +139,10 @@ class JStudioApp {
 
     async init() {
         await Promise.all([this._loadManifest(), this._checkVersionOnce({ initial: true })]);
-        await this.collaborator.init();
         this._syncFromHash();
         this._startVersionWatcher();
+        // Do not block initial workspace / app-stage rendering on mailbox sync
+        this.collaborator.init().catch(() => {});
     }
 
     async _loadManifest() {
@@ -396,7 +397,11 @@ class JStudioApp {
         }
 
         const sep = entryUrl.includes("?") ? "&" : "?";
-        this.appFrame.src = `${entryUrl}${sep}t=${Date.now()}`;
+        const verKey = encodeURIComponent(this.activeSnapshotVer || app.version || "1");
+        const buildKey = encodeURIComponent(this.versionData?.build ?? 1);
+        const bustSuffix = this._forceReloadNonce ? `&_r=${this._forceReloadNonce}` : "";
+        this._forceReloadNonce = 0;
+        this.appFrame.src = `${entryUrl}${sep}v=${verKey}&b=${buildKey}${bustSuffix}`;
         this.standaloneLink.href = app.entry || `/apps/${app.id}/`;
 
         if (updateHash) {
@@ -437,6 +442,7 @@ class JStudioApp {
 
     reloadActiveFrame() {
         if (!this.activeAppId) return;
+        this._forceReloadNonce = Date.now();
         this.openApp(this.activeAppId, {
             snapshotVersion: this.activeSnapshotVer,
             updateHash: false

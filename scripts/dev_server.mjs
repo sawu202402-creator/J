@@ -310,6 +310,20 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === "/api/mailbox" && req.method === "GET") {
+        if (reqUrl.searchParams.get("summary") === "1") {
+            const pendingUndispatchedCount = memMessages.filter((m) => (!m.status || m.status === "pending") && !m.dispatched).length;
+            return sendJson(res, 200, {
+                ok: true,
+                summary: true,
+                pendingUndispatchedCount,
+                replyTimestamps: memReplies.slice(-50).map((r) => Number(r.createdAt) || 0),
+                presence: getPresenceSummary(),
+                guard: memGuard,
+                accessCodeRequired: Boolean(memAccessCode),
+                dispatchRequestedAt: memDispatchRequestedAt,
+                serverTime: Date.now()
+            });
+        }
         return sendJson(res, 200, {
             ok: true,
             messages: memMessages,

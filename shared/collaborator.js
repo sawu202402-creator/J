@@ -154,6 +154,11 @@ export class CollaboratorController {
         this._mediaRecorder = null;
         this._recordChunks = [];
         this._isRecording = false;
+        this._hasFullHistory = false;
+        this._timelineWindowSize = 30;
+        this._lastTimelineSig = "";
+        this._summaryPendingUndispatched = -1;
+        this._summaryReplyTimestamps = [];
 
         this._bindElements();
         this._bindEvents();
@@ -463,8 +468,11 @@ export class CollaboratorController {
         this.panel.classList.remove("is-hidden");
         this.appRoot.dataset.collab = "open";
         this.refreshTargetOptions();
-        this._markRepliesSeen();
-        this.syncNow();
+        if (this._hasFullHistory) {
+            this._renderTimeline();
+            this._markRepliesSeen();
+        }
+        this.syncNow({ forceFull: true });
         this._refreshBackgroundTimers();
         if (focusInput) {
             setTimeout(() => this.chatInput.focus(), 40);
@@ -551,9 +559,13 @@ export class CollaboratorController {
         } catch (_) {}
     }
 
-    async syncNow() {
+    async syncNow({ forceFull = false } = {}) {
         try {
-            const res = await fetch(`/api/mailbox?t=${Date.now()}`, { cache: "no-store" });
+            const wantSummary = !this.isOpen && !forceFull;
+            const url = wantSummary
+                ? `/api/mailbox?summary=1&t=${Date.now()}`
+                : `/api/mailbox?t=${Date.now()}`;
+            const res = await fetch(url, { cache: "no-store" });
             if (!res.ok) return;
             const data = await res.json();
             if (!data || !data.ok) return;
@@ -564,8 +576,16 @@ export class CollaboratorController {
     }
 
     _applyMailboxData(data) {
-        if (Array.isArray(data.messages)) this.messages = data.messages;
-        if (Array.isArray(data.replies)) this.replies = data.replies;
+        const isSummary = Boolean(data.summary);
+        if (isSummary) {
+            this._summaryPendingUndispatched = Number(data.pendingUndispatchedCount || 0);
+            this._summaryReplyTimestamps = Array.isArray(data.replyTimestamps) ? data.replyTimestamps : [];
+        } else {
+            if (Array.isArray(data.messages)) this.messages = data.messages;
+            if (Array.isArray(data.replies)) this.replies = data.replies;
+            this._hasFullHistory = true;
+            this._summaryPendingUndispatched = -1;
+        }
         if (data.guard) {
             const prevGuard = this.guard.enabled;
             this.guard = data.guard;
@@ -580,7 +600,11 @@ export class CollaboratorController {
         }
         this.syncHint.textContent = this.guard.enabled ? "在线协作已开启" : "云端已同步";
         this._renderDispatchBanner();
-        this._renderTimeline();
+        if (!isSummary && this.isOpen) {
+            this._renderTimeline();
+        } else if (!isSummary) {
+            this._lastTimelineSig = "";
+        }
         this._updateUnreadBadge();
     }
 
@@ -618,19 +642,21 @@ export class CollaboratorController {
     }
 
     _renderDispatchBanner() {
-        const pendingUndispatched = this.messages.filter(
-            (m) => (!m.status || m.status === "pending") && !m.dispatched
-        );
-        if (pendingUndispatched.length === 0) {
+        const count = this._summaryPendingUndispatched >= 0
+            ? this._summaryPendingUndispatched
+            : this.messages.filter((m) => (!m.status || m.status === "pending") && !m.dispatched).length;
+        if (count === 0) {
             this.dispatchBanner.classList.add("is-hidden");
             return;
         }
-        this.dispatchText.textContent = `已暂存 ${pendingUndispatched.length} 条需求，可继续补充图文视频，确认后点右侧立即执行`;
+        this.dispatchText.textContent = `已暂存 ${count} 条需求，可继续补充图文视频，确认后点右侧立即执行`;
         this.dispatchBanner.classList.remove("is-hidden");
     }
 
     _markRepliesSeen() {
-        const latest = this.replies.reduce((mx, r) => Math.max(mx, Number(r.createdAt) || 0), 0);
+        const latestFromReplies = this.replies.reduce((mx, r) => Math.max(mx, Number(r.createdAt) || 0), 0);
+        const latestFromSummary = (this._summaryReplyTimestamps || []).reduce((mx, ts) => Math.max(mx, Number(ts) || 0), 0);
+        const latest = Math.max(latestFromReplies, latestFromSummary);
         if (latest > 0) {
             try {
                 localStorage.setItem(STORAGE_SEEN_REPLY_KEY, String(latest));
@@ -648,7 +674,9 @@ export class CollaboratorController {
         try {
             seenAt = Number(localStorage.getItem(STORAGE_SEEN_REPLY_KEY) || 0);
         } catch (_) {}
-        const unread = this.replies.filter((r) => (Number(r.createdAt) || 0) > seenAt).length;
+        const unread = this._hasFullHistory
+            ? this.replies.filter((r) => (Number(r.createdAt) || 0) > seenAt).length
+            : (this._summaryReplyTimestamps || []).filter((ts) => (Number(ts) || 0) > seenAt).length;
         if (unread > 0) {
             this.unreadBadge.textContent = String(unread);
             this.unreadBadge.classList.remove("is-hidden");
@@ -1071,7 +1099,22 @@ export class CollaboratorController {
         }
     }
 
-    _renderTimeline() {
+    _renderTimeline({ force = false, preserveScroll = false } = {}) {
+        const lastM = this.messages[this.messages.length - 1];
+        const lastR = this.replies[this.replies.length - 1];
+        const recentStateSig = this.messages
+            .slice(-16)
+            .map((m) => `${m.id}:${m.status || "p"}:${m.dispatched ? 1 : 0}:${(m.aiAckText || "").length}`)
+            .join("|");
+        const sig = `${this.messages.length}:${lastM?.id || ""}:${recentStateSig}::${this.replies.length}:${lastR?.id || ""}:${this._timelineWindowSize}`;
+        if (!force && sig === this._lastTimelineSig) {
+            return;
+        }
+        this._lastTimelineSig = sig;
+
+        const prevScrollHeight = this.timeline.scrollHeight;
+        const prevScrollTop = this.timeline.scrollTop;
+
         const events = [];
         for (const m of this.messages) {
             events.push({ kind: "message", ts: Number(m.createdAt) || 0, item: m });
@@ -1095,14 +1138,39 @@ export class CollaboratorController {
             return;
         }
 
-        for (const ev of events) {
+        const winSize = Math.max(20, this._timelineWindowSize || 30);
+        const startIdx = Math.max(0, events.length - winSize);
+        const hiddenCount = startIdx;
+        const frag = document.createDocumentFragment();
+
+        if (hiddenCount > 0) {
+            const moreBtn = document.createElement("button");
+            moreBtn.type = "button";
+            moreBtn.className = "ghost-btn btn-sm";
+            moreBtn.style.cssText = "display:block;margin:4px auto 10px;font-size:12px;opacity:0.85;";
+            moreBtn.textContent = `查看更早的 ${hiddenCount} 条协作记录`;
+            moreBtn.addEventListener("click", () => {
+                this._timelineWindowSize = (this._timelineWindowSize || 30) + 40;
+                this._renderTimeline({ force: true, preserveScroll: true });
+            });
+            frag.appendChild(moreBtn);
+        }
+
+        for (let i = startIdx; i < events.length; i++) {
+            const ev = events[i];
             if (ev.kind === "message") {
-                this.timeline.appendChild(this._createMessageDom(ev.item));
+                frag.appendChild(this._createMessageDom(ev.item));
             } else {
-                this.timeline.appendChild(this._createReplyDom(ev.item));
+                frag.appendChild(this._createReplyDom(ev.item));
             }
         }
-        this.timeline.scrollTop = this.timeline.scrollHeight;
+        this.timeline.appendChild(frag);
+
+        if (preserveScroll) {
+            this.timeline.scrollTop = Math.max(0, this.timeline.scrollHeight - prevScrollHeight + prevScrollTop);
+        } else {
+            this.timeline.scrollTop = this.timeline.scrollHeight;
+        }
     }
 
     _createMessageDom(m) {
@@ -1234,7 +1302,7 @@ export class CollaboratorController {
                 video.src = att.url;
                 video.controls = true;
                 video.playsInline = true;
-                video.preload = "metadata";
+                video.preload = "none";
                 box.appendChild(video);
 
                 const cap = document.createElement("div");

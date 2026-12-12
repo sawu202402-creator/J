@@ -1249,11 +1249,30 @@ export class StudioMailboxDO extends DurableObject {
                 return jsonResponse({ ok: true, presence, serverTime: Date.now() }, 200, cors);
             }
 
-            // Full mailbox state fetch
+            // Lightweight summary OR full mailbox state fetch
             if (request.method === "GET" && (pathname === "/api/mailbox" || pathname === "/api/mailbox/")) {
-                const { messages, replies } = this._readAll();
                 const presence = this._getPresenceSummary();
                 const guard = this._getGuardState();
+                if (url.searchParams.get("summary") === "1") {
+                    const cntRow = this.ctx.storage.sql.exec(
+                        `SELECT COUNT(*) AS cnt FROM client_messages WHERE (status IS NULL OR status = 'pending') AND dispatched = 0`
+                    ).toArray()[0];
+                    const replyRows = this.ctx.storage.sql.exec(
+                        `SELECT created_at AS createdAt FROM builder_replies ORDER BY created_at DESC LIMIT 50`
+                    ).toArray();
+                    return jsonResponse({
+                        ok: true,
+                        summary: true,
+                        pendingUndispatchedCount: Number(cntRow?.cnt || 0),
+                        replyTimestamps: replyRows.map((r) => Number(r.createdAt) || 0),
+                        presence,
+                        guard,
+                        accessCodeRequired: Boolean(this._getEffectiveAccessCode()),
+                        dispatchRequestedAt: this._getDispatchRequestedAt(),
+                        serverTime: Date.now()
+                    }, 200, cors);
+                }
+                const { messages, replies } = this._readAll();
                 return jsonResponse({
                     ok: true,
                     messages,
@@ -2072,7 +2091,10 @@ export default {
                     headers
                 });
             }
-            if (/^\/apps\/[^/]+\/assets\//.test(url.pathname)) {
+            if (
+                /^\/apps\/[^/]+\/(assets|vendor)\//.test(url.pathname) ||
+                (/\.(js|mjs|css|webp|png|jpg|jpeg|mp3|mp4|wmesh|woff2)$/i.test(url.pathname) && url.searchParams.has("v"))
+            ) {
                 const headers = new Headers(assetResp.headers);
                 headers.set("Cache-Control", "public, max-age=604800, stale-while-revalidate=2592000");
                 return new Response(assetResp.body, {

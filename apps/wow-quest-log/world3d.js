@@ -27,10 +27,10 @@ import {
     animateWowQuadrupedDeform,
     attachGlowingMageBackStaff,
     getArcaneRadialGlowTexture
-} from "/apps/wow-quest-log/wow_models.js?v=7.1.0";
+} from "/apps/wow-quest-log/wow_models.js?v=7.1.1";
 
 const WOW_TEX_BASE = "/apps/wow-quest-log/assets/textures";
-const WOW_ASSET_VER = "7.1.0";
+const WOW_ASSET_VER = "7.1.1";
 const _texLoader = new THREE.TextureLoader();
 
 // Exact 2x-Floor-Area (1.42x * 1.42x = 2.02x Area) + 1:1 Human-Height (Y = 1.0x) Canonical Goldshire Building Constants (4mhkv + r2arr)
@@ -447,10 +447,11 @@ export class CozyForestWorld3D {
             const gpuName = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || "") : "";
             this.isSoftwareWebGL = /SwiftShader|llvmpipe|Software/i.test(gpuName);
 
+            const isCompact = Math.min(window.innerWidth || W, window.innerHeight || H) < 820 || (navigator.maxTouchPoints || 0) > 1;
             this.renderer.setSize(W, H);
-            this.renderer.setPixelRatio(this.isSoftwareWebGL ? 1 : Math.min(window.devicePixelRatio || 1, 2.5));
+            this.renderer.setPixelRatio(this.isSoftwareWebGL ? 1 : Math.min(window.devicePixelRatio || 1, isCompact ? 1.35 : 1.65));
             this.renderer.shadowMap.enabled = !this.isSoftwareWebGL;
-            this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            this.renderer.shadowMap.type = THREE.PCFShadowMap;
             this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
             this.renderer.toneMappingExposure = 1.12;
             this.renderer.domElement.className = "world3d-webgl-canvas";
@@ -509,7 +510,7 @@ export class CozyForestWorld3D {
         this.sunLight = new THREE.DirectionalLight(0xffe9bd, 2.05);
         this.sunLight.position.set(-24, 38, 24);
         this.sunLight.castShadow = true;
-        this.sunLight.shadow.mapSize.set(2048, 2048);
+        this.sunLight.shadow.mapSize.set(1024, 1024);
         this.sunLight.shadow.camera.near = 1;
         this.sunLight.shadow.camera.far = 120;
         const d = 24.0;
@@ -524,20 +525,24 @@ export class CozyForestWorld3D {
         this.scene.add(this.heroKeyLight);
 
         // Warm roaring hearth light inside East 2x-area Lion's Pride Inn common room (4.8, 2.2, -35.2)
+        // Kept visible=false while outdoors so Three.js PBR shaders stay ultra-fast (3 lights total instead of 16)!
         this.innHearthLight = new THREE.PointLight(0xff8c2b, 4.0, 34.0, 1.2);
         this.innHearthLight.position.set(4.8, 2.2, -35.2);
+        this.innHearthLight.visible = false;
         this.scene.add(this.innHearthLight);
 
         this.innHallLight = new THREE.PointLight(0xffd28a, 2.8, 38.0, 1.15);
         this.innHallLight.position.set(19.0, 4.0, -36.0);
+        this.innHallLight.visible = false;
         this.scene.add(this.innHallLight);
 
         // Warm interior fill inside 2x-area South-Bank Two-Story Manor Home
         this.homeHallLight = new THREE.PointLight(0xffe0a3, 2.8, 36.0, 1.15);
         this.homeHallLight.position.set(-22.0, 3.8, 58.0);
+        this.homeHallLight.visible = false;
         this.scene.add(this.homeHallLight);
 
-        // Warm Outdoor Goldshire Village Lanterns (automatically kindle at Sunset, Night, Rain & Heavy Fog!)
+        // Warm Outdoor Goldshire Village Lanterns (automatically kindle & become visible ONLY at Sunset, Night, Rain & Heavy Fog!)
         this.nightVillageLights = [];
         for (const [lx, ly, lz] of [
             [0.5, 3.6, -9.8],    // Goldshire Central 4-Way Crossroads
@@ -548,6 +553,7 @@ export class CozyForestWorld3D {
         ]) {
             const lantern = new THREE.PointLight(0xffad42, 0.0, 32.0, 1.25);
             lantern.position.set(lx, ly, lz);
+            lantern.visible = false;
             this.scene.add(lantern);
             this.nightVillageLights.push(lantern);
         }
@@ -567,7 +573,7 @@ export class CozyForestWorld3D {
 
         // 2. 10x Expanded (3200m x 3200m mesh, 3000m x 2900m walkable/swimmable) Seamless 3D Rolling Continent
         const grassTex = loadWowTex("elwynn-grass.webp", 1, 1);
-        this.terrainMesh = buildRollingElwynnTerrainMesh(grassTex, { segs: this.isSoftwareWebGL ? 88 : 216 });
+        this.terrainMesh = buildRollingElwynnTerrainMesh(grassTex, { segs: this.isSoftwareWebGL ? 88 : 136 });
         this.yardGroup.add(this.terrainMesh);
 
         // Outer western woodland horizon skirt beyond -1600m
@@ -579,7 +585,7 @@ export class CozyForestWorld3D {
 
         // 3. 5x Wider Navigable & Swimmable Crystalbrook River spanning 1930m across the 10x Continent (-1650m .. +280m)!
         this.waterTex = loadWowTex("wow-river-water.webp", 180, 10);
-        const riverSegsX = this.isSoftwareWebGL ? 84 : 240;
+        const riverSegsX = this.isSoftwareWebGL ? 84 : 140;
         const riverGeo = new THREE.PlaneGeometry(1930, 36.0, riverSegsX, 6);
         riverGeo.rotateX(-Math.PI / 2);
         const rPos = riverGeo.attributes.position;
@@ -1136,8 +1142,10 @@ export class CozyForestWorld3D {
         // Warm Village Lanterns automatically glow at Sunset, Night, Rain & Heavy Fog!
         const lanternNeed = Math.max(nightFactor, twilightFactor * 0.85, overcast * 0.65);
         const flicker = 0.94 + Math.sin(elapsed * 9.5) * 0.06;
+        const lanternActive = lanternNeed > 0.12;
         for (const l of this.nightVillageLights) {
-            l.intensity = lanternNeed > 0.12 ? lanternNeed * 3.4 * flicker : 0.0;
+            l.visible = lanternActive;
+            l.intensity = lanternActive ? lanternNeed * 3.4 * flicker : 0.0;
         }
 
         // 3. Drifting Overhead Clouds
@@ -1743,58 +1751,17 @@ export class CozyForestWorld3D {
             }
         };
 
+        const yieldFrame = () => new Promise((resolve) => {
+            if (typeof requestAnimationFrame === "function") {
+                requestAnimationFrame(() => resolve());
+            } else {
+                setTimeout(resolve, 0);
+            }
+        });
+
+        // STAGE 1: Critical Goldshire Crossroads Sightline — hydrate ONLY visible spawn hero, buildings & Crossroads NPCs first!
         await Promise.all([
-            // 1. 2x Authentic Goldshire Lion's Pride Inn WMO (100% Opaque Walls/Floors/Roofs!)
-            safeLoad("goldshire-inn", { castShadow: true, receiveShadow: true }, (inn) => {
-                this.innModelGroup = inn;
-                this.cabinGroup.add(inn);
-                this._applyZoneCutaway(this.activeBuildingZone);
-            }),
-
-            // 2. 2x Authentic Two-Story Alliance Manor WMO ("我的家", 100% Opaque!)
-            safeLoad("human-twostory", { castShadow: true, receiveShadow: true }, (home) => {
-                this.homeModelGroup = home;
-                this.homeGroup.add(home);
-                this._applyZoneCutaway(this.activeBuildingZone);
-            }),
-
-            // 3. 100% Coplanar Authentic Elwynn Wide Bridge WMO spanning the 5x Wider (26m) Swimmable River!
-            safeLoad("elwynn-bridge", { castShadow: true, receiveShadow: true }, (bridge) => {
-                bridge.scale.set(BRIDGE_SCALE_X, BRIDGE_SCALE_Y, BRIDGE_SCALE_Z);
-                // Align local roadway center X=+1.4485 -> world X=2.0, local Z=-0.49 -> world Z=16.0, local deck end Y=+1.942 -> world Y=0.36m!
-                bridge.position.set(
-                    BRIDGE_CENTER_X - 1.4485 * BRIDGE_SCALE_X,
-                    BRIDGE_END_Y - 1.942 * BRIDGE_SCALE_Y,
-                    BRIDGE_CENTER_Z + 0.49 * BRIDGE_SCALE_Z
-                );
-                this.yardGroup.add(bridge);
-            }),
-
-            // 4. Canonical Northwest Goldshire Blacksmith Forge WMO (coplanar stone forge porch & anvil floor!)
-            safeLoad("goldshire-blacksmith", { castShadow: true, receiveShadow: true }, (smithy) => {
-                smithy.scale.set(0.77, 0.54, 0.77);
-                smithy.position.set(-25.5, getElwynnTerrainHeight(-24.0, -22.0) - 0.52, -23.5);
-                smithy.rotation.y = Math.PI * 0.28;
-                this.yardGroup.add(smithy);
-            }),
-
-            // 4b. Canonical West Goldshire Two-Story Tradesman Cottage WMO (X = -75..-48.5, Z = -48..-17, cleanly separated from Blacksmith & 20m+ north of river!)
-            safeLoad("human-twostory", { castShadow: true, receiveShadow: true }, (westHouse) => {
-                westHouse.scale.set(0.82, 0.74, 0.82);
-                westHouse.position.set(-68.0, getElwynnTerrainHeight(-60.0, -32.0) + 0.37, -36.0);
-                westHouse.rotation.y = Math.PI / 2;
-                this.yardGroup.add(westHouse);
-            }),
-
-            // 5. Canonical Northwest Stormwind Highway Stone Guard Tower WMO (-74.0, y, -66.0, guarding road to Stormwind City!)
-            safeLoad("elwynn-guardtower", { castShadow: true, receiveShadow: true }, (tower) => {
-                tower.scale.set(0.455, 0.32, 0.455);
-                tower.position.set(-74.0, getElwynnTerrainHeight(-74.0, -66.0), -66.0);
-                tower.rotation.y = 0.65;
-                this.yardGroup.add(tower);
-            }),
-
-            // 6. Rigged Protagonist Archmage (medivh2) + High-Luminosity Aluneth Greatstaff + Swim Animations!
+            // 1. Protagonist Archmage + Aluneth Greatstaff
             (async () => {
                 try {
                     const [heroMesh, heroStaff] = await Promise.all([
@@ -1810,98 +1777,42 @@ export class CozyForestWorld3D {
                         primaryHex: 0x38bdf8,
                         accentHex: 0xe879f9,
                         lightHex: 0x67e8f9,
-                        enablePointLight: true
+                        enablePointLight: false
                     });
                 } catch (err) {
                     console.warn("[wow-models] hero-elf-mage load error:", err);
                 }
             })(),
 
-            // 7. Rigged Cloud Mentor Archmage Khadgar + Radiant Kirin Tor Crystal Staff + Swim Animations!
-            (async () => {
-                try {
-                    const [mentorMesh, mentorStaff] = await Promise.all([
-                        reg.instantiate("mentor-archmage", { deformable: true }),
-                        reg.instantiate("wow-mage-staff", { deformable: false, castShadow: true })
-                    ]);
-                    this.cloudMentorMesh = mentorMesh;
-                    this.cloudMentorModel.add(mentorMesh);
-                    this.mentorBackStaff = attachGlowingMageBackStaff(mentorMesh, mentorStaff, {
-                        headOffsetZ: 1.06,
-                        scale: 0.76,
-                        tiltZ: -0.38,
-                        primaryHex: 0x60a5fa,
-                        accentHex: 0xfacc15,
-                        lightHex: 0x93c5fd,
-                        enablePointLight: true
-                    });
-                } catch (err) {
-                    console.warn("[wow-models] mentor-archmage load error:", err);
+            // 2. Crossroads Wishing Well, Lion's Pride Inn, Blacksmith Forge & River Bridge
+            safeLoad("wow-well", { deformable: false, castShadow: true, receiveShadow: true }, (well) => {
+                if (this.crossroadsWellGroup) {
+                    well.scale.setScalar(1.15);
+                    this.crossroadsWellGroup.add(well);
                 }
-            })(),
-
-            // 8. Rigged Armored Frostsaber War Mount (rider + parked)
-            safeLoad("mount-nightsaber", { deformable: true }, (riderSaber) => {
-                this.riderTigerMesh = riderSaber;
-                this.riderTigerMount.add(riderSaber);
             }),
-            safeLoad("mount-nightsaber", { deformable: true }, (parkedSaber) => {
-                parkedSaber.traverse((c) => {
-                    if (c.isMesh) c.userData.isTigerMount = true;
-                });
-                this.parkedTigerMesh = parkedSaber;
-                this.yardTigerProp.add(parkedSaber);
+            safeLoad("goldshire-inn", { castShadow: true, receiveShadow: true }, (inn) => {
+                this.innModelGroup = inn;
+                this.cabinGroup.add(inn);
+                this._applyZoneCutaway(this.activeBuildingZone);
+            }),
+            safeLoad("goldshire-blacksmith", { castShadow: true, receiveShadow: true }, (smithy) => {
+                smithy.scale.set(0.77, 0.54, 0.77);
+                smithy.position.set(-25.5, getElwynnTerrainHeight(-24.0, -22.0) - 0.52, -23.5);
+                smithy.rotation.y = Math.PI * 0.28;
+                this.yardGroup.add(smithy);
+            }),
+            safeLoad("elwynn-bridge", { castShadow: true, receiveShadow: true }, (bridge) => {
+                bridge.scale.set(BRIDGE_SCALE_X, BRIDGE_SCALE_Y, BRIDGE_SCALE_Z);
+                bridge.position.set(
+                    BRIDGE_CENTER_X - 1.4485 * BRIDGE_SCALE_X,
+                    BRIDGE_END_Y - 1.942 * BRIDGE_SCALE_Y,
+                    BRIDGE_CENTER_Z + 0.49 * BRIDGE_SCALE_Z
+                );
+                this.yardGroup.add(bridge);
             }),
 
-            // 9. Commander NPC: Rigged Illidan Stormrage + Twin Warglaives of Azzinoth — NO Flanking Soldiers! (ra9e2)
-            (async () => {
-                const entry = this.npcEntries.get("commander");
-                if (!entry) return;
-                try {
-                    const [illidan, glaiveR, glaiveL] = await Promise.all([
-                        reg.instantiate("npc-illidan", { deformable: true }),
-                        reg.instantiate("wow-illidan-glaive", { deformable: false, castShadow: true }),
-                        reg.instantiate("wow-illidan-glaive", { deformable: false, castShadow: true })
-                    ]);
-                    illidan.scale.setScalar(0.56);
-
-                    const styleAndMountGlaive = (glaiveMesh, socket, sideSign) => {
-                        if (!glaiveMesh || !socket) return;
-                        glaiveMesh.traverse((c) => {
-                            if (c.isMesh && c.material) {
-                                c.material = c.material.clone();
-                                c.material.emissive = new THREE.Color(0x22c55e);
-                                c.material.emissiveIntensity = 0.55;
-                                c.material.roughness = 0.32;
-                                c.material.metalness = 0.45;
-                            }
-                        });
-                        const gripPivot = new THREE.Group();
-                        glaiveMesh.position.set(0, -0.92, 0);
-                        gripPivot.add(glaiveMesh);
-                        gripPivot.scale.setScalar(1.18);
-                        gripPivot.rotation.set(0.18, sideSign * 0.25, sideSign * 1.42);
-                        socket.add(gripPivot);
-                    };
-                    styleAndMountGlaive(glaiveR, illidan.userData?.attachments?.handRight, 1);
-                    styleAndMountGlaive(glaiveL, illidan.userData?.attachments?.handLeft, -1);
-
-                    const felLight = new THREE.PointLight(0x4ade80, 1.35, 6.8, 1.4);
-                    felLight.position.set(0, 1.85, 0.75);
-                    entry.group.add(felLight);
-
-                    illidan.traverse((c) => {
-                        if (c.isMesh) c.userData.npcId = "commander";
-                    });
-                    this.illidanNpcMesh = illidan;
-                    this._illidanAnimState = { timer: 3.4, stepIdx: 0 };
-                    entry.group.add(illidan);
-                } catch (err) {
-                    console.warn("[wow-models] commander illidan error:", err);
-                }
-            })(),
-
-            // 10a. Crossroads NPC ("loremaster"): Arthas Wielding Frostmourne with Original-Game Dynamic Actions & Patrol! (8679g)
+            // 3. Immediate Crossroads NPCs (Arthas, Stormwind Guard, Weaponsmith Corina Steele)
             (async () => {
                 const entry = this.npcEntries.get("loremaster");
                 if (!entry) return;
@@ -1911,10 +1822,6 @@ export class CozyForestWorld3D {
                     arthas.traverse((c) => {
                         if (c.isMesh) c.userData.npcId = "loremaster";
                     });
-                    const frostLight = new THREE.PointLight(0x38bdf8, 1.45, 6.5, 1.35);
-                    frostLight.position.set(0.25, 1.55, 0.85);
-                    entry.group.add(frostLight);
-                    this.arthasFrostLight = frostLight;
                     this.arthasNpcMesh = arthas;
                     this._arthasDirector = {
                         phaseIdx: 0,
@@ -1929,18 +1836,10 @@ export class CozyForestWorld3D {
                     console.warn("[wow-models] arthas-lichking error:", err);
                 }
             })(),
-
-            // 10b. Goldshire Townsfolk (Guard, Innkeeper Farley, Weaponsmith Corina Steele, Remy)
             safeLoad("npc-stormwind-guard", { deformable: false }, (m) => {
                 if (this._townCrossroadsGuardGroup) {
                     m.traverse((c) => { if (c.isMesh) c.userData.npcId = "guard"; });
                     this._townCrossroadsGuardGroup.add(m);
-                }
-            }),
-            safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
-                if (this._townInnkeeperGroup) {
-                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "innkeeper"; });
-                    this._townInnkeeperGroup.add(m);
                 }
             }),
             safeLoad("npc-female-guard-b", { deformable: false }, (m) => {
@@ -1948,9 +1847,13 @@ export class CozyForestWorld3D {
                     m.traverse((c) => { if (c.isMesh) c.userData.npcId = "weaponsmith"; });
                     this._townWeaponsmithGroup.add(m);
                 }
-            }),
+            })
+        ]);
 
-            // 10c. Quartermaster NPC: Priestess of the Moon Tyrande Whisperwind Riding Her White Frostsaber Tiger! (mqqsp)
+        await yieldFrame();
+
+        // STAGE 2A: Secondary Town NPCs, Cloud Mentor & Tiger Mounts
+        await Promise.all([
             (async () => {
                 const entry = this.npcEntries.get("quartermaster");
                 if (!entry) return;
@@ -1979,10 +1882,7 @@ export class CozyForestWorld3D {
                     riderHolder.position.set(0, 1.24, -0.26);
                     riderHolder.add(tyrande);
 
-                    const eluneLight = new THREE.PointLight(0xbae6fd, 1.35, 7.0, 1.35);
-                    eluneLight.position.set(0.3, 2.5, 0.8);
-
-                    entry.group.add(whiteTiger, riderHolder, eluneLight);
+                    entry.group.add(whiteTiger, riderHolder);
                     this.tyrandeTigerMesh = whiteTiger;
                     this.tyrandeNpcMesh = tyrande;
                     this.tyrandeRiderHolder = riderHolder;
@@ -1991,7 +1891,7 @@ export class CozyForestWorld3D {
                     console.warn("[wow-models] tyrande riding tiger error:", err);
                 }
             })(),
-            safeLoad("wow-treasure-chest", { deformable: false }, (chest) => {
+            safeLoad("wow-treasure-chest", { deformable: false, castShadow: false }, (chest) => {
                 const entry = this.npcEntries.get("quartermaster");
                 if (entry) {
                     chest.scale.setScalar(0.82);
@@ -2001,50 +1901,145 @@ export class CozyForestWorld3D {
                     entry.group.add(chest);
                 }
             }),
-            safeLoad("wow-well", { deformable: false }, (well) => {
-                if (this.crossroadsWellGroup) {
-                    well.scale.setScalar(1.15);
-                    this.crossroadsWellGroup.add(well);
+            safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
+                if (this._townInnkeeperGroup) {
+                    m.traverse((c) => { if (c.isMesh) c.userData.npcId = "innkeeper"; });
+                    this._townInnkeeperGroup.add(m);
                 }
             }),
+            (async () => {
+                try {
+                    const [mentorMesh, mentorStaff] = await Promise.all([
+                        reg.instantiate("mentor-archmage", { deformable: true }),
+                        reg.instantiate("wow-mage-staff", { deformable: false, castShadow: true })
+                    ]);
+                    this.cloudMentorMesh = mentorMesh;
+                    this.cloudMentorModel.add(mentorMesh);
+                    this.mentorBackStaff = attachGlowingMageBackStaff(mentorMesh, mentorStaff, {
+                        headOffsetZ: 1.06,
+                        scale: 0.76,
+                        tiltZ: -0.38,
+                        primaryHex: 0x60a5fa,
+                        accentHex: 0xfacc15,
+                        lightHex: 0x93c5fd,
+                        enablePointLight: false
+                    });
+                } catch (err) {
+                    console.warn("[wow-models] mentor-archmage load error:", err);
+                }
+            })(),
+            safeLoad("mount-nightsaber", { deformable: true }, (riderSaber) => {
+                this.riderTigerMesh = riderSaber;
+                this.riderTigerMount.add(riderSaber);
+            }),
+            safeLoad("mount-nightsaber", { deformable: true }, (parkedSaber) => {
+                parkedSaber.traverse((c) => {
+                    if (c.isMesh) c.userData.isTigerMount = true;
+                });
+                this.parkedTigerMesh = parkedSaber;
+                this.yardTigerProp.add(parkedSaber);
+            })
+        ]);
 
-            // 11. 2x-Area Manor Home Interior Props at Original 1:1 Human Proportions (4mhkv + hltcl)!
-            safeLoad("npc-merchant-bodin", { deformable: false }, (m) => {
+        await yieldFrame();
+
+        // STAGE 2B: Indoor Lion's Pride Inn Commander (Illidan), West Buildings & South-Bank Manor Home Interior
+        await Promise.all([
+            (async () => {
+                const entry = this.npcEntries.get("commander");
+                if (!entry) return;
+                try {
+                    const [illidan, glaiveR, glaiveL] = await Promise.all([
+                        reg.instantiate("npc-illidan", { deformable: true }),
+                        reg.instantiate("wow-illidan-glaive", { deformable: false, castShadow: false }),
+                        reg.instantiate("wow-illidan-glaive", { deformable: false, castShadow: false })
+                    ]);
+                    illidan.scale.setScalar(0.56);
+
+                    const styleAndMountGlaive = (glaiveMesh, socket, sideSign) => {
+                        if (!glaiveMesh || !socket) return;
+                        glaiveMesh.traverse((c) => {
+                            if (c.isMesh && c.material) {
+                                c.material = c.material.clone();
+                                c.material.emissive = new THREE.Color(0x22c55e);
+                                c.material.emissiveIntensity = 0.55;
+                                c.material.roughness = 0.32;
+                                c.material.metalness = 0.45;
+                            }
+                        });
+                        const gripPivot = new THREE.Group();
+                        glaiveMesh.position.set(0, -0.92, 0);
+                        gripPivot.add(glaiveMesh);
+                        gripPivot.scale.setScalar(1.18);
+                        gripPivot.rotation.set(0.18, sideSign * 0.25, sideSign * 1.42);
+                        socket.add(gripPivot);
+                    };
+                    styleAndMountGlaive(glaiveR, illidan.userData?.attachments?.handRight, 1);
+                    styleAndMountGlaive(glaiveL, illidan.userData?.attachments?.handLeft, -1);
+
+                    illidan.traverse((c) => {
+                        if (c.isMesh) c.userData.npcId = "commander";
+                    });
+                    this.illidanNpcMesh = illidan;
+                    this._illidanAnimState = { timer: 3.4, stepIdx: 0 };
+                    entry.group.add(illidan);
+                } catch (err) {
+                    console.warn("[wow-models] commander illidan error:", err);
+                }
+            })(),
+            safeLoad("human-twostory", { castShadow: true, receiveShadow: true }, (home) => {
+                this.homeModelGroup = home;
+                this.homeGroup.add(home);
+                this._applyZoneCutaway(this.activeBuildingZone);
+            }),
+            safeLoad("human-twostory", { castShadow: false, receiveShadow: true }, (westHouse) => {
+                westHouse.scale.set(0.82, 0.74, 0.82);
+                westHouse.position.set(-68.0, getElwynnTerrainHeight(-60.0, -32.0) + 0.37, -36.0);
+                westHouse.rotation.y = Math.PI / 2;
+                this.yardGroup.add(westHouse);
+            }),
+            safeLoad("elwynn-guardtower", { castShadow: false, receiveShadow: true }, (tower) => {
+                tower.scale.set(0.455, 0.32, 0.455);
+                tower.position.set(-74.0, getElwynnTerrainHeight(-74.0, -66.0), -66.0);
+                tower.rotation.y = 0.65;
+                this.yardGroup.add(tower);
+            }),
+            safeLoad("npc-merchant-bodin", { deformable: false, castShadow: false }, (m) => {
                 m.scale.setScalar(1.0);
                 m.traverse((c) => { if (c.isMesh) c.userData.npcId = "bodin"; });
                 this.homeChronicleStallGroup.add(m);
             }),
-            safeLoad("wow-inn-table", { deformable: false }, (tbl) => {
+            safeLoad("wow-inn-table", { deformable: false, castShadow: false }, (tbl) => {
                 tbl.scale.setScalar(0.62);
                 tbl.position.set(0, 0, 1.05);
                 tbl.traverse((c) => { if (c.isMesh) c.userData.npcId = "bodin"; });
                 this.homeChronicleStallGroup.add(tbl);
             }),
-            safeLoad("wow-bookshelf", { deformable: false }, (shelf) => {
+            safeLoad("wow-bookshelf", { deformable: false, castShadow: false }, (shelf) => {
                 shelf.scale.setScalar(0.95);
                 shelf.position.set(-1.85, 0, -0.35);
                 shelf.traverse((c) => { if (c.isMesh) c.userData.homeAction = "calendar"; });
                 this.homeChronicleStallGroup.add(shelf);
             }),
-            safeLoad("wow-inn-bed", { deformable: false }, (bed) => {
+            safeLoad("wow-inn-bed", { deformable: false, castShadow: false }, (bed) => {
                 bed.scale.setScalar(0.76);
                 bed.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
                 this.homeChairGroup.add(bed);
             }),
-            safeLoad("wow-noble-chair", { deformable: false }, (chair) => {
+            safeLoad("wow-noble-chair", { deformable: false, castShadow: false }, (chair) => {
                 chair.scale.setScalar(0.70);
                 chair.position.set(-1.95, 0, -0.45);
                 chair.rotation.y = 0.42;
                 chair.traverse((c) => { if (c.isMesh) c.userData.homeAction = "chair"; });
                 this.homeChairGroup.add(chair);
             }),
-            safeLoad("wow-rug-01", { deformable: false }, (rug) => {
+            safeLoad("wow-rug-01", { deformable: false, castShadow: false, receiveShadow: false }, (rug) => {
                 rug.scale.setScalar(0.95);
                 rug.position.y = 0.015;
                 rug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "cat"; });
                 this.homeCatGroup.add(rug);
             }),
-            safeLoad("king-bangalash", { deformable: true }, (tigerKing) => {
+            safeLoad("king-bangalash", { deformable: true, castShadow: false }, (tigerKing) => {
                 tigerKing.scale.setScalar(0.96);
                 tigerKing.position.y = 0.03;
                 tigerKing.traverse((c) => {
@@ -2058,25 +2053,27 @@ export class CozyForestWorld3D {
                         }
                     }
                 });
-                const tigerLight = new THREE.PointLight(0xfffbeb, 1.45, 7.5, 1.3);
-                tigerLight.position.set(0.4, 2.2, 0.8);
-                this.homeCatGroup.add(tigerLight);
                 this.homeCatMesh = tigerKing;
                 this.homeCatGroup.add(tigerKing);
             }),
-            safeLoad("wow-mage-crystal", { deformable: false }, (crystal) => {
+            safeLoad("wow-mage-crystal", { deformable: false, castShadow: false }, (crystal) => {
                 crystal.scale.setScalar(0.98);
                 crystal.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
                 this.homeCrystalMesh = crystal;
                 this.homeAltarGroup.add(crystal);
             }),
-            safeLoad("wow-rug-01", { deformable: false }, (altarRug) => {
+            safeLoad("wow-rug-01", { deformable: false, castShadow: false, receiveShadow: false }, (altarRug) => {
                 altarRug.scale.setScalar(1.05);
                 altarRug.position.y = 0.015;
                 altarRug.traverse((c) => { if (c.isMesh) c.userData.homeAction = "attributes"; });
                 this.homeAltarGroup.add(altarRug);
-            }),
+            })
+        ]);
 
+        await yieldFrame();
+
+        // STAGE 2C: Farm Props, Roadside Lampposts/Fences & Distant Woodland Groves (lightweight shadow-free instances!)
+        await Promise.all([
             this._populateFrontDoorFarmAndKidScarecrow(),
             this._populateAuthenticElwynnEnvironment()
         ]);
@@ -2153,7 +2150,7 @@ export class CozyForestWorld3D {
         let postTemplate = null;
 
         for (let s = 0; s < numSpans; s++) {
-            const seg = await reg.instantiate("elwynn-fence");
+            const seg = await reg.instantiate("elwynn-fence", { castShadow: false, receiveShadow: false });
             seg.position.x = startX - s * 3.0;
             if (!postTemplate && seg.children[0]) {
                 postTemplate = seg.children[0];
@@ -2251,7 +2248,7 @@ export class CozyForestWorld3D {
                         // Opposite-side paired lamps across the road are ~6.2m apart; keep >= 4.8m min spacing so both left & right sides light up!
                         if (placedLamps.some(([ox, oz]) => Math.hypot(lx - ox, lz - oz) < 4.8)) continue;
 
-                        const lamp = await reg.instantiate("elwynn-lamppost");
+                        const lamp = await reg.instantiate("elwynn-lamppost", { castShadow: false, receiveShadow: false });
                         lamp.scale.setScalar(0.96);
                         const ly = getElwynnTerrainHeight(lx, lz);
                         lamp.position.set(lx, ly, lz);
@@ -2337,7 +2334,10 @@ export class CozyForestWorld3D {
         for (const [tx, tz, sc, variant] of oakSpots) {
             if (!isStrictlyOnDryLand(tx, tz, 5.2)) continue;
             try {
-                const tree = await reg.instantiate(variant === 0 ? "elwynn-tree-01" : "elwynn-tree-02");
+                const tree = await reg.instantiate(
+                    variant === 0 ? "elwynn-tree-01" : "elwynn-tree-02",
+                    { castShadow: false, receiveShadow: false }
+                );
                 tree.scale.setScalar(sc);
                 tree.position.set(tx, getElwynnTerrainHeight(tx, tz) - 0.18, tz);
                 tree.rotation.y = (tx * 0.7 + tz * 0.3) % (Math.PI * 2);
@@ -2355,7 +2355,7 @@ export class CozyForestWorld3D {
             if (!isStrictlyOnDryLand(fx, fz, 6.0)) continue;
             if (fx > -72 && fx < 52 && fz > -136 && fz < 6) continue;
             try {
-                const fir = await reg.instantiate("elwynn-fir-01");
+                const fir = await reg.instantiate("elwynn-fir-01", { castShadow: false, receiveShadow: false });
                 const sc = 0.44 + (i % 3) * 0.08;
                 fir.scale.setScalar(sc);
                 fir.position.set(fx, getElwynnTerrainHeight(fx, fz) - 0.2, fz);
@@ -2371,7 +2371,7 @@ export class CozyForestWorld3D {
         ];
         for (const [rx, rz, sc] of rockSpots) {
             try {
-                const rock = await reg.instantiate("elwynn-rock-01");
+                const rock = await reg.instantiate("elwynn-rock-01", { castShadow: false, receiveShadow: false });
                 rock.scale.setScalar(sc);
                 rock.position.set(rx, getElwynnTerrainHeight(rx, rz) - 0.12, rz);
                 rock.rotation.y = rx * 0.9;
@@ -2382,9 +2382,9 @@ export class CozyForestWorld3D {
         // 10x Continental Woodland Groves & Wetlands Emerald Isle Trees (fast cloned instances across +-1350m!)
         try {
             const [oakProtoA, oakProtoB, firProto] = await Promise.all([
-                reg.instantiate("elwynn-tree-01"),
-                reg.instantiate("elwynn-tree-02"),
-                reg.instantiate("elwynn-fir-01")
+                reg.instantiate("elwynn-tree-01", { castShadow: false, receiveShadow: false }),
+                reg.instantiate("elwynn-tree-02", { castShadow: false, receiveShadow: false }),
+                reg.instantiate("elwynn-fir-01", { castShadow: false, receiveShadow: false })
             ]);
             // Walkable Wetlands Emerald Isle Grove at (520, 42)
             for (const [ix, iz, sc, isFir] of [
@@ -2575,10 +2575,15 @@ export class CozyForestWorld3D {
         return getElwynnTerrainHeight(x, z);
     }
 
-    _applyZoneCutaway(_zone) {
+    _applyZoneCutaway(zone) {
         // NOTE (8rgu1): Keep 100% of ALL building walls, windows, ceilings, rafters & floors intact (visible = true)
         // just like the real World of Warcraft client — never rip off upper walls/roofs into jagged half-walls!
         // Our 3D Spring-Arm Camera Raycaster automatically pulls the camera inside the building rooms with zero wall clipping!
+        const inInn = zone === "inn";
+        const inHome = zone === "home";
+        if (this.innHearthLight) this.innHearthLight.visible = inInn;
+        if (this.innHallLight) this.innHallLight.visible = inInn;
+        if (this.homeHallLight) this.homeHallLight.visible = inHome;
         if (this.innModelGroup) {
             for (const m of this.innModelGroup.userData.allMeshes || []) {
                 m.visible = true;

@@ -39,11 +39,11 @@ const WOW_SFX_FILES = {
     stepStoneB: `${WOW_SFX_BASE}/step-stone-b.mp3`,
     stepWoodA: `${WOW_SFX_BASE}/step-wood-a.mp3`,
     stepWoodB: `${WOW_SFX_BASE}/step-wood-b.mp3`,
-    bangalashRoarA: `${WOW_SFX_BASE}/bangalash-roar-a.mp3?v=7.1.0`,
-    bangalashRoarB: `${WOW_SFX_BASE}/bangalash-roar-b.mp3?v=7.1.0`,
-    druidShapeshift: `${WOW_SFX_BASE}/druid-shapeshift.mp3?v=7.1.0`,
-    swimSplash: `${WOW_SFX_BASE}/swim-splash.mp3?v=7.1.0`,
-    swimStroke: `${WOW_SFX_BASE}/swim-stroke.mp3?v=7.1.0`
+    bangalashRoarA: `${WOW_SFX_BASE}/bangalash-roar-a.mp3?v=7.1.1`,
+    bangalashRoarB: `${WOW_SFX_BASE}/bangalash-roar-b.mp3?v=7.1.1`,
+    druidShapeshift: `${WOW_SFX_BASE}/druid-shapeshift.mp3?v=7.1.1`,
+    swimSplash: `${WOW_SFX_BASE}/swim-splash.mp3?v=7.1.1`,
+    swimStroke: `${WOW_SFX_BASE}/swim-stroke.mp3?v=7.1.1`
 };
 
 export class CozyForestAudioEngine {
@@ -102,9 +102,33 @@ export class CozyForestAudioEngine {
             if (savedBgm === "0") this.wantBgm = false;
         } catch (_) {}
 
-        this._preloadTavernBgmBytes();
-        this._preloadAllWowSfxBytes();
+        // Defer all audio downloads out of initial page-load critical path so 3D models & UI load with zero network contention!
         this._bindAutoUnlock();
+        this._scheduleIdleCoreSfxWarmup();
+    }
+
+    _scheduleIdleCoreSfxWarmup() {
+        if (typeof window === "undefined" || typeof fetch !== "function") return;
+        const warmCore = () => {
+            if (this.muted) return;
+            // Warm only tiny (<40KB) immediate UI/footstep samples during idle; BGM & heavy SFX load lazily on demand
+            for (const key of ["uiClick", "stepGrassA", "questOpen"]) {
+                const url = WOW_SFX_FILES[key];
+                if (url && !this._rawSfxPromises.has(key)) {
+                    this._rawSfxPromises.set(
+                        key,
+                        fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null)
+                    );
+                }
+            }
+        };
+        setTimeout(() => {
+            if (typeof window.requestIdleCallback === "function") {
+                window.requestIdleCallback(warmCore, { timeout: 3000 });
+            } else {
+                warmCore();
+            }
+        }, 4200);
     }
 
     _preloadAllWowSfxBytes() {
@@ -187,29 +211,31 @@ export class CozyForestAudioEngine {
         } catch (_) {}
     }
 
-    _preloadTavernBgmBytes() {
+    _preloadTavernBgmBytes(zoneOnly = "") {
         if (typeof fetch !== "function") return null;
-        if (!this._rawBgmPromise) {
+        const wantTavern = !zoneOnly || zoneOnly === "tavern";
+        const wantForest = !zoneOnly || zoneOnly !== "tavern";
+        if (wantTavern && !this._rawBgmPromise) {
             this._rawBgmPromise = fetch(GOLDSHIRE_TAVERN_BGM_URL)
                 .then((r) => (r.ok ? r.arrayBuffer() : null))
                 .catch(() => null);
         }
-        if (!this._rawForestBgmPromise) {
+        if (wantForest && !this._rawForestBgmPromise) {
             this._rawForestBgmPromise = fetch(ELWYNN_FOREST_BGM_URL)
                 .then((r) => (r.ok ? r.arrayBuffer() : null))
                 .catch(() => null);
         }
-        if (!this._rawNatureAmbPromise) {
+        if (wantForest && !this._rawNatureAmbPromise) {
             this._rawNatureAmbPromise = fetch(ELWYNN_NATURE_AMBIENCE_URL)
                 .then((r) => (r.ok ? r.arrayBuffer() : null))
                 .catch(() => null);
         }
-        return this._rawBgmPromise;
+        return wantTavern ? this._rawBgmPromise : this._rawForestBgmPromise;
     }
 
     _bindAutoUnlock() {
         const unlock = (ev) => {
-            if (ev?.target?.closest?.("#bgmToggleBtn, #stageBgmQuickBtn, #muteToggleBtn")) {
+            if (ev?.target?.closest?.("#bgmToggleBtn, #stageBgmQuickBtn, #muteToggleBtn, #hudMusicSwitchBtn, #wowMinimapMusicBtn")) {
                 return;
             }
             if (!this.muted && this.wantBgm && !this.bgmPlaying) {

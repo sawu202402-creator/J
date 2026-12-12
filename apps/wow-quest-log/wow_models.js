@@ -7,7 +7,7 @@ import * as THREE from "/apps/wow-quest-log/vendor/three.module.min.js";
 
 const MODELS_BASE = "/apps/wow-quest-log/assets/models";
 const MODEL_TEX_BASE = "/apps/wow-quest-log/assets/models/tex";
-const ASSET_CACHE_VER = "7.1.0";
+const ASSET_CACHE_VER = "7.1.1";
 
 export const WATER_SURFACE_Y = -0.22;
 
@@ -146,7 +146,7 @@ export function getElwynnTerrainHeight(x, z) {
     return h;
 }
 
-export function buildRollingElwynnTerrainMesh(grassTex, { segs = 216 } = {}) {
+export function buildRollingElwynnTerrainMesh(grassTex, { segs = 136 } = {}) {
     // Nonlinear single-mesh coordinate warper spanning 3200m x 3200m (-1600m .. +1600m):
     // Concentrates ~1.35m high vertex density around Goldshire/River/Buildings while seamlessly covering 10x continent!
     const halfWorld = 1600.0;
