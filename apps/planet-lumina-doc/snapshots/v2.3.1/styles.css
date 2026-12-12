@@ -1,0 +1,665 @@
+/* apps/planet-lumina-doc/styles.css — jm ·《心回家的路》东方山居人文纪实放映厅 */
+:root {
+    --bg-deep: #0b0d12;
+    --bg-panel: rgba(20, 23, 31, 0.88);
+    --bg-card: rgba(24, 28, 38, 0.9);
+    --border-subtle: rgba(226, 212, 186, 0.16);
+    --border-gold: rgba(235, 195, 128, 0.52);
+    --gold-main: #e6b86a;
+    --gold-soft: #f7e3bc;
+    --warm-accent: #d49b54;
+    --text-primary: #faf7f2;
+    --text-secondary: #ded8ce;
+    --text-muted: #9e978b;
+    --font-sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    --font-serif: "Noto Serif CJK SC", "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+}
+
+*, *::before, *::after {
+    box-sizing: border-box;
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100%;
+    background: radial-gradient(circle at 50% 0%, #1d1a16 0%, var(--bg-deep) 58%, #06070a 100%);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+.doc-shell {
+    max-width: 1340px;
+    margin: 0 auto;
+    padding: max(18px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(42px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.doc-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border-subtle);
+}
+
+.header-copy {
+    flex: 1 1 520px;
+    min-width: 0;
+}
+
+.doc-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(230, 184, 106, 0.12);
+    border: 1px solid rgba(230, 184, 106, 0.35);
+    color: var(--gold-soft);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+    margin-bottom: 8px;
+    max-width: 100%;
+}
+
+.doc-title {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: clamp(24px, 3.1vw, 36px);
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    background: linear-gradient(95deg, #fffdf9 0%, #f5deb3 58%, #d49b54 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.doc-subtitle {
+    margin: 7px 0 0;
+    color: var(--text-muted);
+    font-size: 13.8px;
+    line-height: 1.62;
+    max-width: 780px;
+}
+
+.doc-subtitle strong {
+    color: var(--gold-soft);
+    font-weight: 600;
+}
+
+.header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+}
+
+.btn-primary, .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    padding: 9px 17px;
+    border-radius: 999px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.btn-primary {
+    background: linear-gradient(135deg, #ecc57c 0%, #c68636 100%);
+    color: #1a1003;
+    border: 1px solid #f7e3bc;
+    box-shadow: 0 8px 24px rgba(198, 134, 54, 0.28);
+}
+
+.btn-primary:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+}
+
+.btn-ghost {
+    background: rgba(22, 25, 34, 0.84);
+    color: var(--text-secondary);
+    border: 1px solid var(--border-subtle);
+}
+
+.btn-ghost:hover, .btn-ghost.is-active {
+    border-color: var(--border-gold);
+    color: var(--gold-soft);
+    background: rgba(36, 33, 28, 0.92);
+}
+
+/* Cinema Theater Stage */
+.theater-wrap {
+    position: relative;
+    border-radius: 22px;
+    background: #050608;
+    border: 1px solid rgba(230, 184, 106, 0.34);
+    box-shadow: 0 28px 72px rgba(0, 0, 0, 0.82);
+    overflow: hidden;
+}
+
+.ambilight-canvas {
+    position: absolute;
+    inset: -20px;
+    width: calc(100% + 40px);
+    height: calc(100% + 40px);
+    filter: blur(50px) saturate(1.45);
+    opacity: 0.38;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.video-viewport {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #000000;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.doc-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.video-top-badges {
+    position: absolute;
+    top: 16px;
+    left: 18px;
+    right: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity 0.3s ease;
+}
+
+/* Keep Opening Chapter's burned-in Songtsam corner emblems 100% unobstructed */
+.video-viewport.is-opening-chapter .video-top-badges {
+    opacity: 0;
+}
+
+.chapter-pill {
+    padding: 5px 13px;
+    border-radius: 999px;
+    background: rgba(10, 11, 15, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(230, 184, 106, 0.48);
+    color: var(--gold-soft);
+    font-size: 12.5px;
+    font-weight: 700;
+}
+
+.model-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: rgba(10, 11, 15, 0.72);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(226, 212, 186, 0.28);
+    color: #efe7d8;
+    font-size: 11.5px;
+    font-weight: 600;
+}
+
+.subtitle-overlay {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    bottom: 20px;
+    text-align: center;
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity 0.25s ease;
+}
+
+.subtitle-overlay.is-hidden,
+.video-viewport.is-preplay .subtitle-overlay {
+    opacity: 0;
+}
+
+.sub-zh {
+    display: inline-block;
+    padding: 6px 18px;
+    border-radius: 10px;
+    background: rgba(8, 9, 13, 0.62);
+    backdrop-filter: blur(5px);
+    color: #ffffff;
+    font-family: var(--font-serif);
+    font-size: clamp(13.5px, 1.65vw, 21px);
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.95);
+}
+
+.sub-en {
+    margin-top: 4px;
+    color: rgba(242, 235, 222, 0.88);
+    font-size: clamp(10.5px, 1vw, 13px);
+    text-shadow: 0 1px 6px #000000;
+}
+
+/* Lower-third unobstructed pre-play trigger so "心回家的路" calligraphy shines completely clear */
+.big-play-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: clamp(18px, 5.2%, 44px);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0) 58%, rgba(5, 7, 11, 0.52) 100%);
+    z-index: 4;
+    cursor: pointer;
+    transition: opacity 0.24s ease;
+}
+
+.big-play-overlay.is-playing {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cinema-launch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 24px;
+    border-radius: 999px;
+    background: rgba(14, 15, 20, 0.78);
+    backdrop-filter: blur(12px);
+    border: 1.5px solid rgba(247, 227, 188, 0.78);
+    color: #fffdf7;
+    font-family: var(--font-serif);
+    font-size: clamp(12.5px, 1.3vw, 15.5px);
+    font-weight: 700;
+    letter-spacing: 1px;
+    cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.big-play-overlay:hover .cinema-launch-pill {
+    transform: translateY(-2px) scale(1.02);
+    background: rgba(28, 24, 18, 0.9);
+}
+
+.launch-triangle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #f3ce88, #c98838);
+    color: #1a1003;
+    font-size: 12px;
+    padding-left: 2px;
+}
+
+/* Player Control Bar */
+.cinema-controls {
+    position: relative;
+    z-index: 2;
+    padding: 14px 18px;
+    background: rgba(12, 14, 19, 0.96);
+    border-top: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+.timeline-segments {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.timeline-segments.is-four {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.chapters-grid.is-four-cols {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.compare-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.seg-track {
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(226, 212, 186, 0.18);
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.seg-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #e6b86a, #f7e3bc);
+    border-radius: 999px;
+    transition: width 0.1s linear;
+}
+
+.controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.ctrl-left, .ctrl-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.time-readout {
+    font-size: 12.5px;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    margin-left: 4px;
+}
+
+/* Section Headers */
+.section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.section-head h2 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 19.5px;
+    letter-spacing: 0.6px;
+    color: var(--gold-soft);
+}
+
+.section-hint {
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+/* 5 Chapters Grid */
+.chapters-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+}
+
+.chapter-card {
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-subtle);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    cursor: pointer;
+    transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    min-width: 0;
+}
+
+.chapter-card:hover {
+    transform: translateY(-3px);
+    border-color: rgba(230, 184, 106, 0.55);
+}
+
+.chapter-card.is-active {
+    border-color: var(--gold-main);
+    box-shadow: 0 0 26px rgba(230, 184, 106, 0.22);
+}
+
+.chapter-thumb-box {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #0d0f14;
+    overflow: hidden;
+}
+
+.chapter-thumb-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.chapter-idx-tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.84);
+    border: 1px solid rgba(230, 184, 106, 0.52);
+    color: var(--gold-soft);
+    font-size: 11px;
+    font-weight: 800;
+}
+
+.chapter-body {
+    padding: 12px 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1 1 auto;
+}
+
+.chapter-body h3 {
+    margin: 0;
+    font-family: var(--font-serif);
+    font-size: 15px;
+    color: #ffffff;
+}
+
+.chapter-lens {
+    font-size: 11.5px;
+    color: var(--gold-main);
+    font-weight: 600;
+}
+
+.chapter-quote {
+    margin: 2px 0 0;
+    font-size: 12.2px;
+    color: var(--text-muted);
+    line-height: 1.55;
+}
+
+/* Before / After AI Re-imagination Comparison */
+.compare-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.compare-card {
+    margin: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.compare-card.is-highlight {
+    border-color: var(--border-gold);
+    box-shadow: 0 10px 30px rgba(212, 155, 84, 0.14);
+}
+
+.compare-img-wrap {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    background: #090b10;
+    overflow: hidden;
+}
+
+.compare-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.compare-tag {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(8, 10, 14, 0.82);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #e5e7eb;
+    font-size: 11.5px;
+    font-weight: 700;
+}
+
+.compare-tag.is-gold {
+    border-color: rgba(230, 184, 106, 0.65);
+    color: var(--gold-soft);
+}
+
+.compare-card figcaption {
+    padding: 11px 14px;
+    font-size: 12.8px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+}
+
+/* Director's Storyboard Inspector */
+.director-card {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 18px;
+    padding: 18px 20px;
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px;
+}
+
+.panel-heading-gold {
+    margin: 0 0 10px;
+    font-family: var(--font-serif);
+    color: var(--gold-soft);
+    font-size: 16.5px;
+}
+
+.panel-heading-sub {
+    margin: 0 0 10px;
+    font-family: var(--font-serif);
+    color: #e6c896;
+    font-size: 16.5px;
+}
+
+.prompt-code-box {
+    background: #07080c;
+    border: 1px solid rgba(230, 184, 106, 0.24);
+    border-radius: 12px;
+    padding: 13px 15px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12.2px;
+    color: #efe3cc;
+    line-height: 1.55;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.meta-list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    line-height: 1.58;
+}
+
+.meta-list code {
+    color: var(--gold-soft);
+    background: rgba(230, 184, 106, 0.12);
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 12.2px;
+}
+
+@media (max-width: 1140px) {
+    .chapters-grid, .chapters-grid.is-four-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .director-card {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 768px) {
+    .chapters-grid, .chapters-grid.is-four-cols {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .compare-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .doc-shell {
+        padding: 14px 12px 32px;
+        gap: 18px;
+    }
+    .doc-eyebrow {
+        font-size: 10.5px;
+        white-space: normal;
+    }
+    .chapters-grid, .chapters-grid.is-four-cols {
+        grid-template-columns: 1fr;
+    }
+    .video-top-badges {
+        top: 8px;
+        left: 10px;
+        right: 10px;
+    }
+    .chapter-pill, .model-pill {
+        font-size: 10.5px;
+        padding: 3px 9px;
+    }
+    .subtitle-overlay {
+        bottom: 8px;
+    }
+    .cinema-launch-pill {
+        padding: 8px 14px;
+        font-size: 11.5px;
+        max-width: 92%;
+    }
+    .btn-primary, .btn-ghost {
+        padding: 7px 13px;
+        font-size: 12.5px;
+    }
+}

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d12" />
+    <title>jm · 心回家的路（金鸣 43 年 · 第一至四段连贯预览版）</title>
+    <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
+</head>
+<body>
+    <main class="doc-shell">
+        <header class="doc-header">
+            <div class="header-copy">
+                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 迪奥高定工坊纸版面料篇（v2.3.1）</div>
+                <h1 class="doc-title">jm ·《心回家的路》</h1>
+                <p class="doc-subtitle">
+                    已按反馈优化<strong>第四段（客订纸版原貌 &amp; 高定面料空间篇）</strong>：纸版部分直接采用 4K 60fps 原片实拍升格并施加迪奥工坊胶片滤镜，原汁原味保留<strong>成千上万套满满当当的真实客订纸版原貌</strong>（已移除出戏的西式纸版镜头）；裁剪大厅极简去杂规整，收尾胡桃木面料柜木牌统一刻写金色中文<strong>「桑蚕重缎 · 织金云锦 · 真丝香云纱」</strong>。
+                </p>
+            </div>
+            <div class="header-actions">
+                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至四段 · 01:20）</button>
+                <button id="playSec4OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达新增第四段（纸版与面料篇）</button>
+                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至四段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
+                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_当前片段.mp4">下载当前段</a>
+            </div>
+        </header>
+
+        <!-- Main Cinema Theater -->
+        <section class="theater-wrap" aria-label="金鸣人文与高定工坊主放映厅">
+            <canvas id="ambilightCanvas" class="ambilight-canvas" width="64" height="36"></canvas>
+
+            <div id="videoViewport" class="video-viewport is-opening-chapter">
+                <video
+                    id="docVideo"
+                    class="doc-video"
+                    src="/apps/planet-lumina-doc/assets/jm_preview_full.mp4"
+                    poster="/apps/planet-lumina-doc/assets/cover.webp"
+                    playsinline
+                    preload="metadata"
+                ></video>
+
+                <div id="bigPlayOverlay" class="big-play-overlay">
+                    <button class="cinema-launch-pill" type="button">
+                        <span class="launch-triangle">▶</span>
+                        <span>点击有声播放《心回家的路》第一至四段完整成片（01:20）</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="cinema-controls">
+                <div id="timelineSegments" class="timeline-segments is-four" aria-label="播放进度条">
+                    <div class="seg-track" id="masterProgressTrack" title="点击跳转任意时间点"><div class="seg-fill" id="masterProgressFill"></div></div>
+                </div>
+
+                <div class="controls-row">
+                    <div class="ctrl-left">
+                        <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
+                        <button id="restartBtn" class="btn-ghost" type="button">↺ 重播当前段</button>
+                        <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
+                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 01:20</span>
+                    </div>
+                    <div class="ctrl-right">
+                        <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5 Switchable Modes: Full 80s Master + Section 4 + Section 3 + Section 2 + Section 1 -->
+        <section aria-label="全片与四段独立检视">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>全片连播与四段独立检视</h2>
+                <span class="section-hint">默认播放 1 分 20 秒四段一镜到底合成版；点击「新增第四段」卡片可单独检视或下载服装纸版与面料工坊展示篇</span>
+            </div>
+            <div id="chaptersGrid" class="chapters-grid"></div>
+        </section>
+
+        <!-- Before vs After Dior Atelier Decluttering & Beautification Showcase -->
+        <section class="compare-section" aria-label="第四段工坊杂乱场景规整净化与迪奥滤镜对比">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>第四段工坊空间去杂规整对比 · 简洁干净、极简高级高定质感</h2>
+                <span class="section-hint">严格保留原片对称裁剪台、整墙面料架与悬挂牛皮纸版结构，彻底清除地面杂物筐、塑料袋与裸露管线</span>
+            </div>
+
+            <div class="compare-stack">
+                <!-- Section 4 Pair 1: Grand Cutting Table & Fabric Hall -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp10_hall_orig.webp" alt="第四段裁剪大厅原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 地面塑料筐垃圾桶碎布与顶管杂乱</span>
+                        </div>
+                        <figcaption>原工坊裁剪大厅：地面红塑料筐、垃圾桶、碎布屑、桌面堆叠杂物与黄色明装顶管干扰视线</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp10_hall_dior.webp" alt="第四段裁剪大厅迪奥工坊规整版" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段规整重塑 · 极简净空高定裁剪与胡桃木面料大厅</span>
+                        </div>
+                        <figcaption>1:1 保留中央长裁剪大案与两侧通顶面料墙格局，彻底清空地面杂物，桌案仅陈列展开的织金丝绸、牛皮纸版与黄铜裁衣剪</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 4 Pair 2: Silk & Brocade Fabric Bolts Library -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp11_fabrics_orig.webp" alt="第四段面料架原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 仓储角钢架、塑料包装袋与杂签</span>
+                        </div>
+                        <figcaption>原工坊面料架：角钢货架、反光塑料袋与凌乱纸签遮挡了高定面料本身的光泽</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp11_fabrics_dior.webp" alt="第四段面料架迪奥工坊规整版" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段规整重塑 · 深胡桃木纯中文木牌（桑蚕重缎 / 织金云锦）</span>
+                        </div>
+                        <figcaption>去除塑料袋与杂签，面料卷整齐收纳于胡桃木高定格架，木头牌子统一刻写金色中文「桑蚕重缎」「织金云锦」「真丝香云纱」，零英文</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 4 Pair 3: Hanging Garment Paper Pattern Aisle -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp8_aisle_orig.webp" alt="第四段服装纸版长廊原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 4K 实拍客订纸版通道原色</span>
+                        </div>
+                        <figcaption>原片实拍：成百上千套客人专属定制纸版挂满通道</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp8_aisle_dior.webp" alt="第四段服装纸版长廊迪奥工坊胶片精修" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段原貌胶片精修 01 · 100% 保留满满当当真实客订纸版原貌</span>
+                        </div>
+                        <figcaption>直接采用 4K 60fps 实拍原片升格慢动作 + 迪奥工坊 Kodak 500T 香槟暖调胶片滤镜，真实呈现 43 年为无数客人量身定制的深厚沉淀</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 4 Pair 4: Double-tier Wall of Client Paper Patterns -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp9_pattern_orig.webp" alt="第四段满墙双层纸版原片" loading="lazy" />
+                            <span class="compare-tag">第四段原片 · 双层满架客订牛皮纸版墙</span>
+                        </div>
+                        <figcaption>原片实拍：上下两层层层叠叠、写满客人标记的真实定制纸版</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/cmp9_pattern_dior.webp" alt="第四段满墙双层纸版迪奥工坊滤镜版" loading="lazy" />
+                            <span class="compare-tag is-gold">第四段原貌胶片精修 02 · 满屏双层层叠客订纸版（已移除出戏西式版）</span>
+                        </div>
+                        <figcaption>去掉此前出戏的西式纸版镜头，换用原片满屏无留白的双层厚重客订牛皮纸版横移实拍，压低蓝绳刺眼色并统一高定胶片暗角</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Full Script & Craftsmanship Specs -->
+        <section class="director-card" aria-label="第一至四段完整时间轴与高定工坊规整工艺">
+            <div>
+                <h3 class="panel-heading-gold">当前选中片段 · 时间轴与镜头脚本</h3>
+                <div id="promptCodeBox" class="prompt-code-box"></div>
+            </div>
+            <div>
+                <h3 class="panel-heading-sub">第四段服装纸版与工坊面料规整说明</h3>
+                <ul class="meta-list">
+                    <li><strong>空间去杂与秩序重构</strong>：针对原 47 秒工坊视频中的视觉杂乱点（地面红塑料筐、垃圾桶、碎布屑、面料塑料包装袋、蓝色塑料扎绳与明装黄色顶管）做全量净空，升级为极简对称的高定工坊陈列秩序。</li>
+                    <li><strong>四大高定意象递进运镜</strong>：按「服装纸版档案长廊推进 → 100mm 微距牛皮纸版制版线条平移 → 极简高定裁剪与面料大厅推进 → 胡桃木丝绸织锦面料架滑轨」四镜舒缓铺陈。</li>
+                    <li><strong>统一迪奥工坊胶片影调与弦乐</strong>：延续第三段 Kodak Vision3 500T 香槟暖光、深邃暗角（Chiaroscuro）与温润室内钢琴大提琴，四段合一总长 1 分 20 秒。如需为第三、四段配入丁天惠画外音或继续做第五段，随时告知！</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/apps/planet-lumina-doc/app.js"></script>
+</body>
+</html>

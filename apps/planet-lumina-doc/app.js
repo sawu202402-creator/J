@@ -1,47 +1,64 @@
 /**
  * apps/planet-lumina-doc/app.js
- * jm ·《心回家的路》（金鸣 43 年 · 第一至四段连贯预览版 v2.3.0）
+ * jm ·《心回家的路》（金鸣 43 年 · 第一至五段连贯预览版 v2.4.0）
  */
 const CLIPS = [
     {
         index: 0,
-        badge: "第一至四段完整片 · 01:20",
-        title: "《心回家的路》第一至四段完整版",
-        lens: "开篇归途 → 43年致辞 → 黄鹤楼胭脂路 → 微距手工 → 高定纸版与面料篇",
+        badge: "第一至五段完整片 · 01:40",
+        title: "《心回家的路》第一至五段完整版",
+        lens: "开篇归途 → 43年致辞 → 黄鹤楼胭脂路 → 微距手工 → 纸版面料 → 量体打版缝制手工",
         videoUrl: "/apps/planet-lumina-doc/assets/jm_preview_full.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/cover.webp",
-        downloadName: "jm_心回家的路_第一至四段完整连贯版.mp4",
-        quote: "四段无缝串联：从开篇山居归途、胭脂路金鸣老店，深入迪奥高定工坊级微距珠绣走针与极简规整的纸版面料殿堂。",
-        scriptInfo: `【第一至四段 80 秒完整时间轴】
+        downloadName: "jm_心回家的路_第一至五段完整连贯版.mp4",
+        quote: "五段无缝串联：从山居归途、胭脂路老店、高定珠绣、满架客订纸版与中文木牌面料柜，至「量体·打版·缝制·手工」四道制衣工序匠心收束。",
+        scriptInfo: `【第一至五段 100 秒完整时间轴（v2.4.0）】
 00:00.0 - 00:27.4  [第一段 · 心回家的路开篇 & 43 年初心致辞]
   “各位金鸣的家人，大家好。我是丁天惠。今天很荣幸，能和大家分享金鸣回家的路。这条路，我们一走就是 43 年，这也是我一直期盼的、和所有家人一同奔赴，让身心归处的路。”
 00:27.4 - 00:45.6  [第二段 · 黄鹤楼大景 → 脚下胭脂路推进 → 美化后金鸣服饰门头与旗袍佳人]
   “到今天为止，我们金鸣有了 1 家老店和 1 家沙龙店，还有 5 位全国深度合作伙伴。”
 00:45.6 - 00:57.7  [第三段 · 迪奥高定工坊微距手工篇]
   手工立体母贝珠绣 → 斜侧云肩织金滚边（去重倒放） → 正面针脚高频缝合与面料微移推进
-00:57.7 - 01:19.1  [第四段 · 满满当当真实客订纸版原貌 & 极简规整中文木牌高定面料篇]
-  · 00:57.7 - 01:02.3  4K 原片实拍：穿行于满满当当的数千套真实客订纸版长廊（迪奥胶片滤镜）
-  · 01:02.3 - 01:06.6  4K 原片实拍：上下双层满墙层叠的真实客订牛皮纸版（已去掉出戏的西式纸版）
-  · 01:06.6 - 01:12.1  极简净空后的高定裁剪大案（织金丝绸、纸版、黄铜剪）与两侧通顶面料墙推进
-  · 01:12.1 - 01:19.1  深胡桃木高定面料柜缓慢微推，木牌刻写纯中文「桑蚕重缎」「织金云锦」「真丝香云纱」`
+00:57.7 - 01:17.6  [第四段 · 满满当当真实客订纸版原貌 & 极简规整中文木牌高定面料篇]
+  4K 实拍客订纸版长廊 → 双层满墙客订牛皮纸版 → 极简净空高定裁剪大厅 → 纯中文木牌胡桃木面料柜
+01:17.6 - 01:40.0  [第五段 · 量体 · 打版 · 缝制 · 手工（迪奥工坊不露脸高定工序篇）]
+  · 01:17.6 - 01:22.6  工序一【量体】：藏青梅花刺绣旗袍肩袖与黑缎唐装师父双手执软尺从肩缝量至手肘（不露脸）
+  · 01:22.6 - 01:27.9  工序二【打版】：亚麻立裁人台披挂克莱因宝蓝褶裥胚布，黑西装版师双手珠针定版（不露脸）
+  · 01:27.9 - 01:33.2  工序三【缝制】：白衬衫匠人于净空平缝机前双手稳推正红重缎正向过针缝合（不露脸）
+  · 01:33.2 - 01:40.0  工序四【手工】：红底繁花立领旗袍领口以下视角，纤手捻玫粉蚕丝线精工打结并执剪收线（不露脸）`
     },
     {
         index: 1,
-        badge: "新增第四段 · 21s",
+        badge: "新增第五段 · 22s",
+        title: "第五段 · 量体·打版·缝制·手工四道工序篇",
+        lens: "参考素材一对一代入 · 全程颈肩以下零人脸 · 迪奥工坊微距滤镜",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_section5_craftflow.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/cmp12_meas_dior.webp",
+        downloadName: "jm_第五段_量体打版缝制手工_迪奥工坊不露脸篇.mp4",
+        quote: "按「量体 → 打版 → 缝制 → 手工」制衣程序串联四张素材意象，严格采用颈肩以下不露脸特写与迪奥高定胶片光影。",
+        scriptInfo: `【第五段独立检视 · 量体 → 打版 → 缝制 → 手工（v2.4.0 全程零人脸）】
+第 1 镜【量体】（00:00 - 00:05.0）：代入藏青粉白梅花刺绣旗袍肩臂、红木中式屏风与黑色暗纹唐装裁缝师父，镜头严格取自颈肩以下，聚焦双手拉展软尺从肩头稳量至手肘。
+第 2 镜【打版】（00:05.0 - 00:10.3）：代入米白立裁人台上的克莱因宝蓝立体褶裥礼服胚布与黑西装白衬衫版师，聚焦版师双手在腰省褶裥处精准推抚并别入珠针。
+第 3 镜【缝制】（00:10.3 - 00:15.6）：代入白色平缝机、顶部橙蓝双线锥、白衬衫匠人与正红真丝绸缎，净空背景纸箱与机身商标，颈部以下视角展现双手稳推红缎正向匀速过针。
+第 4 镜【手工】（00:15.6 - 00:22.4）：代入红底繁花中式立领旗袍、玫粉蚕丝线与左侧裁衣剪，取景自盘扣立领以下完全不露脸，微距捕捉指尖捻线结扣并执剪利落收尾。`
+    },
+    {
+        index: 2,
+        badge: "第四段 · 21s",
         title: "第四段 · 满架客订纸版与中文木牌面料篇",
         lens: "真实客订纸版原貌满满当当 · 裁剪大厅净空规整 · 纯中文木牌面料柜",
         videoUrl: "/apps/planet-lumina-doc/assets/jm_section4_atelier.mp4",
         posterUrl: "/apps/planet-lumina-doc/assets/cmp11_fabrics_dior.webp",
         downloadName: "jm_第四段_满架客订纸版与中文木牌面料篇.mp4",
         quote: "100% 还原原片满满当当的真实客订纸版原貌（已移除出戏第 2 镜），裁剪大厅极简净空，收尾面料柜木牌刻写纯中文。",
-        scriptInfo: `【第四段独立检视 · 满满当当真实客订纸版 + 纯中文木牌面料柜（v2.3.1）】
-第 1 镜（00:00 - 00:05.0）：满满当当客订纸版长廊 —— 直接采用 4K 60fps 原片实拍升格慢镜头 + 迪奥工坊胶片调色，真实呈现为无数客人量身定制的密林般纸版原貌。
-第 2 镜（00:05.0 - 00:09.3）：双层满墙层叠客订牛皮纸版 —— 彻底移除此前出戏的西式纸版镜头，换用原片满屏无留白的双层厚重客订牛皮纸版实拍横移。
-第 3 镜（00:09.3 - 00:14.8）：高定裁剪与面料大厅 —— 保留对称长裁剪台与两侧面料墙结构，清空地面杂物筐、垃圾桶与明装顶管，呈现极简高级感。
-第 4 镜（00:14.8 - 00:21.4）：纯中文木牌高定面料柜 —— 宝蓝真丝、翡翠缎、朱红织锦与粗花呢整齐列于胡桃木格架，木头牌子清晰刻写金色中文「桑蚕重缎」「织金云锦」「真丝香云纱」，全程无英文。`
+        scriptInfo: `【第四段独立回顾 · 满满当当真实客订纸版 + 纯中文木牌面料柜】
+第 1 镜（00:00 - 00:05.0）：4K 60fps 实拍满满当当客订纸版长廊 + 迪奥工坊胶片调色。
+第 2 镜（00:05.0 - 00:09.3）：双层满墙层叠客订牛皮纸版实拍横移。
+第 3 镜（00:09.3 - 00:14.8）：极简净空后的高定裁剪大案与两侧通顶面料墙推进。
+第 4 镜（00:14.8 - 00:21.4）：纯中文木牌胡桃木高定面料柜（「桑蚕重缎」「织金云锦」「真丝香云纱」）。`
     },
     {
-        index: 2,
+        index: 3,
         badge: "第三段 · 14s",
         title: "第三段 · 迪奥高定工坊微距手工篇",
         lens: "4K 原片精剪去重 · 珠绣钉珠 + 云肩滚边倒放 + 正面高频走针",
@@ -53,7 +70,7 @@ const CLIPS = [
 手工珠绣穿针 → 斜侧云肩织金花边（去重倒放） → 正面针脚高频缝合与红蓝织金面料微移推进。`
     },
     {
-        index: 3,
+        index: 4,
         badge: "第二段 · 20s",
         title: "第二段 · 黄鹤楼至胭脂路金鸣服饰",
         lens: "黄鹤楼大景转下 → 胭脂路路口慢推 → 美化后金鸣服饰旗袍门头",
@@ -65,7 +82,7 @@ const CLIPS = [
 黄鹤楼晨雾金晖大景 → 俯转至脚下胭脂路路口推进 → 推近至美化后的金鸣服饰旗袍女性门头。`
     },
     {
-        index: 4,
+        index: 5,
         badge: "第一段 · 27s",
         title: "第一段 · 开篇与 43 年初心致辞",
         lens: "心回家的路开篇 + 青林谜镇牌坊与暮色山亭 AI 超清环绕",
@@ -99,7 +116,7 @@ class JinmingPreviewCinema {
         this.chaptersGrid = document.getElementById("chaptersGrid");
 
         this.playFullFilmBtn = document.getElementById("playFullFilmBtn");
-        this.playSec4OnlyBtn = document.getElementById("playSec4OnlyBtn");
+        this.playSec5OnlyBtn = document.getElementById("playSec5OnlyBtn");
         this.playPauseBtn = document.getElementById("playPauseBtn");
         this.restartBtn = document.getElementById("restartBtn");
         this.muteBtn = document.getElementById("muteBtn");
@@ -154,10 +171,12 @@ class JinmingPreviewCinema {
             this.video.currentTime = 0;
         });
 
-        this.playSec4OnlyBtn.addEventListener("click", () => {
-            this.selectClip(1, true);
-            this.video.currentTime = 0;
-        });
+        if (this.playSec5OnlyBtn) {
+            this.playSec5OnlyBtn.addEventListener("click", () => {
+                this.selectClip(1, true);
+                this.video.currentTime = 0;
+            });
+        }
 
         this.restartBtn.addEventListener("click", () => {
             this.video.currentTime = 0;
@@ -217,7 +236,7 @@ class JinmingPreviewCinema {
     }
 
     _updateProgress() {
-        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 80;
+        const dur = Number.isFinite(this.video.duration) && this.video.duration > 0 ? this.video.duration : 100;
         const cur = this.video.currentTime || 0;
         const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
         this.progressFill.style.width = `${pct}%`;

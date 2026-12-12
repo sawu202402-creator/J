@@ -407,11 +407,15 @@ html, body {
     font-size: 13px;
 }
 
-/* 5 Chapters Grid */
+/* 6 Chapters Grid (3x2 on desktop, 2x3 on tablet, 1x6 on mobile) */
 .chapters-grid {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 14px;
+}
+
+.chapters-grid.is-six-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 .chapter-card {
@@ -612,7 +616,7 @@ html, body {
 }
 
 @media (max-width: 1140px) {
-    .chapters-grid, .chapters-grid.is-four-cols {
+    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .director-card {
@@ -621,7 +625,7 @@ html, body {
 }
 
 @media (max-width: 768px) {
-    .chapters-grid, .chapters-grid.is-four-cols {
+    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .compare-grid {
@@ -638,7 +642,7 @@ html, body {
         font-size: 10.5px;
         white-space: normal;
     }
-    .chapters-grid, .chapters-grid.is-four-cols {
+    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols {
         grid-template-columns: 1fr;
     }
     .video-top-badges {
