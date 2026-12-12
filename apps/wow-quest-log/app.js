@@ -11,8 +11,8 @@
  * 4. 独立一级目录【查看我的属性】：英雄等级/金币/达成数总览、AI 奥术星盘属性罗盘（Canvas）与多维可扩展属性面板；
  * 5. 保留全格式文件上传打卡、独立【打卡资料库】、按月（YYYY-MM）过往历史检索、自主核算金币/XP/属性点与金光庆典特效。
  */
-import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=7.0.0";
-import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=7.0.0";
+import { CozyForestAudioEngine } from "/apps/wow-quest-log/sfx.js?v=7.1.0";
+import { CozyForestWorld3D } from "/apps/wow-quest-log/world3d.js?v=7.1.0";
 import {
     ASSET_ICONS,
     PRESET_GALLERY_ICONS,
@@ -26,7 +26,7 @@ import {
     generateCustomWowIconDataUrl,
     exportFullBackupJson,
     importFullBackupJson
-} from "/apps/wow-quest-log/db.js?v=7.0.0";
+} from "/apps/wow-quest-log/db.js?v=7.1.0";
 
 const RARITY_LABELS = {
     common: "轻松日常",
@@ -325,8 +325,14 @@ class CozyForestQuestApp {
         this.questFormTitle = document.getElementById("questFormModalTitle");
         this.questForm = document.getElementById("questForm");
         this.qFormSkillPlanGrid = document.getElementById("qFormSkillPlanGrid");
+        this.qFormNpcPickerGroup = document.getElementById("qFormNpcPickerGroup");
+        this.qFormNpcSelect = document.getElementById("qFormNpcSelect");
+        this.qFormNpcCardsRow = document.getElementById("qFormNpcCardsRow");
         this.closeQuestFormBtn = document.getElementById("closeQuestFormBtn");
         this.cancelQuestFormBtn = document.getElementById("cancelQuestFormBtn");
+
+        this.hudMusicSwitchBtn = document.getElementById("hudMusicSwitchBtn");
+        this.hudMusicSwitchText = document.getElementById("hudMusicSwitchText");
 
         this.dimensionFormModal = document.getElementById("dimensionFormModal");
         this.dimFormModalTitle = document.getElementById("dimFormModalTitle");
@@ -453,6 +459,16 @@ class CozyForestQuestApp {
                 ev.stopPropagation();
                 this.sfx.toggleBgm();
                 this._renderAudioButtons();
+            });
+        }
+        if (this.hudMusicSwitchBtn) {
+            this.hudMusicSwitchBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                const nextOn = this.sfx.toggleBgm();
+                this.sfx.playUiClick();
+                this._renderAudioButtons();
+                const trackName = this.sfx.getActiveMusicLabel().split(":")[0];
+                this.showLootToast(nextOn ? `♪ 背景音乐已开启（${trackName}）` : "♪ 背景音乐已关闭");
             });
         }
 
@@ -1658,6 +1674,13 @@ class CozyForestQuestApp {
             this.stageBgmQuickBtn.textContent = label;
             this.stageBgmQuickBtn.classList.toggle("is-music-on", musicOn);
         }
+        if (this.hudMusicSwitchBtn) {
+            this.hudMusicSwitchBtn.classList.toggle("is-music-on", musicOn);
+            this.hudMusicSwitchBtn.setAttribute("aria-pressed", musicOn ? "true" : "false");
+        }
+        if (this.hudMusicSwitchText) {
+            this.hudMusicSwitchText.textContent = musicOn ? "音乐: 开" : "音乐: 关";
+        }
         this.muteToggleBtn.textContent = this.sfx.muted ? "音效: 关" : "音效: 开";
     }
 
@@ -2685,10 +2708,19 @@ class CozyForestQuestApp {
     /* ================= Classic WoW "L" Key Quest Log Panel (fcryp & l03ky) ================= */
 
     toggleClassicQuestLog(forceOpen = null) {
-        // Cloud Mentor has NO do-quest panel, ONLY Create Quest interface (es7o2)!
+        // i86iq: When Cloud Mentor is selected, pressing L enters Quest Creation page with full NPC selector!
         if (this.isMentorMode()) {
-            if (forceOpen !== false) {
-                this.openQuestForm();
+            const isOpen = Boolean(this.questFormModal && !this.questFormModal.classList.contains("is-hidden"));
+            const nextOpen = forceOpen !== null ? Boolean(forceOpen) : !isOpen;
+            if (nextOpen) {
+                this.sfx.playQuestOpen();
+                const defNpc = this.currentScene === "cabin"
+                    ? "commander"
+                    : (this.currentScene === "home" ? "bodin" : "loremaster");
+                this.openQuestForm({ defaultNpcId: defNpc, lockedToTalkedNpc: false });
+            } else if (isOpen) {
+                this.sfx.playQuestClose();
+                this.questFormModal.classList.add("is-hidden");
             }
             return;
         }
@@ -3962,23 +3994,6 @@ class CozyForestQuestApp {
         const objField = document.getElementById("qFormObjectives");
         const descField = document.getElementById("qFormDesc");
 
-        // hltcl + pnd6m ("去掉派发任务面板的任务npc选择"):
-        // Quest target NPC is strictly locked to the talked/default NPC via hidden input #qFormNpc (zero NPC <select> chooser).
-        const validNpcIds = NPCS.map((n) => n.id).filter((id) => id !== "quartermaster");
-        const allNpcIds = NPCS.map((n) => n.id);
-        const resolvedNpcId = quest?.npcId && allNpcIds.includes(quest.npcId)
-            ? quest.npcId
-            : (validNpcIds.includes(defaultNpcId) ? defaultNpcId : NPCS[0].id);
-        const targetNpcObj = NPCS.find((n) => n.id === resolvedNpcId) || NPCS[0];
-        if (npcField) {
-            npcField.value = resolvedNpcId;
-        }
-        if (lockedBanner) {
-            lockedBanner.classList.remove("is-hidden");
-            if (lockedAvatar) lockedAvatar.src = targetNpcObj.avatar;
-            if (lockedText) lockedText.textContent = `【${targetNpcObj.name}】 · ${targetNpcObj.locationBadge}`;
-        }
-
         const primaryDimByNpc = {
             commander: "specialty",
             innkeeper: "family",
@@ -3988,48 +4003,125 @@ class CozyForestQuestApp {
             weaponsmith: "specialty",
             bodin: "family"
         };
-        const prefDim = primaryDimByNpc[resolvedNpcId] || "specialty";
-        const plan = quest?.skillPlan || {};
-        this.qFormSkillPlanGrid.innerHTML = "";
-        for (const dim of this.state.dimensions || []) {
-            const chip = document.createElement("label");
-            chip.className = "skill-plan-chip";
-            const defaultDimVal = dim.id === prefDim ? 5 : 0;
-            const val = Number(plan[dim.id] ?? (quest ? 0 : defaultDimVal));
-            const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
-            chip.innerHTML = `
-                <span style="display:inline-flex;align-items:center;gap:5px;">
-                    <img src="${iconSrc}" alt="" class="ai-icon-inline" />
-                    <span>${dim.name}</span>
-                </span>
-                <input type="number" min="0" max="999" value="${val}" data-qform-dim="${dim.id}" />
-            `;
-            this.qFormSkillPlanGrid.appendChild(chip);
+
+        const selectableNpcs = NPCS.filter((n) => n.id !== "quartermaster" || quest?.npcId === "quartermaster");
+        const validNpcIds = selectableNpcs.map((n) => n.id);
+        const allNpcIds = NPCS.map((n) => n.id);
+        let resolvedNpcId = quest?.npcId && allNpcIds.includes(quest.npcId)
+            ? quest.npcId
+            : (validNpcIds.includes(defaultNpcId) ? defaultNpcId : selectableNpcs[0].id);
+
+        const renderSkillPlanForNpc = (npcId, existingPlan = null) => {
+            const prefDim = primaryDimByNpc[npcId] || "specialty";
+            const plan = existingPlan || {};
+            this.qFormSkillPlanGrid.innerHTML = "";
+            for (const dim of this.state.dimensions || []) {
+                const chip = document.createElement("label");
+                chip.className = "skill-plan-chip";
+                const defaultDimVal = dim.id === prefDim ? 5 : 0;
+                const val = Number(plan[dim.id] ?? (existingPlan ? 0 : defaultDimVal));
+                const iconSrc = dim.iconUrl || ASSET_ICONS.skills[dim.id] || ASSET_ICONS.skills.custom;
+                chip.innerHTML = `
+                    <span style="display:inline-flex;align-items:center;gap:5px;">
+                        <img src="${iconSrc}" alt="" class="ai-icon-inline" />
+                        <span>${dim.name}</span>
+                    </span>
+                    <input type="number" min="0" max="999" value="${val}" data-qform-dim="${dim.id}" />
+                `;
+                this.qFormSkillPlanGrid.appendChild(chip);
+            }
+        };
+
+        const applySelectedNpc = (nextNpcId, updateDefaults = false) => {
+            resolvedNpcId = validNpcIds.includes(nextNpcId) ? nextNpcId : selectableNpcs[0].id;
+            const npcObj = NPCS.find((n) => n.id === resolvedNpcId) || selectableNpcs[0];
+            if (npcField) npcField.value = resolvedNpcId;
+            if (this.qFormNpcSelect && this.qFormNpcSelect.value !== resolvedNpcId) {
+                this.qFormNpcSelect.value = resolvedNpcId;
+            }
+            if (this.qFormNpcCardsRow) {
+                this.qFormNpcCardsRow.querySelectorAll(".qform-npc-card-btn").forEach((btn) => {
+                    const active = btn.dataset.npcPick === resolvedNpcId;
+                    btn.classList.toggle("is-selected", active);
+                    btn.setAttribute("aria-checked", active ? "true" : "false");
+                });
+            }
+            if (lockedAvatar) lockedAvatar.src = npcObj.avatar;
+            if (lockedText) lockedText.textContent = `【${npcObj.name}】 · ${npcObj.locationBadge}`;
+            if (!quest) {
+                this.questFormTitle.textContent = `✦ 云端导师 · 派发任务给【${npcObj.name}】`;
+                if (updateDefaults) {
+                    const isDailyNpc = ["loremaster", "guard", "innkeeper", "bodin"].includes(resolvedNpcId);
+                    rarityField.value = resolvedNpcId === "quartermaster" ? "legendary" : (isDailyNpc ? "rare" : "epic");
+                    ptsField.value = resolvedNpcId === "quartermaster" ? "180" : (isDailyNpc ? "60" : "100");
+                    xpField.value = resolvedNpcId === "quartermaster" ? "200" : (isDailyNpc ? "80" : "120");
+                    dailyField.value = isDailyNpc ? "1" : "0";
+                    renderSkillPlanForNpc(resolvedNpcId, null);
+                }
+            }
+        };
+
+        // i86iq vs pnd6m:
+        // - Talking directly to a 3D NPC passes lockedToTalkedNpc=true -> lock to that NPC banner
+        // - Pressing L as Cloud Mentor (or opening create quest panel directly) passes lockedToTalkedNpc=false -> show full NPC selector!
+        if (lockedToTalkedNpc) {
+            if (this.qFormNpcPickerGroup) this.qFormNpcPickerGroup.classList.add("is-hidden");
+            if (lockedBanner) lockedBanner.classList.remove("is-hidden");
+        } else {
+            if (lockedBanner) lockedBanner.classList.add("is-hidden");
+            if (this.qFormNpcPickerGroup) this.qFormNpcPickerGroup.classList.remove("is-hidden");
+            if (this.qFormNpcSelect) {
+                this.qFormNpcSelect.innerHTML = selectableNpcs
+                    .map((n) => `<option value="${n.id}">【${n.name}】 · ${n.locationBadge}（${n.roleTag}）</option>`)
+                    .join("");
+                this.qFormNpcSelect.onchange = () => {
+                    this.sfx.playSelectTarget();
+                    applySelectedNpc(this.qFormNpcSelect.value, !quest);
+                };
+            }
+            if (this.qFormNpcCardsRow) {
+                this.qFormNpcCardsRow.innerHTML = "";
+                for (const n of selectableNpcs) {
+                    const cardBtn = document.createElement("button");
+                    cardBtn.type = "button";
+                    cardBtn.className = "qform-npc-card-btn";
+                    cardBtn.dataset.npcPick = n.id;
+                    cardBtn.setAttribute("role", "radio");
+                    cardBtn.innerHTML = `
+                        <img src="${n.avatar}" alt="" class="qform-npc-card-avatar" />
+                        <span class="qform-npc-card-meta">
+                            <span class="qform-npc-card-name">${n.name}</span>
+                            <span class="qform-npc-card-loc">${n.locationBadge.replace(/^闪金镇[·]?/, "")}</span>
+                        </span>
+                    `;
+                    cardBtn.addEventListener("click", () => {
+                        this.sfx.playSelectTarget();
+                        applySelectedNpc(n.id, !quest);
+                    });
+                    this.qFormNpcCardsRow.appendChild(cardBtn);
+                }
+            }
         }
+
+        renderSkillPlanForNpc(resolvedNpcId, quest?.skillPlan || null);
 
         if (quest) {
             this.questFormTitle.textContent = "✦ 云端导师 · 编辑派发任务";
             idField.value = quest.id;
             titleField.value = quest.title || "";
-            npcField.value = resolvedNpcId;
             rarityField.value = quest.rarity || "epic";
             ptsField.value = String(quest.basePoints || 100);
             xpField.value = String(quest.baseXp || 120);
             dailyField.value = quest.isDaily ? "1" : "0";
             objField.value = (quest.objectives || []).map((o) => o.text).join("\n");
             descField.value = quest.description || "";
+            applySelectedNpc(resolvedNpcId, false);
         } else {
-            this.questFormTitle.textContent = `✦ 云端导师 · 派发任务给【${targetNpcObj.name}】`;
             idField.value = "";
             titleField.value = "";
-            npcField.value = resolvedNpcId;
-            const isDailyNpc = resolvedNpcId === "loremaster" || resolvedNpcId === "guard" || resolvedNpcId === "innkeeper" || resolvedNpcId === "bodin";
-            rarityField.value = resolvedNpcId === "quartermaster" ? "legendary" : (isDailyNpc ? "rare" : "epic");
-            ptsField.value = resolvedNpcId === "quartermaster" ? "180" : (isDailyNpc ? "60" : "100");
-            xpField.value = resolvedNpcId === "quartermaster" ? "200" : (isDailyNpc ? "80" : "120");
-            dailyField.value = isDailyNpc ? "1" : "0";
             objField.value = "";
             descField.value = "";
+            applySelectedNpc(resolvedNpcId, true);
         }
 
         this.questFormModal.classList.remove("is-hidden");

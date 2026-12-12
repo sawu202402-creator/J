@@ -27,7 +27,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=7.0.0" />
+    <link rel="stylesheet" href="/apps/wow-quest-log/styles.css?v=7.1.0" />
 </head>
 <body>
     <div class="ios-safe-top-shield" aria-hidden="true"></div>
@@ -55,6 +55,12 @@
                 </span>
             </button>
         </div>
+
+        <!-- Persistent Main-HUD Music Switch (nz87l: 添加音乐开关) -->
+        <button id="hudMusicSwitchBtn" class="wow-hud-music-switch is-music-on" type="button" aria-pressed="true" title="点击开启或关闭背景音乐">
+            <span class="wow-hud-music-orb" aria-hidden="true">♪</span>
+            <span id="hudMusicSwitchText" class="wow-hud-music-text">音乐: 开</span>
+        </button>
 
         <!-- Fixed Single-Position Expand/Collapse Menu Button -->
         <button id="toggleTopFrameBtn" class="wow-btn-stone wow-btn-sm fixed-menu-toggle-btn" type="button">展开菜单 ▼</button>
@@ -363,7 +369,12 @@
                 </div>
 
                 <input id="qFormNpc" type="hidden" value="commander" />
-                <div id="qFormLockedNpcBanner" style="display:flex;align-items:center;gap:10px;padding:9px 13px;margin-bottom:12px;border-radius:12px;background:rgba(245, 158, 11, 0.14);border:1.5px solid #d4af37;">
+                <div id="qFormNpcPickerGroup" class="form-group">
+                    <label for="qFormNpcSelect">派发给哪位 NPC（主角将前往该 NPC 驻地接取与交付任务）*</label>
+                    <select id="qFormNpcSelect" class="wow-select"></select>
+                    <div id="qFormNpcCardsRow" class="qform-npc-cards-row" role="radiogroup" aria-label="选择派发任务的 NPC"></div>
+                </div>
+                <div id="qFormLockedNpcBanner" class="is-hidden" style="display:flex;align-items:center;gap:10px;padding:9px 13px;margin-bottom:12px;border-radius:12px;background:rgba(245, 158, 11, 0.14);border:1.5px solid #d4af37;">
                     <img id="qFormLockedNpcAvatar" src="/apps/wow-quest-log/assets/npc-yard.webp" alt="" style="width:38px;height:38px;border-radius:50%;border:1.5px solid #facc15;object-fit:cover;flex-shrink:0;" />
                     <div style="min-width:0;">
                         <div style="font-size:11.5px;color:#fde68a;font-weight:800;">当前对话派发对象（和谁对话即派发给谁）</div>
@@ -815,6 +826,6 @@
             <!-- Toast Notification -->
             <div id="lootToast" class="loot-toast is-hidden" role="status"></div>
 
-            <script type="module" src="/apps/wow-quest-log/app.js?v=7.0.0"></script>
+            <script type="module" src="/apps/wow-quest-log/app.js?v=7.1.0"></script>
 </body>
 </html>

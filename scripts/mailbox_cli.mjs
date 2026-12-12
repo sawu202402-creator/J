@@ -114,27 +114,42 @@ function loadKnownVideoAppIds() {
 }
 
 const VIDEO_INTENT_RE = /(纪录片|做个?视频|生成视频|给你做视频|拍个?视频|视频短片|宣传片|微电影|动画短片|\bmv\b|genie\s*4|omni\s*1\.2|\bveo\b|文生视频|图生视频|ai\s*视频|视频生成)/i;
-const GENERAL_GAME_HINT_RE = /(wasd|npc|闪金镇|旅店|狮王|过桥|菜单|地图|建筑|几何化|老虎|坐骑|猫咪|任务日志|委托|铃钱|暴风城|杜汉)/i;
+const VIDEO_EDIT_CONTEXT_RE = /(镜头|切片|缝纫机|成片|剪辑|滤镜|迪奥工坊|手工展示|金鸣|心回家的路|黄鹤楼|胭脂路|第[一二三四]段)/i;
+const GENERAL_GAME_HINT_RE = /(wasd|npc|闪金镇|旅店|旅馆|狮王|过桥|菜单|地图|建筑|几何化|老虎|坐骑|猫咪|任务|委托|铃钱|暴风城|杜汉|伊利丹|泰兰德|阿尔萨斯|雷米|炉石|三段跳|恶魔猎手|背包|行囊|栏杆|路灯|机枪射手|导师|军需官)/i;
+const META_FOLLOWUP_RE = /^(将?以?此版本命名|命名为\s*v?\d|版本改?为\s*v?\d|回退|撤回)/i;
 
 function classifyPendingMessagesByRole(pendingMessages) {
     const videoAppIds = loadKnownVideoAppIds();
     const roleById = new Map();
 
-    // Pass 1: Direct classification by explicit appId or strong text keywords
+    // Pass 1: Direct classification by explicit appId or strong text/aiAck keywords
     for (const m of pendingMessages) {
         const appId = String(m.appId || "").trim();
         const appTitle = String(m.appTitle || "").trim();
         const text = String(m.text || "").trim();
+        const ack = String(m.aiAckText || "").trim();
+
+        // Guard against web UI activeAppId auto-switching during concurrent dual-window deploys:
+        // If user text has zero game keywords (or is a short version-naming follow-up) AND text/aiAck
+        // explicitly references video/film editing context (e.g. 缝纫机走向 / 重复镜头 / 第三段切片), route to video!
+        if (!GENERAL_GAME_HINT_RE.test(text) && (VIDEO_EDIT_CONTEXT_RE.test(text) || VIDEO_EDIT_CONTEXT_RE.test(ack))) {
+            roleById.set(m.id, "video");
+            continue;
+        }
+        if (META_FOLLOWUP_RE.test(text) && !GENERAL_GAME_HINT_RE.test(text) && !GENERAL_GAME_HINT_RE.test(ack)) {
+            roleById.set(m.id, "undecided");
+            continue;
+        }
 
         if (appId) {
             roleById.set(m.id, videoAppIds.has(appId) ? "video" : "general");
             continue;
         }
-        if (appTitle && /(闪金镇|委托录)/.test(appTitle)) {
+        if (appTitle && /(闪金镇|委托录|云端开悟)/.test(appTitle)) {
             roleById.set(m.id, "general");
             continue;
         }
-        if (appTitle && /(纪录片|视频|微光)/.test(appTitle)) {
+        if (appTitle && /(纪录片|视频|微光|\bjm\b|金鸣)/i.test(appTitle)) {
             roleById.set(m.id, "video");
             continue;
         }
@@ -149,7 +164,7 @@ function classifyPendingMessagesByRole(pendingMessages) {
         }
     }
 
-    // Pass 2: Inherit nearby (< 4 min) video context for global follow-up lines (e.g. "时长1分钟，讲海洋的")
+    // Pass 2: Inherit nearby (< 10 min) video context for undecided / meta follow-up lines (e.g. "将以此版本命名为v2.1.01")
     const sorted = [...pendingMessages].sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
     for (let i = 0; i < sorted.length; i++) {
         const cur = sorted[i];
@@ -157,9 +172,14 @@ function classifyPendingMessagesByRole(pendingMessages) {
         const prev = sorted[i - 1];
         const next = sorted[i + 1];
         const curTs = Number(cur.createdAt) || 0;
-        const nearPrevVideo = prev && roleById.get(prev.id) === "video" && Math.abs(curTs - (Number(prev.createdAt) || 0)) <= 240_000;
-        const nearNextVideo = next && roleById.get(next.id) === "video" && Math.abs((Number(next.createdAt) || 0) - curTs) <= 240_000;
-        roleById.set(cur.id, (nearPrevVideo || nearNextVideo) ? "video" : "general");
+        const nearPrevVideo = prev && roleById.get(prev.id) === "video" && Math.abs(curTs - (Number(prev.createdAt) || 0)) <= 600_000;
+        const nearNextVideo = next && roleById.get(next.id) === "video" && Math.abs((Number(next.createdAt) || 0) - curTs) <= 600_000;
+        if (nearPrevVideo || nearNextVideo) {
+            roleById.set(cur.id, "video");
+        } else {
+            const appId = String(cur.appId || "").trim();
+            roleById.set(cur.id, (appId && videoAppIds.has(appId)) ? "video" : "general");
+        }
     }
 
     return roleById;
