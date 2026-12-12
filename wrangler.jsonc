@@ -9,6 +9,12 @@
     "directory": ".",
     "binding": "ASSETS"
   },
+  "r2_buckets": [
+    {
+      "binding": "MEDIA_BUCKET",
+      "bucket_name": "j-studio-media"
+    }
+  ],
   "durable_objects": {
     "bindings": [
       {
