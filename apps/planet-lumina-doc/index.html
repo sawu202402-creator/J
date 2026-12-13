@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d12" />
-    <title>jm · 心回家的路（金鸣 43 年 · 第一至六段完整高定成片）</title>
+    <title>jm · 心回家的路（金鸣 43 年 · 第一至七段完整高定成片）</title>
     <link rel="preload" as="image" href="/apps/planet-lumina-doc/assets/cover.webp" />
     <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
 </head>
@@ -12,16 +12,17 @@
     <main class="doc-shell">
         <header class="doc-header">
             <div class="header-copy">
-                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 纯中式实景延伸迪奥胶片客户动态全篇（v2.5.1）</div>
+                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 迪奥高定胶片客户风华全篇（v2.6.0）</div>
                 <h1 class="doc-title">jm ·《心回家的路》</h1>
                 <p class="doc-subtitle">
-                    已按反馈升级<strong>第六段（纯中式原图实景延伸 · 客户华服动态群像篇）</strong>：彻底去除法式元素，<strong>100% 按照每张原照片的真实中式庭院景致（白墙漏窗、月洞门、奇石曲水、竹屏水池与夜色木廊）自然延伸为 16:9 宽银幕</strong>，延续迪奥高定工坊胶片影调与 85mm 浅景深拍摄手法让全部 10 组人物自然动起来，六段总长 <strong>2 分 14 秒</strong>。
+                    已按反馈完成<strong>第六段结尾新增「金鸣中式茶室家人雅集欢聚」动态镜头（共 11 镜纯中式实景）</strong>，并新增<strong>第七段（墨韵悦己 · 客户华服写字与揽镜自赏篇）</strong>：身着金鸣定制青瓷绿珍珠滚边祥龙刺绣旗袍挥毫行草、静赏墨宝，并以暗纹织锦金回纹立领旗袍于红木穿衣镜前揽镜自赏；全程延续迪奥高定工坊胶片影调，七段总长 <strong>2 分 38 秒</strong>。
                 </p>
             </div>
             <div class="header-actions">
-                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至六段 · 02:14）</button>
-                <button id="playSec6OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达第六段（纯中式实景客户动态篇）</button>
-                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至六段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
+                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至七段 · 02:38）</button>
+                <button id="playSec7OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达第七段（写字与揽镜自赏篇）</button>
+                <button id="playSec6OnlyBtn" class="btn-ghost" type="button">▶ 直达第六段（11 镜含结尾茶室雅集）</button>
+                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至七段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
                 <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_当前片段.mp4">下载当前段</a>
             </div>
         </header>
@@ -43,7 +44,7 @@
                 <div id="bigPlayOverlay" class="big-play-overlay">
                     <button class="cinema-launch-pill" type="button">
                         <span class="launch-triangle">▶</span>
-                        <span>点击有声播放《心回家的路》第一至六段完整成片（02:14）</span>
+                        <span>点击有声播放《心回家的路》第一至七段完整成片（02:38）</span>
                     </button>
                 </div>
             </div>
@@ -58,7 +59,7 @@
                         <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
                         <button id="restartBtn" class="btn-ghost" type="button">↺ 重播当前段</button>
                         <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
-                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 02:14</span>
+                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 02:38</span>
                     </div>
                     <div class="ctrl-right">
                         <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
@@ -67,20 +68,84 @@
             </div>
         </section>
 
-        <!-- 7 Switchable Modes: Full 134s Master + Section 6 + Section 5 + Section 4 + Section 3 + Section 2 + Section 1 -->
-        <section aria-label="全片与六段独立检视">
+        <!-- 8 Switchable Modes: Full 158s Master + Section 7 + Section 6 + Section 5 + Section 4 + Section 3 + Section 2 + Section 1 -->
+        <section aria-label="全片与七段独立检视">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>全片连播与六段独立检视</h2>
-                <span class="section-hint">默认播放 2 分 14 秒六段一镜到底总成片；点击「第六段」卡片可单独检视或下载 36 秒纯中式实景延伸客户成衣动态篇</span>
+                <h2>全片连播与七段独立检视</h2>
+                <span class="section-hint">默认播放 2 分 38 秒七段一镜到底总成片；点击「第七段」或「第六段」卡片可单独检视或下载对应独立成片</span>
             </div>
             <div id="chaptersGrid" class="chapters-grid is-seven-cols"></div>
         </section>
 
-        <!-- Section 6 Pure-Chinese Actual-Scenery Extension & Dior Film Dynamic Showcase (10 Outfits from 15 Portraits) -->
-        <section class="compare-section" aria-label="第六段客户竖幅原图与纯中式实景延伸 16:9 迪奥胶片动态画面对比">
+        <!-- Section 7 Bespoke Qipao Calligraphy & Mirror Self-Admiration Dior Atelier Film Showcase -->
+        <section class="compare-section" aria-label="第七段客户华服写字与揽镜自赏原片实拍与 16:9 迪奥工坊胶片动态镜头对比">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>第六段十组客户定制华服 · 原照片纯中式实景延伸 → 16:9 迪奥工坊胶片动态镜头</h2>
-                <span class="section-hint">零法式元素，严格顺着每张原照片中的江南白墙花窗、月洞门、奇石曲水、竹屏灯笼与青砖木廊向两侧自然延展，赋予 24fps 人物与微风动态</span>
+                <h2>第七段客户华服写字与自赏 · 原照片实拍 → 16:9 迪奥工坊胶片动态镜头</h2>
+                <span class="section-hint">延续迪奥高定工坊 Kodak 500T 伦勃朗侧逆柔光与 85mm 浅景深一镜到底推镜，呈现挥毫落墨、静赏墨宝与红木穿衣镜前会心自赏</span>
+            </div>
+
+            <div class="compare-stack">
+                <!-- Section 7 Shot 1 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c01_sidebrush_orig.webp" alt="第七段原图一：青瓷绿珍珠滚边祥龙刺绣旗袍书案侧面提笔" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第七段实拍原图 01 · 青瓷绿珍珠滚边祥龙刺绣旗袍侧面提笔</span>
+                        </div>
+                        <figcaption>原实拍（2.jpg）：竹帘窗影与山水画前，身着青瓷绿祥龙刺绣无袖旗袍于长幅宣纸书案提笔蘸墨</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c01_sidebrush_dior.webp" alt="第七段迪奥胶片第1镜：中式书斋暖阳侧逆光提笔起势" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第七段迪奥胶片第 1 镜 · 书斋伦勃朗侧逆暖光 + 85mm 提笔缓推</span>
+                        </div>
+                        <figcaption>消隐现代办公椅、化入沉静胡桃木书斋边柜与暖金窗影，镜头一镜到底缓推捕捉提笔运腕的专注气韵</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 7 Shot 2 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c02_frontbrush_orig.webp" alt="第七段原图二：山水条幅下正俯挥毫行草" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第七段实拍原图 02 · 山水画与行草条幅下凝神挥毫</span>
+                        </div>
+                        <figcaption>原实拍（1.jpg）：背后悬挂水墨山水与东湖行草条幅，凝神垂眸在宣纸长卷上挥毫落墨</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c02_frontbrush_dior.webp" alt="第七段迪奥胶片第2镜：正俯挥毫落墨至搁笔静赏墨宝" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第七段迪奥胶片第 2 镜 · 挥毫行草落墨 → 搁笔垂眸静赏墨宝</span>
+                        </div>
+                        <figcaption>完整保留墙面水墨山水与书法条幅，胶片柔光勾勒真丝盘龙绣线，一气呵成呈现运笔收锋与搁笔自赏字迹</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 7 Shot 3 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c03_mirror_orig.webp" alt="第七段原图三：暗纹织锦金回纹立领旗袍红木立镜自赏" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第七段实拍原图 03 · 暗纹织锦金回纹旗袍越肩揽镜自赏</span>
+                        </div>
+                        <figcaption>原实拍（5.jpg）：复古手推波纹盘发、深黑棕织锦金回纹滚边旗袍，于红木立式穿衣镜前静立端详</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c03_mirror_dior.webp" alt="第七段迪奥胶片第3镜：纱帘逆光高定沙龙越肩揽镜微笑收束" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第七段压轴第 3 镜 · 迪奥沙龙越肩柔焦 + 红木立镜会心浅笑自赏</span>
+                        </div>
+                        <figcaption>以 f/1.4 越肩浅景深虚化前景金回纹立领，纱帘暖阳映照镜中佳人轻姿微转、会心浅笑自赏，温润收束全片</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 6 Pure-Chinese Actual-Scenery Extension & Dior Film Dynamic Showcase (11 Shots incl. Tea Salon Finale) -->
+        <section class="compare-section" aria-label="第六段客户原图与纯中式实景延伸 16:9 迪奥胶片动态画面对比">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>第六段十一组客户定制华服与雅集欢聚 · 原照片纯中式实景延伸 → 16:9 迪奥工坊胶片动态镜头</h2>
+                <span class="section-hint">零法式元素，顺着每张原照片的江南庭院景致自然延展，并在结尾新增中式茶室红流苏吊灯下金鸣家人雅集欢聚一镜到底推镜</span>
             </div>
 
             <div class="compare-stack">
@@ -257,27 +322,45 @@
                     </figure>
                     <figure class="compare-card is-highlight">
                         <div class="compare-img-wrap">
-                            <img src="/apps/planet-lumina-doc/assets/sec6_c10_duofinale_dior.webp" alt="第六段纯中式动态压轴第10镜：原图江南白墙花窗红木回廊双姝微笑" loading="lazy" decoding="async" />
-                            <span class="compare-tag is-gold">纯中式实景压轴第 10 镜 · 原图白墙漏窗红木回廊延伸 · 双姝执扇浅笑</span>
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c10_duofinale_dior.webp" alt="第六段纯中式动态第10镜：原图江南白墙花窗红木回廊双姝微笑" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 10 镜 · 原图白墙漏窗红木回廊延伸 · 双姝执扇浅笑</span>
                         </div>
-                        <figcaption>100% 顺着原图红木廊柱、白墙镂空花窗与庭院金叶绿植自然延展，两位家人执扇温婉浅笑温暖收束全片</figcaption>
+                        <figcaption>100% 顺着原图红木廊柱、白墙镂空花窗与庭院金叶绿植自然延展，两位家人执扇温婉浅笑</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 11 (Added Finale of Section 6: Tea Salon Family Gathering) -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c11_gathering_orig.webp" alt="第六段结尾新增原图：金鸣中式茶室家人雅集欢聚" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第六段结尾新增实拍（652A1270） · 中式荷瓣吊灯茶席家人雅集</span>
+                        </div>
+                        <figcaption>原实拍（652A1270.JPG）：红流苏荷瓣吊灯与竹帘圆拱下，十余位身着金鸣华服的家人围坐长茶席欢聚整理鬓发</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c11_gathering_dior.webp" alt="第六段结尾第11镜：迪奥胶片暖金吊灯茶席一镜到底推镜" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第六段结尾第 11 镜 · 中式茶席家人欢聚 · 迪奥胶片暖灯纵深缓推</span>
+                        </div>
+                        <figcaption>保留原图全部纯中式空间与每位家人真实笑颜华服，镜头沿胡桃木长茶席一镜到底向前温暖推进，衔接第七段</figcaption>
                     </figure>
                 </div>
             </div>
         </section>
 
         <!-- Full Script & Craftsmanship Specs -->
-        <section class="director-card" aria-label="第一至六段完整时间轴与纯中式实景迪奥胶片工艺说明">
+        <section class="director-card" aria-label="第一至七段完整时间轴与迪奥胶片工艺说明">
             <div>
                 <h3 class="panel-heading-gold">当前选中片段 · 时间轴与镜头脚本</h3>
                 <div id="promptCodeBox" class="prompt-code-box"></div>
             </div>
             <div>
-                <h3 class="panel-heading-sub">第六段纯中式原图实景延伸与迪奥拍摄手法说明</h3>
+                <h3 class="panel-heading-sub">第六至七段纯中式意境与迪奥工坊胶片拍摄说明</h3>
                 <ul class="meta-list">
-                    <li><strong>100% 纯中式原图实景延伸（零法式元素）</strong>：彻底去除一切西式/法式装饰，严格顺着每张照片原有的江南白墙漏窗、圆形月洞门、太湖奇石、花街铺地、木格折屏、竹编宫灯与青砖夜廊向两侧无缝延展为 16:9 宽银幕。</li>
-                    <li><strong>15 张照片 · 10 组客户华服全数动态呈现</strong>：100% 保留每位客户真实面容神韵与金鸣定制华服细节，让人物神态呼吸、执伞转扇动作与微风流苏、庭院晨雾自然动起来。</li>
-                    <li><strong>迪奥高定工坊胶片摄影语言</strong>：延续第三至五段 Kodak Vision3 500T 香槟暖金暗调胶片颗粒、85mm 大光圈浅景深一镜到底缓推运镜与温润室内弦乐钢琴，六段总成片 2 分 14 秒浑然一体。</li>
+                    <li><strong>第七段「墨韵挥毫 · 揽镜自赏」精神收束</strong>：客户身着青瓷绿珍珠滚边祥龙刺绣旗袍挥毫写字、搁笔赏墨，再以暗纹织锦金回纹旗袍于红木立镜前揽镜浅笑自赏，呼应「衣归其身、心回家的路」。</li>
+                    <li><strong>第六段 11 镜纯中式原图实景与结尾茶席雅集</strong>：前 10 镜顺着江南庭院原图实景无缝延展，结尾第 11 镜新增红流苏吊灯中式茶席十余位家人身着金鸣华服欢聚贴心整理鬓发的温情长推镜。</li>
+                    <li><strong>迪奥高定工坊统一摄影语言</strong>：全片贯通 Kodak Vision3 500T 香槟暖金胶片颗粒、伦勃朗窗光暗调、85mm 大光圈浅景深一镜到底推镜与室内大提琴钢琴弦乐，七段 2 分 38 秒浑然一体。</li>
                 </ul>
             </div>
         </section>
