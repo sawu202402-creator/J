@@ -1,12 +1,19 @@
 {
-  "version": "1.8.40",
-  "build": 53,
+  "version": "1.8.41",
+  "build": 54,
   "activeAppId": "planet-lumina-doc",
-  "silent": true,
-  "announcement": "",
-  "summary": "绑定 Cloudflare R2 媒体桶 j-studio-media (MEDIA_BUCKET)",
-  "updatedAt": "2026-12-12T17:33:28+05:30",
+  "silent": false,
+  "announcement": "「jm · 心回家的路」v2.5.0 已上线！新增第六段「中法融合高定沙龙 · 十组客户华服动态篇」，全片 2 分 14 秒连贯放映。",
+  "summary": "上线金鸣《心回家的路》v2.5.0：新增第六段传统中式结合法式高定沙龙十组客户成衣动态篇（含全部15张客户实拍）",
+  "updatedAt": "2026-12-13T08:00:52+05:30",
   "history": [
+    {
+      "version": "1.8.41",
+      "build": 54,
+      "appId": "planet-lumina-doc",
+      "summary": "上线金鸣《心回家的路》v2.5.0：新增第六段传统中式结合法式高定沙龙十组客户成衣动态篇（含全部15张客户实拍）",
+      "updatedAt": "2026-12-13T08:00:52+05:30"
+    },
     {
       "version": "1.8.40",
       "build": 53,
@@ -174,13 +181,6 @@
       "appId": "wow-quest-log",
       "summary": "《云端开悟》v6.2.0：昼夜日月星辰交替与实时动态光影 + 精确自然概率天气系统（30%下雨、10%下雪、1%大雾、10%多云、49%晴天）",
       "updatedAt": "2026-12-11T21:51:01+05:30"
-    },
-    {
-      "version": "1.8.16",
-      "build": 29,
-      "appId": "wow-quest-log",
-      "summary": "《云端开悟》v6.1.0：地图可走与可游泳范围延展10倍（3000m×2900m辽阔疆域与海湾仙岛）+ 点击NPC开启面板后3秒防误触冷却保护",
-      "updatedAt": "2026-12-11T21:40:28+05:30"
     }
   ]
 }
