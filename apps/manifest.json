@@ -3,14 +3,14 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "金鸣 43 年《心回家的路》第一至六段完整高定成片（v2.5.0 · 02:14）：串联山居归途片头、43 年致辞、黄鹤楼至胭脂路金鸣老店、迪奥工坊微距珠绣、满架真实客订纸版与中文木牌面料柜、制衣四序不露脸匠心篇，以及第六段「衣归其人 · 传统中式结合法式高定沙龙十组客户华服动态群像篇」。",
+      "description": "金鸣 43 年《心回家的路》第一至六段完整高定成片（v2.5.1 · 02:14）：串联山居归途片头、43 年致辞、黄鹤楼至胭脂路金鸣老店、迪奥工坊微距珠绣、满架真实客订纸版与中文木牌面料柜、制衣四序不露脸匠心篇，以及第六段「衣归其人 · 纯中式原图庭院实景延伸十组客户华服迪奥胶片动态篇」。",
       "category": "ai-video",
       "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "2.5.0",
-      "updatedAt": "2026-12-13T08:00:52+05:30",
+      "version": "2.5.1",
+      "updatedAt": "2026-12-13T08:29:17+05:30",
       "versions": [
         {
           "version": "2.4.1",
