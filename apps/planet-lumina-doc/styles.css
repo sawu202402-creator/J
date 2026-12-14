@@ -420,6 +420,32 @@ html, body {
     grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+.chapters-grid.is-nine-cols {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.matrix-showcase-card {
+    margin-top: 14px;
+    background: var(--bg-card);
+    border: 1.5px solid rgba(230, 184, 106, 0.42);
+    border-radius: 16px;
+    overflow: hidden;
+}
+
+.matrix-showcase-card img {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+.matrix-showcase-card figcaption {
+    padding: 11px 14px;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    border-top: 1px solid var(--border-subtle);
+}
+
 .chapter-card {
     background: var(--bg-card);
     border: 1.5px solid var(--border-subtle);
@@ -625,7 +651,7 @@ html, body {
 }
 
 @media (max-width: 1180px) {
-    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols, .chapters-grid.is-seven-cols {
+    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols, .chapters-grid.is-seven-cols, .chapters-grid.is-nine-cols {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .director-card {
@@ -637,7 +663,7 @@ html, body {
     .ambilight-canvas {
         display: none;
     }
-    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols, .chapters-grid.is-seven-cols {
+    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols, .chapters-grid.is-seven-cols, .chapters-grid.is-nine-cols {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .compare-grid {
@@ -654,7 +680,7 @@ html, body {
         font-size: 10.5px;
         white-space: normal;
     }
-    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols, .chapters-grid.is-seven-cols {
+    .chapters-grid, .chapters-grid.is-four-cols, .chapters-grid.is-six-cols, .chapters-grid.is-seven-cols, .chapters-grid.is-nine-cols {
         grid-template-columns: 1fr;
     }
     .video-top-badges {
