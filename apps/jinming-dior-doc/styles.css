@@ -491,6 +491,10 @@ html, body {
     gap: 14px;
 }
 
+.gallery-grid.is-five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
 .gallery-item {
     margin: 0;
     background: var(--bg-panel);
@@ -519,7 +523,7 @@ html, body {
     .studio-workspace {
         grid-template-columns: 1fr;
     }
-    .gallery-grid {
+    .gallery-grid, .gallery-grid.is-five {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
@@ -532,7 +536,7 @@ html, body {
     .edition-list {
         grid-template-columns: 1fr;
     }
-    .gallery-grid {
+    .gallery-grid, .gallery-grid.is-five {
         grid-template-columns: 1fr;
     }
     .btn-gold, .btn-outline {

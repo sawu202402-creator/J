@@ -3,15 +3,22 @@
     {
       "id": "jinming-dior-doc",
       "title": "金鸣高定 · 迪奥工坊人台精修",
-      "description": "将金鸣红底骏马踏云宝相花织锦水貂袖外套无损移置至迪奥高定工坊经典 Stockman 亚麻立裁人台，搭配大光圈柔焦虚化工坊背景与铜剪、软尺、珠针包、牛皮纸版等手工高定意境，提供 4 款 2K 高清成片滑动对比与一键下载。",
+      "description": "将金鸣红底骏马踏云宝相花织锦水貂袖外套无损移置至迪奥高定工坊 Stockman 亚麻立裁人台（v1.1.0 专项升级暖金款 03 至 4K 中画幅清晰度、璀璨真丝织金光泽与午后暖阳全局和谐光影），提供 5 款高清成片对比与下载。",
       "category": "ai-video",
       "categoryLabel": "高定视觉精修",
       "icon": "修",
       "cover": "/apps/jinming-dior-doc/assets/cover.webp",
       "entry": "/apps/jinming-dior-doc/index.html",
-      "version": "1.0.0",
-      "updatedAt": "2026-12-16T10:28:51+05:30",
-      "versions": []
+      "version": "1.1.0",
+      "updatedAt": "2026-12-16T18:12:45+05:30",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "label": "初版四款工坊精修",
+          "note": "升级暖金款03衣服清晰度、织锦璀璨光泽与工坊环境光影和谐度前的快照",
+          "createdAt": "2026-12-16T18:07:52+05:30"
+        }
+      ]
     },
     {
       "id": "planet-lumina-doc",
