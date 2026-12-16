@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "jinming-dior-doc",
+      "title": "金鸣高定 · 迪奥工坊人台精修",
+      "description": "将金鸣红底骏马踏云宝相花织锦水貂袖外套无损移置至迪奥高定工坊经典 Stockman 亚麻立裁人台，搭配大光圈柔焦虚化工坊背景与铜剪、软尺、珠针包、牛皮纸版等手工高定意境，提供 4 款 2K 高清成片滑动对比与一键下载。",
+      "category": "ai-video",
+      "categoryLabel": "高定视觉精修",
+      "icon": "修",
+      "cover": "/apps/jinming-dior-doc/assets/cover.webp",
+      "entry": "/apps/jinming-dior-doc/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-16T10:28:51+05:30",
+      "versions": []
+    },
+    {
       "id": "planet-lumina-doc",
       "title": "jm",
       "description": "金鸣 43 年《心回家的路》第一至八段完整高定成片（v2.7.0 · 02:57）：串联山居归途片头、43 年致辞、黄鹤楼至胭脂路老店、高定珠绣、客订纸版与面料、制衣四序、纯中式庭院雅集、挥毫与揽镜自赏，并重磅压轴第八段「20 秒 38 切点 Claude Opus 5.5 圆弧视觉语法 · 宫廷新中式非遗高级定制宣传片」。",
