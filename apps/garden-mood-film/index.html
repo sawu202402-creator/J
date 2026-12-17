@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0a0c" />
+    <title>秋园雅韵 · 东方电影级情绪短片（1080p 超清胶片版）</title>
+    <link rel="preload" as="image" href="/apps/garden-mood-film/assets/cover.webp" />
+    <link rel="stylesheet" href="/apps/garden-mood-film/styles.css" />
+</head>
+<body>
+    <main class="film-shell">
+        <header class="film-header">
+            <div class="header-copy">
+                <div class="eyebrow-tag">ORIENTAL ART-HOUSE CINEMA · 柯达 250D 秋阳丁达尔胶片影调 · 1080p 双向光流超清</div>
+                <h1 class="film-title">秋园雅韵 · 东方古典情绪短片</h1>
+                <p class="film-subtitle">
+                    将四张园林秋日人像扩展为 <strong>1920×1080（24fps）电影宽银幕情绪短片</strong>：注入<strong>秋日午后丁达尔斜阳与柯达 Vision3 250D 东方电影胶片光影滤镜</strong>，100% 锁住人物真实面容与紫缎滚珠大衣质感；四幕镜头<strong>气息沉稳悠长、动作缓慢古典、神情含蓄温婉</strong>，配以室内大提琴、钢琴与古琴泛音慢板。
+                </p>
+            </div>
+            <div class="header-actions">
+                <button id="playMasterBtn" class="btn-primary" type="button">▶ 有声放映短片（00:22 · 1080p 电影画质）</button>
+                <a class="btn-ghost" href="/apps/garden-mood-film/assets/garden_mood_cinema_1080p.mp4" download="秋园雅韵_东方电影级情绪短片_1080p超清版.mp4">⬇ 下载电影级成片 (.mp4)</a>
+            </div>
+        </header>
+
+        <section class="cinema-stage" aria-label="电影级宽银幕主放映厅">
+            <canvas id="ambilightCanvas" class="ambilight-canvas" width="64" height="36"></canvas>
+
+            <div id="videoBox" class="video-box">
+                <video
+                    id="moodVideo"
+                    class="mood-video"
+                    src="/apps/garden-mood-film/assets/garden_mood_cinema_1080p.mp4"
+                    poster="/apps/garden-mood-film/assets/cover.webp"
+                    playsinline
+                    preload="none"
+                ></video>
+
+                <div id="playOverlay" class="play-overlay">
+                    <button class="launch-pill" type="button">
+                        <span>▶</span>
+                        <span>点击有声放映《秋园雅韵》1080p 东方电影级情绪短片（00:22）</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="controls-bar">
+                <div id="progressTrack" class="progress-track" title="点击跳转任意时间点">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <div class="controls-row">
+                    <div class="ctrl-group">
+                        <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
+                        <button id="restartBtn" class="btn-ghost" type="button" style="padding:7px 14px;">↺ 重播</button>
+                        <button id="muteBtn" class="btn-ghost" type="button" style="padding:7px 14px;">声音: 开</button>
+                        <span id="timeLabel" class="time-label">00:00 / 00:22</span>
+                    </div>
+                    <div class="ctrl-group">
+                        <button id="fullscreenBtn" class="btn-ghost" type="button" style="padding:7px 14px;">全屏观影</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section aria-label="四幕古典游园章节直达">
+            <div class="section-head">
+                <h2>四幕游园心境 · 点击跳转对应镜头</h2>
+                <span>全程采用 0.82× 诗意慢速韵律与 0.90s 柔和胶片叠化，气息平稳如水</span>
+            </div>
+            <div class="shots-nav-grid">
+                <article class="shot-nav-card" data-seek="0">
+                    <div class="shot-nav-thumb">
+                        <img src="/apps/garden-mood-film/assets/shot01_cinema.webp" alt="第一幕：枫径驻足" loading="lazy" decoding="async" />
+                        <span class="shot-time-pill">第一幕 · 00:00</span>
+                    </div>
+                    <div class="shot-nav-body">
+                        <h3>壹 · 枫径驻足</h3>
+                        <p>太湖奇石与绿瓦朱亭之间，红枫映染秋阳，人物静立花径含蓄凝赏。</p>
+                    </div>
+                </article>
+
+                <article class="shot-nav-card" data-seek="5.1">
+                    <div class="shot-nav-thumb">
+                        <img src="/apps/garden-mood-film/assets/shot02_cinema.webp" alt="第二幕：纤手拂枫" loading="lazy" decoding="async" />
+                        <span class="shot-time-pill">第二幕 · 00:05</span>
+                    </div>
+                    <div class="shot-nav-body">
+                        <h3>贰 · 纤手赏枫</h3>
+                        <p>九曲石桥畔缓抬纤手轻托红枫秋光，动作缓慢古典，眉眼低垂温婉浅笑。</p>
+                    </div>
+                </article>
+
+                <article class="shot-nav-card" data-seek="10.1">
+                    <div class="shot-nav-thumb">
+                        <img src="/apps/garden-mood-film/assets/shot03_cinema.webp" alt="第三幕：朱阑凭眺" loading="lazy" decoding="async" />
+                        <span class="shot-time-pill">第三幕 · 00:10</span>
+                    </div>
+                    <div class="shot-nav-body">
+                        <h3>叁 · 朱阑凭眺</h3>
+                        <p>古典游廊内凭倚朱红花格栏杆，斜阳掠过翠竹琉璃窗与罗汉松，气息沉稳悠长。</p>
+                    </div>
+                </article>
+
+                <article class="shot-nav-card" data-seek="15.1">
+                    <div class="shot-nav-thumb">
+                        <img src="/apps/garden-mood-film/assets/shot04_cinema.webp" alt="第四幕：松林掬秋" loading="lazy" decoding="async" />
+                        <span class="shot-time-pill">第四幕 · 00:15</span>
+                    </div>
+                    <div class="shot-nav-body">
+                        <h3>肆 · 松林掬秋</h3>
+                        <p>水杉林间丁达尔金晖洒满松针地，双手轻捧落叶静气归心，随古琴泛音渐隐。</p>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+        <section aria-label="竖幅实拍原图与 16:9 电影级光影滤镜重构对比">
+            <div class="section-head">
+                <h2>原片实拍 → 2.7K/1080p 东方电影级胶片光影重构对比</h2>
+                <span>自动校正相机竖拍 EXIF 方向，化阴天平光与过曝天空为午后丁达尔秋阳与 85mm 浅景深胶片层次</span>
+            </div>
+
+            <div class="compare-stack">
+                <div class="compare-pair">
+                    <figure class="compare-card">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot01_orig.webp" alt="原图1：枫树与亭廊竖拍" loading="lazy" decoding="async" />
+                            <span class="compare-badge">实拍原图 01（_DSC2304） · 阴天平光竖幅</span>
+                        </div>
+                        <figcaption>原竖幅实拍：红枫与绿琉璃瓦亭廊前静立，右上天空略过曝泛白</figcaption>
+                    </figure>
+                    <figure class="compare-card is-cinema">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot01_cinema.webp" alt="电影级第1幕：暖金秋阳宽银幕" loading="lazy" decoding="async" />
+                            <span class="compare-badge is-gold">电影级第 1 幕 · 16:9 江南枫径延伸 + 柯达 250D 暖金斜阳滤镜</span>
+                        </div>
+                        <figcaption>向两侧自然舒展奇石翠竹与红枫华盖，注入通透秋阳逆光，微风轻拂枫叶，缓慢向前推镜</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-pair">
+                    <figure class="compare-card">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot02_orig.webp" alt="原图2：九曲桥抬手赏枫" loading="lazy" decoding="async" />
+                            <span class="compare-badge">实拍原图 02（_DSC2322） · 九曲桥侧身赏枫</span>
+                        </div>
+                        <figcaption>原竖幅实拍：九曲石桥旁轻抬右手欣赏红枫叶</figcaption>
+                    </figure>
+                    <figure class="compare-card is-cinema">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot02_cinema.webp" alt="电影级第2幕：纤手赏枫柔焦光影" loading="lazy" decoding="async" />
+                            <span class="compare-badge is-gold">电影级第 2 幕 · 85mm T1.4 浅景深侧逆金晖 + 缓慢古典指尖微动</span>
+                        </div>
+                        <figcaption>柔化远景飞檐亭廊，金色逆光勾勒指尖松石手串与紫缎大衣光泽，神情含蓄温婉</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-pair">
+                    <figure class="compare-card">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot03_orig.webp" alt="原图3：朱红回廊凭栏" loading="lazy" decoding="async" />
+                            <span class="compare-badge">实拍原图 03（_DSC2361） · 朱红游廊与翠竹窗</span>
+                        </div>
+                        <figcaption>原竖幅实拍：朱红花格栏杆、罗汉松盆景与绿琉璃竹节窗前静立</figcaption>
+                    </figure>
+                    <figure class="compare-card is-cinema">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot03_cinema.webp" alt="电影级第3幕：朱阑斜阳长廊" loading="lazy" decoding="async" />
+                            <span class="compare-badge is-gold">电影级第 3 幕 · 游廊白墙斜阳窗影 + 前景罗汉松视差横移</span>
+                        </div>
+                        <figcaption>为白墙与竹节琉璃窗注入一束温暖午后斜阳，前景松枝柔焦微移，人物凭栏静赏、气息沉稳</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-pair">
+                    <figure class="compare-card">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot04_orig.webp" alt="原图4：水杉林手捧松针" loading="lazy" decoding="async" />
+                            <span class="compare-badge">实拍原图 04（_DSC2452） · 水杉树下轻捧松针</span>
+                        </div>
+                        <figcaption>原竖幅实拍：林间松针地上双手轻捧金黄落叶，林后背景过曝</figcaption>
+                    </figure>
+                    <figure class="compare-card is-cinema">
+                        <div class="compare-img-box">
+                            <img src="/apps/garden-mood-film/assets/shot04_cinema.webp" alt="电影级第4幕：丁达尔金晖水杉林压轴" loading="lazy" decoding="async" />
+                            <span class="compare-badge is-gold">电影级第 4 幕 · 丁达尔金晖秋林延伸 + 含蓄浅笑慢速拉远收束</span>
+                        </div>
+                        <figcaption>化过曝背景为纵深金色水杉林与丁达尔发丝逆光，人物沉静捧秋，镜头缓慢拉远温暖收束</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/apps/garden-mood-film/app.js"></script>
+</body>
+</html>

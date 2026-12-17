@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "garden-mood-film",
+      "title": "秋园雅韵 · 东方电影级情绪短片",
+      "description": "将四张古典园林秋日人像扩展并光流超清融合为 1920×1080（24fps）宽银幕情绪短片：注入柯达 Vision3 250D 午后丁达尔秋阳胶片影调，动作缓慢古典、神情含蓄温婉、气息沉稳如水，配以大提琴钢琴与古琴泛音慢板。",
+      "category": "ai-video",
+      "categoryLabel": "东方情绪短片",
+      "icon": "秋",
+      "cover": "/apps/garden-mood-film/assets/cover.webp",
+      "entry": "/apps/garden-mood-film/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-18T05:28:33+05:30",
+      "versions": []
+    },
+    {
       "id": "autumn-maple-portrait",
       "title": "枫林秋水 · 光影人像精修",
       "description": "将图二人物（100% 锁定原版面容五官、眼镜微笑与紫罗兰珠边长款大衣全套穿搭不变）按 1:1 真实比例替换融入图一秋枫湖畔场景，精准复刻图一右上方金秋斜阳受光、左侧暖影过渡、石板接触影与秋水涟漪垂直倒影，支持 3 款超清成片切换、局部放大检视、滑动前后对比、光影微调与原图一键下载。",
