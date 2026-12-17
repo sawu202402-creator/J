@@ -1,10 +1,30 @@
 /**
  * apps/planet-lumina-doc/app.js
- * jm ·《心回家的路》（金鸣 43 年 · 第一至八段完整高定成片 & 20s 38切点宫廷非遗圆弧大片 v2.7.0）
+ * jm ·《心回家的路》（新增第十一段 10s 横屏丁天惠书写传承篇 & 第一至八段全集 v2.8.0）
  */
 const CLIPS = [
     {
         index: 0,
+        durationSec: 10,
+        badge: "第十一段 · 10s 横屏新片",
+        title: "第十一段 · 丁天惠执笔书写与百年传承开篇",
+        lens: "2.7K 超清去雾 100% 锁脸 · 缓慢书写镜头上移 → 自然叠化 → 笔尖慢写镜头拉远 · 完整画外音",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_section11_heritage_10s.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/sec11_p1_dior.webp",
+        downloadName: "jm_第十一段_丁天惠执笔书写与百年传承_10秒横屏.mp4",
+        quote: "“各位亲爱的朋友们，大家好，我是金鸣服饰主理人丁天惠，今天，想和大家聊聊，属于金鸣服饰，跨越近百年、代代传承的故事。”",
+        scriptInfo: `【第十一段独立成片 · 10.00 秒（16:9 横屏 · 24fps 迪奥高定工坊胶片质感）】
+00.00 - 05.45s [第 1 镜 · 超清去雾 100% 保持原脸型 · 缓慢书写与镜头向上平移]
+  丁天惠主理人身着暗格纹立领旗袍、双层白珍珠长链与红披肩在柔光窗前专注低头非常缓慢地书写，镜头由手部与桌面平稳缓慢向上平移至人物神态。
+04.65 - 05.45s [自然过渡 · 0.80 秒柔和光学叠化]
+  同色温香槟暖金窗光下，由第一张人物书写镜头自然流畅转换至第二张越肩文稿特写。
+04.65 - 10.00s [第 2 镜 · 越肩文稿笔尖缓慢书写 · 镜头平稳向后拉远]
+  越肩柔焦珍珠与红披肩前景，笔尖在红色夹板致辞文稿上缓慢书写批注，镜头同步平稳向后拉远展现完整桌面意境。
+【同步画外音（00.16s - 09.64s）】
+  “各位亲爱的朋友们，大家好，我是金鸣服饰主理人丁天惠，今天，想和大家聊聊，属于金鸣服饰，跨越近百年、代代传承的故事。”`
+    },
+    {
+        index: 1,
         durationSec: 177,
         badge: "第一至八段完整片 · 02:57",
         title: "《心回家的路》第一至八段总成片",
@@ -13,7 +33,7 @@ const CLIPS = [
         posterUrl: "/apps/planet-lumina-doc/assets/cover.webp",
         downloadName: "jm_心回家的路_第一至八段完整总成片.mp4",
         quote: "八段完整史诗：从 43 年初心、制衣匠心、纯中式庭院雅集与挥毫揽镜自赏，最终以 20 秒 38 切点宫廷非遗圆弧高定大片震撼落定「金鸣高级定制」。",
-        scriptInfo: `【第一至八段 177 秒（02:57）完整时间轴 · v2.7.0】
+        scriptInfo: `【第一至八段 177 秒（02:57）完整时间轴】
 00:00.0 - 00:27.4  [第一段 · 心回家的路开篇 & 43 年初心致辞]
 00:27.4 - 00:45.6  [第二段 · 黄鹤楼大景 → 胭脂路推进 → 金鸣服饰旗袍门头]
 00:45.6 - 00:57.7  [第三段 · 迪奥高定工坊微距手工篇]
@@ -21,15 +41,10 @@ const CLIPS = [
 01:17.6 - 01:38.5  [第五段 · 量体 · 打版 · 缝制 · 手工（颈肩以下不露脸工序篇）]
 01:38.5 - 02:19.3  [第六段 · 纯中式原图庭院实景十镜 + 结尾中式茶席家人雅集（共 11 镜）]
 02:19.3 - 02:37.4  [第七段 · 客户华服书斋挥毫写字、静赏墨宝与红木立镜揽镜自赏篇]
-02:37.4 - 02:57.4  [第八段 · 20.0 秒 38 切点 Claude Opus 5.5 圆弧视觉语法 · 宫廷新中式非遗高定宣传片]
-  · 序章（切点 01–04）：JINMING 黑金圆拱门头 → 明黄宫廷盘龙祥云织锦圆弧展开与微距
-  · 起势（切点 05–12）：量体卷尺 → 客订纸版 → 打版弯尺 → 立裁人台 → 裁衣划粉 → 尖嘴打孔器 → 非遗鎏金龙凤剪 → 红木缝纫压条
-  · 疾驰（切点 13–22）：宫廷红木衣架 → 新月真丝垫肩 → 云锦弧形烫衣包 → 桑蚕金丝线卷 → 宋锦珠针球 → 非遗弯头铜镊 → 雕花黄铜梭芯 → 故宫珐琅顶针 → 非遗云锦木梭 → 苏绣红木圆绷
-  · 高潮（切点 23–34）：非遗盘金绣金线盘 → 银针跃金弧 → 花丝镶嵌白玉扣 → 手工如意盘扣 → 珍珠滚边云肩 → 鎏金金钻珠盘 → 同心圆弧手工钉珠（附件3） → 明黄龙袍立领/龙身/海水江崖珠绣摆 → 宫廷鎏金圆弧光冕
-  · 终章（切点 35–38）：明黄祥龙海水江崖鱼尾高定礼服大秀亮相（附件5） → 金丝圆弧凝印 → 「金鸣高级定制」官方篆印金标编钟落版（附件4）`
+02:37.4 - 02:57.4  [第八段 · 20.0 秒 38 切点 Claude Opus 5.5 圆弧视觉语法 · 宫廷新中式非遗高定宣传片]`
     },
     {
-        index: 1,
+        index: 2,
         durationSec: 20,
         badge: "第八段 · 20s 38切点",
         title: "第八段 · 宫廷非遗圆弧高定宣传片",
@@ -46,7 +61,7 @@ const CLIPS = [
 15.50 - 20.00s [第五幕 · 4 切点华彩终章] 35 明黄祥龙礼服半身重鼓亮相(1.08s) → 36 宫廷光冕 T 台全身鱼尾大秀(1.42s) → 37 金丝圆弧收拢化印(0.75s) → 38「金鸣高级定制」官方篆印金标编钟落定(1.25s)`
     },
     {
-        index: 2,
+        index: 3,
         durationSec: 18,
         badge: "第七段 · 18s",
         title: "第七段 · 客户华服写字与揽镜自赏篇",
@@ -61,7 +76,7 @@ const CLIPS = [
 第 3 镜（00:11.5 - 00:18.4）：静室立镜 · 金回纹旗袍揽镜自赏 —— 复古手推波纹盘发配深黑棕暗纹织锦金回纹立领旗袍，越肩柔焦推进红木穿衣镜，纱帘暖阳下镜中佳人会心浅笑自赏。`
     },
     {
-        index: 3,
+        index: 4,
         durationSec: 41,
         badge: "第六段 · 41s",
         title: "第六段 · 纯中式客户动态与茶席雅集篇",
@@ -76,7 +91,7 @@ const CLIPS = [
 第 11 镜（00:34.7 - 00:41.5 · 结尾新增）：金鸣中式茶室家人雅集欢聚 —— 三盏红流苏荷瓣吊灯与竹帘圆拱下，十余位身着金鸣华服的家人围坐长茶席欢聚、贴心整理鬓发，镜头一镜到底向前温暖推进。`
     },
     {
-        index: 4,
+        index: 5,
         durationSec: 22,
         badge: "第五段 · 22s",
         title: "第五段 · 量体·打版·缝制·手工四道工序篇",
@@ -89,7 +104,7 @@ const CLIPS = [
 量体（藏青梅花旗袍与唐装师父软尺量臂） → 打版（人台宝蓝褶裥胚布珠针定版） → 缝制（白衬衫匠人稳推正红重缎正向过针） → 手工（红底繁花立领以下捻粉丝线打结收剪）。`
     },
     {
-        index: 5,
+        index: 6,
         durationSec: 21,
         badge: "第四段 · 21s",
         title: "第四段 · 满架客订纸版与中文木牌面料篇",
@@ -102,7 +117,7 @@ const CLIPS = [
 4K 60fps 实拍客订纸版长廊 → 双层满墙客订牛皮纸版 → 极简净空裁剪大厅 → 纯中文木牌胡桃木高定面料柜（「桑蚕重缎」「织金云锦」「真丝香云纱」）。`
     },
     {
-        index: 6,
+        index: 7,
         durationSec: 14,
         badge: "第三段 · 14s",
         title: "第三段 · 迪奥高定工坊微距手工篇",
@@ -115,7 +130,7 @@ const CLIPS = [
 手工珠绣穿针 → 斜侧云肩织金花边（去重倒放） → 正面针脚高频缝合与红蓝织金面料微移推进。`
     },
     {
-        index: 7,
+        index: 8,
         durationSec: 20,
         badge: "第二段 · 20s",
         title: "第二段 · 黄鹤楼至胭脂路金鸣服饰",
@@ -128,7 +143,7 @@ const CLIPS = [
 黄鹤楼晨雾金晖大景 → 俯转至脚下胭脂路路口推进 → 推近至美化后的金鸣服饰旗袍女性门头。`
     },
     {
-        index: 8,
+        index: 9,
         durationSec: 27,
         badge: "第一段 · 27s",
         title: "第一段 · 开篇与 43 年初心致辞",
@@ -158,10 +173,12 @@ class JinmingPreviewCinema {
         this.ambiCtx = this.ambilight.getContext("2d");
 
         this.bigPlayOverlay = document.getElementById("bigPlayOverlay");
+        this.bigPlayPillText = document.getElementById("bigPlayPillText");
         this.downloadChapterLink = document.getElementById("downloadChapterLink");
         this.promptCodeBox = document.getElementById("promptCodeBox");
         this.chaptersGrid = document.getElementById("chaptersGrid");
 
+        this.playSec11OnlyBtn = document.getElementById("playSec11OnlyBtn");
         this.playFullFilmBtn = document.getElementById("playFullFilmBtn");
         this.playSec8OnlyBtn = document.getElementById("playSec8OnlyBtn");
         this.playSec7OnlyBtn = document.getElementById("playSec7OnlyBtn");
@@ -218,28 +235,37 @@ class JinmingPreviewCinema {
         this.video.addEventListener("click", togglePlay);
         this.playPauseBtn.addEventListener("click", togglePlay);
 
-        this.playFullFilmBtn.addEventListener("click", () => {
-            this.selectClip(0, true);
-            this.video.currentTime = 0;
-        });
+        if (this.playSec11OnlyBtn) {
+            this.playSec11OnlyBtn.addEventListener("click", () => {
+                this.selectClip(0, true);
+                this.video.currentTime = 0;
+            });
+        }
+
+        if (this.playFullFilmBtn) {
+            this.playFullFilmBtn.addEventListener("click", () => {
+                this.selectClip(1, true);
+                this.video.currentTime = 0;
+            });
+        }
 
         if (this.playSec8OnlyBtn) {
             this.playSec8OnlyBtn.addEventListener("click", () => {
-                this.selectClip(1, true);
+                this.selectClip(2, true);
                 this.video.currentTime = 0;
             });
         }
 
         if (this.playSec7OnlyBtn) {
             this.playSec7OnlyBtn.addEventListener("click", () => {
-                this.selectClip(2, true);
+                this.selectClip(3, true);
                 this.video.currentTime = 0;
             });
         }
 
         if (this.playSec6OnlyBtn) {
             this.playSec6OnlyBtn.addEventListener("click", () => {
-                this.selectClip(3, true);
+                this.selectClip(4, true);
                 this.video.currentTime = 0;
             });
         }
@@ -302,6 +328,9 @@ class JinmingPreviewCinema {
         }
         this.downloadChapterLink.href = clip.videoUrl;
         this.downloadChapterLink.download = clip.downloadName;
+        if (this.bigPlayPillText) {
+            this.bigPlayPillText.textContent = `点击有声播放 ${clip.title}（${fmtSec(clip.durationSec)}）`;
+        }
         this.promptCodeBox.textContent = clip.scriptInfo;
 
         this.chaptersGrid.querySelectorAll(".chapter-card").forEach((c) => {

@@ -4,27 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d12" />
-    <title>jm · 心回家的路（金鸣 43 年 · 第一至八段完整高定成片 &amp; 20s 宫廷非遗圆弧大片）</title>
-    <link rel="preload" as="image" href="/apps/planet-lumina-doc/assets/cover.webp" />
+    <title>jm · 心回家的路（新增第十一段 10s 百年传承书写篇 &amp; 第一至八段高定成片）</title>
+    <link rel="preload" as="image" href="/apps/planet-lumina-doc/assets/sec11_p1_dior.webp" />
     <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
 </head>
 <body>
     <main class="doc-shell">
         <header class="doc-header">
             <div class="header-copy">
-                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 第八段 Opus 圆弧视觉语法 38 切点宫廷非遗高定大片（v2.7.0）</div>
+                <div class="doc-eyebrow">金鸣服饰百年传承 · 新增第十一段 10 秒横屏书写致辞篇 &amp; 第一至八段全集（v2.8.0）</div>
                 <h1 class="doc-title">jm ·《心回家的路》</h1>
                 <p class="doc-subtitle">
-                    重磅新增<strong>第八段（20 秒 · 38 切点 Claude Opus 5.5 圆弧视觉语法 · 宫廷新中式非遗高定宣传片）</strong>：以贯穿全片的<strong>同高度鎏金几何圆弧匹配剪辑</strong>，从 <strong>JINMING 圆拱门头</strong>、<strong>明黄祥龙云锦选材</strong>，疾驰串联量体卷尺、纸版、打版弯尺、人台、尖嘴打孔器、缝纫压条、红木衣架、新月垫肩、桑蚕线卷、宋锦珠针球、弯头铜镊、雕花梭芯、故宫珐琅顶针、非遗苏绣圆绷、盘金绣与<strong>同心金钻手工钉珠</strong>，高燃揭幕<strong>明黄祥龙海水江崖高定礼服大秀</strong>，最终落定<strong>「金鸣高级定制」官方篆印金标</strong>；八段总长 <strong>2 分 57 秒</strong>。
+                    全新上线<strong>第十一段（10.0 秒横屏 · 丁天惠主理人执笔书写与百年传承开篇画外音）</strong>：对两张逆光截图进行 <strong>2.7K 超清去雾精修（100% 保持丁天惠原有脸型与神态不变，统一迪奥高定工坊 Kodak 500T 暖金窗光影调）</strong>；第 1 镜人物认真缓慢书写、<strong>镜头平稳向上慢移</strong>，自然叠化转换至第 2 镜<strong>笔尖在文稿上缓慢书写、镜头平稳向后拉远</strong>，同步配以温润知性的百年传承画外音。
                 </p>
             </div>
             <div class="header-actions">
-                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至八段 · 02:57）</button>
-                <button id="playSec8OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达第八段（20s · 38切点宫廷圆弧大片）</button>
-                <button id="playSec7OnlyBtn" class="btn-ghost" type="button">▶ 直达第七段（写字与自赏）</button>
-                <button id="playSec6OnlyBtn" class="btn-ghost" type="button">▶ 直达第六段（纯中式庭院与雅集）</button>
-                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至八段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
-                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_当前片段.mp4">下载当前段</a>
+                <button id="playSec11OnlyBtn" class="btn-primary" type="button">▶ 播放第十一段（10s · 百年传承书写篇）</button>
+                <a id="downloadSec11DirectLink" class="btn-ghost is-active" href="/apps/planet-lumina-doc/assets/jm_section11_heritage_10s.mp4" download="jm_第十一段_丁天惠执笔书写与百年传承_10秒横屏.mp4">⬇ 下载第十一段 (10s 横屏 .mp4)</a>
+                <button id="playFullFilmBtn" class="btn-ghost" type="button">▶ 连播第一至八段总片（02:57）</button>
+                <button id="playSec8OnlyBtn" class="btn-ghost" type="button">▶ 第八段（20s 圆弧大片）</button>
+                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_section11_heritage_10s.mp4" download="jm_第十一段_丁天惠执笔书写与百年传承_10秒横屏.mp4">下载当前选中段</a>
             </div>
         </header>
 
@@ -36,8 +35,8 @@
                 <video
                     id="docVideo"
                     class="doc-video"
-                    src="/apps/planet-lumina-doc/assets/jm_preview_full.mp4"
-                    poster="/apps/planet-lumina-doc/assets/cover.webp"
+                    src="/apps/planet-lumina-doc/assets/jm_section11_heritage_10s.mp4"
+                    poster="/apps/planet-lumina-doc/assets/sec11_p1_dior.webp"
                     playsinline
                     preload="none"
                 ></video>
@@ -45,7 +44,7 @@
                 <div id="bigPlayOverlay" class="big-play-overlay">
                     <button class="cinema-launch-pill" type="button">
                         <span class="launch-triangle">▶</span>
-                        <span>点击有声播放《心回家的路》第一至八段完整成片（02:57）</span>
+                        <span id="bigPlayPillText">点击有声播放第十一段 · 丁天惠执笔书写与百年传承（10秒横屏）</span>
                     </button>
                 </div>
             </div>
@@ -60,7 +59,7 @@
                         <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
                         <button id="restartBtn" class="btn-ghost" type="button">↺ 重播当前段</button>
                         <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
-                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 02:57</span>
+                        <span id="timeReadout" class="time-readout">第十一段 · 00:00 / 00:10</span>
                     </div>
                     <div class="ctrl-right">
                         <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
@@ -69,13 +68,59 @@
             </div>
         </section>
 
-        <!-- 9 Switchable Modes (3x3 Grid): Full 177s Master + Section 8 .. Section 1 -->
-        <section aria-label="全片与八段独立检视">
+        <!-- 10 Switchable Modes: Section 11 (10s) + Full 1-8 Master (02:57) + Section 8 .. Section 1 -->
+        <section aria-label="第十一段新片与全集分段检视">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>全片连播与八段独立检视</h2>
-                <span class="section-hint">默认播放 2 分 57 秒八段完整总成片；点击「第八段」卡片或顶部按钮可单独检视、下载 20.0 秒 38 切点宫廷非遗圆弧高定宣传片</span>
+                <h2>第十一段新片与第一至八段全集检视</h2>
+                <span class="section-hint">默认加载最新「第十一段 · 10秒横屏百年传承书写篇」；点击任意卡片可随时切换观看第一至八段总成片或各独立分集</span>
             </div>
-            <div id="chaptersGrid" class="chapters-grid is-nine-cols"></div>
+            <div id="chaptersGrid" class="chapters-grid is-seven-cols"></div>
+        </section>
+
+        <!-- Section 11 Ultra-Clear Restoration & Dior Atelier Writing Transition Showcase -->
+        <section class="compare-section" aria-label="第十一段原图去雾超清修复与 16:9 迪奥工坊动态镜头对比">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>第十一段 · 原截图超清去雾修复（100% 锁脸） → 16:9 迪奥工坊慢速书写动态镜头</h2>
+                <span class="section-hint">彻底去除逆光白雾与播放器底栏，100% 保持丁天惠主理人原有脸型与五官神态，实现「缓慢书写+镜头慢速上移 → 自然叠化 → 笔尖书写+镜头慢速拉远」</span>
+            </div>
+
+            <div class="compare-stack">
+                <!-- Section 11 Photo 1 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec11_p1_orig.webp" alt="第十一段原图1：丁天惠窗前逆光书写截图" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第十一段原截图 01 · 窗前强逆光起雾泛白</span>
+                        </div>
+                        <figcaption>上传原图 1（16.29.43.png）：强逆光导致面部与暗格纹旗袍蒙上一层白雾，上下画幅偏窄</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec11_p1_dior.webp" alt="第十一段超清修复第1镜：100%锁脸迪奥工坊暖金光影缓慢书写上移" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第十一段第 1 镜（00.0s–05.4s） · 2.7K 超清去雾锁脸 + 缓慢书写镜头上移</span>
+                        </div>
+                        <figcaption>100% 保留原有脸型、眼镜与专注神态，还原粗花呢旗袍、双层珍珠与红披肩质感，人物缓慢落笔、镜头平稳向上慢移</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 11 Photo 2 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec11_p2_orig.webp" alt="第十一段原图2：文稿书写特写截图" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第十一段原截图 02 · 致辞文稿手写批注特写</span>
+                        </div>
+                        <figcaption>上传原图 2（16.29.56.png）：越肩视角下在红色夹板金鸣历史致辞文稿上执笔书写</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec11_p2_dior.webp" alt="第十一段超清修复第2镜：自然叠化衔接笔尖慢写与镜头慢慢拉远" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第十一段第 2 镜（04.7s–10.0s） · 自然叠化衔接 + 笔尖慢写与镜头慢慢拉远</span>
+                        </div>
+                        <figcaption>统一迪奥工坊 Kodak 500T 暖金光影并提升纸面与手部清晰度，笔尖缓慢书写批注的同时镜头平稳向后拉远</figcaption>
+                    </figure>
+                </div>
+            </div>
         </section>
 
         <!-- Section 8 Opus 5.5 Arc Visual Grammar (20s / 38 Cuts Palace Intangible-Heritage Couture Promo) Showcase -->

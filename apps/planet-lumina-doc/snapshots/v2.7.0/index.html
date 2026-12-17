@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0d12" />
+    <title>jm · 心回家的路（金鸣 43 年 · 第一至八段完整高定成片 &amp; 20s 宫廷非遗圆弧大片）</title>
+    <link rel="preload" as="image" href="/apps/planet-lumina-doc/assets/cover.webp" />
+    <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
+</head>
+<body>
+    <main class="doc-shell">
+        <header class="doc-header">
+            <div class="header-copy">
+                <div class="doc-eyebrow">金鸣 43 年 · 丁天惠分享 &amp; 第八段 Opus 圆弧视觉语法 38 切点宫廷非遗高定大片（v2.7.0）</div>
+                <h1 class="doc-title">jm ·《心回家的路》</h1>
+                <p class="doc-subtitle">
+                    重磅新增<strong>第八段（20 秒 · 38 切点 Claude Opus 5.5 圆弧视觉语法 · 宫廷新中式非遗高定宣传片）</strong>：以贯穿全片的<strong>同高度鎏金几何圆弧匹配剪辑</strong>，从 <strong>JINMING 圆拱门头</strong>、<strong>明黄祥龙云锦选材</strong>，疾驰串联量体卷尺、纸版、打版弯尺、人台、尖嘴打孔器、缝纫压条、红木衣架、新月垫肩、桑蚕线卷、宋锦珠针球、弯头铜镊、雕花梭芯、故宫珐琅顶针、非遗苏绣圆绷、盘金绣与<strong>同心金钻手工钉珠</strong>，高燃揭幕<strong>明黄祥龙海水江崖高定礼服大秀</strong>，最终落定<strong>「金鸣高级定制」官方篆印金标</strong>；八段总长 <strong>2 分 57 秒</strong>。
+                </p>
+            </div>
+            <div class="header-actions">
+                <button id="playFullFilmBtn" class="btn-primary" type="button">▶ 连播完整片（第一至八段 · 02:57）</button>
+                <button id="playSec8OnlyBtn" class="btn-ghost is-active" type="button">▶ 直达第八段（20s · 38切点宫廷圆弧大片）</button>
+                <button id="playSec7OnlyBtn" class="btn-ghost" type="button">▶ 直达第七段（写字与自赏）</button>
+                <button id="playSec6OnlyBtn" class="btn-ghost" type="button">▶ 直达第六段（纯中式庭院与雅集）</button>
+                <a id="downloadFullFilmLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_第一至八段完整版.mp4">⬇ 下载完整片 (.mp4)</a>
+                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_preview_full.mp4" download="jm_心回家的路_当前片段.mp4">下载当前段</a>
+            </div>
+        </header>
+
+        <!-- Main Cinema Theater -->
+        <section class="theater-wrap" aria-label="金鸣人文与高定成衣主放映厅">
+            <canvas id="ambilightCanvas" class="ambilight-canvas" width="64" height="36"></canvas>
+
+            <div id="videoViewport" class="video-viewport is-opening-chapter">
+                <video
+                    id="docVideo"
+                    class="doc-video"
+                    src="/apps/planet-lumina-doc/assets/jm_preview_full.mp4"
+                    poster="/apps/planet-lumina-doc/assets/cover.webp"
+                    playsinline
+                    preload="none"
+                ></video>
+
+                <div id="bigPlayOverlay" class="big-play-overlay">
+                    <button class="cinema-launch-pill" type="button">
+                        <span class="launch-triangle">▶</span>
+                        <span>点击有声播放《心回家的路》第一至八段完整成片（02:57）</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="cinema-controls">
+                <div id="timelineSegments" class="timeline-segments is-four" aria-label="播放进度条">
+                    <div class="seg-track" id="masterProgressTrack" title="点击跳转任意时间点"><div class="seg-fill" id="masterProgressFill"></div></div>
+                </div>
+
+                <div class="controls-row">
+                    <div class="ctrl-left">
+                        <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
+                        <button id="restartBtn" class="btn-ghost" type="button">↺ 重播当前段</button>
+                        <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
+                        <span id="timeReadout" class="time-readout">完整连播版 · 00:00 / 02:57</span>
+                    </div>
+                    <div class="ctrl-right">
+                        <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9 Switchable Modes (3x3 Grid): Full 177s Master + Section 8 .. Section 1 -->
+        <section aria-label="全片与八段独立检视">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>全片连播与八段独立检视</h2>
+                <span class="section-hint">默认播放 2 分 57 秒八段完整总成片；点击「第八段」卡片或顶部按钮可单独检视、下载 20.0 秒 38 切点宫廷非遗圆弧高定宣传片</span>
+            </div>
+            <div id="chaptersGrid" class="chapters-grid is-nine-cols"></div>
+        </section>
+
+        <!-- Section 8 Opus 5.5 Arc Visual Grammar (20s / 38 Cuts Palace Intangible-Heritage Couture Promo) Showcase -->
+        <section class="compare-section" aria-label="第八段 20 秒 38 切点宫廷新中式非遗圆弧高定宣传片分镜与素材对比">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>第八段 · 20 秒 38 切点 Opus 圆弧视觉语法 · 宫廷新中式与中国非遗高定大片</h2>
+                <span class="section-hint">五张核心上传附件 100% 融入故宫黑金朱砂暗调美学，补齐非遗苏绣圆绷、鎏金龙凤铜剪、盘金绣、花丝玉扣等高定器物，38 镜精确锁定同一圆弧轨迹与建鼓编钟卡点</span>
+            </div>
+
+            <div class="compare-stack">
+                <!-- Att 1: Storefront -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att1_store_orig.webp" alt="附件1原图：JINMING店铺招牌" loading="lazy" decoding="async" />
+                            <span class="compare-tag">附件 1 原图 · JINMING 黑金圆拱店铺门头</span>
+                        </div>
+                        <figcaption>上传附件 1：JINMING 弧角黑金门头与三连金色圆拱门廊</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att1_store_dior.webp" alt="第八段切点01-02：宫廷暮色金拱门头圆弧开篇" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">切点 01–02（00.00s） · 宫廷黑金暮色门头圆弧破题</span>
+                        </div>
+                        <figcaption>净空边缘杂物并以暖金宫廷洗墙光点亮三座圆拱门廊，作为全片圆弧轨迹的起点</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Att 2: Imperial Dragon Brocade -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att2_fabric_orig.webp" alt="附件2原图：明黄祥龙织锦面料" loading="lazy" decoding="async" />
+                            <span class="compare-tag">附件 2 原图 · 明黄宫廷盘龙五彩祥云织锦面料</span>
+                        </div>
+                        <figcaption>上传附件 2：高定礼服选用的明黄底盘龙五彩祥云重工织锦</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att2_fabric_dior.webp" alt="第八段切点03-04：御锦沿圆弧舒展" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">切点 03–04（01.83s） · 御锦卷轴圆弧舒展与龙鳞织金微距</span>
+                        </div>
+                        <figcaption>明黄祥龙云锦在大漆裁床呈圆弧穹顶凌空舒展，无缝承接门头圆拱高度</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Att 3: Concentric Crystal Hand-Beading -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att3_beading_orig.webp" alt="附件3原图：同心圆弧手工钉珠" loading="lazy" decoding="async" />
+                            <span class="compare-tag">附件 3 原图 · 明黄暗纹缎面同心圆弧手工镶钻钉珠</span>
+                        </div>
+                        <figcaption>上传附件 3：匠人执精工镊子在明黄云纹缎上逐颗镶嵌同心圆弧金钻</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att3_beading_dior.webp" alt="第八段切点29-30：非遗手工同心金钻弧阵高潮" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">切点 29–30（13.50s） · 宫廷暗调聚光同心金钻钉珠风暴</span>
+                        </div>
+                        <figcaption>褪去白边并融入红木圆绷与故宫黑金聚光，数百颗金钻构成的同心圆弧与全片几何金弧完美咬合</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Att 5: Imperial Yellow Dragon Couture Gown Reveal -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att5_gown_orig.webp" alt="附件5原图：明黄盘龙海水江崖高定鱼尾礼服" loading="lazy" decoding="async" />
+                            <span class="compare-tag">附件 5 原图 · 明黄祥龙海水江崖珠绣鱼尾高定华服</span>
+                        </div>
+                        <figcaption>上传附件 5：模特身着明黄盘龙五彩祥云及海水江崖珠绣鱼尾长礼服走秀实拍</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att5_gown_dior.webp" alt="第八段切点35-36：宫廷鎏金圆弧光冕大秀压轴亮相" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">切点 35–36（15.50s） · 宫廷鎏金圆拱光冕 T 台真动态华彩亮相</span>
+                        </div>
+                        <figcaption>100% 保留模特面容与明黄祥龙海水江崖礼服细节，立于黑金镜面宫廷圆弧光冕秀场震撼重鼓登场</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Att 4: Official Jinming Golden Seal Logo -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att4_logo_orig.webp" alt="附件4原图：金鸣高级定制官方篆印Logo" loading="lazy" decoding="async" />
+                            <span class="compare-tag">附件 4 原图 ·「金鸣高级定制」官方鎏金篆印金标</span>
+                        </div>
+                        <figcaption>上传附件 4：金鸣方形回纹篆体金印与「金鸣高级定制」黑金标准字</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec8_att4_logo_dior.webp" alt="第八段切点37-38：金丝圆弧凝印与官方金标庄严落版" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">切点 37–38（18.00s–20.00s） · 金弧化印 + 100% 官方原版金标编钟落定</span>
+                        </div>
+                        <figcaption>金色圆弧光轨向中心收拢凝成官方篆体金印，伴随浑厚故宫编钟余韵定格「金鸣高级定制」</figcaption>
+                    </figure>
+                </div>
+            </div>
+
+            <figure class="matrix-showcase-card">
+                <img src="/apps/planet-lumina-doc/assets/sec8_38cuts_matrix.webp" alt="第八段 20 秒 38 切点宫廷非遗圆弧分镜总表" loading="lazy" decoding="async" />
+                <figcaption><strong>第八段 20.0 秒 · 38 切点全分镜几何圆弧对齐总表（480 帧 @ 24fps 逐帧踩点）</strong>：涵盖 01 店铺招牌 → 03 御锦选材 → 05 量体卷尺 → 06 客订纸版 → 07 打版弯尺 → 08 立裁人台 → 09 裁衣划粉 → 10 尖嘴打孔器 → 11 鎏金龙凤剪 → 12 缝纫压条 → 13 宫廷衣架 → 14 新月垫肩 → 15 弧形烫衣包 → 16 桑蚕线卷 → 17 宋锦珠针球 → 18 精工铜镊 → 19 雕花梭芯 → 20 珐琅顶针 → 21 云锦木梭 → 22 苏绣圆绷 → 23 盘金绣线 → 24 银针跃弧 → 25 花丝玉扣 → 26 如意盘扣 → 27 珍珠云肩 → 28 鎏金珠盘 → 29–30 手工同心金钻钉珠 → 31–36 明黄祥龙海水江崖华服大秀 → 37–38 金鸣高级定制金印落版。</figcaption>
+            </figure>
+        </section>
+
+        <!-- Section 7 Bespoke Qipao Calligraphy & Mirror Self-Admiration Dior Atelier Film Showcase -->
+        <section class="compare-section" aria-label="第七段客户华服写字与揽镜自赏原片实拍与 16:9 迪奥工坊胶片动态镜头对比">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>第七段客户华服写字与自赏 · 原照片实拍 → 16:9 迪奥工坊胶片动态镜头</h2>
+                <span class="section-hint">延续迪奥高定工坊 Kodak 500T 伦勃朗侧逆柔光与 85mm 浅景深一镜到底推镜，呈现挥毫落墨、静赏墨宝与红木穿衣镜前会心自赏</span>
+            </div>
+
+            <div class="compare-stack">
+                <!-- Section 7 Shot 1 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c01_sidebrush_orig.webp" alt="第七段原图一：青瓷绿珍珠滚边祥龙刺绣旗袍书案侧面提笔" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第七段实拍原图 01 · 青瓷绿珍珠滚边祥龙刺绣旗袍侧面提笔</span>
+                        </div>
+                        <figcaption>原实拍（2.jpg）：竹帘窗影与山水画前，身着青瓷绿祥龙刺绣无袖旗袍于长幅宣纸书案提笔蘸墨</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c01_sidebrush_dior.webp" alt="第七段迪奥胶片第1镜：中式书斋暖阳侧逆光提笔起势" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第七段迪奥胶片第 1 镜 · 书斋伦勃朗侧逆暖光 + 85mm 提笔缓推</span>
+                        </div>
+                        <figcaption>消隐现代办公椅、化入沉静胡桃木书斋边柜与暖金窗影，镜头一镜到底缓推捕捉提笔运腕的专注气韵</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 7 Shot 2 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c02_frontbrush_orig.webp" alt="第七段原图二：山水条幅下正俯挥毫行草" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第七段实拍原图 02 · 山水画与行草条幅下凝神挥毫</span>
+                        </div>
+                        <figcaption>原实拍（1.jpg）：背后悬挂水墨山水与东湖行草条幅，凝神垂眸在宣纸长卷上挥毫落墨</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c02_frontbrush_dior.webp" alt="第七段迪奥胶片第2镜：正俯挥毫落墨至搁笔静赏墨宝" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第七段迪奥胶片第 2 镜 · 挥毫行草落墨 → 搁笔垂眸静赏墨宝</span>
+                        </div>
+                        <figcaption>完整保留墙面水墨山水与书法条幅，胶片柔光勾勒真丝盘龙绣线，一气呵成呈现运笔收锋与搁笔自赏字迹</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Section 7 Shot 3 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c03_mirror_orig.webp" alt="第七段原图三：暗纹织锦金回纹立领旗袍红木立镜自赏" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第七段实拍原图 03 · 暗纹织锦金回纹旗袍越肩揽镜自赏</span>
+                        </div>
+                        <figcaption>原实拍（5.jpg）：复古手推波纹盘发、深黑棕织锦金回纹滚边旗袍，于红木立式穿衣镜前静立端详</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec7_c03_mirror_dior.webp" alt="第七段迪奥胶片第3镜：纱帘逆光高定沙龙越肩揽镜微笑收束" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第七段压轴第 3 镜 · 迪奥沙龙越肩柔焦 + 红木立镜会心浅笑自赏</span>
+                        </div>
+                        <figcaption>以 f/1.4 越肩浅景深虚化前景金回纹立领，纱帘暖阳映照镜中佳人轻姿微转、会心浅笑自赏，温润收束全片</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 6 Pure-Chinese Actual-Scenery Extension & Dior Film Dynamic Showcase (11 Shots incl. Tea Salon Finale) -->
+        <section class="compare-section" aria-label="第六段客户原图与纯中式实景延伸 16:9 迪奥胶片动态画面对比">
+            <div class="section-head" style="margin-bottom: 12px;">
+                <h2>第六段十一组客户定制华服与雅集欢聚 · 原照片纯中式实景延伸 → 16:9 迪奥工坊胶片动态镜头</h2>
+                <span class="section-hint">零法式元素，顺着每张原照片的江南庭院景致自然延展，并在结尾新增中式茶室红流苏吊灯下金鸣家人雅集欢聚一镜到底推镜</span>
+            </div>
+
+            <div class="compare-stack">
+                <!-- Outfit 1 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c01_redcoat_orig.webp" alt="客户实拍一：驼色云纹旗袍配朱红羊绒大衣" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 01 · 香槟驼色旗袍 + 朱红羊绒大衣与珍珠长链</span>
+                        </div>
+                        <figcaption>原竖幅实拍（02 / 03 / 06 同系列）：白墙漏窗与奇石前，驼色云纹旗袍外披朱红羊绒大衣</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c01_redcoat_dior.webp" alt="第六段纯中式动态第1镜：原图黛瓦白墙花窗奇石延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 1 镜 · 原图黛瓦白墙漏窗奇石延伸 + 85mm 缓推</span>
+                        </div>
+                        <figcaption>顺着原图江南白墙、圆花窗、棕榈与太湖石自然延伸宽银幕，微风拂动红呢衣摆与人物仰望神韵</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 2 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c02_moongate_orig.webp" alt="客户实拍二：月洞门朱砂红刺绣旗袍与蝴蝶蕾丝披肩" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 02 · 月洞门朱砂红重缎旗袍 + 蝴蝶蕾丝披肩</span>
+                        </div>
+                        <figcaption>原竖幅实拍（08 / 11 同系列）：立于月洞门下，朱砂红刺绣长旗袍配裸粉蝴蝶披肩与花鸟团扇</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c02_moongate_dior.webp" alt="第六段纯中式动态第2镜：原图圆形月洞门与翠竹木轩延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 2 镜 · 原图圆形月洞门与翠竹花窗自然延伸</span>
+                        </div>
+                        <figcaption>按原图补全完整白墙月洞门、左侧木构轩窗与右侧翠竹，人物优雅垂手执团扇轻姿微动</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 3 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c03_pinkumb_orig.webp" alt="客户实拍三：樱花粉重磅真丝白蕾丝滚边旗袍" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 03 · 樱花粉重磅真丝白滚边旗袍执油纸伞</span>
+                        </div>
+                        <figcaption>原竖幅实拍（01 / 05 同系列）：奇石白墙前，樱花粉缎面白蕾丝滚边旗袍执手绘油纸伞</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c03_pinkumb_dior.webp" alt="第六段纯中式动态第3镜：原图石栏花窗与假山绿植延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 3 镜 · 原图雕花石栏漏窗假山延伸 + 红流苏轻摆</span>
+                        </div>
+                        <figcaption>按原图白墙圆漏窗、假山奇石与中式石栏自然延展，伞下红中国结流苏随微风轻漾、笑意盈盈</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 4 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c04_peonyumb_orig.webp" alt="客户实拍四：黛青滚边墨韵红牡丹真丝旗袍" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 04 · 黛青滚边墨韵国色红牡丹真丝旗袍</span>
+                        </div>
+                        <figcaption>原竖幅实拍（04）：古建木门庭院前，墨绿暗底红牡丹真丝旗袍配黛青色缎面立领</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c04_peonyumb_dior.webp" alt="第六段纯中式动态第4镜：原图古建木门盆景假山庭院延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 4 镜 · 原图古建木门盆景垂柳延伸 + 执伞微旋</span>
+                        </div>
+                        <figcaption>顺延原图深色古建木门、花街铺地、中式盆景与垂柳，指尖轻旋竹伞柄，胶片明暗温润细腻</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 5 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c05_redjacquard_orig.webp" alt="客户实拍五：绛红万字锦暗纹红盘扣旗袍与燕麦流苏披肩" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 05 · 绛红万字锦红盘扣旗袍 + 燕麦羊绒流苏披肩</span>
+                        </div>
+                        <figcaption>原竖幅实拍（新增一）：雾池木屏前，绛红中式万字纹提花红盘扣旗袍裹燕麦流苏披肩执梅花伞</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c05_redjacquard_dior.webp" alt="第六段纯中式动态第5镜：原图墨石圆池木格折屏与竹编地灯延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 5 镜 · 原图墨石雾池木格屏风与中式竹灯延伸</span>
+                        </div>
+                        <figcaption>严格顺延原图黑色弧形石池、中式木格折屏、原木廊柱、翠竹与暖光竹编宫灯，薄雾轻拂流苏与笑颜</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 6 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c06_emeraldlean_orig.webp" alt="客户实拍六：翠绿墨韵牡丹宝蓝盘扣旗袍倚柱肖像" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 06 · 翠绿墨韵牡丹宝蓝盘扣旗袍倚柱回眸</span>
+                        </div>
+                        <figcaption>原竖幅实拍（新增二）：倚靠暖木廊柱、前景绿叶虚化，后方幽暗中式回廊泛起暖黄灯影</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c06_emeraldlean_dior.webp" alt="第六段纯中式动态第6镜：原图幽深青砖木构夜廊与中式木格窗延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 6 镜 · 原图青砖夜色木廊花格窗延伸 + 倚柱缓移</span>
+                        </div>
+                        <figcaption>原汁原味延伸原图左侧青砖灰白格地坪、幽深木廊与暖黄灯笼柔焦光斑，右侧衔接中式木格窗与前景绿叶微动</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 7 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c07_mistshawl_orig.webp" alt="客户实拍七：烟雨庭院墨底彩绘旗袍与燕麦羊绒披肩" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 07 · 墨底彩绘旗袍 + 燕麦羊绒流苏披肩举伞</span>
+                        </div>
+                        <figcaption>原竖幅实拍（07 / 09 同系列）：雾气庭院中，墨底花袖旗袍裹燕麦流苏羊绒披肩举伞仰望</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c07_mistshawl_dior.webp" alt="第六段纯中式动态第7镜：原图黛瓦白墙雕花方窗与雾院延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 7 镜 · 原图黛瓦白墙花格窗雾院延伸 + 晨雾微风</span>
+                        </div>
+                        <figcaption>顺延原图黛瓦屋檐、白墙雕花石窗与氤氲雾池，晨雾与羊绒披肩流苏在慢镜头下轻柔飘动</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 8 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c08_goldpond_orig.webp" alt="客户实拍八：流金香槟真丝鱼尾长旗袍" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 08 · 流金香槟重缎鱼尾长旗袍</span>
+                        </div>
+                        <figcaption>原竖幅实拍（12）：流金香槟色真丝落地长旗袍静立于江南庭院曲水苔石与花街铺地</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c08_goldpond_dior.webp" alt="第六段纯中式动态第8镜：原图苔石石阶花街铺地与白墙回廊延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 8 镜 · 原图苔石曲水花街铺地与白墙花窗回廊延伸</span>
+                        </div>
+                        <figcaption>100% 沿原图青石台阶、黑白鹅卵石花街铺地、苔石水岸与白墙花窗回廊舒缓推进，金缎流光溢彩</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 9 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c09_velvetpool_orig.webp" alt="客户实拍九：酒红丝绒烫金暗纹刺绣旗袍" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 09 · 酒红丝绒拼接古金织锦刺绣旗袍</span>
+                        </div>
+                        <figcaption>原竖幅实拍（13）：酒红丝绒水滴领牡丹刺绣拼接古金提花裙身，立于圆形石雾池畔</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c09_velvetpool_dior.webp" alt="第六段纯中式动态第9镜：原图圆石雾池白墙漏窗与木轩暖灯延伸" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 9 镜 · 原图圆石雾池白墙花窗与木轩暖灯延伸</span>
+                        </div>
+                        <figcaption>按原图圆石雾池、左侧白墙花窗与右侧中式木轩暖光自然延展，池雾轻旋映衬酒红丝绒与织金华彩</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 10 -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c10_duofinale_orig.webp" alt="客户实拍十：回廊双姝同框定制华服" loading="lazy" decoding="async" />
+                            <span class="compare-tag">客户竖幅原图 10 · 回廊双姝（黑缎盘金绣披风 &amp; 翠绿牡丹旗袍）</span>
+                        </div>
+                        <figcaption>原竖幅实拍（10）：中式红木廊柱与美人靠石栏前，黑缎金绣披风红旗袍与翠绿牡丹旗袍双姝同框</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c10_duofinale_dior.webp" alt="第六段纯中式动态第10镜：原图江南白墙花窗红木回廊双姝微笑" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">纯中式实景动态第 10 镜 · 原图白墙漏窗红木回廊延伸 · 双姝执扇浅笑</span>
+                        </div>
+                        <figcaption>100% 顺着原图红木廊柱、白墙镂空花窗与庭院金叶绿植自然延展，两位家人执扇温婉浅笑</figcaption>
+                    </figure>
+                </div>
+
+                <!-- Outfit 11 (Added Finale of Section 6: Tea Salon Family Gathering) -->
+                <div class="compare-grid">
+                    <figure class="compare-card">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c11_gathering_orig.webp" alt="第六段结尾新增原图：金鸣中式茶室家人雅集欢聚" loading="lazy" decoding="async" />
+                            <span class="compare-tag">第六段结尾新增实拍（652A1270） · 中式荷瓣吊灯茶席家人雅集</span>
+                        </div>
+                        <figcaption>原实拍（652A1270.JPG）：红流苏荷瓣吊灯与竹帘圆拱下，十余位身着金鸣华服的家人围坐长茶席欢聚整理鬓发</figcaption>
+                    </figure>
+                    <figure class="compare-card is-highlight">
+                        <div class="compare-img-wrap">
+                            <img src="/apps/planet-lumina-doc/assets/sec6_c11_gathering_dior.webp" alt="第六段结尾第11镜：迪奥胶片暖金吊灯茶席一镜到底推镜" loading="lazy" decoding="async" />
+                            <span class="compare-tag is-gold">第六段结尾第 11 镜 · 中式茶席家人欢聚 · 迪奥胶片暖灯纵深缓推</span>
+                        </div>
+                        <figcaption>保留原图全部纯中式空间与每位家人真实笑颜华服，镜头沿胡桃木长茶席一镜到底向前温暖推进，衔接第七段</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
+        <!-- Full Script & Craftsmanship Specs -->
+        <section class="director-card" aria-label="第一至八段完整时间轴与宫廷圆弧高定工艺说明">
+            <div>
+                <h3 class="panel-heading-gold">当前选中片段 · 时间轴与镜头脚本</h3>
+                <div id="promptCodeBox" class="prompt-code-box"></div>
+            </div>
+            <div>
+                <h3 class="panel-heading-sub">第八段 Opus 圆弧语法及第六、七段工艺说明</h3>
+                <ul class="meta-list">
+                    <li><strong>第八段「Claude Opus 5.5 圆弧视觉语法 · 20 秒 38 切点宫廷非遗高定片」</strong>：全片 480 帧（20.00 秒）精确划分五大节奏段落、38 个切点，所有高定工具与非遗器物的物理圆弧边缘均锁定于同一几何圆心基准线，配合故宫建鼓、古筝五声与曾侯乙编钟采样级卡点。</li>
+                    <li><strong>第七段「墨韵挥毫 · 揽镜自赏」</strong>：客户身着青瓷绿珍珠滚边祥龙刺绣旗袍挥毫写字、搁笔赏墨，再以暗纹织锦金回纹旗袍于红木立镜前揽镜浅笑自赏。</li>
+                    <li><strong>第六段 11 镜纯中式原图实景与结尾茶席雅集</strong>：前 10 镜顺着江南庭院原图实景无缝延展，结尾第 11 镜呈现中式茶席十余位金鸣家人欢聚相伴，八段总成片 2 分 57 秒一气呵成。</li>
+                </ul>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/apps/planet-lumina-doc/app.js"></script>
+</body>
+</html>
