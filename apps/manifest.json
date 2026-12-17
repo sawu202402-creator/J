@@ -23,15 +23,21 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "金鸣百年传承《心回家的路》（v2.8.0）：全新上线「第十一段 · 10 秒横屏丁天惠主理人执笔书写与百年传承开篇画外音」（2.7K 超清去雾 100% 锁脸、迪奥工坊胶片质感、慢写上移叠化至笔尖拉远），并完整收录第一至八段高定成片。",
+      "description": "金鸣百年传承《心回家的路》（v2.8.1）：第十一段已升级为 3840×2160 真 4K UHD 超清 10 秒横屏成片（5.5K 超清去雾 100% 锁脸、迪奥工坊胶片质感、慢写上移叠化至笔尖拉远与丁天惠百年传承画外音），并完整收录第一至八段高定成片。",
       "category": "ai-video",
       "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "2.8.0",
-      "updatedAt": "2026-12-17T14:21:25+05:30",
+      "version": "2.8.1",
+      "updatedAt": "2026-12-17T16:08:12+05:30",
       "versions": [
+        {
+          "version": "2.8.0",
+          "label": "第十一段高清初版",
+          "note": "将第十一段升级为3840x2160真4K超清分辨率前的快照 (v2.8.0)",
+          "createdAt": "2026-12-17T15:51:57+05:30"
+        },
         {
           "version": "2.7.0",
           "label": "八段含Opus圆弧版",
