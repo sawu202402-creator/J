@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "autumn-maple-portrait",
+      "title": "枫林秋水 · 光影人像精修",
+      "description": "将图二人物（100% 锁定原版面容五官、眼镜微笑与紫罗兰珠边长款大衣全套穿搭不变）按 1:1 真实比例替换融入图一秋枫湖畔场景，精准复刻图一右上方金秋斜阳受光、左侧暖影过渡、石板接触影与秋水涟漪垂直倒影，支持 3 款超清成片切换、局部放大检视、滑动前后对比、光影微调与原图一键下载。",
+      "category": "photo-studio",
+      "categoryLabel": "光影人像精修",
+      "icon": "枫",
+      "cover": "/apps/autumn-maple-portrait/assets/cover.webp",
+      "entry": "/apps/autumn-maple-portrait/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-18T04:58:12+05:30",
+      "versions": []
+    },
+    {
       "id": "jinming-dior-doc",
       "title": "金鸣高定 · 迪奥工坊人台精修",
       "description": "将金鸣红底骏马踏云宝相花织锦水貂袖外套无损移置至迪奥高定工坊 Stockman 亚麻立裁人台（v1.1.0 专项升级暖金款 03 至 4K 中画幅清晰度、璀璨真丝织金光泽与午后暖阳全局和谐光影），提供 5 款高清成片对比与下载。",

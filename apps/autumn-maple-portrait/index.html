@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>枫林秋水 · 光影人像合成精修</title>
+    <link rel="stylesheet" href="/apps/autumn-maple-portrait/styles.css?v=1.0.0" />
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-group">
+                <span class="eyebrow">OPTICAL PORTRAIT COMPOSITE · 100% IDENTITY &amp; OUTFIT LOCK</span>
+                <h1 class="title">枫林秋水 · 光影人像合成精修</h1>
+            </div>
+            <div class="topbar-actions">
+                <a id="downloadCurrentBtn" class="btn-gold" href="/apps/autumn-maple-portrait/assets/master_01_3k_roi_lock.jpg" download="枫林秋水_光影人像精修_01_主推版.jpg">
+                    下载当前超清成片
+                </a>
+            </div>
+        </header>
+
+        <section class="edition-bar" aria-label="成片版本切换">
+            <div id="editionTabs" class="edition-tabs" role="tablist"></div>
+            <div class="view-mode-group" role="group" aria-label="检视模式">
+                <button id="modeSingleBtn" class="seg-pill is-active" type="button">成片与局部放大</button>
+                <button id="modeCompareBtn" class="seg-pill" type="button">滑动前后对比</button>
+                <button id="modeTunerBtn" class="seg-pill" type="button">光影微调导出</button>
+            </div>
+        </section>
+
+        <main class="main-grid">
+            <section class="viewer-card" aria-label="高清成片检视画布">
+                <!-- Mode 1: Single Master + Detail Zoom Presets -->
+                <div id="singleStage" class="stage-box">
+                    <div id="zoomViewport" class="zoom-viewport" data-zoom="full">
+                        <img
+                            id="singleMasterImg"
+                            class="stage-img"
+                            src="/apps/autumn-maple-portrait/assets/master_01_3k_roi_lock.jpg"
+                            alt="光影合成精修成片"
+                        />
+                    </div>
+                    <div class="zoom-toolbar">
+                        <button class="zoom-chip is-active" type="button" data-focus="full">全景构图</button>
+                        <button class="zoom-chip" type="button" data-focus="subject">放大检视：人物面部与服装受光</button>
+                        <button class="zoom-chip" type="button" data-focus="reflection">放大检视：石板接触影与池水倒影</button>
+                    </div>
+                </div>
+
+                <!-- Mode 2: Before / After Split Slider -->
+                <div id="compareStage" class="stage-box is-hidden">
+                    <div id="compareContainer" class="compare-container">
+                        <img
+                            id="compareAfterImg"
+                            class="compare-img is-after"
+                            src="/apps/autumn-maple-portrait/assets/master_01_3k_roi_lock.jpg"
+                            alt="替换后成片"
+                        />
+                        <div id="compareBeforeClip" class="compare-before-clip" style="width: 50%;">
+                            <img
+                                id="compareBeforeImg"
+                                class="compare-img is-before"
+                                src="/apps/autumn-maple-portrait/assets/source_scene_autumn.webp"
+                                alt="图一原场景"
+                            />
+                        </div>
+                        <div id="compareDivider" class="compare-divider" style="left: 50%;">
+                            <span class="compare-handle" aria-hidden="true">⇄</span>
+                        </div>
+                        <span class="compare-tag tag-left">图一 · 原场景光影母版</span>
+                        <span class="compare-tag tag-right">精修后 · 图二人物融入</span>
+                    </div>
+                </div>
+
+                <!-- Mode 3: Real-Time Optical Fine-Tuner & Custom Export -->
+                <div id="tunerStage" class="stage-box is-hidden">
+                    <div class="tuner-canvas-wrap">
+                        <canvas id="tunerCanvas" class="tuner-canvas"></canvas>
+                    </div>
+                    <div class="tuner-controls">
+                        <div class="slider-field">
+                            <label for="warmthRange">金秋暖阳色温 <span id="warmthVal">0</span></label>
+                            <input id="warmthRange" type="range" min="-20" max="25" value="0" />
+                        </div>
+                        <div class="slider-field">
+                            <label for="exposureRange">明暗通透度 <span id="exposureVal">0</span></label>
+                            <input id="exposureRange" type="range" min="-18" max="22" value="0" />
+                        </div>
+                        <div class="slider-field">
+                            <label for="contrastRange">光影立体反差 <span id="contrastVal">0</span></label>
+                            <input id="contrastRange" type="range" min="-15" max="22" value="0" />
+                        </div>
+                        <div class="tuner-btns">
+                            <button id="resetTunerBtn" class="btn-ghost" type="button">恢复默认</button>
+                            <button id="exportTunedBtn" class="btn-gold" type="button">导出微调后高清 JPG</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <aside class="inspector-pane" aria-label="精修参数与原图对照">
+                <article class="info-card">
+                    <span id="activeEditionBadge" class="badge-pill">主推精修版</span>
+                    <h2 id="activeEditionTitle" class="card-title">01 · 原貌锁脸高保真金秋光影版</h2>
+                    <p id="activeEditionDesc" class="card-desc"></p>
+                    <ul id="activeEditionSpecs" class="spec-list"></ul>
+                </article>
+
+                <article class="info-card">
+                    <h3 class="sub-heading">光影匹配与保真核验要点</h3>
+                    <div class="check-grid">
+                        <div class="check-item">
+                            <strong>面部与神态 100% 锁定</strong>
+                            <span>严格保留图二人物五官、细框眼镜、微笑神态与短发轮廓，零变形失真。</span>
+                        </div>
+                        <div class="check-item">
+                            <strong>原版服装细节零改动</strong>
+                            <span>完整保留紫罗兰长款大衣黑色珠边、米白立领衬衫、交握双手、浅杏长裤与红鞋。</span>
+                        </div>
+                        <div class="check-item">
+                            <strong>图一右上方斜阳重布光</strong>
+                            <span>去除图二阴天冷灰漫射光，按图一原人物受光方向赋予右侧金秋暖阳高光与左侧柔和暖影。</span>
+                        </div>
+                        <div class="check-item">
+                            <strong>石板接触影与池水倒影</strong>
+                            <span>彻底清除原图黄伞与原人物水影，重建红鞋石板落脚阴影与秋水涟漪垂直倒影。</span>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="info-card">
+                    <h3 class="sub-heading">输入母版对照</h3>
+                    <div class="sources-row">
+                        <figure class="source-thumb-card">
+                            <img src="/apps/autumn-maple-portrait/assets/source_scene_autumn.webp" alt="图一环境光影母版" loading="lazy" />
+                            <figcaption>图一 · 环境与斜阳光影母版</figcaption>
+                        </figure>
+                        <figure class="source-thumb-card">
+                            <img src="/apps/autumn-maple-portrait/assets/source_subject_portrait.webp" alt="图二人物与服装母版" loading="lazy" />
+                            <figcaption>图二 · 人物面容与服装母版</figcaption>
+                        </figure>
+                    </div>
+                </article>
+            </aside>
+        </main>
+    </div>
+
+    <script type="module" src="/apps/autumn-maple-portrait/app.js?v=1.0.0"></script>
+</body>
+</html>
