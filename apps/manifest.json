@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "jinming-storefront-elevation",
+      "title": "金鸣高定 · 旗舰店正立面全景还原",
+      "description": "融合 5 个实拍角度几何校正还原金鸣高定（JINMING）三开间旗舰店完整正立面 4K 全景图：1:1 还原灰褐欧式花岗岩立柱、顶部半圆拱顶石放射窗、中央黑金 JINMING 雨棚与三联香槟金圆拱玻璃门（内透旋转楼梯）、左右两侧酒红「M · 金 | 鸣 | 高 | 定」雨棚与二层弧形石托阳台，彻底清除全部剪彩人物、花篮、红毯等前景，提供 3 款 4K/2K 立面成片、五视角原图对照、开间局部放大与一键下载。",
+      "category": "architecture-photo",
+      "categoryLabel": "门头立面还原",
+      "icon": "门",
+      "cover": "/apps/jinming-storefront-elevation/assets/cover.webp",
+      "entry": "/apps/jinming-storefront-elevation/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-19T12:23:58+05:30",
+      "versions": []
+    },
+    {
       "id": "garden-mood-film",
       "title": "秋园雅韵 · 东方电影级情绪短片",
       "description": "将四张古典园林秋日人像扩展并光流超清融合为 1920×1080（24fps）宽银幕情绪短片：注入柯达 Vision3 250D 午后丁达尔秋阳胶片影调，动作缓慢古典、神情含蓄温婉、气息沉稳如水，配以大提琴钢琴与古琴泛音慢板。",
