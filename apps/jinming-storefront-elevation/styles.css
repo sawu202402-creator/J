@@ -172,46 +172,52 @@ html, body {
 .elevation-viewport {
     position: relative;
     width: 100%;
-    aspect-ratio: 16 / 9;
+    max-width: 1120px;
+    margin: 0 auto;
+    aspect-ratio: 4 / 3;
     border-radius: 14px;
     overflow: hidden;
     background: #08090b;
     border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.elevation-viewport[data-aspect="3x2"] {
-    max-width: 1080px;
-    margin: 0 auto;
-    aspect-ratio: 3 / 2;
+.elevation-viewport[data-aspect="16x9"] {
+    max-width: 1280px;
+    aspect-ratio: 16 / 9;
+}
+
+.elevation-viewport[data-aspect="3x4"] {
+    max-width: 680px;
+    aspect-ratio: 3 / 4;
 }
 
 .elevation-img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
     display: block;
     transform-origin: 50% 50%;
     transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform-origin 0.42s ease;
 }
 
-.elevation-viewport[data-bay="center"] .elevation-img {
-    transform-origin: 47% 62%;
+.elevation-viewport[data-bay="topcrown"] .elevation-img {
+    transform-origin: 50% 16%;
     transform: scale(2.15);
 }
 
-.elevation-viewport[data-bay="upper"] .elevation-img {
-    transform-origin: 47% 28%;
-    transform: scale(2.25);
+.elevation-viewport[data-bay="center"] .elevation-img {
+    transform-origin: 50% 74%;
+    transform: scale(2.15);
 }
 
 .elevation-viewport[data-bay="right"] .elevation-img {
-    transform-origin: 79% 62%;
+    transform-origin: 82% 72%;
     transform: scale(2.15);
 }
 
 .elevation-viewport[data-bay="left"] .elevation-img {
-    transform-origin: 21% 56%;
-    transform: scale(2.15);
+    transform-origin: 15.5% 36%;
+    transform: scale(2.4);
 }
 
 .bay-toolbar {
@@ -275,8 +281,9 @@ html, body {
 
 .compare-pane img {
     width: 100%;
-    aspect-ratio: 16 / 9;
-    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    background: #090a0d;
     display: block;
 }
 
@@ -290,7 +297,7 @@ html, body {
 
 .ref-thumbs-row {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 8px;
     margin-top: 10px;
 }
@@ -455,7 +462,7 @@ code {
         width: 100%;
     }
     .ref-thumbs-row {
-        grid-template-columns: repeat(5, minmax(0, 1fr));
-        gap: 5px;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
     }
 }

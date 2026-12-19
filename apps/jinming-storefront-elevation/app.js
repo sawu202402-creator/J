@@ -1,33 +1,33 @@
 const EDITIONS = [
     {
-        id: "natural_4k",
-        tabLabel: "01 · 原貌自然天光全景（4K 主推）",
-        badge: "4K 原貌主推版 · 16:9 正立面全景",
-        title: "01 · 原貌自然天光正立面全景",
-        aspect: "16x9",
-        file: "/apps/jinming-storefront-elevation/assets/master_01_natural_4k.jpg",
-        downloadName: "金鸣高定_店铺正立面全景还原_01_4K原貌自然光版.jpg",
-        desc: "严格依据您提供的 5 个拍摄视角进行正立面几何矫正与无遮挡重建：真实还原灰褐色欧式花岗岩外立面、中央 JINMING 黑金雨棚与三联金拱玻璃门、顶部半圆放射拱窗、左右两侧酒红色「M · 金 | 鸣 | 高 | 定」雨棚及室内旋转楼梯与高定人台陈列，彻底清除全部人物、花篮、红毯、白椅等庆典临时前景。"
+        id: "full_top_4x3",
+        tabLabel: "01 · 含完整顶部大檐口标准版（4:3 · 4K 主推）",
+        badge: "v1.1.0 主推版 · 顶部完整补全 & 左右顶棚统一",
+        title: "01 · 完整裙楼多层挑檐与上部楼体正立面（4:3）",
+        aspect: "4x3",
+        file: "/apps/jinming-storefront-elevation/assets/master_01_full_top_4x3_4k.jpg",
+        downloadName: "金鸣高定_店铺完整含顶部正立面_01_4x3_4K主推版.jpg",
+        desc: "依据您补充的顶部实拍图向上完整延伸：完整还原两根四凹槽壁柱柱头、中央凸出多层欧式石材挑出大檐口、两翼水平檐线及上方对称延伸的高层古典立面与天空；同时已将左上角半圆形酒红顶棚修改为与右上角 100% 一致的款式。"
     },
     {
-        id: "sunlit_4k",
-        tabLabel: "02 · 晴朗晨光建筑摄影版（4K）",
-        badge: "4K 建筑摄影光感版 · 16:9",
-        title: "02 · 晴朗晨光建筑摄影精修版",
+        id: "widescreen_top_16x9",
+        tabLabel: "02 · 16:9 宽幅完整封顶檐口版（4K）",
+        badge: "4K 宽屏封顶版 · 16:9",
+        title: "02 · 16:9 宽幅裙楼大檐口封顶正立面",
         aspect: "16x9",
-        file: "/apps/jinming-storefront-elevation/assets/master_02_sunlit_4k.jpg",
-        downloadName: "金鸣高定_店铺正立面全景还原_02_4K晨光建筑版.jpg",
-        desc: "在 100% 保持相同三开间店铺原始结构与材质的基础上，赋予柔和清透的晨间建筑阳光与通透橱窗暖光，凸显香槟金立体门头字样、古典石柱凹槽与高定橱窗空间层次。"
+        file: "/apps/jinming-storefront-elevation/assets/master_02_widescreen_top_16x9_4k.jpg",
+        downloadName: "金鸣高定_店铺完整含顶部正立面_02_16x9_4K宽幅版.jpg",
+        desc: "适合电脑宽屏横幅与宣传片头使用的 16:9 画幅版本：完整保留裙楼顶部多层挑出石材大檐口与上方建筑衔接，不裁切门头顶部，且左上与右上二层半圆酒红顶棚完全统一对称。"
     },
     {
-        id: "standard_3x2",
-        tabLabel: "03 · 3:2 紧凑门头立面标准版",
-        badge: "2K 标准建筑立面画幅 · 3:2",
-        title: "03 · 3:2 紧凑门头立面标准版",
-        aspect: "3x2",
-        file: "/apps/jinming-storefront-elevation/assets/master_03_tight_3x2_2k.jpg",
-        downloadName: "金鸣高定_店铺正立面全景还原_03_3x2标准立面版.jpg",
-        desc: "聚焦三开间裙楼门头本体（自人行道花岗岩路缘至二层古典檐口与半圆拱窗）的 3:2 标准建筑立面构图，适合品牌宣传册、门店档案与官网门店形象展示。"
+        id: "vertical_tower_3x4",
+        tabLabel: "03 · 3:4 竖幅连同高耸塔楼全景版（4K）",
+        badge: "4K 整栋建筑气势竖版 · 3:4",
+        title: "03 · 3:4 竖幅旗舰裙楼与上部塔楼完整立面",
+        aspect: "3x4",
+        file: "/apps/jinming-storefront-elevation/assets/master_03_vertical_tower_3x4_4k.jpg",
+        downloadName: "金鸣高定_店铺完整含高耸塔楼正立面_03_3x4_4K竖幅版.jpg",
+        desc: "严格还原顶部实拍图中裙楼大檐口之上高耸延伸的整栋新古典主义高层塔楼气势，适合手机竖屏海报、品牌旗舰店整楼形象展示与高清印刷。"
     }
 ];
 
@@ -56,6 +56,11 @@ const REFERENCES = [
         id: "ref5",
         file: "/apps/jinming-storefront-elevation/assets/ref_05_rightbay.webp",
         caption: "原图视角 5 · 门面右侧大橱窗间酒红雨棚（M / 金 | 鸣 | 高 | 定）与橱窗内高定人台"
+    },
+    {
+        id: "ref6",
+        file: "/apps/jinming-storefront-elevation/assets/ref_06_top_actual.webp",
+        caption: "原图视角 6 · 补充顶部实拍图（多层凸出石材大挑檐、四凹槽柱头与上方高耸欧式塔楼）"
     }
 ];
 

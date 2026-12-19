@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>金鸣高定 · 旗舰店正立面全景还原</title>
+    <link rel="stylesheet" href="/apps/jinming-storefront-elevation/styles.css?v=1.0.0" />
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-wrap">
+                <span class="eyebrow">ARCHITECTURAL FRONT ELEVATION RECONSTRUCTION · JINMING HAUTE COUTURE</span>
+                <h1 class="title">金鸣高定 · 旗舰店正立面全景真实还原</h1>
+            </div>
+            <div class="topbar-actions">
+                <a id="downloadCurrentBtn" class="btn-gold" href="/apps/jinming-storefront-elevation/assets/master_01_natural_4k.jpg" download="金鸣高定_店铺正立面全景还原_01_4K原貌主推版.jpg">
+                    下载当前 4K 超清正立面原图
+                </a>
+            </div>
+        </header>
+
+        <section class="control-bar" aria-label="版本与检视模式切换">
+            <div id="editionTabs" class="edition-tabs" role="tablist"></div>
+            <div class="mode-pills" role="group" aria-label="检视模式">
+                <button id="modeInspectBtn" class="mode-pill is-active" type="button">全景与三开间放大</button>
+                <button id="modeRefsBtn" class="mode-pill" type="button">五视角实拍原图核对</button>
+                <button id="modeTunerBtn" class="mode-pill" type="button">光影微调导出</button>
+            </div>
+        </section>
+
+        <!-- Stage 1: Full Front Elevation + Architectural Bay Zoom Presets -->
+        <section id="inspectSection" class="hero-stage-card" aria-label="正立面超清画布">
+            <div id="elevationViewport" class="elevation-viewport" data-bay="full" data-aspect="16x9">
+                <img
+                    id="mainElevationImg"
+                    class="elevation-img"
+                    src="/apps/jinming-storefront-elevation/assets/master_01_natural_4k.jpg"
+                    alt="金鸣高定店铺正立面完整还原图"
+                />
+            </div>
+            <div class="bay-toolbar" role="group" aria-label="建筑开间局部放大">
+                <button class="bay-chip is-active" type="button" data-bay="full">完整三开间正立面全景</button>
+                <button class="bay-chip" type="button" data-bay="center">放大：中央 JINMING 门头与旋转楼梯</button>
+                <button class="bay-chip" type="button" data-bay="upper">放大：顶部半圆拱顶窗与欧式檐口</button>
+                <button class="bay-chip" type="button" data-bay="right">放大：右侧「金 | 鸣 | 高 | 定」大橱窗间</button>
+                <button class="bay-chip" type="button" data-bay="left">放大：左侧副门面与二层半圆阳台</button>
+            </div>
+        </section>
+
+        <!-- Stage 2: Side-by-Side Comparison with All 5 Multi-Angle Reference Photos -->
+        <section id="refsSection" class="hero-stage-card is-hidden" aria-label="五张多角度原图对照">
+            <div class="refs-compare-head">
+                <div>
+                    <h2 class="section-title">五视角实拍素材 vs 去前景正立面全景对照</h2>
+                    <p class="section-sub">左侧为合成还原后的纯净正立面全景，右侧可切换核对您提供的 5 个原始拍摄角度细节。</p>
+                </div>
+            </div>
+            <div class="refs-split-grid">
+                <figure class="compare-pane">
+                    <img id="refCompareMasterImg" src="/apps/jinming-storefront-elevation/assets/master_01_natural_4k.jpg" alt="还原后正立面" />
+                    <figcaption>还原成片 · 零人物零花篮纯净正立面</figcaption>
+                </figure>
+                <div class="ref-selector-pane">
+                    <figure class="compare-pane">
+                        <img id="activeRefImg" src="/apps/jinming-storefront-elevation/assets/ref_01_center.webp" alt="原始参考视角" />
+                        <figcaption id="activeRefCaption">原图视角 1 · 中央 JINMING 门头正面与三联金拱玻璃门</figcaption>
+                    </figure>
+                    <div id="refThumbsRow" class="ref-thumbs-row"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stage 3: Optical Fine-Tuner & Custom Export -->
+        <section id="tunerSection" class="hero-stage-card is-hidden" aria-label="建筑光影微调">
+            <div class="tuner-layout">
+                <div class="tuner-canvas-box">
+                    <canvas id="tunerCanvas" class="tuner-canvas"></canvas>
+                </div>
+                <div class="tuner-panel">
+                    <h2 class="section-title">建筑石材与室内暖光微调</h2>
+                    <p class="section-sub">可按展示需求微调外立面石材明暗、反差与色温，并一键导出高清 JPG。</p>
+                    <div class="slider-group">
+                        <label for="brightRange">整体明度 <span id="brightVal">0</span></label>
+                        <input id="brightRange" type="range" min="-18" max="22" value="0" />
+                    </div>
+                    <div class="slider-group">
+                        <label for="contrastRange">石材质感反差 <span id="contrastVal">0</span></label>
+                        <input id="contrastRange" type="range" min="-15" max="24" value="0" />
+                    </div>
+                    <div class="slider-group">
+                        <label for="warmRange">阳光与橱窗暖度 <span id="warmVal">0</span></label>
+                        <input id="warmRange" type="range" min="-20" max="25" value="0" />
+                    </div>
+                    <div class="tuner-actions">
+                        <button id="resetTunerBtn" class="btn-ghost" type="button">恢复默认</button>
+                        <button id="exportTunedBtn" class="btn-gold" type="button">导出微调高清图</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Bottom Architectural Detail Verification Cards -->
+        <section class="details-grid" aria-label="建筑立面还原核验清单">
+            <article class="detail-card">
+                <span id="editionBadge" class="badge-tag">4K 原貌主推版</span>
+                <h2 id="editionTitle" class="card-heading">01 · 原貌自然天光正立面全景</h2>
+                <p id="editionDesc" class="card-text"></p>
+            </article>
+            <article class="detail-card">
+                <h3 class="card-subheading">三开间立面结构 1:1 核对</h3>
+                <ul class="spec-list">
+                    <li><strong>中央主门头</strong>：半圆放射状拱顶窗（带拱顶石）+ 黑金圆角雨棚（立体 <code>JINMING</code> 字样与底部 5 盏黑色筒灯）+ 三联香槟金圆拱玻璃门厅（内透弧形铁艺旋转楼梯）及右侧双铭牌。</li>
+                    <li><strong>右侧大橱窗间</strong>：二层半圆石托阳台底 + 宽幅酒红斜坡雨棚（金色 <code>M</code> 徽标与 <code>金 | 鸣 | 高 | 定</code> 字样）+ 香槟金圆角大橱窗（内透高定人台、拱形壁龛与暖色水晶吊灯）。</li>
+                    <li><strong>左侧副门面与前景净化</strong>：左侧酒红斜坡雨棚副间与二层酒红球形雨棚铁艺半圆阳台完整保留；剪彩人群、花篮、红毯、白椅、礼花与海报架已 100% 清除，还原原貌浅灰花岗岩步道与石柱路桩。</li>
+                </ul>
+            </article>
+        </section>
+    </div>
+
+    <script type="module" src="/apps/jinming-storefront-elevation/app.js?v=1.0.0"></script>
+</body>
+</html>

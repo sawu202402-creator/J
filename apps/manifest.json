@@ -3,15 +3,22 @@
     {
       "id": "jinming-storefront-elevation",
       "title": "金鸣高定 · 旗舰店正立面全景还原",
-      "description": "融合 5 个实拍角度几何校正还原金鸣高定（JINMING）三开间旗舰店完整正立面 4K 全景图：1:1 还原灰褐欧式花岗岩立柱、顶部半圆拱顶石放射窗、中央黑金 JINMING 雨棚与三联香槟金圆拱玻璃门（内透旋转楼梯）、左右两侧酒红「M · 金 | 鸣 | 高 | 定」雨棚与二层弧形石托阳台，彻底清除全部剪彩人物、花篮、红毯等前景，提供 3 款 4K/2K 立面成片、五视角原图对照、开间局部放大与一键下载。",
+      "description": "融合 6 个实拍角度（含顶部挑檐实拍图）完整还原金鸣高定（JINMING）三开间旗舰店正立面 4K 全景图（v1.1.0）：向上完整做出壁柱柱头、多层凸出石材大檐口、两翼挑檐与上方对称欧式高层塔楼及天空，并将左上角二层半圆酒红顶棚统一为与右上角 100% 一致的款式；提供 4:3 标准主推版、16:9 宽幅街景版与 3:4 高耸整楼竖版共 3 款 4K 成片与一键下载。",
       "category": "architecture-photo",
       "categoryLabel": "门头立面还原",
       "icon": "门",
       "cover": "/apps/jinming-storefront-elevation/assets/cover.webp",
       "entry": "/apps/jinming-storefront-elevation/index.html",
-      "version": "1.0.0",
-      "updatedAt": "2026-12-19T12:23:58+05:30",
-      "versions": []
+      "version": "1.1.0",
+      "updatedAt": "2026-12-19T13:04:21+05:30",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "label": "初版三开间正立面",
+          "note": "向上扩展完整欧式裙楼顶部檐口与统一左右二层半圆顶棚前的 v1.0.0 快照",
+          "createdAt": "2026-12-19T12:52:42+05:30"
+        }
+      ]
     },
     {
       "id": "garden-mood-film",
