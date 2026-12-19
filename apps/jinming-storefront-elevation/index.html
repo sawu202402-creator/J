@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>金鸣高定 · 旗舰店正立面全景还原</title>
-    <link rel="stylesheet" href="/apps/jinming-storefront-elevation/styles.css?v=1.1.0" />
+    <link rel="stylesheet" href="/apps/jinming-storefront-elevation/styles.css?v=1.2.0" />
 </head>
 <body>
     <div class="app-shell">
@@ -14,8 +14,8 @@
                 <h1 class="title">金鸣高定 · 旗舰店正立面全景真实还原</h1>
             </div>
             <div class="topbar-actions">
-                <a id="downloadCurrentBtn" class="btn-gold" href="/apps/jinming-storefront-elevation/assets/master_01_full_top_4x3_4k.jpg" download="金鸣高定_店铺完整含顶部正立面_01_4K主推版.jpg">
-                    下载当前 4K 完整正立面原图
+                <a id="downloadCurrentBtn" class="btn-gold" href="/apps/jinming-storefront-elevation/assets/master_01_standalone_4x3_4k.jpg" download="金鸣高定_独栋纯净正立面含中央大吊灯_01_4x3_4K主推版.jpg">
+                    下载当前 4K 独栋正立面原图
                 </a>
             </div>
         </header>
@@ -24,7 +24,7 @@
             <div id="editionTabs" class="edition-tabs" role="tablist"></div>
             <div class="mode-pills" role="group" aria-label="检视模式">
                 <button id="modeInspectBtn" class="mode-pill is-active" type="button">全景与局部放大</button>
-                <button id="modeRefsBtn" class="mode-pill" type="button">六视角实拍原图核对</button>
+                <button id="modeRefsBtn" class="mode-pill" type="button">七视角实拍原图核对</button>
                 <button id="modeTunerBtn" class="mode-pill" type="button">光影微调导出</button>
             </div>
         </section>
@@ -35,31 +35,31 @@
                 <img
                     id="mainElevationImg"
                     class="elevation-img"
-                    src="/apps/jinming-storefront-elevation/assets/master_01_full_top_4x3_4k.jpg"
-                    alt="金鸣高定店铺含顶部完整正立面还原图"
+                    src="/apps/jinming-storefront-elevation/assets/master_01_standalone_4x3_4k.jpg"
+                    alt="金鸣高定独栋纯净正立面含一楼中央水晶大吊灯还原图"
                 />
             </div>
             <div class="bay-toolbar" role="group" aria-label="建筑开间局部放大">
-                <button class="bay-chip is-active" type="button" data-bay="full">完整含顶部正立面全景</button>
-                <button class="bay-chip" type="button" data-bay="topcrown">放大：新还原顶部大挑檐与上部楼体</button>
+                <button class="bay-chip is-active" type="button" data-bay="full">独栋纯净正立面全景</button>
+                <button class="bay-chip" type="button" data-bay="center">放大：一楼中央水晶大吊灯与旋转楼梯</button>
+                <button class="bay-chip" type="button" data-bay="topcrown">放大：纯净独栋顶部石材大挑檐</button>
                 <button class="bay-chip" type="button" data-bay="left">放大：左上角统一酒红半圆顶棚</button>
-                <button class="bay-chip" type="button" data-bay="center">放大：中央 JINMING 门头与旋转楼梯</button>
                 <button class="bay-chip" type="button" data-bay="right">放大：右侧「金 | 鸣 | 高 | 定」大橱窗间</button>
             </div>
         </section>
 
-        <!-- Stage 2: Side-by-Side Comparison with All 6 Multi-Angle Reference Photos -->
-        <section id="refsSection" class="hero-stage-card is-hidden" aria-label="六张多角度原图对照">
+        <!-- Stage 2: Side-by-Side Comparison with All 7 Multi-Angle Reference Photos -->
+        <section id="refsSection" class="hero-stage-card is-hidden" aria-label="七张多角度原图对照">
             <div class="refs-compare-head">
                 <div>
-                    <h2 class="section-title">六视角实拍素材（含顶部实拍图） vs 完整正立面全景对照</h2>
-                    <p class="section-sub">左侧为补全顶部挑檐并统一左右顶棚后的纯净正立面全景，右侧可切换核对您提供的 6 个原始拍摄角度细节。</p>
+                    <h2 class="section-title">七视角实拍素材（含顶部挑檐与一楼大吊灯实拍） vs 独栋正立面对照</h2>
+                    <p class="section-sub">左侧为去除后方楼体并新增一楼中央水晶大吊灯后的纯净独栋正立面，右侧可切换核对 7 个原始拍摄角度细节。</p>
                 </div>
             </div>
             <div class="refs-split-grid">
                 <figure class="compare-pane">
-                    <img id="refCompareMasterImg" src="/apps/jinming-storefront-elevation/assets/master_01_full_top_4x3_4k.jpg" alt="还原后正立面" />
-                    <figcaption>还原成片 · 完整顶部大檐口与左右顶棚统一正立面</figcaption>
+                    <img id="refCompareMasterImg" src="/apps/jinming-storefront-elevation/assets/master_01_standalone_4x3_4k.jpg" alt="还原后正立面" />
+                    <figcaption>还原成片 · 纯净独栋大檐口 & 一楼中央水晶大吊灯</figcaption>
                 </figure>
                 <div class="ref-selector-pane">
                     <figure class="compare-pane">
@@ -108,16 +108,16 @@
                 <p id="editionDesc" class="card-text"></p>
             </article>
             <article class="detail-card">
-                <h3 class="card-subheading">v1.1.0 顶部补全与顶棚统一核验清单</h3>
+                <h3 class="card-subheading">v1.2.0 纯净独栋与一楼中央大吊灯核验清单</h3>
                 <ul class="spec-list">
-                    <li><strong>顶部结构完整还原（按实拍顶部图）</strong>：完整做出两根四凹槽古典壁柱柱头、凸出主门头段多层石材挑出大檐口、左右两翼齐平挑檐线脚，以及裙楼上方对称延伸的欧式高层塔楼立面与自然天空。</li>
-                    <li><strong>左上与右上半圆顶棚 100% 统一</strong>：已将左上角二层阳台半圆形酒红顶棚改为与右上角完全一致的横向分幅无白边纯正酒红波浪边球形顶棚，左右二层视觉严整对称。</li>
-                    <li><strong>三开间门头与无遮挡街道保留</strong>：完整保留中央 <code>JINMING</code> 黑金雨棚、三联金拱玻璃门与旋转楼梯、左右一层 <code>M · 金 | 鸣 | 高 | 定</code> 斜坡雨棚与高定人台橱窗，零人物、零花篮纯净花岗岩步道。</li>
+                    <li><strong>彻底去除后方高层楼体（纯净独栋天际线）</strong>：已将裙楼顶部多层挑出石材大檐口、两翼挑檐与两侧端柱柱头后方的住宅高层楼体完全清除，呈现纯粹、庄重的独栋高定旗舰店天际轮廓。</li>
+                    <li><strong>一楼中央大厅法式水晶大吊灯还原</strong>：严格参照门厅实拍图，在一楼中央香槟金圆拱玻璃门内顶部还原多层同心圆雕花石膏灯盘与璀璨暖光多层欧式水晶大吊灯，与弧形铁艺旋转楼梯自然呼应。</li>
+                    <li><strong>左右半圆酒红顶棚统一与三开间完整保留</strong>：左上与右上二层半圆酒红顶棚保持 100% 一致，完整保留中央 <code>JINMING</code> 黑金雨棚及左右一层 <code>M · 金 | 鸣 | 高 | 定</code> 雨棚与高定橱窗。</li>
                 </ul>
             </article>
         </section>
     </div>
 
-    <script type="module" src="/apps/jinming-storefront-elevation/app.js?v=1.1.0"></script>
+    <script type="module" src="/apps/jinming-storefront-elevation/app.js?v=1.2.0"></script>
 </body>
 </html>

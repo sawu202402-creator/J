@@ -1,33 +1,33 @@
 const EDITIONS = [
     {
-        id: "full_top_4x3",
-        tabLabel: "01 · 含完整顶部大檐口标准版（4:3 · 4K 主推）",
-        badge: "v1.1.0 主推版 · 顶部完整补全 & 左右顶棚统一",
-        title: "01 · 完整裙楼多层挑檐与上部楼体正立面（4:3）",
+        id: "standalone_4x3",
+        tabLabel: "01 · 独栋纯净天空标准版（4:3 · 4K 主推）",
+        badge: "v1.2.0 主推版 · 已去后方楼体 & 新增一楼中央水晶大吊灯",
+        title: "01 · 纯净独栋裙楼大挑檐与一楼中央水晶大吊灯正立面（4:3）",
         aspect: "4x3",
-        file: "/apps/jinming-storefront-elevation/assets/master_01_full_top_4x3_4k.jpg",
-        downloadName: "金鸣高定_店铺完整含顶部正立面_01_4x3_4K主推版.jpg",
-        desc: "依据您补充的顶部实拍图向上完整延伸：完整还原两根四凹槽壁柱柱头、中央凸出多层欧式石材挑出大檐口、两翼水平檐线及上方对称延伸的高层古典立面与天空；同时已将左上角半圆形酒红顶棚修改为与右上角 100% 一致的款式。"
+        file: "/apps/jinming-storefront-elevation/assets/master_01_standalone_4x3_4k.jpg",
+        downloadName: "金鸣高定_独栋纯净正立面含中央大吊灯_01_4x3_4K主推版.jpg",
+        desc: "已彻底去除裙楼顶部大挑檐后方的高层住宅楼体，呈现纯净大气的独栋欧式高定旗舰店天际轮廓；同时严格参照您提供的门厅实拍图，在一楼中央圆拱玻璃门内还原同心圆雕花石膏灯盘与璀璨多层法式水晶大吊灯，并保持左上与右上半圆酒红顶棚 100% 统一。"
     },
     {
-        id: "widescreen_top_16x9",
-        tabLabel: "02 · 16:9 宽幅完整封顶檐口版（4K）",
-        badge: "4K 宽屏封顶版 · 16:9",
-        title: "02 · 16:9 宽幅裙楼大檐口封顶正立面",
+        id: "standalone_16x9",
+        tabLabel: "02 · 16:9 宽幅独栋封顶街景版（4K）",
+        badge: "4K 宽幅独栋版 · 16:9",
+        title: "02 · 16:9 宽幅独栋旗舰店正立面（无后方楼体 · 含中央大吊灯）",
         aspect: "16x9",
-        file: "/apps/jinming-storefront-elevation/assets/master_02_widescreen_top_16x9_4k.jpg",
-        downloadName: "金鸣高定_店铺完整含顶部正立面_02_16x9_4K宽幅版.jpg",
-        desc: "适合电脑宽屏横幅与宣传片头使用的 16:9 画幅版本：完整保留裙楼顶部多层挑出石材大檐口与上方建筑衔接，不裁切门头顶部，且左上与右上二层半圆酒红顶棚完全统一对称。"
+        file: "/apps/jinming-storefront-elevation/assets/master_02_standalone_16x9_4k.jpg",
+        downloadName: "金鸣高定_独栋纯净正立面含中央大吊灯_02_16x9_4K宽幅版.jpg",
+        desc: "适合电脑宽屏横幅、官网头图与品牌宣传片使用的 16:9 画幅版本：无后方高层楼体干扰，完整呈现独栋多层挑出石材大檐口、左右统一酒红半圆顶棚与一楼门厅中央璀璨水晶大吊灯。"
     },
     {
-        id: "vertical_tower_3x4",
-        tabLabel: "03 · 3:4 竖幅连同高耸塔楼全景版（4K）",
-        badge: "4K 整栋建筑气势竖版 · 3:4",
-        title: "03 · 3:4 竖幅旗舰裙楼与上部塔楼完整立面",
-        aspect: "3x4",
-        file: "/apps/jinming-storefront-elevation/assets/master_03_vertical_tower_3x4_4k.jpg",
-        downloadName: "金鸣高定_店铺完整含高耸塔楼正立面_03_3x4_4K竖幅版.jpg",
-        desc: "严格还原顶部实拍图中裙楼大檐口之上高耸延伸的整栋新古典主义高层塔楼气势，适合手机竖屏海报、品牌旗舰店整楼形象展示与高清印刷。"
+        id: "standalone_3x2",
+        tabLabel: "03 · 3:2 紧凑独栋门头精裁版（4K）",
+        badge: "4K 建筑精裁版 · 3:2",
+        title: "03 · 3:2 紧凑独栋三开间旗舰门头正立面（含中央大吊灯）",
+        aspect: "3x2",
+        file: "/apps/jinming-storefront-elevation/assets/master_03_standalone_3x2_4k.jpg",
+        downloadName: "金鸣高定_独栋纯净正立面含中央大吊灯_03_3x2_4K精裁版.jpg",
+        desc: "专为大幅建筑展板、画册印刷与提案汇报收紧天际留白的 3:2 黄金比例 4K 版本：聚焦三开间旗舰门面主体、纯净独栋挑檐天际线与一楼大厅中央水晶大吊灯细节。"
     }
 ];
 
@@ -60,7 +60,12 @@ const REFERENCES = [
     {
         id: "ref6",
         file: "/apps/jinming-storefront-elevation/assets/ref_06_top_actual.webp",
-        caption: "原图视角 6 · 补充顶部实拍图（多层凸出石材大挑檐、四凹槽柱头与上方高耸欧式塔楼）"
+        caption: "原图视角 6 · 补充顶部实拍图（多层凸出石材大挑檐与四凹槽古典柱头）"
+    },
+    {
+        id: "ref7",
+        file: "/apps/jinming-storefront-elevation/assets/ref_07_chandelier.webp",
+        caption: "原图视角 7 · 一楼中央玻璃拱门内同心圆石膏灯盘与多层欧式水晶大吊灯实拍图"
     }
 ];
 

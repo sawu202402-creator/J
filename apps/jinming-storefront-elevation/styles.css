@@ -186,6 +186,11 @@ html, body {
     aspect-ratio: 16 / 9;
 }
 
+.elevation-viewport[data-aspect="3x2"] {
+    max-width: 1180px;
+    aspect-ratio: 3 / 2;
+}
+
 .elevation-viewport[data-aspect="3x4"] {
     max-width: 680px;
     aspect-ratio: 3 / 4;
@@ -201,13 +206,13 @@ html, body {
 }
 
 .elevation-viewport[data-bay="topcrown"] .elevation-img {
-    transform-origin: 50% 16%;
+    transform-origin: 50% 15%;
     transform: scale(2.15);
 }
 
 .elevation-viewport[data-bay="center"] .elevation-img {
-    transform-origin: 50% 74%;
-    transform: scale(2.15);
+    transform-origin: 50% 76%;
+    transform: scale(2.45);
 }
 
 .elevation-viewport[data-bay="right"] .elevation-img {
@@ -297,7 +302,7 @@ html, body {
 
 .ref-thumbs-row {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 8px;
     margin-top: 10px;
 }
