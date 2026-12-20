@@ -75,14 +75,14 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "金鸣百年传承《心回家的路》（v2.8.2）：第八段最后 8 个镜头（切点 31–38：龙袍立领、祥云龙身、海水江崖珠绣摆、宫廷金冕、华服大秀亮相与官方『金鸣高级定制』篆印金标）已生成 3840×2160 真 4K UHD 超清原片，同时完整保留第十一段 4K 书写篇与第一至八段全部高定成片。",
+      "description": "金鸣百年传承《心回家的路》（v2.8.3）：第八段最后 8 个镜头（切点 31–38）100% 保持原版构图、圆弧轨迹与运镜零改动升级至 3840×2160 真 4K UHD 超清原片（同步升级 20s 完整第八段至高清母版），并完整收录第十一段 4K 书写篇及第一至八段全部高定成片。",
       "category": "ai-video",
       "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "2.8.2",
-      "updatedAt": "2026-12-20T07:20:28+05:30",
+      "version": "2.8.3",
+      "updatedAt": "2026-12-20T07:28:03+05:30",
       "versions": [
         {
           "version": "2.8.1",
