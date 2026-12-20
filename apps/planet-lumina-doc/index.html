@@ -4,26 +4,27 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b0d12" />
-    <title>jm · 心回家的路（新增第十一段 10s 百年传承书写篇 &amp; 第一至八段高定成片）</title>
-    <link rel="preload" as="image" href="/apps/planet-lumina-doc/assets/sec11_p1_dior.webp" />
+    <title>jm · 心回家的路（第八段最后8镜 3840×2160 真 4K 超清 &amp; 第十一段 4K &amp; 第一至八段全集）</title>
+    <link rel="preload" as="image" href="/apps/planet-lumina-doc/assets/sec8_last8_4k_poster.webp" />
     <link rel="stylesheet" href="/apps/planet-lumina-doc/styles.css" />
 </head>
 <body>
     <main class="doc-shell">
         <header class="doc-header">
             <div class="header-copy">
-                <div class="doc-eyebrow">金鸣服饰百年传承 · 第十一段已升级 3840×2160 真 4K 超清横屏成片 &amp; 第一至八段全集（v2.8.1）</div>
+                <div class="doc-eyebrow">金鸣服饰百年传承 · 第八段最后 8 个镜头（切点 31–38）3840×2160 真 4K 超清成片已就绪（v2.8.2）</div>
                 <h1 class="doc-title">jm ·《心回家的路》</h1>
                 <p class="doc-subtitle">
-                    全新升级<strong>第十一段（3840×2160 真 4K 超清 · 10.0 秒横屏 · 丁天惠主理人执笔书写与百年传承画外音）</strong>：基于 <strong>5.5K 超清去雾母版与 24fps 光流细节融合（100% 保持丁天惠原有脸型与神态不变，统一迪奥高定工坊 Kodak 500T 暖金窗光影调）</strong>；第 1 镜人物认真缓慢书写、<strong>镜头平稳向上慢移</strong>，自然叠化转换至第 2 镜<strong>笔尖在文稿上缓慢书写、镜头平稳向后拉远</strong>，配以温润百年传承画外音。
+                    全新生成<strong>第八段最后 8 个镜头（切点 31–38 · 3840×2160 真 4K UHD · 24fps · 5.83 秒）</strong>：基于 <strong>5.5K 超清高定母版与 24fps 双向光流高频细节融合</strong>，逐帧超清呈现「31 龙袍立领 → 32 祥云龙身 → 33 海水江崖珠绣摆 → 34 宫廷金冕 → 35 明黄祥龙华服重鼓亮相 → 36 宫廷光冕大秀全景 → 37 抗锯齿金弧凝印 → 38 官方原版『金鸣高级定制』篆印金标落定」，同时完整保留第十一段 4K 书写篇及第一至八段全部成片。
                 </p>
             </div>
             <div class="header-actions">
-                <button id="playSec11OnlyBtn" class="btn-primary" type="button">▶ 播放第十一段（4K 超清 · 10s 书写篇）</button>
-                <a id="downloadSec11DirectLink" class="btn-ghost is-active" href="/apps/planet-lumina-doc/assets/jm_section11_heritage_10s.mp4" download="jm_第十一段_丁天惠执笔书写与百年传承_4K超清横屏.mp4">⬇ 下载第十一段 4K 原片 (3840×2160 .mp4)</a>
-                <button id="playFullFilmBtn" class="btn-ghost" type="button">▶ 连播第一至八段总片（02:57）</button>
-                <button id="playSec8OnlyBtn" class="btn-ghost" type="button">▶ 第八段（20s 圆弧大片）</button>
-                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_section11_heritage_10s.mp4" download="jm_第十一段_丁天惠执笔书写与百年传承_4K超清横屏.mp4">下载当前选中段</a>
+                <button id="playSec8Last8Btn" class="btn-primary" type="button">▶ 播放第八段最后8镜（4K 超清 · 6s）</button>
+                <a id="downloadSec8Last8DirectLink" class="btn-ghost is-active" href="/apps/planet-lumina-doc/assets/jm_section8_last8_4k.mp4" download="jm_第八段最后8个镜头_切点31至38_3840x2160真4K超清.mp4">⬇ 下载第八段最后8镜 4K 原片 (3840×2160 .mp4)</a>
+                <button id="playSec11OnlyBtn" class="btn-ghost" type="button">▶ 第十一段（4K · 10s 书写篇）</button>
+                <button id="playSec8OnlyBtn" class="btn-ghost" type="button">▶ 第八段完整版（20s）</button>
+                <button id="playFullFilmBtn" class="btn-ghost" type="button">▶ 第一至八段总片（02:57）</button>
+                <a id="downloadChapterLink" class="btn-ghost" href="/apps/planet-lumina-doc/assets/jm_section8_last8_4k.mp4" download="jm_第八段最后8个镜头_切点31至38_3840x2160真4K超清.mp4">下载当前选中段</a>
             </div>
         </header>
 
@@ -35,8 +36,8 @@
                 <video
                     id="docVideo"
                     class="doc-video"
-                    src="/apps/planet-lumina-doc/assets/jm_section11_heritage_10s.mp4"
-                    poster="/apps/planet-lumina-doc/assets/sec11_p1_dior.webp"
+                    src="/apps/planet-lumina-doc/assets/jm_section8_last8_4k.mp4"
+                    poster="/apps/planet-lumina-doc/assets/sec8_last8_4k_poster.webp"
                     playsinline
                     preload="none"
                 ></video>
@@ -44,7 +45,7 @@
                 <div id="bigPlayOverlay" class="big-play-overlay">
                     <button class="cinema-launch-pill" type="button">
                         <span class="launch-triangle">▶</span>
-                        <span id="bigPlayPillText">点击有声播放第十一段 · 丁天惠执笔书写与百年传承（4K 超清 · 10秒横屏）</span>
+                        <span id="bigPlayPillText">点击有声播放第八段最后 8 个镜头 · 明黄祥龙华服大秀与金鸣金标（3840×2160 真 4K 超清）</span>
                     </button>
                 </div>
             </div>
@@ -59,7 +60,7 @@
                         <button id="playPauseBtn" class="btn-primary" type="button" style="padding:7px 16px;">▶ 播放</button>
                         <button id="restartBtn" class="btn-ghost" type="button">↺ 重播当前段</button>
                         <button id="muteBtn" class="btn-ghost" type="button">声音: 开</button>
-                        <span id="timeReadout" class="time-readout">第十一段 · 00:00 / 00:10</span>
+                        <span id="timeReadout" class="time-readout">第八段最后8镜（4K UHD） · 00:00 / 00:06</span>
                     </div>
                     <div class="ctrl-right">
                         <button id="fullscreenBtn" class="btn-ghost" type="button">全屏观影</button>
@@ -68,11 +69,11 @@
             </div>
         </section>
 
-        <!-- 10 Switchable Modes: Section 11 (10s) + Full 1-8 Master (02:57) + Section 8 .. Section 1 -->
-        <section aria-label="第十一段新片与全集分段检视">
+        <!-- 11 Switchable Modes: Section 8 Last 8 Shots 4K + Section 11 4K + Full 1-8 Master + Section 8 .. Section 1 -->
+        <section aria-label="第八段最后8镜4K与全集分段检视">
             <div class="section-head" style="margin-bottom: 12px;">
-                <h2>第十一段新片与第一至八段全集检视</h2>
-                <span class="section-hint">默认加载最新「第十一段 · 10秒横屏百年传承书写篇」；点击任意卡片可随时切换观看第一至八段总成片或各独立分集</span>
+                <h2>第八段最后 8 镜（4K UHD）、第十一段（4K UHD）与第一至八段全集检视</h2>
+                <span class="section-hint">默认加载最新「第八段最后 8 个镜头 · 3840×2160 真 4K 超清原片」；点击任意卡片可随时切换第十一段 4K、第一至八段总成片或各独立分集</span>
             </div>
             <div id="chaptersGrid" class="chapters-grid is-seven-cols"></div>
         </section>

@@ -1,10 +1,30 @@
 /**
  * apps/planet-lumina-doc/app.js
- * jm ·《心回家的路》（新增第十一段 10s 横屏丁天惠书写传承篇 & 第一至八段全集 v2.8.0）
+ * jm ·《心回家的路》（第八段最后8镜 3840×2160 真 4K 超清 & 第十一段 4K & 第一至八段全集 v2.8.2）
  */
 const CLIPS = [
     {
         index: 0,
+        durationSec: 6,
+        badge: "第八段最后8镜 · 4K UHD",
+        title: "第八段最后 8 镜 · 华服大秀与金鸣金标（4K UHD）",
+        lens: "3840×2160 真 4K 超清 · 切点 31–38（140 帧 @ 24fps） · 5.5K 母版双向光流细节融合 + 100% 官方原版篆印金标",
+        videoUrl: "/apps/planet-lumina-doc/assets/jm_section8_last8_4k.mp4",
+        posterUrl: "/apps/planet-lumina-doc/assets/sec8_last8_4k_poster.webp",
+        downloadName: "jm_第八段最后8个镜头_切点31至38_3840x2160真4K超清.mp4",
+        quote: "第八段压轴 8 镜（切点 31–38）升级 3840×2160 真 4K 超清：从明黄龙袍立领盘扣、五彩祥云盘龙腰身、海水江崖同心珠绣鱼尾摆、宫廷金冕剪影，到 T 台重鼓真动态亮相与官方「金鸣高级定制」篆印金标编钟落定。",
+        scriptInfo: `【第八段最后 8 个镜头独立 4K 母版 · 3840×2160 真 4K UHD · 5.83 秒（140 帧 @ 24fps · 对应第八段 14.17s–20.00s）】
+00.00 - 00.33s [切点 31 · 8 帧 · 5.5K→4K] 龙袍立领 —— 明黄祥龙织锦高立领与三枚手工一字金盘扣微距，桑蚕丝斜纹与盘金绣丝纤毫毕现
+00.33 - 00.67s [切点 32 · 8 帧 · 5.5K→4K] 祥云龙身 —— 礼服收腰银金盘龙鳞片与五彩祥云重工刺绣沿圆弧舒展
+00.67 - 01.00s [切点 33 · 8 帧 · 5.5K→4K] 海水江崖摆 —— 裙摆数百颗金钻珠片构成的同心圆弧海水江崖鱼尾波浪微距
+01.00 - 01.33s [切点 34 · 8 帧 · 5.5K→4K] 宫廷金冕 —— 黑金秀场鎏金圆弧光冕逆光剪影与浮金微尘蓄力
+01.33 - 02.42s [切点 35 · 26 帧 · 5.5K+24fps 光流融合] 华服亮相 —— 100% 锁脸超清呈现模特身着明黄祥龙礼服配粉流苏耳饰重鼓半身亮相
+02.42 - 03.83s [切点 36 · 34 帧 · 5.5K+24fps 光流融合] 大秀全景 —— 双层雕花鎏金圆拱光冕下黑金镜面 T 台全身鱼尾礼服大秀动态
+03.83 - 04.58s [切点 37 · 18 帧 · 原生 4K 浮点抗锯齿] 金弧凝印 —— 四道丝滑无锯齿鎏金圆弧光轨向中心动态收拢凝成方形篆印
+04.58 - 05.83s [切点 38 · 30 帧 · 100% 官方原版 4K 精锐] 金鸣金标 —— 100% 原版「金鸣高级定制」方形回纹篆印与金属浮雕标准字伴随故宫编钟庄严落定`
+    },
+    {
+        index: 1,
         durationSec: 10,
         badge: "第十一段 · 4K 超清 10s",
         title: "第十一段 · 丁天惠执笔书写与百年传承（4K UHD）",
@@ -24,7 +44,7 @@ const CLIPS = [
   “各位亲爱的朋友们，大家好，我是金鸣服饰主理人丁天惠，今天，想和大家聊聊，属于金鸣服饰，跨越近百年、代代传承的故事。”`
     },
     {
-        index: 1,
+        index: 2,
         durationSec: 177,
         badge: "第一至八段完整片 · 02:57",
         title: "《心回家的路》第一至八段总成片",
@@ -44,7 +64,7 @@ const CLIPS = [
 02:37.4 - 02:57.4  [第八段 · 20.0 秒 38 切点 Claude Opus 5.5 圆弧视觉语法 · 宫廷新中式非遗高定宣传片]`
     },
     {
-        index: 2,
+        index: 3,
         durationSec: 20,
         badge: "第八段 · 20s 38切点",
         title: "第八段 · 宫廷非遗圆弧高定宣传片",
@@ -61,7 +81,7 @@ const CLIPS = [
 15.50 - 20.00s [第五幕 · 4 切点华彩终章] 35 明黄祥龙礼服半身重鼓亮相(1.08s) → 36 宫廷光冕 T 台全身鱼尾大秀(1.42s) → 37 金丝圆弧收拢化印(0.75s) → 38「金鸣高级定制」官方篆印金标编钟落定(1.25s)`
     },
     {
-        index: 3,
+        index: 4,
         durationSec: 18,
         badge: "第七段 · 18s",
         title: "第七段 · 客户华服写字与揽镜自赏篇",
@@ -76,7 +96,7 @@ const CLIPS = [
 第 3 镜（00:11.5 - 00:18.4）：静室立镜 · 金回纹旗袍揽镜自赏 —— 复古手推波纹盘发配深黑棕暗纹织锦金回纹立领旗袍，越肩柔焦推进红木穿衣镜，纱帘暖阳下镜中佳人会心浅笑自赏。`
     },
     {
-        index: 4,
+        index: 5,
         durationSec: 41,
         badge: "第六段 · 41s",
         title: "第六段 · 纯中式客户动态与茶席雅集篇",
@@ -91,7 +111,7 @@ const CLIPS = [
 第 11 镜（00:34.7 - 00:41.5 · 结尾新增）：金鸣中式茶室家人雅集欢聚 —— 三盏红流苏荷瓣吊灯与竹帘圆拱下，十余位身着金鸣华服的家人围坐长茶席欢聚、贴心整理鬓发，镜头一镜到底向前温暖推进。`
     },
     {
-        index: 5,
+        index: 6,
         durationSec: 22,
         badge: "第五段 · 22s",
         title: "第五段 · 量体·打版·缝制·手工四道工序篇",
@@ -104,7 +124,7 @@ const CLIPS = [
 量体（藏青梅花旗袍与唐装师父软尺量臂） → 打版（人台宝蓝褶裥胚布珠针定版） → 缝制（白衬衫匠人稳推正红重缎正向过针） → 手工（红底繁花立领以下捻粉丝线打结收剪）。`
     },
     {
-        index: 6,
+        index: 7,
         durationSec: 21,
         badge: "第四段 · 21s",
         title: "第四段 · 满架客订纸版与中文木牌面料篇",
@@ -117,7 +137,7 @@ const CLIPS = [
 4K 60fps 实拍客订纸版长廊 → 双层满墙客订牛皮纸版 → 极简净空裁剪大厅 → 纯中文木牌胡桃木高定面料柜（「桑蚕重缎」「织金云锦」「真丝香云纱」）。`
     },
     {
-        index: 7,
+        index: 8,
         durationSec: 14,
         badge: "第三段 · 14s",
         title: "第三段 · 迪奥高定工坊微距手工篇",
@@ -130,7 +150,7 @@ const CLIPS = [
 手工珠绣穿针 → 斜侧云肩织金花边（去重倒放） → 正面针脚高频缝合与红蓝织金面料微移推进。`
     },
     {
-        index: 8,
+        index: 9,
         durationSec: 20,
         badge: "第二段 · 20s",
         title: "第二段 · 黄鹤楼至胭脂路金鸣服饰",
@@ -143,7 +163,7 @@ const CLIPS = [
 黄鹤楼晨雾金晖大景 → 俯转至脚下胭脂路路口推进 → 推近至美化后的金鸣服饰旗袍女性门头。`
     },
     {
-        index: 9,
+        index: 10,
         durationSec: 27,
         badge: "第一段 · 27s",
         title: "第一段 · 开篇与 43 年初心致辞",
@@ -178,6 +198,7 @@ class JinmingPreviewCinema {
         this.promptCodeBox = document.getElementById("promptCodeBox");
         this.chaptersGrid = document.getElementById("chaptersGrid");
 
+        this.playSec8Last8Btn = document.getElementById("playSec8Last8Btn");
         this.playSec11OnlyBtn = document.getElementById("playSec11OnlyBtn");
         this.playFullFilmBtn = document.getElementById("playFullFilmBtn");
         this.playSec8OnlyBtn = document.getElementById("playSec8OnlyBtn");
@@ -235,37 +256,44 @@ class JinmingPreviewCinema {
         this.video.addEventListener("click", togglePlay);
         this.playPauseBtn.addEventListener("click", togglePlay);
 
+        if (this.playSec8Last8Btn) {
+            this.playSec8Last8Btn.addEventListener("click", () => {
+                this.selectClip(0, true);
+                this.video.currentTime = 0;
+            });
+        }
+
         if (this.playSec11OnlyBtn) {
             this.playSec11OnlyBtn.addEventListener("click", () => {
-                this.selectClip(0, true);
+                this.selectClip(1, true);
                 this.video.currentTime = 0;
             });
         }
 
         if (this.playFullFilmBtn) {
             this.playFullFilmBtn.addEventListener("click", () => {
-                this.selectClip(1, true);
+                this.selectClip(2, true);
                 this.video.currentTime = 0;
             });
         }
 
         if (this.playSec8OnlyBtn) {
             this.playSec8OnlyBtn.addEventListener("click", () => {
-                this.selectClip(2, true);
+                this.selectClip(3, true);
                 this.video.currentTime = 0;
             });
         }
 
         if (this.playSec7OnlyBtn) {
             this.playSec7OnlyBtn.addEventListener("click", () => {
-                this.selectClip(3, true);
+                this.selectClip(4, true);
                 this.video.currentTime = 0;
             });
         }
 
         if (this.playSec6OnlyBtn) {
             this.playSec6OnlyBtn.addEventListener("click", () => {
-                this.selectClip(4, true);
+                this.selectClip(5, true);
                 this.video.currentTime = 0;
             });
         }
