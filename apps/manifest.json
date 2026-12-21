@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "jinming-founder-voice",
+      "title": "金鸣43年致辞 · 丁天惠原声配音",
+      "description": "提取参考视频一中丁天惠女士的真实原声音色、亲切武汉普通话共鸣与舒缓语速，一字不差完成 460 字《金鸣 43 年致辞》全文朗读（总时长 02:02，约 2 分钟），提供无损 WAV 纯净干音、高清 MP3、温情弦乐配乐混音版及精准时间轴 SRT 字幕一键下载与逐段点播试听。",
+      "category": "ai-video",
+      "categoryLabel": "AI 原声配音",
+      "icon": "声",
+      "cover": "/apps/jinming-founder-voice/assets/cover.webp",
+      "entry": "/apps/jinming-founder-voice/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-21T11:21:18+05:30",
+      "versions": []
+    },
+    {
       "id": "jinming-storefront-elevation",
       "title": "金鸣高定 · 旗舰店正立面全景还原",
       "description": "融合 7 个实拍角度完整还原金鸣高定（JINMING）独栋三开间旗舰店正立面 4K 全景图（v1.2.0）：彻底去除顶部多层石材大挑檐后方的高层住宅楼体，呈现纯净大气的独栋欧式高定旗舰店天际线；严格参照门厅实拍图在一楼中央圆拱玻璃门内还原同心圆雕花石膏灯盘与璀璨多层法式水晶大吊灯，并保持左上与右上二层半圆酒红顶棚 100% 统一；提供 4:3 标准主推版、16:9 宽幅街景版与 3:2 紧凑建筑精裁版共 3 款 4K 成片与一键下载。",

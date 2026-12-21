@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0b0c10" />
+    <title>金鸣43年致辞 · 丁天惠原声复刻配音工作台（约 2 分钟 · 460 字）</title>
+    <link rel="stylesheet" href="/apps/jinming-founder-voice/styles.css" />
+</head>
+<body>
+    <main class="studio-shell">
+        <header class="studio-header">
+            <div>
+                <div class="eyebrow-row">
+                    <span class="badge-gold">丁天惠原声 1:1 音色与语速复刻</span>
+                    <span class="badge-meta" id="headerMetaBadge">全文 460 字 · 时长约 02:01 · 语速与参考视频一致</span>
+                </div>
+                <h1 class="studio-title">金鸣 43 年致辞 · 丁天惠原声朗读配音</h1>
+                <p class="studio-desc">
+                    严格提取<strong>参考视频一（丁天惠女士拜年原声）</strong>的真实声带共鸣、亲切武汉普通话韵味与舒缓停顿节奏，完成 460 字品牌故事全文朗读（总时长约 <strong>2 分钟</strong>，纯干音无底噪）。提供<strong>无损 WAV 干音、高清 MP3 干音、温情配乐混音版及精准时间轴 SRT 字幕</strong>一键下载，可直接拖入剪映 / Premiere / Final Cut 成片时间线。
+                </p>
+            </div>
+
+            <div class="download-bar">
+                <a class="btn btn-gold" href="/apps/jinming-founder-voice/assets/ding_tianhui_43yr_dry_master.wav" download="丁天惠原声朗读_金鸣43年致辞_纯净干音无损版.wav">⬇ 下载纯净人声干音 (.WAV 无损剪辑版)</a>
+                <a class="btn btn-outline" href="/apps/jinming-founder-voice/assets/ding_tianhui_43yr_dry_master.mp3" download="丁天惠原声朗读_金鸣43年致辞_纯净干音高清版.mp3">⬇ 下载纯净人声 (.MP3 通用版)</a>
+                <a class="btn btn-ghost" href="/apps/jinming-founder-voice/assets/ding_tianhui_43yr_warm_bgm.mp3" download="丁天惠原声朗读_金鸣43年致辞_温情弦乐配乐版.mp3">⬇ 下载温情配乐混音版 (.MP3)</a>
+                <a class="btn btn-ghost" href="/apps/jinming-founder-voice/assets/ding_tianhui_43yr_subtitles.srt" download="丁天惠原声朗读_金鸣43年致辞_精准字幕.srt">⬇ 下载同步时间轴字幕 (.SRT)</a>
+            </div>
+        </header>
+
+        <section class="workspace-grid" aria-label="原声配音试听与参考视频对照">
+            <div class="player-panel">
+                <div class="panel-head">
+                    <h2 class="panel-title">主配音试听舱</h2>
+                    <span class="panel-hint">点击声波条或下方任意段落卡片即可精准跳转试听</span>
+                </div>
+
+                <div class="mode-tabs" role="tablist">
+                    <button id="tabDryBtn" class="mode-tab is-active" type="button">
+                        <span class="mode-tab-title">🎙 纯净人声干音版（剪辑专用）</span>
+                        <span class="mode-tab-sub">零背景音乐 · 100% 丁天惠原声复刻 · 约 2 分钟</span>
+                    </button>
+                    <button id="tabBgmBtn" class="mode-tab" type="button">
+                        <span class="mode-tab-title">🎻 温情大提琴钢琴配乐版（成片氛围预览）</span>
+                        <span class="mode-tab-sub">人声干音 + 柔和五声弦乐铺底 · 可直接预览纪录片质感</span>
+                    </button>
+                </div>
+
+                <div class="wave-stage">
+                    <canvas id="waveCanvas" class="wave-canvas" width="900" height="140" aria-label="音频声波进度条"></canvas>
+                    <div id="liveCaptionBox" class="live-caption-box">点击「▶ 播放配音」开始试听：各位金鸣的家人，大家好，我是丁天惠……</div>
+                </div>
+
+                <audio id="voiceAudio" src="/apps/jinming-founder-voice/assets/ding_tianhui_43yr_dry_master.mp3" preload="metadata"></audio>
+
+                <div class="transport-row">
+                    <div class="transport-left">
+                        <button id="playPauseBtn" class="btn btn-gold" type="button">▶ 播放配音</button>
+                        <button id="restartBtn" class="btn btn-ghost" type="button">↺ 从头重播</button>
+                        <span id="timeReadout" class="time-pill">00:00 / 02:01</span>
+                    </div>
+                    <div class="transport-right">
+                        <span class="panel-hint">微调试听语速：</span>
+                        <div class="speed-group" id="speedGroup">
+                            <button class="speed-btn" data-rate="0.92" type="button">0.92x</button>
+                            <button class="speed-btn" data-rate="0.96" type="button">0.96x</button>
+                            <button class="speed-btn is-active" data-rate="1.0" type="button">1.0x 原速</button>
+                            <button class="speed-btn" data-rate="1.05" type="button">1.05x</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="side-panel" aria-label="参考视频一音色语速对照">
+                <div class="panel-head">
+                    <h2 class="panel-title">参考视频一 · 原声对照</h2>
+                    <span class="panel-hint">丁天惠女士原声样本</span>
+                </div>
+                <div class="ref-video-box">
+                    <video
+                        id="refVideo"
+                        class="ref-video"
+                        src="/apps/jinming-founder-voice/assets/ref_video1_1583.mp4"
+                        controls
+                        playsinline
+                        preload="none"
+                    ></video>
+                </div>
+                <ul class="spec-list">
+                    <li><span>参考人声来源</span><strong>视频一（丁天惠创始人原声）</strong></li>
+                    <li><span>朗读字数</span><strong>460 字（一字不改）</strong></li>
+                    <li><span>成片总时长</span><strong id="specDurationText">02:01（约 2 分钟）</strong></li>
+                    <li><span>音高共鸣匹配</span><strong>F0 ≈ 211 Hz（温润亲切原声）</strong></li>
+                    <li><span>交付文件格式</span><strong>WAV 无损 + MP3 + SRT 字幕</strong></li>
+                </ul>
+            </aside>
+        </section>
+
+        <section class="script-panel" aria-label="460字逐段同步点播文稿">
+            <div class="panel-head">
+                <h2 class="panel-title">全文 12 节时间轴点播校对（点击任意段落即刻跳播）</h2>
+                <span class="panel-hint">已严格逐字校对「吕鸿发裁记」「吕仁民」「胭脂路」「香云纱、缂丝、云锦、宋锦」「方勤先生」「国家宝藏」等专有名词发音</span>
+            </div>
+            <div id="segmentsGrid" class="segments-list"></div>
+        </section>
+    </main>
+
+    <script type="module" src="/apps/jinming-founder-voice/app.js"></script>
+</body>
+</html>
