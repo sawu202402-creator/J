@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "jinming-homeward-43yr",
+      "title": "金鸣43年 · 回家的路",
+      "description": "按长篇口述文稿与分镜提示打造 1920×1080（24fps · 06:52）16 幕武汉年代复原纪实大片：涵盖黄鹤楼下 9 平米街口老店、1930 年代粮道街吕鸿发裁记、1986 大雪案板下五岁吕晶嬉笑、夫妻骑摩托车飞驰长江一桥、石奶奶团花全家福、年前叠衣相赠女孩、巴黎杜乐丽花园展及汉街二层金鸣生活馆，全程由丁天惠原声音色朗读并配同步字幕与温情弦乐。",
+      "category": "ai-video",
+      "categoryLabel": "口述纪实大片",
+      "icon": "归",
+      "cover": "/apps/jinming-homeward-43yr/assets/cover.webp",
+      "entry": "/apps/jinming-homeward-43yr/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-25T16:13:46+05:30",
+      "versions": []
+    },
+    {
       "id": "jinming-founder-voice",
       "title": "金鸣43年致辞 · 丁天惠原声配音",
       "description": "将 460 字《金鸣 43 年致辞》转化为 1920×1080（24fps · 02:02）东方高定宋刻文字图像视频（v1.1.0）：20 幕思源宋体象牙白与香槟鎏金文字逐行呼吸渐显，与丁天惠女士原声复刻配音毫秒级同步；提供「黑金高定雅韵配乐视频版」与「纯黑底干音文字视频版（剪映/PR滤色直用）」双 MP4 及 WAV/MP3/SRT 一键下载。",

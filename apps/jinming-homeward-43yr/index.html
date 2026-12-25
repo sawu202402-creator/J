@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0b0f" />
+    <title>金鸣43年 · 回家的路（丁天惠原声口述 × 16幕年代复原纪实大片）</title>
+    <link rel="preload" as="image" href="/apps/jinming-homeward-43yr/assets/cover.webp" />
+    <link rel="stylesheet" href="/apps/jinming-homeward-43yr/styles.css" />
+</head>
+<body>
+    <main class="doc-shell">
+        <header class="hero-header">
+            <div>
+                <div class="eyebrow-row">
+                    <span class="badge-gold">文字转纪实画面 · 16 幕武汉年代复原 × 丁天惠原声朗读</span>
+                    <span class="badge-meta" id="heroMetaBadge">1920×1080 Full HD · 24fps · 含同步字幕与温情弦乐</span>
+                </div>
+                <h1 class="hero-title">金鸣 43 年 ·《回家的路》口述纪实成片</h1>
+                <p class="hero-desc">
+                    严格按照您提供的长篇口述文稿及全部画面分镜提示（<strong>「天惠凝望背影」「汉街店与胭脂路店」「工厂车位与板房」「黄鹤楼下9平米老裁缝店」「1930年代粮道街吕鸿发裁记」「1986大雪街角案板下5岁吕晶嬉笑」「夫妻骑摩托车飞驰长江一桥」「石奶奶团花全家福」「年前午后叠衣相赠女孩」「法国归来与驻外大使华服」「蛾子姐四十年同行与婉拒办厂」「胭脂路二层小洋楼」「巴黎杜乐丽花园展」「汉街二层金鸣生活馆」</strong>），生成 16 幕 1080p 时代电影画面，并由<strong>丁天惠女士原声音色</strong>完整朗读（已贴心润色草稿中的未完括号与年份占位，后续可随时增删定稿）。
+                </p>
+            </div>
+
+            <div class="action-bar">
+                <a class="btn btn-gold" href="/apps/jinming-homeward-43yr/assets/jinming_homeward_43yr_film.mp4" download="金鸣43年_回家的路_丁天惠原声口述纪实大片_1080p.mp4">⬇ 下载 1080p 完整纪实视频 (.MP4)</a>
+                <a class="btn btn-outline" href="/apps/jinming-homeward-43yr/assets/homeward43_voice_dry.mp3" download="金鸣43年_回家的路_丁天惠纯净人声干音.mp3">⬇ 下载丁天惠纯净人声干音 (.MP3)</a>
+                <a class="btn btn-ghost" href="/apps/jinming-homeward-43yr/assets/homeward43_subtitles.srt" download="金鸣43年_回家的路_全片时间轴字幕.srt">⬇ 下载同步字幕 (.SRT)</a>
+                <button id="copyPolishedScriptBtn" class="btn btn-ghost" type="button">📋 复制润色后口播全文</button>
+            </div>
+        </header>
+
+        <section class="cinema-panel" aria-label="金鸣43年回家的路主放映厅">
+            <div class="panel-head">
+                <h2 class="panel-title">1920×1080 纪实成片主放映厅</h2>
+                <span class="panel-hint">点击声波进度条或下方任意一幕分镜图即可直接跳至对应故事章节</span>
+            </div>
+
+            <div id="videoViewport" class="video-viewport">
+                <video
+                    id="homewardVideo"
+                    class="film-video"
+                    src="/apps/jinming-homeward-43yr/assets/jinming_homeward_43yr_film.mp4"
+                    poster="/apps/jinming-homeward-43yr/assets/cover.webp"
+                    playsinline
+                    preload="none"
+                ></video>
+                <div id="playOverlay" class="play-overlay">
+                    <button class="play-pill" type="button">
+                        <span>▶</span>
+                        <span id="playPillLabel">点击有声播放 · 金鸣 43 年《回家的路》纪实大片</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="wave-wrap">
+                <canvas id="waveCanvas" class="wave-canvas" width="960" height="84" aria-label="全片声波进度条"></canvas>
+            </div>
+
+            <div class="controls-bar">
+                <div class="ctrl-group">
+                    <button id="playPauseBtn" class="btn btn-gold" type="button">▶ 播放全片</button>
+                    <button id="restartBtn" class="btn btn-ghost" type="button">↺ 从头播放</button>
+                    <button id="fullscreenBtn" class="btn btn-ghost" type="button">全屏观影</button>
+                    <span id="timeReadout" class="time-pill">00:00 / 06:30</span>
+                </div>
+                <div class="ctrl-group">
+                    <span class="panel-hint">播放语速：</span>
+                    <div id="speedGroup" class="speed-pills">
+                        <button class="speed-btn" data-rate="0.95" type="button">0.95x</button>
+                        <button class="speed-btn is-active" data-rate="1.0" type="button">1.0x 原速</button>
+                        <button class="speed-btn" data-rate="1.06" type="button">1.06x</button>
+                        <button class="speed-btn" data-rate="1.12" type="button">1.12x</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="storyboard-panel" aria-label="16幕年代复原分镜画廊与润色口播稿">
+            <div class="panel-head">
+                <h2 class="panel-title">全片 16 幕「文字转图像」分镜画廊 &amp; 口播润色对照（点击卡片即刻跳播）</h2>
+                <span class="panel-hint">每张分镜图均可独立下载；凡原稿标注“未完成 / 20XX年 / 没写完”处均已做自然口播过渡并标明提示</span>
+            </div>
+            <div id="scenesGrid" class="scenes-grid"></div>
+        </section>
+    </main>
+
+    <script type="module" src="/apps/jinming-homeward-43yr/app.js"></script>
+</body>
+</html>
