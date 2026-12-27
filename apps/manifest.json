@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "jinming-dior-opening",
+      "title": "金鸣开场大片 · 迪奥工坊4K精修",
+      "description": "将 4 段苍柏园 4K 实拍原片彻底剥离现场杂音与花絮，以迪奥高定工坊 Kodak 250D 暖金回忆胶片调色、24fps 双向光流慢镜与 6 幕故事感记忆柔光转场精剪成片（3840×2160 真 4K · 00:54），配以情绪沉静平稳的 180 字/分钟女性融合声线旁白、大提琴毡音钢琴及双版本（含字幕成片版 / 无字剪辑净版）下载。",
+      "category": "ai-video",
+      "categoryLabel": "4K 开场精修",
+      "icon": "序",
+      "cover": "/apps/jinming-dior-opening/assets/cover.webp",
+      "entry": "/apps/jinming-dior-opening/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-27T09:30:55+05:30",
+      "versions": []
+    },
+    {
       "id": "jinming-homeward-43yr",
       "title": "金鸣43年 · 回家的路",
       "description": "按长篇口述文稿与分镜提示打造 1920×1080（24fps · 06:52）16 幕武汉年代复原纪实大片：涵盖黄鹤楼下 9 平米街口老店、1930 年代粮道街吕鸿发裁记、1986 大雪案板下五岁吕晶嬉笑、夫妻骑摩托车飞驰长江一桥、石奶奶团花全家福、年前叠衣相赠女孩、巴黎杜乐丽花园展及汉街二层金鸣生活馆，全程由丁天惠原声音色朗读并配同步字幕与温情弦乐。",
