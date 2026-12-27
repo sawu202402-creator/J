@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#0a0b0e" />
+    <title>金鸣开场与日拱一卒篇 · 迪奥工坊回忆叙事成片（v1.1.0）</title>
+    <link rel="preload" as="image" href="/apps/jinming-dior-opening/assets/part2_poster.webp" />
+    <link rel="stylesheet" href="/apps/jinming-dior-opening/styles.css" />
+</head>
+<body>
+    <main class="open-shell">
+        <header class="open-header">
+            <div>
+                <div class="eyebrow-row">
+                    <span class="badge-gold">新增第二段「日拱一卒的43年」+ 一二段无缝连播版（v1.1.0）</span>
+                    <span class="badge-meta" id="headerMetaBadge">统一女性融合声线 · 精准 180 字/分钟沉静语速 · 迪奥工坊 Kodak 250D 回忆影调</span>
+                </div>
+                <h1 class="open-title">金鸣 43 年 ·《心回家的路》开场序章 &amp; 日拱一卒篇</h1>
+                <p class="open-desc">
+                    延续第一段<strong>迪奥工坊 Kodak 250D 回忆胶片影调、1.3s 暖金柔光故事转场与同一位成熟女性融合声线（精准 180.1 字/分钟沉静叙事）</strong>，全新完成<strong>第二段《日拱一卒的 43 年》（01:42）</strong>：将金鸣真实双店（汉街店与胭脂路店）、28 位老师傅量体打版、满墙客订纸版板房、客户婚嫁华服与家人茶席、微距手工珠绣走针，以及丁天惠窗前专注书写与夕阳凝望背影无缝交织；并同步生成<strong>第一+二段连贯总片（02:35）</strong>供您一键下载或继续向后拼接收尾。
+                </p>
+            </div>
+
+            <div class="action-bar">
+                <a class="btn btn-gold" href="/apps/jinming-dior-opening/assets/jinming_dior_part2_180cpm.mp4" download="金鸣43年_第二段_日拱一卒篇_180字每分女性融合声线_含字幕.mp4">⬇ 下载第二段成片 (.MP4 01:42)</a>
+                <a class="btn btn-outline" href="/apps/jinming-dior-opening/assets/jinming_dior_part1_2_combined.mp4" download="金鸣43年_第一加二段连贯总片_苍柏园开场至日拱一卒_02m35s.mp4">⬇ 下载第一+二段连播总片 (.MP4 02:35)</a>
+                <a class="btn btn-ghost" href="/apps/jinming-dior-opening/assets/part2_female_blend_180cpm.mp3" download="金鸣43年_第二段旁白_女性融合声线_180字每分_纯净干音.mp3">⬇ 第二段旁白干音 (.MP3)</a>
+                <a class="btn btn-ghost" href="/apps/jinming-dior-opening/assets/part2_subtitles.srt" download="金鸣43年_第二段同步字幕.srt">⬇ 第二段字幕 (.SRT)</a>
+                <a class="btn btn-ghost" href="/apps/jinming-dior-opening/assets/jinming_dior_opening_4k_master.mp4" download="金鸣43年_第一段苍柏园开场_4K超清含字幕版.mp4">⬇ 第一段 4K 开场 (.MP4)</a>
+                <a id="dynamicCurrentDownloadLink" class="btn btn-ghost" href="/apps/jinming-dior-opening/assets/jinming_dior_part2_clean_hd.mp4" download="金鸣43年_第二段_无字幕纯净画面加配音剪辑版.mp4">⬇ 第二段无字净版 (.MP4)</a>
+            </div>
+        </header>
+
+        <section class="panel-card" aria-label="迪奥工坊主放映厅">
+            <div class="panel-head">
+                <h2 class="panel-title">迪奥工坊回忆叙事主放映厅（默认播放最新「第二段 · 日拱一卒篇」）</h2>
+                <span class="panel-hint">支持「第二段独立片」「第一+二段连播总片」「第一段 4K 开场」与「第二段无字净版」一键切换</span>
+            </div>
+
+            <div class="edition-tabs" role="tablist">
+                <button id="tabPart2Btn" class="edition-tab is-active" type="button">
+                    <span class="edition-tab-title">🎬 第二段 · 日拱一卒的43年（最新）</span>
+                    <span class="edition-tab-sub">01:42 · 180字/分女性融合声线 + 金鸣真实双店工坊客户画面</span>
+                </button>
+                <button id="tabCombinedBtn" class="edition-tab" type="button">
+                    <span class="edition-tab-title">🎞 第一+二段无缝连播总片</span>
+                    <span class="edition-tab-sub">02:35 · 苍柏园寻归开场 + 日拱一卒43年一气呵成</span>
+                </button>
+                <button id="tabPart1Btn" class="edition-tab" type="button">
+                    <span class="edition-tab-title">🌿 第一段 · 苍柏园开场（4K UHD）</span>
+                    <span class="edition-tab-sub">00:54 · 3840×2160 真 4K 去原声慢镜回忆序章</span>
+                </button>
+                <button id="tabPart2CleanBtn" class="edition-tab" type="button">
+                    <span class="edition-tab-title">✂ 第二段 · 无字幕纯净剪辑版</span>
+                    <span class="edition-tab-sub">01:42 · 含180字/分女声与配乐 · 画面零字幕方便自由加字</span>
+                </button>
+            </div>
+
+            <div id="videoViewport" class="video-viewport">
+                <video
+                    id="openVideo"
+                    class="open-video"
+                    src="/apps/jinming-dior-opening/assets/jinming_dior_part2_180cpm.mp4"
+                    poster="/apps/jinming-dior-opening/assets/part2_poster.webp"
+                    playsinline
+                    preload="none"
+                ></video>
+                <div id="playOverlay" class="play-overlay">
+                    <button class="play-pill" type="button">
+                        <span>▶</span>
+                        <span id="playPillText">点击有声播放 · 第二段《日拱一卒的 43 年》（180字/分女性融合声线 · 01:42）</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="wave-wrap">
+                <canvas id="waveCanvas" class="wave-canvas" width="960" height="80" aria-label="旁白声波进度条"></canvas>
+            </div>
+
+            <div class="controls-bar">
+                <div class="ctrl-group">
+                    <button id="playPauseBtn" class="btn btn-gold" type="button">▶ 播放当前片</button>
+                    <button id="restartBtn" class="btn btn-ghost" type="button">↺ 重播</button>
+                    <button id="fullscreenBtn" class="btn btn-ghost" type="button">全屏检视</button>
+                    <span id="timeReadout" class="time-pill">00:00 / 01:42</span>
+                </div>
+                <div class="ctrl-group">
+                    <span class="panel-hint">试听倍速：</span>
+                    <div id="speedGroup" class="speed-pills">
+                        <button class="speed-btn" data-rate="0.95" type="button">0.95x</button>
+                        <button class="speed-btn is-active" data-rate="1.0" type="button">1.0x (180字/分)</button>
+                        <button class="speed-btn" data-rate="1.06" type="button">1.06x</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel-card" aria-label="分幕故事感镜头转场与配文同步表">
+            <div class="panel-head">
+                <h2 class="panel-title" id="chaptersSectionTitle">当前选中段 · 故事感镜头转场与 180 字/分钟配文同步表（点击卡片跳播）</h2>
+                <span class="panel-hint">已将稿中“到今天我为止 → 到今天为止”、“服务了43年*1000人次 → 服务了四万三千多人次”做自然口播校准</span>
+            </div>
+            <div id="chaptersGrid" class="chapters-grid"></div>
+        </section>
+
+        <section class="panel-card" aria-label="第一段4段4K原素材与迪奥胶片润色对比">
+            <div class="panel-head">
+                <h2 class="panel-title">第一段 · 4 段 4K 苍柏园实拍原片 vs 迪奥工坊 Kodak 250D 回忆影调精修对比</h2>
+                <span class="panel-hint">修复过曝惨白天空、柔化刺眼数码绿叶、沉淀高定紫罗兰大衣绒感并剔除穿帮与现场杂音</span>
+            </div>
+
+            <div class="compare-stack">
+                <div class="compare-pair">
+                    <figure class="cmp-fig">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp1_raw.webp" alt="片段1原片：苍柏园石牌坊" loading="lazy" decoding="async" />
+                            <span class="cmp-tag">原片 01 · 阴天冷白过曝 · 数码高饱和</span>
+                        </div>
+                        <figcaption>原始 4K 素材 01（2.2s）：天空惨白无层次，现场含环境脚步与杂音</figcaption>
+                    </figure>
+                    <figure class="cmp-fig is-dior">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp1_dior.webp" alt="片段1迪奥精修：香槟晨雾步入苍柏园" loading="lazy" decoding="async" />
+                            <span class="cmp-tag is-gold">第一段第 1 幕 · 香槟柔雾高光还原 + 24fps 光流慢镜步入历史</span>
+                        </div>
+                        <figcaption>收回高光为法式胶片暖米色调，光流慢镜呈现稳重从容地迈入岁月之门</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-pair">
+                    <figure class="cmp-fig">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp2_raw.webp" alt="片段2原片：轻抚翠竹" loading="lazy" decoding="async" />
+                            <span class="cmp-tag">原片 02 · 1.0s 后转头询问“可以了吧？”</span>
+                        </div>
+                        <figcaption>原始 4K 素材 02（1.8s）：前半秒神态极佳，但 0.7s 后转头看向镜头说话出戏</figcaption>
+                    </figure>
+                    <figure class="cmp-fig is-dior">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp2_dior.webp" alt="片段2迪奥精修：翠竹凝眸浅景深慢镜" loading="lazy" decoding="async" />
+                            <span class="cmp-tag is-gold">第一段第 2 幕 · 精准截取纯粹仰望瞬间 + 85mm 柔焦散景慢镜</span>
+                        </div>
+                        <figcaption>100% 裁除转头说话段，以双向光流将指尖触叶的恬静微笑延展为 8 秒回忆特写</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-pair">
+                    <figure class="cmp-fig">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp3_raw.webp" alt="片段3原片：林间拾级走向古亭" loading="lazy" decoding="async" />
+                            <span class="cmp-tag">原片 03 · 开头残留闪帧 · 右手边缘露纸巾</span>
+                        </div>
+                        <figcaption>原始 4K 素材 03（7.8s）：0.0s 含上一镜残留帧、现场摄影师对话且底部右手持白纸巾</figcaption>
+                    </figure>
+                    <figure class="cmp-fig is-dior">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp3_dior.webp" alt="片段3迪奥精修：丁达尔暖阳逆光拾级" loading="lazy" decoding="async" />
+                            <span class="cmp-tag is-gold">第一段第 3–4 幕 · 净空构图隐去纸巾 + 丁达尔金晖追光稳像</span>
+                        </div>
+                        <figcaption>电影级超采样重构图彻底隐去底部纸巾与闪帧，注入温暖林间逆光呼应“43年回家的路”</figcaption>
+                    </figure>
+                </div>
+
+                <div class="compare-pair">
+                    <figure class="cmp-fig">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp4_raw.webp" alt="片段4原片：入亭凭栏远眺" loading="lazy" decoding="async" />
+                            <span class="cmp-tag">原片 04 · 中段抬手指景闲聊</span>
+                        </div>
+                        <figcaption>原始 4K 素材 04（7.4s）：中段 4.5s–5.8s 有抬手指向远处与摄影师交谈动作</figcaption>
+                    </figure>
+                    <figure class="cmp-fig is-dior">
+                        <div class="cmp-img-box">
+                            <img src="/apps/jinming-dior-opening/assets/cmp4_dior.webp" alt="片段4迪奥精修：入亭凭栏与远眺身心归处" loading="lazy" decoding="async" />
+                            <span class="cmp-tag is-gold">第一段第 5–6 幕 · 柔光化接远近景 · 静望秋水红杉身心归处</span>
+                        </div>
+                        <figcaption>无痕剔除中间指景闲聊，由步入古亭自然叠化至近景越肩静望远塔红杉，无缝接入第二段</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module" src="/apps/jinming-dior-opening/app.js"></script>
+</body>
+</html>

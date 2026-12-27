@@ -416,6 +416,11 @@ html, body {
     display: block;
 }
 
+.cmp-img-box img.is-contain {
+    object-fit: contain;
+    background: #06070a;
+}
+
 .cmp-tag {
     position: absolute;
     left: 10px;
