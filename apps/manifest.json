@@ -3,15 +3,22 @@
     {
       "id": "jinming-dior-opening",
       "title": "金鸣开场大片 · 迪奥工坊4K精修",
-      "description": "将 4 段苍柏园 4K 实拍原片彻底剥离现场杂音与花絮，以迪奥高定工坊 Kodak 250D 暖金回忆胶片调色、24fps 双向光流慢镜与 6 幕故事感记忆柔光转场精剪成片（3840×2160 真 4K · 00:54），配以情绪沉静平稳的 180 字/分钟女性融合声线旁白、大提琴毡音钢琴及双版本（含字幕成片版 / 无字剪辑净版）下载。",
+      "description": "迪奥高定工坊 Kodak 250D 回忆叙事系列（v1.1.0）：在第一段苍柏园 4K 开场序章（00:54）基础上，延续同一位成熟女性融合声线（精准 180 字/分钟沉静语速）与故事感柔光转场，新增第二段《日拱一卒的 43 年》（01:42 · 交织金鸣真实双店、28 位老师傅打版车位、满墙纸版客户华服与天惠夕阳背影）及第一+二段无缝连播总片（02:35）。",
       "category": "ai-video",
       "categoryLabel": "4K 开场精修",
       "icon": "序",
       "cover": "/apps/jinming-dior-opening/assets/cover.webp",
       "entry": "/apps/jinming-dior-opening/index.html",
-      "version": "1.0.0",
-      "updatedAt": "2026-12-27T09:30:55+05:30",
-      "versions": []
+      "version": "1.1.0",
+      "updatedAt": "2026-12-27T09:59:13+05:30",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "label": "第一段苍柏园开场4K版",
+          "note": "续接第二段日拱一卒43年女性融合声线180字/分迪奥工坊叙事篇前的快照 (v1.0.0)",
+          "createdAt": "2026-12-27T09:42:31+05:30"
+        }
+      ]
     },
     {
       "id": "jinming-homeward-43yr",

@@ -172,7 +172,7 @@ html, body {
 
 .edition-tabs {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 10px;
     margin-bottom: 14px;
 }
@@ -439,6 +439,9 @@ html, body {
 }
 
 @media (max-width: 960px) {
+    .edition-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
     .chapters-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
