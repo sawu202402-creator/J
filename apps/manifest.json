@@ -140,15 +140,21 @@
     {
       "id": "planet-lumina-doc",
       "title": "jm",
-      "description": "金鸣百年传承《心回家的路》（v2.9.0）：新增 46s 迪奥工坊一针一线匠心精剪篇（1920×1080 Full HD · AI 超分修复首镜花鸟刺绣并消除竖屏黑边杂景），并将全站第一至七段及八段总成片 100% 升级至 1080p Full HD（含第八段压轴 4K 与第十一段 4K）。",
+      "description": "金鸣百年传承《心回家的路》（v3.0.0）：承接第四段迪奥高定工坊极简去杂与零英文风格，新增《4.1 段 · 辅料线墙、缝制工坊与立裁刺绣篇》（1080p · 35s），同步提供「第四段 + 4.1 段无黑场无缝接续版（55s）」与已接续 4.1 段的 3 分 31 秒全集 1080p 总成片。",
       "category": "ai-video",
       "categoryLabel": "金鸣人文片",
       "icon": "JM",
       "cover": "/apps/planet-lumina-doc/assets/cover.webp",
       "entry": "/apps/planet-lumina-doc/index.html",
-      "version": "2.9.0",
-      "updatedAt": "2026-12-28T17:59:00+05:30",
+      "version": "3.0.0",
+      "updatedAt": "2026-12-29T03:24:17+05:30",
       "versions": [
+        {
+          "version": "2.9.0",
+          "label": "新增4.1段前快照",
+          "note": "承接第四段风格新增4.1段迪奥工坊空间与匠艺接续篇前备份",
+          "createdAt": "2026-12-29T03:04:53+05:30"
+        },
         {
           "version": "2.8.3",
           "label": "第八段4K与十一集版",
