@@ -1,6 +1,6 @@
 /**
  * apps/jinming-dior-opening/app.js
- * 金鸣 43 年开场序章 & 第二段日拱一卒篇（历史资料精修版）· 迪奥工坊回忆叙事工作台 (v1.2.0)
+ * 金鸣 43 年开场序章、日拱一卒篇 & 金鸣起源篇 · 迪奥工坊回忆叙事工作台 (v1.3.0)
  */
 const PART1_CHAPTERS = [
     { index: 1, startSec: 0.0,  endSec: 8.3,  title: "开场第 1 幕 · 步入苍柏牌坊", vo: "各位，在视频前的金鸣的家人，大家好。", transition: "1.4s 暖金记忆柔光叠化：由步入古石牌坊缓缓切入竹影回忆" },
@@ -20,7 +20,16 @@ const PART2_CHAPTERS = [
     { index: 6, startSec: 72.1, endSec: 102.0, title: "第二段第 6 幕 · 枫林秋水镜湖倒影与天惠莞尔一笑", vo: "这一切都是为什么呢？我儿子常问我：“老妈，你这每天累得跟个驴似的，为啥还笑得跟个傻子似的？”我听了莞尔一笑。其实这真是一条很难走的路，也就是很难走，我们一走就是四十三年！为什么？其实也很简单。", transition: "参考图#01丁天惠紫衣立于秋水红枫镜湖全景，随“莞尔一笑”叠化推近至暖阳红枫人物真迹特写留白渐隐" },
 ];
 
-const COMBINED_CHAPTERS = [
+const PART3_CHAPTERS = [
+    { index: 1, startSec: 0.0,  endSec: 14.1,  title: "第三段第 1 幕 · 初到武汉的烟火岁月", vo: "这是我从家乡来到武汉做的第一个事情。之后我也做过饭店，生意特别好；也做过副食店，很安逸。", transition: "80年代初武昌老街晨雾与长江大桥远影，热气腾腾的竹笼早点铺与安逸的邻里副食玻璃罐柜台缓缓横移" },
+    { index: 2, startSec: 14.1, endSec: 31.4,  title: "第三段第 2 幕 · 九平米门面与摆在街边的木案板", vo: "但是最终，我还是回头用我与先生自有的那个九平米的门面，做了一家服装店——那个时候应该叫裁缝店，店铺太小，案板都是摆在外面的。", transition: "1.3s暖金叠化至九平米青砖木门小铺，屋内仅容一台脚踏缝纫机，年轻夫妻并肩在屋檐外石板街木案板上画粉裁布" },
+    { index: 3, startSec: 31.4, endSec: 52.5,  title: "第三段第 3 幕 · 让身边人变美的朴素初心", vo: "但是无论是服装店也好，裁缝店也罢，我们那个时候还没有什么品牌之类的概念，我希望能打造出一系列的衣服，让自己变美，让身边的人变美就很好；但是那个时候没有实力，所以就做了一家。", transition: "午后暖阳铺门木立镜前，年轻女裁缝为邻里姑娘试穿新裁枣红上衣，众人端详微笑" },
+    { index: 4, startSec: 52.5, endSec: 73.2,  title: "第三段第 4 幕 · 黄鹤楼下胭脂路最早的街边案板", vo: "也正好的是，我们的门面是在胭脂路，是黄鹤楼下有名的定制一条街。这条街我们开始做的时候，也没有几家是做裁缝的，哈哈，现在想起来还真是。", transition: "远眺晨雾金晖中的黄鹤楼飞檐，寂静青石板胭脂路梧桐树下唯有一张裁缝木案板静立街边" },
+    { index: 5, startSec: 73.2, endSec: 117.6, title: "第三段第 5 幕 · 先生吕仁民世家与粮道街「吕鸿发裁记」", vo: "而且也是冥冥之中的缘分，就不得不说到我的先生吕仁民：裁缝出身，父亲也是武昌城小有名气的裁缝；先生的爷爷吕念衡先生，那是那个年代武昌城很有名头的裁缝，那个时候在粮道街上有一家“吕鸿发”裁记——我想这也是我们金鸣最早的渊源了。要是把这个也讲进来，估计又是一个篇章了，再开一个篇章慢慢再续。", transition: "老武昌木院父子执铁剪相传，叠化至粮道街青石板「吕鸿发裁记」金字黑匾与油灯裁衣，收束于线装纸版手札与圆框铜镜留白" },
+    { index: 6, startSec: 117.6, endSec: 150.95, title: "第三段第 6 幕 · 宝宝吕晶与大雪街角案板下「金鸣」诞生", vo: "回到金鸣，做裁缝的第二年，我和先生生下我们的宝宝，叫做吕晶。在娃儿五岁那年，一个大雪纷飞的傍晚，案板依然在街角，案板下娃儿红着脸嘻嘻笑。娃儿他叫吕晶，索性二位先生各取一个字，金（晶）鸣（民）由此诞生了！", transition: "灯下轻拥新生儿吕晶，叠化至1988大雪傍晚昏黄路灯下街角木案板，五岁娃儿在案板下冻红小脸嘻嘻欢笑，父母相视而笑定格「金鸣」诞生" },
+];
+
+const TRILOGY_CHAPTERS = [
     ...PART1_CHAPTERS,
     ...PART2_CHAPTERS.map((c, i) => ({
         index: 7 + i,
@@ -30,22 +39,37 @@ const COMBINED_CHAPTERS = [
         vo: c.vo,
         transition: c.transition,
     })),
+    ...PART3_CHAPTERS.map((c, i) => ({
+        index: 13 + i,
+        startSec: Math.round((153.94 + c.startSec) * 10) / 10,
+        endSec: Math.round((153.94 + c.endSec) * 10) / 10,
+        title: c.title,
+        vo: c.vo,
+        transition: c.transition,
+    })),
 ];
 
 const EDITIONS = {
+    part3: {
+        url: "/apps/jinming-dior-opening/assets/jinming_dior_part3_180cpm.mp4",
+        poster: "/apps/jinming-dior-opening/assets/part3_poster.webp",
+        durationSec: 150.95,
+        pill: "点击有声播放 · 第三段《金鸣起源篇：九平米门面与大雪中金鸣诞生》（180字/分女性融合声线 · 02:31）",
+        chapters: PART3_CHAPTERS,
+    },
+    trilogy: {
+        url: "/apps/jinming-dior-opening/assets/jinming_dior_part1_2_3_combined.mp4",
+        poster: "/apps/jinming-dior-opening/assets/cover.webp",
+        durationSec: 304.89,
+        pill: "点击有声播放 · 第一+二+三段无缝连播总片（苍柏园开场 + 日拱一卒 + 金鸣起源 · 05:05）",
+        chapters: TRILOGY_CHAPTERS,
+    },
     part2: {
         url: "/apps/jinming-dior-opening/assets/jinming_dior_part2_180cpm.mp4",
         poster: "/apps/jinming-dior-opening/assets/part2_poster.webp",
         durationSec: 101.94,
-        pill: "点击有声播放 · 第二段《日拱一卒的 43 年》（180字/分女性融合声线 · 01:42）",
+        pill: "点击有声播放 · 第二段《日拱一卒的 43 年 · 历史资料版》（180字/分女性融合声线 · 01:42）",
         chapters: PART2_CHAPTERS,
-    },
-    combined: {
-        url: "/apps/jinming-dior-opening/assets/jinming_dior_part1_2_combined.mp4",
-        poster: "/apps/jinming-dior-opening/assets/cover.webp",
-        durationSec: 154.94,
-        pill: "点击有声播放 · 第一+二段无缝连播总片（苍柏园开场 + 日拱一卒篇 · 02:35）",
-        chapters: COMBINED_CHAPTERS,
     },
     part1: {
         url: "/apps/jinming-dior-opening/assets/jinming_dior_opening_4k_master.mp4",
@@ -54,12 +78,12 @@ const EDITIONS = {
         pill: "点击有声播放 · 第一段《苍柏园寻归开场》（3840×2160 真 4K · 00:54）",
         chapters: PART1_CHAPTERS,
     },
-    part2clean: {
-        url: "/apps/jinming-dior-opening/assets/jinming_dior_part2_clean_hd.mp4",
-        poster: "/apps/jinming-dior-opening/assets/part2_poster.webp",
-        durationSec: 101.94,
-        pill: "点击有声播放 · 第二段无字幕纯净剪辑版（含旁白配乐 · 01:42）",
-        chapters: PART2_CHAPTERS,
+    part3clean: {
+        url: "/apps/jinming-dior-opening/assets/jinming_dior_part3_clean_hd.mp4",
+        poster: "/apps/jinming-dior-opening/assets/part3_poster.webp",
+        durationSec: 150.95,
+        pill: "点击有声播放 · 第三段无字幕纯净剪辑版（含180字/分旁白与配乐 · 02:31）",
+        chapters: PART3_CHAPTERS,
     },
 };
 
@@ -78,10 +102,11 @@ class DiorOpeningStudio {
         this.playPillText = document.getElementById("playPillText");
 
         this.tabButtons = {
+            part3: document.getElementById("tabPart3Btn"),
+            trilogy: document.getElementById("tabTrilogyBtn"),
             part2: document.getElementById("tabPart2Btn"),
-            combined: document.getElementById("tabCombinedBtn"),
             part1: document.getElementById("tabPart1Btn"),
-            part2clean: document.getElementById("tabPart2CleanBtn"),
+            part3clean: document.getElementById("tabPart3CleanBtn"),
         };
 
         this.playPauseBtn = document.getElementById("playPauseBtn");
@@ -93,7 +118,7 @@ class DiorOpeningStudio {
         this.canvas = document.getElementById("waveCanvas");
         this.ctx = this.canvas.getContext("2d");
 
-        this.mode = "part2";
+        this.mode = "part3";
         this.rate = 1.0;
         this.peaks = Array.from({ length: 160 }, (_, i) => 0.22 + 0.58 * Math.abs(Math.sin(i * 0.27 + Math.cos(i * 0.11))));
 
@@ -103,7 +128,7 @@ class DiorOpeningStudio {
     }
 
     _currentEdition() {
-        return EDITIONS[this.mode] || EDITIONS.part2;
+        return EDITIONS[this.mode] || EDITIONS.part3;
     }
 
     _renderChapters() {
