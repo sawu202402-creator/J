@@ -19,7 +19,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const MAX_JSON_BODY_BYTES = 262_144; // 256 KB JSON metadata limit
 const MAX_DIRECT_MEDIA_BYTES = 95 * 1024 * 1024; // 95 MB single request limit
-const MULTIPART_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MB per part (>= R2 5MB minimum)
+const MULTIPART_CHUNK_BYTES = 5 * 1024 * 1024 + 512 * 1024; // 5.5 MB per part (>= R2 5 MiB minimum, resilient across cross-border links)
 const DO_FALLBACK_SLICE_BYTES = 512 * 1024; // 512 KB per SQLite chunk in fallback mode
 const MAX_OPEN_RANGE_SERVE_BYTES = 4 * 1024 * 1024; // 4 MB max slice for open-ended Range: bytes=N-
 const MAX_EDGE_CACHE_MEDIA_BYTES = 15 * 1024 * 1024; // Cache immutable images/clips <= 15 MB at CF edge
@@ -38,10 +38,15 @@ const SAFE_INLINE_MIMES = new Set([
     "image/webp",
     "image/gif",
     "image/avif",
+    "image/heic",
+    "image/heif",
     "video/mp4",
     "video/webm",
     "video/quicktime",
     "video/ogg",
+    "video/3gpp",
+    "video/x-matroska",
+    "video/x-msvideo",
     "audio/mpeg",
     "audio/mp4",
     "audio/wav",
@@ -56,11 +61,17 @@ const EXT_BY_MIME = {
     "image/webp": "webp",
     "image/gif": "gif",
     "image/avif": "avif",
+    "image/heic": "heic",
+    "image/heif": "heif",
     "image/svg+xml": "svg",
     "video/mp4": "mp4",
     "video/quicktime": "mov",
     "video/webm": "webm",
     "video/ogg": "ogv",
+    "video/3gpp": "3gp",
+    "video/x-matroska": "mkv",
+    "video/x-msvideo": "avi",
+    "video/mp2t": "ts",
     "audio/mpeg": "mp3",
     "audio/mp4": "m4a",
     "audio/wav": "wav",
@@ -210,11 +221,18 @@ function normalizeMime(rawMime, fileName = "") {
         webp: "image/webp",
         gif: "image/gif",
         avif: "image/avif",
+        heic: "image/heic",
+        heif: "image/heif",
         svg: "image/svg+xml",
         mp4: "video/mp4",
+        m4v: "video/mp4",
         mov: "video/quicktime",
         webm: "video/webm",
         ogv: "video/ogg",
+        "3gp": "video/3gpp",
+        mkv: "video/x-matroska",
+        avi: "video/x-msvideo",
+        ts: "video/mp2t",
         mp3: "audio/mpeg",
         m4a: "audio/mp4",
         wav: "audio/wav",
@@ -1688,7 +1706,7 @@ async function handleMultipartMediaUpload(request, url, env, cors) {
     }
 
     if (request.method === "POST" && action === "complete") {
-        const parsed = await readJsonBounded(request);
+        const parsed = await readJsonBounded(request, 524_288);
         if (!parsed.ok) return jsonResponse({ ok: false, error: parsed.error }, parsed.status, cors);
         const body = parsed.body;
         const access = await checkInteractiveAccess(request, url, env, body);
@@ -1697,7 +1715,8 @@ async function handleMultipartMediaUpload(request, url, env, cors) {
         }
 
         const key = cleanStr(body.key, 180);
-        const uploadId = cleanStr(body.uploadId, 240);
+        // Critical: Production Cloudflare R2 multipart uploadIds are 340~520+ chars! Never truncate at 240!
+        const uploadId = cleanStr(body.uploadId, 2048);
         const mediaId = cleanStr(body.mediaId, 80) || key.split("/").pop()?.split(".")[0] || `med_${Date.now()}`;
         if (!isValidMediaKey(key) || !uploadId || !Array.isArray(body.parts) || body.parts.length === 0) {
             return jsonResponse({ ok: false, error: "invalid_complete_payload" }, 400, cors);
@@ -1757,7 +1776,7 @@ async function handleMultipartMediaUpload(request, url, env, cors) {
             return jsonResponse({ ok: false, error: access.error || "unauthorized", accessCodeRequired: true }, access.status || 401, cors);
         }
         const key = cleanStr(body.key, 180);
-        const uploadId = cleanStr(body.uploadId, 240);
+        const uploadId = cleanStr(body.uploadId, 2048);
         if (env && env.MEDIA_BUCKET && isValidMediaKey(key) && uploadId && !uploadId.startsWith("do_mp_")) {
             try {
                 const mp = env.MEDIA_BUCKET.resumeMultipartUpload(key, uploadId);
@@ -2017,7 +2036,7 @@ export default {
         }
 
         if (url.pathname === "/api/mailbox/media/multipart" && (request.method === "POST" || request.method === "PUT")) {
-            if (!checkRateLimit(EDGE_RATE_LIMITS, `mediamp:${clientIp}`, 240)) {
+            if (!checkRateLimit(EDGE_RATE_LIMITS, `mediamp:${clientIp}`, 600)) {
                 return jsonResponse({ ok: false, error: "rate_limited" }, 429, cors);
             }
             try {

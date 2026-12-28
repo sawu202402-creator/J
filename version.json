@@ -1,12 +1,19 @@
 {
-  "version": "1.15.3",
-  "build": 75,
+  "version": "1.15.4",
+  "build": 76,
   "activeAppId": "jinming-dior-opening",
-  "silent": false,
-  "announcement": "「金鸣43年」v1.3.0 第三段《金鸣起源篇》与一二三段5分钟连播总片已上线，保持180字/分统一女声不变。",
-  "summary": "新增第三段《金鸣起源篇：九平米门面、吕鸿发渊源与大雪中金鸣诞生》（180字/分女性融合声线）及一二三段连播总片 (v1.3.0)",
-  "updatedAt": "2026-12-28T12:34:54+05:30",
+  "silent": true,
+  "announcement": "",
+  "summary": "修复 R2 分片长 uploadId 截断导致大视频上传失败的问题，新增 5.5MB 分片自动重试与断点续传",
+  "updatedAt": "2026-12-28T15:10:16+05:30",
   "history": [
+    {
+      "version": "1.15.4",
+      "build": 76,
+      "appId": "jinming-dior-opening",
+      "summary": "修复 R2 分片长 uploadId 截断导致大视频上传失败的问题，新增 5.5MB 分片自动重试与断点续传",
+      "updatedAt": "2026-12-28T15:10:16+05:30"
+    },
     {
       "version": "1.15.3",
       "build": 75,
@@ -174,13 +181,6 @@
       "appId": "planet-lumina-doc",
       "summary": "合并双窗口性能优化并新增 /api/media 边缘缓存与 R2/DO 历史媒体无缝双读兼容",
       "updatedAt": "2026-12-12T17:28:44+05:30"
-    },
-    {
-      "version": "1.8.38",
-      "build": 51,
-      "appId": "planet-lumina-doc",
-      "summary": "性能优化：信箱摘要按需加载、消除隐藏面板313MB历史媒体并发预载与8秒重绘抖动、媒体边缘缓存及放映厅首屏零视频预载",
-      "updatedAt": "2026-12-12T17:09:09+05:30"
     }
   ]
 }

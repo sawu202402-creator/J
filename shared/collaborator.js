@@ -8,7 +8,8 @@
  * 4. 内置图片高清灯箱与内联支持拖动进度条的 HTML5 视频播放器。
  */
 
-const DIRECT_UPLOAD_THRESHOLD = 20 * 1024 * 1024; // 20 MB 以上自动启用 R2 分片上传
+const DIRECT_UPLOAD_THRESHOLD = 5 * 1024 * 1024 + 512 * 1024; // 5.5 MB 以上自动启用 R2 分片上传与断点续传
+const CHUNK_RETRY_DELAYS_MS = [1200, 2400, 4500, 7000];
 const STORAGE_CODE_KEY = "j_studio_access_code";
 const STORAGE_SESSION_KEY = "j_studio_session_id";
 const STORAGE_SEEN_REPLY_KEY = "j_studio_seen_reply_at";
@@ -101,10 +102,15 @@ async function inspectLocalMediaFile(file) {
     return { width: 0, height: 0, duration: 0, previewUrl: "" };
 }
 
-function xhrUploadBinary({ url, method = "POST", headers = {}, body, onProgress }) {
+function sleepMs(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function xhrUploadBinary({ url, method = "POST", headers = {}, body, timeoutMs = 120_000, onProgress }) {
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
         xhr.open(method, url, true);
+        xhr.timeout = timeoutMs;
         for (const [k, v] of Object.entries(headers)) {
             if (v !== undefined && v !== null && v !== "") {
                 xhr.setRequestHeader(k, String(v));
@@ -127,6 +133,7 @@ function xhrUploadBinary({ url, method = "POST", headers = {}, body, onProgress 
             resolve({ status: xhr.status, data: parsed });
         };
         xhr.onerror = () => reject(new Error("network_upload_failed"));
+        xhr.ontimeout = () => reject(new Error("upload_timeout"));
         xhr.onabort = () => reject(new Error("upload_aborted"));
         xhr.send(body);
     });
@@ -703,16 +710,64 @@ export class CollaboratorController {
                 name: file.name || "upload",
                 size: file.size || 0,
                 mime: file.type || "application/octet-stream",
-                status: "uploading",
+                status: "queued",
                 progress: 0,
+                retryHint: "",
                 previewUrl: "",
+                localMeta: null,
+                _mpState: null,
+                _cancelled: false,
                 media: null,
                 error: ""
             };
             this.stagedItems.push(item);
-            this._renderStagingTray();
-            this._uploadSingleStagedItem(item);
         }
+        this._renderStagingTray();
+        this._pumpUploadQueue();
+    }
+
+    _hasQueuedOrActiveUploads() {
+        return this.activeUploads > 0 || this.stagedItems.some((x) => x.status === "queued" || x.status === "uploading");
+    }
+
+    _pumpUploadQueue() {
+        const activeLarge = this.stagedItems.some((x) => x.status === "uploading" && x.size > DIRECT_UPLOAD_THRESHOLD);
+        if (activeLarge) return;
+
+        while (this.activeUploads < 2) {
+            const next = this.stagedItems.find((x) => x.status === "queued" && !x._cancelled);
+            if (!next) break;
+            if (next.size > DIRECT_UPLOAD_THRESHOLD && this.activeUploads > 0) {
+                // Wait for small in-flight uploads to finish so large video gets dedicated uplink bandwidth
+                break;
+            }
+            next.status = "uploading";
+            next.error = "";
+            next.retryHint = "";
+            this._renderStagingTray();
+            this._uploadSingleStagedItem(next);
+            if (next.size > DIRECT_UPLOAD_THRESHOLD) break;
+        }
+        this._updateSendBtnState();
+    }
+
+    resumeStagedItem(item) {
+        if (!item || item.status === "uploading" || item.status === "queued" || item.status === "done") return;
+        item._cancelled = false;
+        item.status = "queued";
+        item.error = "";
+        item.retryHint = item._mpState ? "正在从断点处继续续传..." : "";
+        this._renderStagingTray();
+        this._pumpUploadQueue();
+    }
+
+    _abortMultipartSilently(mpState) {
+        if (!mpState || !mpState.key || !mpState.uploadId) return;
+        fetch("/api/mailbox/media/multipart?action=abort", {
+            method: "POST",
+            headers: this._buildHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ key: mpState.key, uploadId: mpState.uploadId })
+        }).catch(() => {});
     }
 
     async _uploadSingleStagedItem(item) {
@@ -721,24 +776,39 @@ export class CollaboratorController {
         this._sendPresenceHeartbeat();
 
         try {
-            const localMeta = await inspectLocalMediaFile(item.file);
-            item.previewUrl = localMeta.previewUrl || "";
-            this._renderStagingTray();
+            if (!item.localMeta) {
+                item.localMeta = await inspectLocalMediaFile(item.file);
+                item.previewUrl = item.localMeta.previewUrl || "";
+                this._renderStagingTray();
+            }
+            if (item._cancelled) throw new Error("upload_aborted");
 
             const file = item.file;
             if (file.size > DIRECT_UPLOAD_THRESHOLD) {
-                item.media = await this._uploadFileMultipart(item, localMeta);
+                item.media = await this._uploadFileMultipart(item, item.localMeta);
             } else {
-                item.media = await this._uploadFileDirect(item, localMeta);
+                item.media = await this._uploadFileDirect(item, item.localMeta);
             }
+            item._mpState = null;
+            item.retryHint = "";
             item.status = "done";
             item.progress = 100;
         } catch (err) {
-            item.status = "error";
-            item.error = err?.message === "passcode_cancelled" ? "未输入访问口令" : "上传失败，请移除后重试";
+            if (!item._cancelled) {
+                item.status = "error";
+                const msg = String(err?.message || "");
+                if (msg === "passcode_cancelled") {
+                    item.error = "未输入访问口令，点右侧可继续上传";
+                } else if (item._mpState && item.progress > 0) {
+                    item.error = `网络中断（已传 ${item.progress}%），点击右侧「继续续传」无需重传`;
+                } else {
+                    item.error = "网络波动上传中断，点击右侧「重试」继续";
+                }
+            }
         } finally {
             this.activeUploads = Math.max(0, this.activeUploads - 1);
             this._renderStagingTray();
+            this._pumpUploadQueue();
             this._updateSendBtnState();
             this._sendPresenceHeartbeat();
         }
@@ -749,6 +819,7 @@ export class CollaboratorController {
             return xhrUploadBinary({
                 url: "/api/mailbox/media",
                 method: "POST",
+                timeoutMs: 120_000,
                 headers: {
                     "Content-Type": item.file.type || "application/octet-stream",
                     "X-File-Name": encodeURIComponent(item.name),
@@ -765,105 +836,212 @@ export class CollaboratorController {
             });
         };
 
-        let res = await doAttempt(this._getStoredCode());
-        if (res.status === 401 && res.data?.accessCodeRequired) {
-            this.accessCodeRequired = true;
-            this.accessCodeVerified = false;
-            this._setStoredCode("");
-            this._renderPasscodeButton();
-            const code = await this.promptPasscodeDialog({ forceOpen: true });
-            res = await doAttempt(code);
+        let lastErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            if (item._cancelled) throw new Error("upload_aborted");
+            if (attempt > 0) {
+                item.retryHint = `网络波动，自动重试 (${attempt}/2)...`;
+                this._updateStageItemProgressDom(item);
+                await sleepMs(CHUNK_RETRY_DELAYS_MS[attempt - 1] || 2000);
+            }
+            try {
+                let res = await doAttempt(this._getStoredCode());
+                if (res.status === 401 && res.data?.accessCodeRequired) {
+                    this.accessCodeRequired = true;
+                    this.accessCodeVerified = false;
+                    this._setStoredCode("");
+                    this._renderPasscodeButton();
+                    const code = await this.promptPasscodeDialog({ forceOpen: true });
+                    res = await doAttempt(code);
+                }
+                if (res.status >= 500 || res.status === 429 || res.status === 408) {
+                    lastErr = new Error(res.data?.error || `http_${res.status}`);
+                    continue;
+                }
+                if (res.status >= 400 || !res.data?.ok || !res.data?.media) {
+                    throw new Error(res.data?.error || "direct_upload_failed");
+                }
+                item.retryHint = "";
+                return res.data.media;
+            } catch (err) {
+                if (err?.message === "passcode_cancelled" || err?.message === "upload_aborted") throw err;
+                lastErr = err;
+            }
         }
-        if (res.status >= 400 || !res.data?.ok || !res.data?.media) {
-            throw new Error(res.data?.error || "direct_upload_failed");
-        }
-        return res.data.media;
+        throw lastErr || new Error("direct_upload_failed");
     }
 
     async _uploadFileMultipart(item, localMeta) {
-        const initResp = await this._fetchWithAccessRetry("/api/mailbox/media/multipart?action=create", (code) => ({
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json",
-                ...(code ? { "X-Access-Code": code } : {})
-            },
-            body: JSON.stringify({
-                fileName: item.name,
-                mime: item.file.type || "application/octet-stream",
-                size: item.file.size,
-                width: localMeta.width || 0,
-                height: localMeta.height || 0,
-                duration: localMeta.duration || 0
-            })
-        }));
-        const initData = await initResp.json();
-        if (!initResp.ok || !initData?.ok) {
-            throw new Error(initData?.error || "multipart_init_failed");
-        }
-
-        const { mediaId, key, uploadId, chunkSize } = initData;
-        const totalSize = item.file.size;
-        const parts = [];
-        let partNumber = 1;
-
-        try {
-            for (let offset = 0; offset < totalSize; offset += chunkSize) {
-                const end = Math.min(totalSize, offset + chunkSize);
-                const slice = item.file.slice(offset, end);
-                const partUrl = `/api/mailbox/media/multipart?action=upload-part&key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}`;
-                const partRes = await xhrUploadBinary({
-                    url: partUrl,
-                    method: "PUT",
-                    headers: {
-                        "Content-Type": "application/octet-stream",
-                        ...this._buildHeaders()
-                    },
-                    body: slice,
-                    onProgress: (loaded) => {
-                        const overall = offset + loaded;
-                        item.progress = Math.min(99, Math.round((overall / Math.max(1, totalSize)) * 100));
-                        this._updateStageItemProgressDom(item);
-                    }
-                });
-                if (partRes.status >= 400 || !partRes.data?.ok || !partRes.data?.part) {
-                    throw new Error(partRes.data?.error || `part_${partNumber}_failed`);
-                }
-                parts.push(partRes.data.part);
-                partNumber += 1;
-            }
-
-            const compResp = await this._fetchWithAccessRetry("/api/mailbox/media/multipart?action=complete", (code) => ({
+        if (!item._mpState) {
+            const initResp = await this._fetchWithAccessRetry("/api/mailbox/media/multipart?action=create", (code) => ({
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     ...(code ? { "X-Access-Code": code } : {})
                 },
                 body: JSON.stringify({
-                    mediaId,
-                    key,
-                    uploadId,
-                    parts,
                     fileName: item.name,
                     mime: item.file.type || "application/octet-stream",
-                    size: totalSize,
+                    size: item.file.size,
                     width: localMeta.width || 0,
                     height: localMeta.height || 0,
                     duration: localMeta.duration || 0
                 })
             }));
-            const compData = await compResp.json();
-            if (!compResp.ok || !compData?.ok || !compData?.media) {
-                throw new Error(compData?.error || "multipart_complete_failed");
+            const initData = await initResp.json();
+            if (!initResp.ok || !initData?.ok) {
+                throw new Error(initData?.error || "multipart_init_failed");
             }
-            return compData.media;
-        } catch (err) {
-            fetch("/api/mailbox/media/multipart?action=abort", {
-                method: "POST",
-                headers: this._buildHeaders({ "Content-Type": "application/json" }),
-                body: JSON.stringify({ key, uploadId })
-            }).catch(() => {});
-            throw err;
+            item._mpState = {
+                mediaId: initData.mediaId,
+                key: initData.key,
+                uploadId: initData.uploadId,
+                chunkSize: Number(initData.chunkSize) || (5 * 1024 * 1024 + 512 * 1024),
+                uploadedParts: new Map()
+            };
         }
+
+        const mpState = item._mpState;
+        const { mediaId, key, uploadId, chunkSize } = mpState;
+        const totalSize = item.file.size;
+        const totalParts = Math.max(1, Math.ceil(totalSize / chunkSize));
+        let partNumber = 1;
+
+        for (let offset = 0; offset < totalSize; offset += chunkSize, partNumber += 1) {
+            if (item._cancelled) throw new Error("upload_aborted");
+            const end = Math.min(totalSize, offset + chunkSize);
+
+            if (mpState.uploadedParts.has(partNumber)) {
+                item.progress = Math.min(99, Math.round((end / Math.max(1, totalSize)) * 100));
+                this._updateStageItemProgressDom(item);
+                continue;
+            }
+
+            const slice = item.file.slice(offset, end);
+            const partUrl = `/api/mailbox/media/multipart?action=upload-part&key=${encodeURIComponent(key)}&uploadId=${encodeURIComponent(uploadId)}&partNumber=${partNumber}`;
+
+            let partUploaded = null;
+            let lastPartErr = null;
+            for (let attempt = 0; attempt <= CHUNK_RETRY_DELAYS_MS.length; attempt++) {
+                if (item._cancelled) throw new Error("upload_aborted");
+                if (attempt > 0) {
+                    item.retryHint = `网络波动，自动续传分片 ${partNumber}/${totalParts}（重试 ${attempt}/${CHUNK_RETRY_DELAYS_MS.length}）`;
+                    this._updateStageItemProgressDom(item);
+                    await sleepMs(CHUNK_RETRY_DELAYS_MS[attempt - 1]);
+                } else if (item.retryHint) {
+                    item.retryHint = "";
+                    this._updateStageItemProgressDom(item);
+                }
+
+                try {
+                    let partRes = await xhrUploadBinary({
+                        url: partUrl,
+                        method: "PUT",
+                        timeoutMs: 120_000,
+                        headers: {
+                            "Content-Type": "application/octet-stream",
+                            ...this._buildHeaders()
+                        },
+                        body: slice,
+                        onProgress: (loaded) => {
+                            const overall = offset + loaded;
+                            item.progress = Math.min(99, Math.round((overall / Math.max(1, totalSize)) * 100));
+                            this._updateStageItemProgressDom(item);
+                        }
+                    });
+
+                    if (partRes.status === 401 && partRes.data?.accessCodeRequired) {
+                        this.accessCodeRequired = true;
+                        this.accessCodeVerified = false;
+                        this._setStoredCode("");
+                        this._renderPasscodeButton();
+                        const freshCode = await this.promptPasscodeDialog({ forceOpen: true });
+                        partRes = await xhrUploadBinary({
+                            url: partUrl,
+                            method: "PUT",
+                            timeoutMs: 120_000,
+                            headers: {
+                                "Content-Type": "application/octet-stream",
+                                "X-Access-Code": freshCode
+                            },
+                            body: slice
+                        });
+                    }
+
+                    if (partRes.status >= 200 && partRes.status < 300 && partRes.data?.ok && partRes.data?.part) {
+                        partUploaded = partRes.data.part;
+                        break;
+                    }
+                    // If server reports invalid/expired upload session, clear state so manual retry creates a fresh session
+                    if (partRes.status === 400 || partRes.status === 404) {
+                        item._mpState = null;
+                        throw new Error(partRes.data?.error || `part_${partNumber}_invalid`);
+                    }
+                    lastPartErr = new Error(partRes.data?.error || `part_${partNumber}_http_${partRes.status}`);
+                } catch (err) {
+                    if (err?.message === "passcode_cancelled" || err?.message === "upload_aborted" || !item._mpState) {
+                        throw err;
+                    }
+                    lastPartErr = err;
+                }
+            }
+
+            if (!partUploaded) {
+                throw lastPartErr || new Error(`part_${partNumber}_failed`);
+            }
+
+            mpState.uploadedParts.set(partNumber, partUploaded);
+            item.retryHint = "";
+            item.progress = Math.min(99, Math.round((end / Math.max(1, totalSize)) * 100));
+            this._updateStageItemProgressDom(item);
+        }
+
+        const orderedParts = Array.from(mpState.uploadedParts.entries())
+            .sort((a, b) => a[0] - b[0])
+            .map((x) => x[1]);
+
+        let lastCompErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+            if (attempt > 0) {
+                item.retryHint = `正在完成云端视频合并（重试 ${attempt}/2）...`;
+                this._updateStageItemProgressDom(item);
+                await sleepMs(1800 * attempt);
+            }
+            try {
+                const compResp = await this._fetchWithAccessRetry("/api/mailbox/media/multipart?action=complete", (code) => ({
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        ...(code ? { "X-Access-Code": code } : {})
+                    },
+                    body: JSON.stringify({
+                        mediaId,
+                        key,
+                        uploadId,
+                        parts: orderedParts,
+                        fileName: item.name,
+                        mime: item.file.type || "application/octet-stream",
+                        size: totalSize,
+                        width: localMeta.width || 0,
+                        height: localMeta.height || 0,
+                        duration: localMeta.duration || 0
+                    })
+                }));
+                const compData = await compResp.json();
+                if (compResp.ok && compData?.ok && compData?.media) {
+                    return compData.media;
+                }
+                if (compResp.status === 400 || compResp.status === 404) {
+                    item._mpState = null;
+                    throw new Error(compData?.error || "multipart_complete_invalid");
+                }
+                lastCompErr = new Error(compData?.error || "multipart_complete_failed");
+            } catch (err) {
+                if (err?.message === "passcode_cancelled" || !item._mpState) throw err;
+                lastCompErr = err;
+            }
+        }
+        throw lastCompErr || new Error("multipart_complete_failed");
     }
 
     _updateStageItemProgressDom(item) {
@@ -872,7 +1050,11 @@ export class CollaboratorController {
         const fill = row.querySelector(".progress-fill");
         const sub = row.querySelector(".stage-sub");
         if (fill) fill.style.width = `${item.progress}%`;
-        if (sub) sub.textContent = `上传中 ${item.progress}% · ${formatBytes(item.size)}`;
+        if (sub) {
+            sub.textContent = item.retryHint
+                ? `${item.retryHint} (${item.progress}%)`
+                : `上传中 ${item.progress}% · ${formatBytes(item.size)}`;
+        }
     }
 
     _renderStagingTray() {
@@ -912,8 +1094,12 @@ export class CollaboratorController {
 
             const subEl = document.createElement("div");
             subEl.className = "stage-sub" + (item.status === "error" ? " is-error" : "");
-            if (item.status === "uploading") {
-                subEl.textContent = `上传中 ${item.progress}% · ${formatBytes(item.size)}`;
+            if (item.status === "queued") {
+                subEl.textContent = `排队等待上传 · ${formatBytes(item.size)}`;
+            } else if (item.status === "uploading") {
+                subEl.textContent = item.retryHint
+                    ? `${item.retryHint} (${item.progress}%)`
+                    : `上传中 ${item.progress}% · ${formatBytes(item.size)}`;
             } else if (item.status === "done") {
                 const dur = item.media?.duration ? ` · ${formatDuration(item.media.duration)}` : "";
                 subEl.textContent = `已就绪 · ${formatBytes(item.size)}${dur}`;
@@ -922,7 +1108,7 @@ export class CollaboratorController {
             }
             info.appendChild(subEl);
 
-            if (item.status === "uploading") {
+            if (item.status === "uploading" || item.status === "queued" || (item.status === "error" && item.progress > 0)) {
                 const track = document.createElement("div");
                 track.className = "progress-track";
                 const fill = document.createElement("div");
@@ -934,15 +1120,30 @@ export class CollaboratorController {
 
             row.appendChild(info);
 
+            if (item.status === "error") {
+                const retryBtn = document.createElement("button");
+                retryBtn.type = "button";
+                retryBtn.className = "stage-retry-btn";
+                retryBtn.textContent = item._mpState && item.progress > 0 ? "↻ 继续续传" : "↻ 重试";
+                retryBtn.addEventListener("click", () => this.resumeStagedItem(item));
+                row.appendChild(retryBtn);
+            }
+
             const rmBtn = document.createElement("button");
             rmBtn.type = "button";
             rmBtn.className = "stage-remove-btn";
             rmBtn.title = "移除此附件";
             rmBtn.textContent = "✕";
             rmBtn.addEventListener("click", () => {
+                item._cancelled = true;
+                if (item._mpState) {
+                    this._abortMultipartSilently(item._mpState);
+                    item._mpState = null;
+                }
                 if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
                 this.stagedItems = this.stagedItems.filter((x) => x.localId !== item.localId);
                 this._renderStagingTray();
+                this._pumpUploadQueue();
                 this._updateSendBtnState();
             });
             row.appendChild(rmBtn);
@@ -952,12 +1153,13 @@ export class CollaboratorController {
     }
 
     _updateSendBtnState() {
-        this.sendBtn.disabled = this.activeUploads > 0;
-        this.sendBtn.textContent = this.activeUploads > 0 ? "附件上传中..." : "发送";
+        const busy = this._hasQueuedOrActiveUploads();
+        this.sendBtn.disabled = busy;
+        this.sendBtn.textContent = busy ? "附件上传中..." : "发送";
     }
 
     async handleSend() {
-        if (this.activeUploads > 0) return;
+        if (this._hasQueuedOrActiveUploads()) return;
         const text = (this.chatInput.value || "").trim();
         const readyAttachments = this.stagedItems
             .filter((x) => x.status === "done" && x.media)

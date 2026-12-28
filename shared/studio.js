@@ -7,7 +7,7 @@
  * 3. 管理版本交付历史抽屉与项目历史快照时光机预览；
  * 4. 协同 CollaboratorController 提供当前上下文锚点。
  */
-import { CollaboratorController } from "/shared/collaborator.js?v=1.9.0";
+import { CollaboratorController } from "/shared/collaborator.js?v=1.9.2";
 
 (function detectIosStandaloneSafeArea() {
     try {

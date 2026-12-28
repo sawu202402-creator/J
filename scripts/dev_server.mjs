@@ -238,7 +238,8 @@ const server = http.createServer(async (req, res) => {
             const auth = checkInteractiveAuth(req, reqUrl, body);
             if (!auth.allowed) return sendJson(res, 401, { ok: false, error: auth.error, accessCodeRequired: true });
             const { mediaId, key } = makeMediaKey(body.fileName || "video.mp4");
-            const uploadId = `mp_${mediaId}`;
+            // Simulate realistic 350+ char production Cloudflare R2 uploadId to guard against length-truncation bugs
+            const uploadId = `mp_${mediaId}_${"R2MultipartTokenSegment".repeat(15)}`;
             memMultipart.set(uploadId, { mediaId, key, parts: new Map() });
             // Use 256KB chunk size in local dev if requested via header, else 8MB
             const chunkSize = Number(body.preferredChunkSize) || (8 * 1024 * 1024);
