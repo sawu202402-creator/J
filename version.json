@@ -1,12 +1,19 @@
 {
-  "version": "1.15.4",
-  "build": 76,
-  "activeAppId": "jinming-dior-opening",
-  "silent": true,
-  "announcement": "",
-  "summary": "修复 R2 分片长 uploadId 截断导致大视频上传失败的问题，新增 5.5MB 分片自动重试与断点续传",
-  "updatedAt": "2026-12-28T15:10:16+05:30",
+  "version": "1.15.5",
+  "build": 77,
+  "activeAppId": "planet-lumina-doc",
+  "silent": false,
+  "announcement": "「jm · 心回家的路」v2.9.0 已上线：新视频迪奥工坊 1080p 满屏精剪已完成，全集所有视频均已提升至 1080p/4K 超清品质。",
+  "summary": "按迪奥工坊色调与剪辑思路完成46s新发视频1080p满屏精剪（AI超分首镜刺绣+去竖屏黑边杂镜），并将jm全部720p历史分段升级至1920x1080 (v2.9.0)",
+  "updatedAt": "2026-12-28T17:59:00+05:30",
   "history": [
+    {
+      "version": "1.15.5",
+      "build": 77,
+      "appId": "planet-lumina-doc",
+      "summary": "按迪奥工坊色调与剪辑思路完成46s新发视频1080p满屏精剪（AI超分首镜刺绣+去竖屏黑边杂镜），并将jm全部720p历史分段升级至1920x1080 (v2.9.0)",
+      "updatedAt": "2026-12-28T17:59:00+05:30"
+    },
     {
       "version": "1.15.4",
       "build": 76,
@@ -174,13 +181,6 @@
       "appId": "planet-lumina-doc",
       "summary": "绑定 Cloudflare R2 媒体桶 j-studio-media (MEDIA_BUCKET)",
       "updatedAt": "2026-12-12T17:33:28+05:30"
-    },
-    {
-      "version": "1.8.39",
-      "build": 52,
-      "appId": "planet-lumina-doc",
-      "summary": "合并双窗口性能优化并新增 /api/media 边缘缓存与 R2/DO 历史媒体无缝双读兼容",
-      "updatedAt": "2026-12-12T17:28:44+05:30"
     }
   ]
 }
