@@ -3,15 +3,21 @@
     {
       "id": "jinming-dior-opening",
       "title": "金鸣开场大片 · 迪奥工坊4K精修",
-      "description": "苍柏园4K开场 + 日拱一卒历史资料篇 + 金鸣起源篇 + 第四段成长与远行篇（统一180字/分钟女性融合声线，含一桥摩风、石奶奶与法国女孩善缘、胭脂路二层洋楼、巴黎杜乐丽花园展、汉街金鸣生活馆及一至四段11分钟无缝连播总片 · v1.4.0）。",
+      "description": "金鸣43年《心回家的路》一至四段（11:19）：已按26组家庭与新婚老照片、胭脂路3号唯依美、绿底红字吕鸿发、一桥嘉陵摩托、石奶奶全家福及武汉/法国时装周与汉街生活馆开业实拍全面重制第三段与第四段。",
       "category": "ai-video",
       "categoryLabel": "AI 纪录片",
       "icon": "鸣",
       "cover": "/apps/jinming-dior-opening/assets/cover.webp",
       "entry": "/apps/jinming-dior-opening/index.html",
-      "version": "1.4.0",
-      "updatedAt": "2026-12-29T06:18:11+05:30",
+      "version": "1.5.0",
+      "updatedAt": "2026-12-30T15:15:40+05:30",
       "versions": [
+        {
+          "version": "1.4.0",
+          "label": "第三段按真迹照片重制前快照",
+          "note": "按上传真迹老照片重制第三段（图一左一天惠初到武汉合影等）前备份",
+          "createdAt": "2026-12-30T13:08:56+05:30"
+        },
         {
           "version": "1.3.0",
           "label": "第四章制作前快照",
