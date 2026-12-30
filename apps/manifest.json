@@ -3,15 +3,21 @@
     {
       "id": "jinming-dior-opening",
       "title": "金鸣开场大片 · 迪奥工坊4K精修",
-      "description": "金鸣43年《心回家的路》一至四段（11:19）：已按26组家庭与新婚老照片、胭脂路3号唯依美、绿底红字吕鸿发、一桥嘉陵摩托、石奶奶全家福及武汉/法国时装周与汉街生活馆开业实拍全面重制第三段与第四段。",
+      "description": "金鸣43年《心回家的路》一至四段（11:08）：第三段首镜起旁白、历史老照片博物馆立体悬浮底框、80年代无名九平米小铺、右侧半遮黄鹤楼、黑白吕鸿发裁记与故事感弦乐配乐；第四段全面对齐人物真容与胭脂路原照去电线精修。",
       "category": "ai-video",
       "categoryLabel": "AI 纪录片",
       "icon": "鸣",
       "cover": "/apps/jinming-dior-opening/assets/cover.webp",
       "entry": "/apps/jinming-dior-opening/index.html",
-      "version": "1.5.0",
-      "updatedAt": "2026-12-30T15:15:40+05:30",
+      "version": "1.6.0",
+      "updatedAt": "2026-12-30T16:48:37+05:30",
       "versions": [
+        {
+          "version": "1.5.0",
+          "label": "三四段26组全真迹重制版",
+          "note": "重制第三段首镜旁白与老照片悬浮底框前的快照",
+          "createdAt": "2026-12-30T15:55:54+05:30"
+        },
         {
           "version": "1.4.0",
           "label": "第三段按真迹照片重制前快照",
