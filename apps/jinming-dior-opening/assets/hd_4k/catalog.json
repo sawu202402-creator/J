@@ -1,0 +1,546 @@
+{
+  "totalImages": 52,
+  "resolution": "3840×2160 (4K UHD)",
+  "zips": {
+    "p2": {
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/jinming_part2_4k_11p.zip",
+      "downloadName": "金鸣43年_第二段全部11张_4K超清大图合集.zip",
+      "count": 11,
+      "sizeMB": 15.3
+    },
+    "p3": {
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/jinming_part3_4k_21p.zip",
+      "downloadName": "金鸣43年_第三段全部21张_4K超清大图合集_含悬浮底框与无框精修双版.zip",
+      "count": 21,
+      "sizeMB": 21.29
+    },
+    "p4": {
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/jinming_part4_4k_20p.zip",
+      "downloadName": "金鸣43年_第四段全部20张_4K超清大图合集.zip",
+      "count": 20,
+      "sizeMB": 22.79
+    }
+  },
+  "items": [
+    {
+      "part": "p2",
+      "idx": 1,
+      "title": "胭脂路二层小洋楼「金鸣服饰」（怀旧银盐版）",
+      "cnName": "第二段_01_胭脂路二层小洋楼_怀旧银盐版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_01_yanzhi_archival_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_01_yanzhi_archival_4k.webp",
+      "sizeMB": 1.55,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 2,
+      "title": "胭脂路二层小洋楼「金鸣服饰」（暖金晨光版）",
+      "cnName": "第二段_02_胭脂路二层小洋楼_暖金晨光版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_02_yanzhi_warm_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_02_yanzhi_warm_4k.webp",
+      "sizeMB": 1.58,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 3,
+      "title": "现代「JINMING 金鸣高级定制」门头与手工绣金珠",
+      "cnName": "第二段_03_现代金鸣高定门头与手工绣金珠_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_03_flagship_beading_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_03_flagship_beading_4k.webp",
+      "sizeMB": 1.14,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 4,
+      "title": "廿八位超25至30年工艺老师傅执尺打版飞针",
+      "cnName": "第二段_04_廿八位超25至30年工艺老师傅打版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_04_masters_28_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_04_masters_28_4k.webp",
+      "sizeMB": 1.26,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 5,
+      "title": "金鸣高定沙龙16人婚嫁旗袍与礼服群像",
+      "cnName": "第二段_05_金鸣高定沙龙16人婚嫁旗袍礼服群像_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_05_salon_16_clients_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_05_salon_16_clients_4k.webp",
+      "sizeMB": 1.13,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 6,
+      "title": "90年代老窗前老师傅执画粉引线打版",
+      "cnName": "第二段_06_90年代老窗前老师傅执画粉打版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_06_90s_window_chalk_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_06_90s_window_chalk_4k.webp",
+      "sizeMB": 1.2,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 7,
+      "title": "雨夜铜台灯下老式脚踏缝纫机与铸铁熨斗",
+      "cnName": "第二段_07_雨夜铜台灯下老式脚踏缝纫机_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_07_rainy_night_treadle_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_07_rainy_night_treadle_4k.webp",
+      "sizeMB": 1.08,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 8,
+      "title": "高速服装流水线时代 vs 案头静守纸版铜顶针",
+      "cnName": "第二段_08_流水线万件时代对比手工纸版顶针_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_08_era_contrast_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_08_era_contrast_4k.webp",
+      "sizeMB": 1.22,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 9,
+      "title": "43年满墙客订牛皮纸版与白发师傅试身理领",
+      "cnName": "第二段_09_43年满墙牛皮纸版与白发师傅试衣_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_09_43yr_kraft_patterns_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_09_43yr_kraft_patterns_4k.webp",
+      "sizeMB": 1.11,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 10,
+      "title": "丁天惠《枫林秋水》紫衣镜湖红枫全景",
+      "cnName": "第二段_10_丁天惠枫林秋水紫衣镜湖全景_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_10_maple_lake_wide_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_10_maple_lake_wide_4k.webp",
+      "sizeMB": 1.88,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p2",
+      "idx": 11,
+      "title": "丁天惠《枫林秋水》莞尔一笑中景特写",
+      "cnName": "第二段_11_丁天惠枫林秋水莞尔一笑近景_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p2_11_maple_smile_close_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p2_11_maple_smile_close_4k.webp",
+      "sizeMB": 2.14,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 1,
+      "title": "天惠回老家与老房子红衣合照（悬浮底框版）",
+      "cnName": "第三段_01_天惠回老家与老房子合照_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_01_oldhouse_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_01_oldhouse_float_4k.webp",
+      "sizeMB": 0.92,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 2,
+      "title": "丁天惠小时候双麻花辫童年照（悬浮底框版）",
+      "cnName": "第三段_02_丁天惠小时候双麻花辫照_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_02_childhood_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_02_childhood_float_4k.webp",
+      "sizeMB": 0.61,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 3,
+      "title": "1983武汉东湖初到武汉四人合影·左一天惠（悬浮底框版）",
+      "cnName": "第三段_03_1983武汉东湖左一天惠四人照_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_03_eastlake1983_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_03_eastlake1983_float_4k.webp",
+      "sizeMB": 0.58,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 4,
+      "title": "丁天惠与吕仁民新婚开店黑白合照（悬浮底框版）",
+      "cnName": "第三段_04_丁天惠与吕仁民新婚开店照_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_04_newlyweds_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_04_newlyweds_float_4k.webp",
+      "sizeMB": 0.56,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 5,
+      "title": "胭脂路3号80年代无名九平米小铺与屋檐外木案板",
+      "cnName": "第三段_05_胭脂路3号80年代无名九平米小铺与街边案板_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_05_nameless_9sqm_table_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_05_nameless_9sqm_table_4k.webp",
+      "sizeMB": 1.34,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 6,
+      "title": "刚到武汉穿旗袍在黄鹤楼留影·左一天惠（悬浮底框版）",
+      "cnName": "第三段_06_刚到武汉穿旗袍在黄鹤楼留影_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_06_huanghelou_qipao_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_06_huanghelou_qipao_float_4k.webp",
+      "sizeMB": 0.65,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 7,
+      "title": "80年代武昌胭脂路3号老街与右侧屋檐半遮黄鹤楼",
+      "cnName": "第三段_07_80年代武昌胭脂路老街与右侧半遮黄鹤楼_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_07_yanzhilu3_1980s_right_tower_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_07_yanzhilu3_1980s_right_tower_4k.webp",
+      "sizeMB": 1.23,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 8,
+      "title": "吕仁民年轻真容与父亲裁缝执剪相传",
+      "cnName": "第三段_08_吕仁民年轻真容与父亲裁缝执剪相传_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_08_lv_father_son_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_08_lv_father_son_4k.webp",
+      "sizeMB": 1.23,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 9,
+      "title": "老武昌城青石板黄包车历史老照片（悬浮底框版）",
+      "cnName": "第三段_09_老武昌城青石板黄包车历史照_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_09_old_wuchang_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_09_old_wuchang_float_4k.webp",
+      "sizeMB": 0.56,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 10,
+      "title": "粮道街「吕鸿发裁记」黑白历史老照片（悬浮底框版）",
+      "cnName": "第三段_10_粮道街吕鸿发裁记黑白老照片_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_10_lvhongfa_bw_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_10_lvhongfa_bw_float_4k.webp",
+      "sizeMB": 0.92,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 11,
+      "title": "传世裁缝纸版线装手札与圆框铜镜",
+      "cnName": "第三段_11_传世裁缝纸版线装手札与圆框铜镜_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_11_heirloom_ledger_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_11_heirloom_ledger_4k.webp",
+      "sizeMB": 1.1,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 12,
+      "title": "丁天惠、吕仁民与幼年吕晶一家三口合照（悬浮底框版）",
+      "cnName": "第三段_12_丁天惠吕仁民与幼年吕晶一家三口_悬浮底框版_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_12_family3_float_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_12_family3_float_4k.webp",
+      "sizeMB": 0.46,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 13,
+      "title": "五岁大雪傍晚街角木案板与案板下五岁吕晶真容",
+      "cnName": "第三段_13_五岁大雪傍晚街角木案板与五岁吕晶真容_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_13_snow_table_boy_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_13_snow_table_boy_4k.webp",
+      "sizeMB": 1.18,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3",
+      "idx": 14,
+      "title": "大雪街角夫妻与五岁吕晶欢笑·「金鸣」温情诞生",
+      "cnName": "第三段_14_大雪街角夫妻与五岁吕晶欢笑_金鸣诞生_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_14_jinming_born_snow_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_14_jinming_born_snow_4k.webp",
+      "sizeMB": 1.36,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3_clean",
+      "idx": 15,
+      "title": "老家老房子红衣合照（无底框16:9去雾超清版）",
+      "cnName": "第三段_附1_老家老房子红衣合照_无底框满画幅精修_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_15_oldhouse_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_15_oldhouse_clean_4k.webp",
+      "sizeMB": 1.55,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3_clean",
+      "idx": 16,
+      "title": "丁天惠小时候双麻花辫照（无底框16:9精修版）",
+      "cnName": "第三段_附2_丁天惠小时候双麻花辫照_无底框满画幅精修_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_16_childhood_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_16_childhood_clean_4k.webp",
+      "sizeMB": 1.06,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3_clean",
+      "idx": 17,
+      "title": "1983武汉东湖四人合影（无底框16:9扩画精修版）",
+      "cnName": "第三段_附3_1983武汉东湖四人合影_无底框满画幅精修_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_17_eastlake1983_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_17_eastlake1983_clean_4k.webp",
+      "sizeMB": 1.23,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3_clean",
+      "idx": 18,
+      "title": "丁天惠与吕仁民新婚合照（无底框16:9去反光精修版）",
+      "cnName": "第三段_附4_丁天惠与吕仁民新婚合照_无底框满画幅精修_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_18_newlyweds_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_18_newlyweds_clean_4k.webp",
+      "sizeMB": 1.14,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3_clean",
+      "idx": 19,
+      "title": "黄鹤楼穿旗袍留影（无底框16:9去反光精修版）",
+      "cnName": "第三段_附5_黄鹤楼穿旗袍留影_无底框满画幅精修_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_19_huanghelou_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_19_huanghelou_clean_4k.webp",
+      "sizeMB": 1.45,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3_clean",
+      "idx": 20,
+      "title": "粮道街「吕鸿发裁记」黑白老照片（无底框16:9满画幅版）",
+      "cnName": "第三段_附6_粮道街吕鸿发裁记黑白老照片_无底框满画幅_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_20_lvhongfa_bw_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_20_lvhongfa_bw_clean_4k.webp",
+      "sizeMB": 1.35,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p3_clean",
+      "idx": 21,
+      "title": "丁天惠、吕仁民与幼年吕晶一家三口（无底框16:9去划痕版）",
+      "cnName": "第三段_附7_丁天惠吕仁民幼年吕晶一家三口_无底框满画幅_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p3_21_family3_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p3_21_family3_clean_4k.webp",
+      "sizeMB": 0.79,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 1,
+      "title": "吕仁民与丁天惠真容夜灯下打版引线缝纫",
+      "cnName": "第四段_01_吕仁民与丁天惠真容夜灯下打版引线_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_01_couple_night_sewing_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_01_couple_night_sewing_4k.webp",
+      "sizeMB": 1.0,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 2,
+      "title": "老武汉长江大桥桥头堡与红色两轮嘉陵摩托落日迎风奔驰",
+      "cnName": "第四段_02_老长江大桥桥头堡与红色两轮嘉陵摩托奔驰_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_02_bridge_jialing_moto_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_02_bridge_jialing_moto_4k.webp",
+      "sizeMB": 0.99,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 3,
+      "title": "身着旗袍的丁天惠为石奶奶与外孙女展开古典团花织锦",
+      "cnName": "第四段_03_身着旗袍的丁天惠为石奶奶展开古典团花织锦_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_03_grandma_shi_tianhui_qipao_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_03_grandma_shi_tianhui_qipao_4k.webp",
+      "sizeMB": 1.01,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 4,
+      "title": "挂在金鸣墙上的石奶奶孙女一家五口中式团花全家福",
+      "cnName": "第四段_04_挂在金鸣墙上的石奶奶孙女一家五口团花全家福_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_04_shi_family5_wall_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_04_shi_family5_wall_4k.webp",
+      "sizeMB": 1.01,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 5,
+      "title": "石奶奶孙女与洋女婿宝蓝古典团花礼服近景合照",
+      "cnName": "第四段_05_石奶奶孙女与洋女婿宝蓝古典团花礼服合照_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_05_shi_family3_parlor_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_05_shi_family3_parlor_4k.webp",
+      "sizeMB": 1.08,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 6,
+      "title": "街角老铺门前丁天惠赠予清秀女孩红色过年棉袄",
+      "cnName": "第四段_06_街角老铺门前丁天惠赠予女孩红色过年棉袄_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_06_newyear_red_coat_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_06_newyear_red_coat_4k.webp",
+      "sizeMB": 1.09,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 7,
+      "title": "十余年后留法女孩携巴黎样册回到工坊与丁天惠重逢",
+      "cnName": "第四段_07_十余年后留法女孩携巴黎样册与丁天惠重逢_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_07_french_return_tianhui_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_07_french_return_tianhui_4k.webp",
+      "sizeMB": 0.91,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 8,
+      "title": "年轻丁天惠笑迎求学小姑娘与年轻女裁缝们相伴四十年",
+      "cnName": "第四段_08_年轻丁天惠笑迎求学小姑娘与年轻女裁缝_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_08_apprentice_forty_years_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_08_apprentice_forty_years_4k.webp",
+      "sizeMB": 0.99,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 9,
+      "title": "90年代汉正街布市先生拱手婉拒发小开厂坚守定制",
+      "cnName": "第四段_09_90年代汉正街布市先生婉拒发小开厂_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_09_hanzheng_decline_factory_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_09_hanzheng_decline_factory_4k.webp",
+      "sizeMB": 1.18,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 10,
+      "title": "胭脂路「胭脂山衣坊」原照片去电线杂车净街精修版",
+      "cnName": "第四段_10_胭脂路胭脂山衣坊原照片去电线净街精修_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_10_yanzhi_monument_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_10_yanzhi_monument_clean_4k.webp",
+      "sizeMB": 1.42,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 11,
+      "title": "胭脂路罗马柱骑楼原照片去电线去字幕净街精修版",
+      "cnName": "第四段_11_胭脂路罗马柱骑楼原照片去电线净街精修_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_11_yanzhi_arcade_clean_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_11_yanzhi_arcade_clean_4k.webp",
+      "sizeMB": 1.22,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 12,
+      "title": "胭脂路二层小洋楼「金鸣服饰」早期绿墙开业花篮真迹",
+      "cnName": "第四段_12_胭脂路二层小洋楼金鸣服饰早期绿墙开业真迹_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_12_yanzhi_mansion_green_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_12_yanzhi_mansion_green_4k.webp",
+      "sizeMB": 1.19,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 13,
+      "title": "胭脂路二层小洋楼「金鸣服饰」如今纯白街角4K真迹",
+      "cnName": "第四段_13_胭脂路二层小洋楼金鸣服饰如今白墙4K真迹_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_13_yanzhi_mansion_white_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_13_yanzhi_mansion_white_4k.webp",
+      "sizeMB": 2.22,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 14,
+      "title": "赴香港研学、受邀迪奥与国际高定秀场交流",
+      "cnName": "第四段_14_赴香港研学受邀迪奥与国际高定秀场_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_14_hk_dior_bund_study_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_14_hk_dior_bund_study_4k.webp",
+      "sizeMB": 0.94,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 15,
+      "title": "武汉时装周金鸣高级定制谢幕与丁天惠捧花致意",
+      "cnName": "第四段_15_武汉时装周金鸣高定谢幕与丁天惠捧花_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_15_wuhan_fashion_week_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_15_wuhan_fashion_week_4k.webp",
+      "sizeMB": 0.99,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 16,
+      "title": "法国时装周巴黎展位高定织锦与粉梅喜鹊礼服陈列",
+      "cnName": "第四段_16_法国时装周巴黎展位织锦与粉梅礼服_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_16_paris_booth_couture_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_16_paris_booth_couture_4k.webp",
+      "sizeMB": 1.01,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 17,
+      "title": "法国时装周巴黎展厅丁天惠、吕晶与外国嘉宾试衣欢聚",
+      "cnName": "第四段_17_法国时装周巴黎展厅丁天惠吕晶与嘉宾试衣_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_17_paris_showroom_guests_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_17_paris_showroom_guests_4k.webp",
+      "sizeMB": 0.99,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 18,
+      "title": "法国巴黎杜乐丽花园丁天惠与法国模特真迹合影",
+      "cnName": "第四段_18_法国巴黎杜乐丽花园丁天惠与法国模特合影_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_18_paris_tuileries_garden_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_18_paris_tuileries_garden_4k.webp",
+      "sizeMB": 1.36,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 19,
+      "title": "丁天惠现貌与身着新中式华服的恩施闺蜜茶席交心",
+      "cnName": "第四段_19_丁天惠现貌与新中式华服恩施闺蜜茶叙_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_19_enshi_confidante_tea_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_19_enshi_confidante_tea_4k.webp",
+      "sizeMB": 0.98,
+      "res": "3840×2160"
+    },
+    {
+      "part": "p4",
+      "idx": 20,
+      "title": "汉街两层门面「JINMING 金鸣生活馆」与高定金珠刺绣",
+      "cnName": "第四段_20_汉街两层金鸣生活馆门头与高定金珠刺绣_4K.jpg",
+      "url": "/apps/jinming-dior-opening/assets/hd_4k/p4_20_hanjie_lifestyle_store_4k.jpg",
+      "thumb": "/apps/jinming-dior-opening/assets/hd_4k/thumbs/p4_20_hanjie_lifestyle_store_4k.webp",
+      "sizeMB": 1.22,
+      "res": "3840×2160"
+    }
+  ]
+}

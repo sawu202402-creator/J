@@ -364,6 +364,156 @@ class DiorOpeningStudio {
     }
 }
 
+class Hd4kGalleryController {
+    constructor() {
+        this.grid = document.getElementById("hd4kGrid");
+        this.filterBar = document.getElementById("hd4kFilterBar");
+        this.summaryBadge = document.getElementById("hd4kSummaryBadge");
+        this.zipMeta = {
+            p2: document.getElementById("zipMetaP2"),
+            p3: document.getElementById("zipMetaP3"),
+            p4: document.getElementById("zipMetaP4"),
+        };
+
+        this.lightbox = document.getElementById("hd4kLightbox");
+        this.lbBackdrop = document.getElementById("hd4kLbBackdrop");
+        this.lbImg = document.getElementById("hd4kLbImg");
+        this.lbBadge = document.getElementById("hd4kLbBadge");
+        this.lbTitle = document.getElementById("hd4kLbTitle");
+        this.lbOpenRaw = document.getElementById("hd4kLbOpenRaw");
+        this.lbDownload = document.getElementById("hd4kLbDownload");
+        this.lbPrev = document.getElementById("hd4kLbPrev");
+        this.lbNext = document.getElementById("hd4kLbNext");
+        this.lbClose = document.getElementById("hd4kLbClose");
+
+        this.items = [];
+        this.visibleItems = [];
+        this.filter = "all";
+        this.lbIndex = 0;
+
+        if (this.grid) {
+            this._bindEvents();
+            this._loadCatalog();
+        }
+    }
+
+    _partLabel(item) {
+        if (item.part === "p2") return `第二段 #${String(item.idx).padStart(2, "0")}`;
+        if (item.part === "p3") return `第三段 #${String(item.idx).padStart(2, "0")}`;
+        if (item.part === "p3_clean") return `第三段 · 无框精修 #${item.idx - 14}`;
+        return `第四段 #${String(item.idx).padStart(2, "0")}`;
+    }
+
+    async _loadCatalog() {
+        try {
+            const resp = await fetch("/apps/jinming-dior-opening/assets/hd_4k/catalog.json");
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            this.items = Array.isArray(data.items) ? data.items : [];
+
+            if (data.zips) {
+                if (data.zips.p2 && this.zipMeta.p2) {
+                    this.zipMeta.p2.textContent = `${data.zips.p2.count} 张 4K · ${data.zips.p2.sizeMB} MB`;
+                }
+                if (data.zips.p3 && this.zipMeta.p3) {
+                    this.zipMeta.p3.textContent = `${data.zips.p3.count} 张 4K · ${data.zips.p3.sizeMB} MB`;
+                }
+                if (data.zips.p4 && this.zipMeta.p4) {
+                    this.zipMeta.p4.textContent = `${data.zips.p4.count} 张 4K · ${data.zips.p4.sizeMB} MB`;
+                }
+            }
+            this._renderGrid();
+        } catch (err) {
+            console.warn("Failed to load 4K catalog:", err);
+        }
+    }
+
+    _renderGrid() {
+        this.visibleItems = this.filter === "all"
+            ? this.items
+            : this.items.filter((it) => it.part === this.filter);
+
+        if (this.summaryBadge) {
+            this.summaryBadge.textContent = `当前展示 ${this.visibleItems.length} / ${this.items.length} 张 · 3840×2160 真 4K`;
+        }
+
+        const frag = document.createDocumentFragment();
+        this.visibleItems.forEach((item, idx) => {
+            const card = document.createElement("article");
+            card.className = "hd4k-card";
+            const badgeText = this._partLabel(item);
+
+            card.innerHTML = `
+                <div class="hd4k-thumb-wrap" title="点击放大检视 4K 超清原图">
+                    <img src="${item.thumb}" alt="${item.title}" loading="lazy" decoding="async" />
+                    <span class="hd4k-part-badge">${badgeText}</span>
+                    <span class="hd4k-res-badge">${item.res} · 4K</span>
+                </div>
+                <div class="hd4k-card-body">
+                    <h3 class="hd4k-card-title">${item.title}</h3>
+                    <div class="hd4k-card-foot">
+                        <span class="hd4k-size">${item.sizeMB} MB · 无黑边</span>
+                        <div class="hd4k-btn-row">
+                            <button class="btn btn-ghost btn-sm js-preview-4k" type="button">🔍 检视 4K</button>
+                            <a class="btn btn-outline btn-sm" href="${item.url}" download="${item.cnName}">⬇ 下载原图</a>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            const openFn = () => this._openLightbox(idx);
+            card.querySelector(".hd4k-thumb-wrap").addEventListener("click", openFn);
+            card.querySelector(".js-preview-4k").addEventListener("click", openFn);
+            frag.appendChild(card);
+        });
+        this.grid.replaceChildren(frag);
+    }
+
+    _openLightbox(index) {
+        if (!this.visibleItems.length || !this.lightbox) return;
+        this.lbIndex = (index + this.visibleItems.length) % this.visibleItems.length;
+        const item = this.visibleItems[this.lbIndex];
+        this.lbImg.src = item.url;
+        this.lbImg.alt = item.title;
+        this.lbBadge.textContent = `${this._partLabel(item)} · ${item.res} (${item.sizeMB} MB)`;
+        this.lbTitle.textContent = item.title;
+        this.lbOpenRaw.href = item.url;
+        this.lbDownload.href = item.url;
+        this.lbDownload.setAttribute("download", item.cnName);
+        this.lightbox.hidden = false;
+    }
+
+    _closeLightbox() {
+        if (!this.lightbox) return;
+        this.lightbox.hidden = true;
+    }
+
+    _bindEvents() {
+        if (this.filterBar) {
+            this.filterBar.querySelectorAll(".hd4k-filter-btn").forEach((btn) => {
+                btn.addEventListener("click", () => {
+                    this.filter = btn.dataset.filter || "all";
+                    this.filterBar.querySelectorAll(".hd4k-filter-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+                    this._renderGrid();
+                });
+            });
+        }
+
+        if (this.lbClose) this.lbClose.addEventListener("click", () => this._closeLightbox());
+        if (this.lbBackdrop) this.lbBackdrop.addEventListener("click", () => this._closeLightbox());
+        if (this.lbPrev) this.lbPrev.addEventListener("click", () => this._openLightbox(this.lbIndex - 1));
+        if (this.lbNext) this.lbNext.addEventListener("click", () => this._openLightbox(this.lbIndex + 1));
+
+        window.addEventListener("keydown", (ev) => {
+            if (!this.lightbox || this.lightbox.hidden) return;
+            if (ev.key === "Escape") this._closeLightbox();
+            if (ev.key === "ArrowLeft") this._openLightbox(this.lbIndex - 1);
+            if (ev.key === "ArrowRight") this._openLightbox(this.lbIndex + 1);
+        });
+    }
+}
+
 window.addEventListener("DOMContentLoaded", () => {
     window.__DIOR_OPENING_STUDIO__ = new DiorOpeningStudio();
+    window.__HD4K_GALLERY__ = new Hd4kGalleryController();
 });

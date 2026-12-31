@@ -3,15 +3,21 @@
     {
       "id": "jinming-dior-opening",
       "title": "金鸣开场大片 · 迪奥工坊4K精修",
-      "description": "金鸣43年《心回家的路》一至四段（11:08）：第三段首镜起旁白、历史老照片博物馆立体悬浮底框、80年代无名九平米小铺、右侧半遮黄鹤楼、黑白吕鸿发裁记与故事感弦乐配乐；第四段全面对齐人物真容与胭脂路原照去电线精修。",
+      "description": "已上线第二、三、四段全部52张3840x2160真4K超清无黑边大图在线检视与分篇ZIP一键打包下载中心，并同步保留第一至四段全部成片与11分08秒连播总片。",
       "category": "ai-video",
       "categoryLabel": "AI 纪录片",
       "icon": "鸣",
       "cover": "/apps/jinming-dior-opening/assets/cover.webp",
       "entry": "/apps/jinming-dior-opening/index.html",
-      "version": "1.6.0",
-      "updatedAt": "2026-12-30T16:48:37+05:30",
+      "version": "1.7.0",
+      "updatedAt": "2026-12-31T12:14:39+05:30",
       "versions": [
+        {
+          "version": "1.6.0",
+          "label": "三四段19处导演逐镜精修版",
+          "note": "生成第二、三、四段全套4K超清图片与一键打包下载专区前的快照",
+          "createdAt": "2026-12-31T12:03:17+05:30"
+        },
         {
           "version": "1.5.0",
           "label": "三四段26组全真迹重制版",
