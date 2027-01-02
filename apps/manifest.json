@@ -1,6 +1,19 @@
 {
   "apps": [
     {
+      "id": "jinming-vintage-portraits",
+      "title": "金鸣岁月 · 80年代初老胶片人物精修集",
+      "description": "完成全部 5 组（共 10 张 3840×2160 真 4K）80 年代初老胶片画面精修：①《夫妻骑嘉陵过武汉长江大桥》按实景参考图校正左右对称双桥头堡与笔直贯通桥面结构 + 夫妻双人换脸年轻化；②《雪夜裁衣》夫妻换脸（女士25岁年轻化）；③《灯下裁衣的夫妻》双版本（4K-2 & 4K）夫妻换脸；④《雪巷边的裁缝一家》夫妻换脸 + 案下孩童更换整洁新冬衣并修正面部右上方真实受光；⑤《父子裁衣的老胶片时光》左一男士换脸。全片注入 80 年代初银盐胶片颗粒与老镜头微柔焦真实感。",
+      "category": "photo-studio",
+      "categoryLabel": "80年代胶片精修",
+      "icon": "胶",
+      "cover": "/apps/jinming-vintage-portraits/assets/cover.webp",
+      "entry": "/apps/jinming-vintage-portraits/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2027-01-02T08:47:30+05:30",
+      "versions": []
+    },
+    {
       "id": "jinming-dior-opening",
       "title": "金鸣开场大片 · 迪奥工坊4K精修",
       "description": "已上线第二、三、四段全部52张3840x2160真4K超清无黑边大图在线检视与分篇ZIP一键打包下载中心，并同步保留第一至四段全部成片与11分08秒连播总片。",

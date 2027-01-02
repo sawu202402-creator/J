@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>金鸣岁月 · 80年代初老胶片人物精修集</title>
+    <link rel="stylesheet" href="/apps/jinming-vintage-portraits/styles.css?v=1.0.0" />
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand-wrap">
+                <span class="eyebrow">EARLY-1980s ANALOG FILM PORTRAIT &amp; GRAIN RESTORATION · 4K UHD</span>
+                <h1 class="title">金鸣岁月 · 80年代初老胶片人物样貌精修集</h1>
+            </div>
+            <div class="topbar-actions">
+                <a id="downloadCurrentBtn" class="btn-gold" href="/apps/jinming-vintage-portraits/assets/sc5_bridge_01_80s_film_4k.jpg" download="金鸣_01_夫妻骑嘉陵过武汉长江大桥_桥头堡校正_80年代柔焦胶片版_4K.jpg">
+                    下载当前 4K 胶片原图（3840×2160）
+                </a>
+            </div>
+        </header>
+
+        <!-- 5-Scene Grid Switcher -->
+        <section id="sceneSwitcher" class="scene-switcher" aria-label="五组 80 年代初精修场景切换"></section>
+
+        <!-- Sub-edition Tabs + 3 Inspection Modes -->
+        <section class="control-bar" aria-label="款式与检视模式切换">
+            <div id="editionTabs" class="edition-tabs" role="tablist"></div>
+            <div class="mode-pills" role="group" aria-label="检视模式">
+                <button id="modeInspectBtn" class="mode-pill is-active" type="button">4K 全景与五官放大</button>
+                <button id="modeCompareBtn" class="mode-pill" type="button">滑动前后对比 &amp; 真人照</button>
+                <button id="modeFilmBtn" class="mode-pill" type="button">颗粒 &amp; 柔焦自由微调导出</button>
+            </div>
+        </section>
+
+        <!-- Mode 1: Full 4K Canvas + Face/Child Zoom Presets -->
+        <section id="inspectSection" class="stage-card" aria-label="4K 成片检视">
+            <div id="portraitViewport" class="portrait-viewport">
+                <img
+                    id="mainPortraitImg"
+                    class="portrait-img"
+                    src="/apps/jinming-vintage-portraits/assets/sc5_bridge_01_80s_film_4k.jpg"
+                    alt="80年代初老胶片人物精修 4K 成片"
+                />
+            </div>
+            <div id="zoomToolbar" class="zoom-toolbar" role="group" aria-label="人物局部放大"></div>
+        </section>
+
+        <!-- Mode 2: Before/After Split Slider + Reference Photos -->
+        <section id="compareSection" class="stage-card is-hidden" aria-label="前后滑动对比与参考真人照">
+            <div class="compare-layout">
+                <div class="slider-wrap">
+                    <div id="baContainer" class="ba-container">
+                        <img id="baAfterImg" class="ba-img ba-after" src="/apps/jinming-vintage-portraits/assets/sc5_bridge_01_80s_film_4k.jpg" alt="80年代初胶片精修后" />
+                        <div id="baBeforeClip" class="ba-before-clip" style="width: 50%;">
+                            <img id="baBeforeImg" class="ba-img ba-before" src="/apps/jinming-vintage-portraits/assets/before_sc5_bridge.webp" alt="修改前原图" />
+                        </div>
+                        <div id="baHandle" class="ba-handle" style="left: 50%;">
+                            <span class="ba-knob">↔</span>
+                        </div>
+                        <span class="ba-badge ba-badge-left">修改前原图</span>
+                        <span class="ba-badge ba-badge-right">80年代初胶片精修后 (4K)</span>
+                    </div>
+                    <input id="baRange" class="ba-range" type="range" min="0" max="100" value="50" aria-label="拖动对比修改前后画面" />
+                </div>
+
+                <aside class="ref-sidebar">
+                    <h2 class="panel-heading">80年代初人物校准说明</h2>
+                    <p class="panel-sub">男士严格还原图二原照骨相神韵；女士按图三骨相年轻化至 80 年代初 25 岁清丽面容；全片注入 35mm 银盐胶片颗粒与老镜头微柔焦真实感。</p>
+                    <div id="refCardsBox" class="ref-cards-box"></div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- Mode 3: Custom 1980s Film Grain & Soft-Focus Blur Exporter -->
+        <section id="filmSection" class="stage-card is-hidden" aria-label="80年代胶片颗粒与模糊度自定义微调">
+            <div class="compare-layout">
+                <div class="film-canvas-wrap">
+                    <canvas id="filmCanvas" class="film-canvas"></canvas>
+                </div>
+                <aside class="ref-sidebar film-controls">
+                    <h2 class="panel-heading">胶片颗粒 &amp; 老镜头模糊微调</h2>
+                    <p class="panel-sub">默认成片已内置 80 年代初胶片颗粒与适度柔焦；如需更浓郁的老照片模糊感或更粗颗粒，可在此叠加并导出 4K 大图。</p>
+                    <div class="slider-field">
+                        <label for="blurRange">额外老镜头柔焦模糊 <span id="blurVal">+0.0 px</span></label>
+                        <input id="blurRange" type="range" min="0" max="30" value="0" />
+                    </div>
+                    <div class="slider-field">
+                        <label for="grainRange">额外银盐胶片颗粒强度 <span id="grainVal">+0</span></label>
+                        <input id="grainRange" type="range" min="0" max="24" value="0" />
+                    </div>
+                    <div class="film-btn-row">
+                        <button id="resetFilmBtn" class="btn-ghost" type="button">恢复默认</button>
+                        <button id="exportFilmBtn" class="btn-gold" type="button">导出 4K 胶片大图</button>
+                    </div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- Quick Download Matrix for All 8 4K Deliverables -->
+        <section class="downloads-card" aria-label="全部 8 张 4K 成片快捷下载">
+            <div class="downloads-head">
+                <div>
+                    <span id="activeBadge" class="badge-tag">80年代初老胶片 · 4K 主推成片</span>
+                    <h2 id="activeTitle" class="card-heading">《雪夜裁衣》80年代初柔焦胶片主推版</h2>
+                    <p id="activeDesc" class="card-text"></p>
+                </div>
+            </div>
+            <div id="quickDownloadGrid" class="quick-download-grid"></div>
+        </section>
+    </div>
+
+    <script type="module" src="/apps/jinming-vintage-portraits/app.js?v=1.0.0"></script>
+</body>
+</html>
