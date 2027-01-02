@@ -113,8 +113,8 @@ function loadKnownVideoAppIds() {
     return ids;
 }
 
-const VIDEO_INTENT_RE = /(纪录片|做个?视频|生成视频|给你做视频|拍个?视频|视频短片|宣传片|微电影|动画短片|\bmv\b|genie\s*4|omni\s*1\.2|\bveo\b|文生视频|图生视频|ai\s*视频|视频生成)/i;
-const VIDEO_EDIT_CONTEXT_RE = /(镜头|切片|缝纫机|成片|剪辑|滤镜|迪奥工坊|手工展示|金鸣|心回家的路|黄鹤楼|胭脂路|第[一二三四]段)/i;
+const VIDEO_INTENT_RE = /(纪录片|做个?视频|生成视频|转为视频|转成视频|制作视频|视频编辑|给你做视频|拍个?视频|视频短片|宣传片|微电影|动画短片|\bmv\b|genie\s*4|omni\s*1\.2|\bveo\b|文生视频|图生视频|ai\s*视频|视频生成)/i;
+const VIDEO_EDIT_CONTEXT_RE = /(镜头|切片|缝纫机|成片|剪辑|滤镜|迪奥工坊|手工展示|金鸣|心回家的路|黄鹤楼|胭脂路|第[一二三四]段|配音|朗读|语速|声线|音色|画外音|旁白|视频开场|开场大片)/i;
 const GENERAL_GAME_HINT_RE = /(wasd|npc|闪金镇|旅店|旅馆|狮王|过桥|菜单|地图|建筑|几何化|老虎|坐骑|猫咪|任务|委托|铃钱|暴风城|杜汉|伊利丹|泰兰德|阿尔萨斯|雷米|炉石|三段跳|恶魔猎手|背包|行囊|栏杆|路灯|机枪射手|导师|军需官)/i;
 const META_FOLLOWUP_RE = /^(将?以?此版本命名|命名为\s*v?\d|版本改?为\s*v?\d|回退|撤回)/i;
 
@@ -129,10 +129,20 @@ function classifyPendingMessagesByRole(pendingMessages) {
         const text = String(m.text || "").trim();
         const ack = String(m.aiAckText || "").trim();
 
+        // Explicit photo/architecture general apps stay in general unless explicitly asking to turn into a video
+        if ((appId === "jinming-storefront-elevation" || appId === "autumn-maple-portrait" || appId === "jinming-vintage-portraits") && !VIDEO_INTENT_RE.test(text)) {
+            roleById.set(m.id, "general");
+            continue;
+        }
         // Guard against web UI activeAppId auto-switching during concurrent dual-window deploys:
         // If user text has zero game keywords (or is a short version-naming follow-up) AND text/aiAck
-        // explicitly references video/film editing context (e.g. 缝纫机走向 / 重复镜头 / 第三段切片), route to video!
-        if (!GENERAL_GAME_HINT_RE.test(text) && (VIDEO_EDIT_CONTEXT_RE.test(text) || VIDEO_EDIT_CONTEXT_RE.test(ack))) {
+        // explicitly references video/film/voiceover context, route to video!
+        if (!GENERAL_GAME_HINT_RE.test(text) && (VIDEO_EDIT_CONTEXT_RE.test(text) || VIDEO_EDIT_CONTEXT_RE.test(ack) || VIDEO_INTENT_RE.test(text) || VIDEO_INTENT_RE.test(ack))) {
+            // Note: do not hijack explicit subtitle-to-text document extraction requests ("字幕帮我变成文字 / 文字文档")
+            if (/(字幕.*变.*文字|只需要文字文档|提取字幕)/.test(text)) {
+                roleById.set(m.id, "general");
+                continue;
+            }
             roleById.set(m.id, "video");
             continue;
         }
@@ -142,7 +152,8 @@ function classifyPendingMessagesByRole(pendingMessages) {
         }
 
         if (appId) {
-            roleById.set(m.id, videoAppIds.has(appId) ? "video" : "general");
+            const isVideoByMeta = videoAppIds.has(appId) || /(-doc|-video|-film|-cinema|-mv|-opening|-voice)$/i.test(appId) || /(纪录片|视频|大片|迪奥工坊|短片|配音)/i.test(appTitle);
+            roleById.set(m.id, isVideoByMeta ? "video" : "general");
             continue;
         }
         if (appTitle && /(闪金镇|委托录|云端开悟)/.test(appTitle)) {
@@ -153,18 +164,18 @@ function classifyPendingMessagesByRole(pendingMessages) {
             roleById.set(m.id, "video");
             continue;
         }
-        if (VIDEO_INTENT_RE.test(text) && !GENERAL_GAME_HINT_RE.test(text)) {
+        if ((VIDEO_INTENT_RE.test(text) || VIDEO_INTENT_RE.test(ack)) && !GENERAL_GAME_HINT_RE.test(text)) {
             roleById.set(m.id, "video");
         } else if (GENERAL_GAME_HINT_RE.test(text) && !VIDEO_INTENT_RE.test(text)) {
             roleById.set(m.id, "general");
-        } else if (VIDEO_INTENT_RE.test(text)) {
+        } else if (VIDEO_INTENT_RE.test(text) || VIDEO_INTENT_RE.test(ack)) {
             roleById.set(m.id, "video");
         } else {
             roleById.set(m.id, "undecided");
         }
     }
 
-    // Pass 2: Inherit nearby (< 10 min) video context for undecided / meta follow-up lines (e.g. "将以此版本命名为v2.1.01")
+    // Pass 2: Inherit nearby (< 60 min) video context for undecided / meta follow-up lines (e.g. "将以此版本命名为v2.1.01")
     const sorted = [...pendingMessages].sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0));
     for (let i = 0; i < sorted.length; i++) {
         const cur = sorted[i];
@@ -172,8 +183,8 @@ function classifyPendingMessagesByRole(pendingMessages) {
         const prev = sorted[i - 1];
         const next = sorted[i + 1];
         const curTs = Number(cur.createdAt) || 0;
-        const nearPrevVideo = prev && roleById.get(prev.id) === "video" && Math.abs(curTs - (Number(prev.createdAt) || 0)) <= 600_000;
-        const nearNextVideo = next && roleById.get(next.id) === "video" && Math.abs((Number(next.createdAt) || 0) - curTs) <= 600_000;
+        const nearPrevVideo = prev && roleById.get(prev.id) === "video" && Math.abs(curTs - (Number(prev.createdAt) || 0)) <= 3_600_000;
+        const nearNextVideo = next && roleById.get(next.id) === "video" && Math.abs((Number(next.createdAt) || 0) - curTs) <= 3_600_000;
         if (nearPrevVideo || nearNextVideo) {
             roleById.set(cur.id, "video");
         } else {

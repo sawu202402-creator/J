@@ -10,6 +10,7 @@ node_modules
 package.json
 package-lock.json
 scripts
+docs
 worker.js
 wrangler.jsonc
 *.md
