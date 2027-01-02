@@ -44,6 +44,7 @@ const memReplies = [];
 const memPresence = new Map();
 const memMedia = new Map(); // key -> { meta, buffer }
 const memMultipart = new Map(); // uploadId -> { key, parts: Map<partNumber, Buffer> }
+const memProjectOverrides = {}; // appId -> { title, updatedAt }
 let memGuard = { enabled: false, updatedAt: 0, updatedBy: "default" };
 let memAccessCode = process.env.STUDIO_ACCESS_CODE || "";
 let memDispatchRequestedAt = 0;
@@ -310,6 +311,41 @@ const server = http.createServer(async (req, res) => {
         }
     }
 
+    if (pathname === "/api/mailbox/projects" && req.method === "GET") {
+        return sendJson(res, 200, {
+            ok: true,
+            projectOverrides: memProjectOverrides,
+            serverTime: Date.now()
+        });
+    }
+
+    if (pathname === "/api/mailbox/projects/rename" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+        const auth = checkInteractiveAuth(req, reqUrl, body);
+        if (!auth.allowed) return sendJson(res, 401, { ok: false, error: auth.error, accessCodeRequired: true });
+        const appId = String(body.appId || "").trim().slice(0, 64);
+        const title = String(body.title || "").trim().slice(0, 80);
+        if (!appId || !/^[a-z0-9][a-z0-9-_]{0,63}$/i.test(appId)) {
+            return sendJson(res, 400, { ok: false, error: "invalid_app_id" });
+        }
+        if (!title) {
+            return sendJson(res, 400, { ok: false, error: "empty_title" });
+        }
+        memProjectOverrides[appId] = { title, updatedAt: Date.now() };
+        for (const m of memMessages) {
+            if (m.appId === appId) m.appTitle = title;
+        }
+        return sendJson(res, 200, {
+            ok: true,
+            appId,
+            title,
+            projectOverrides: memProjectOverrides,
+            messages: memMessages,
+            replies: memReplies,
+            serverTime: Date.now()
+        });
+    }
+
     if (pathname === "/api/mailbox" && req.method === "GET") {
         if (reqUrl.searchParams.get("summary") === "1") {
             const pendingUndispatchedCount = memMessages.filter((m) => (!m.status || m.status === "pending") && !m.dispatched).length;
@@ -320,6 +356,7 @@ const server = http.createServer(async (req, res) => {
                 replyTimestamps: memReplies.slice(-50).map((r) => Number(r.createdAt) || 0),
                 presence: getPresenceSummary(),
                 guard: memGuard,
+                projectOverrides: memProjectOverrides,
                 accessCodeRequired: Boolean(memAccessCode),
                 dispatchRequestedAt: memDispatchRequestedAt,
                 serverTime: Date.now()
@@ -331,6 +368,7 @@ const server = http.createServer(async (req, res) => {
             replies: memReplies,
             presence: getPresenceSummary(),
             guard: memGuard,
+            projectOverrides: memProjectOverrides,
             accessCodeRequired: Boolean(memAccessCode),
             dispatchRequestedAt: memDispatchRequestedAt,
             serverTime: Date.now()
@@ -411,8 +449,11 @@ const server = http.createServer(async (req, res) => {
         const auth = checkInteractiveAuth(req, reqUrl, body);
         if (!auth.allowed) return sendJson(res, 401, { ok: false, error: auth.error, accessCodeRequired: true });
         const now = Date.now();
+        const scopedAppId = String(body.appId || "").trim();
         for (const m of memMessages) {
-            if (m.status === "pending") m.dispatched = true;
+            if (m.status === "pending" && (!scopedAppId || m.appId === scopedAppId)) {
+                m.dispatched = true;
+            }
         }
         memDispatchRequestedAt = now;
         memGuard = { enabled: true, updatedAt: now, updatedBy: "dispatch_auto" };
@@ -420,6 +461,7 @@ const server = http.createServer(async (req, res) => {
             ok: true,
             dispatchRequestedAt: now,
             guard: memGuard,
+            projectOverrides: memProjectOverrides,
             messages: memMessages,
             replies: memReplies,
             serverTime: now
@@ -481,6 +523,20 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(404);
         res.end("Not Found");
         return;
+    }
+    if (pathname === "/apps/manifest.json" && req.method === "GET") {
+        try {
+            const mfObj = JSON.parse(fs.readFileSync(fullPath, "utf8"));
+            if (Array.isArray(mfObj?.apps)) {
+                for (const app of mfObj.apps) {
+                    const customTitle = memProjectOverrides[app.id]?.title;
+                    if (typeof customTitle === "string" && customTitle.trim()) {
+                        app.title = customTitle.trim();
+                    }
+                }
+            }
+            return sendJson(res, 200, mfObj);
+        } catch (_) {}
     }
     const ext = path.extname(fullPath).toLowerCase();
     const ctype = MIME[ext] || "application/octet-stream";

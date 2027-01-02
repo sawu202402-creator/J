@@ -1,12 +1,19 @@
 {
-  "version": "1.16.2",
-  "build": 85,
-  "activeAppId": "jinming-vintage-portraits",
-  "silent": false,
-  "announcement": "「金鸣岁月 · 老胶片与纪实人物精修集」v1.2.0 已上线：新增老街量布夫妻、留法样册低头看面料及茶室换脸换同款酒红华服共3组6张4K成片（累计8组16张4K）。",
-  "summary": "feat(jinming-vintage-portraits): v1.2.0 新增老街店前量布夫妻换脸、留法样册右侧换现貌低头看面料、茶室左侧换现貌+酒红华服翡翠披肩共3组6张4K",
-  "updatedAt": "2027-01-02T09:34:54+05:30",
+  "version": "1.17.0",
+  "build": 86,
+  "activeAppId": "",
+  "silent": true,
+  "announcement": "",
+  "summary": "feat(studio): 支持项目在线重命名实时持久化及右侧 AI 协作舱按选定项目独立隔离提示与回信记录",
+  "updatedAt": "2027-01-02T17:31:00+05:30",
   "history": [
+    {
+      "version": "1.17.0",
+      "build": 86,
+      "appId": "",
+      "summary": "feat(studio): 支持项目在线重命名实时持久化及右侧 AI 协作舱按选定项目独立隔离提示与回信记录",
+      "updatedAt": "2027-01-02T17:31:00+05:30"
+    },
     {
       "version": "1.16.2",
       "build": 85,
@@ -174,13 +181,6 @@
       "appId": "autumn-maple-portrait",
       "summary": "新建上线「枫林秋水 · 光影人像精修」v1.0.0：将图二人物（100% 锁定面容五官与紫罗兰珠边大衣全套穿搭不变）按原比例替换入图一秋枫湖畔，精准复刻右上方金秋斜阳受光、石板落脚阴影与池水倒影，提供 3 款超清成片对比微调与下载",
       "updatedAt": "2026-12-18T04:58:12+05:30"
-    },
-    {
-      "version": "1.9.3",
-      "build": 61,
-      "appId": "planet-lumina-doc",
-      "summary": "升级金鸣《心回家的路》v2.8.1：第十一段升级为 3840×2160 真 4K UHD 超清高码率横屏成片（5.5K母版光流细节融合）",
-      "updatedAt": "2026-12-17T16:08:12+05:30"
     }
   ]
 }

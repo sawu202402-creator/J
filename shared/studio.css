@@ -158,6 +158,34 @@ button {
     max-width: 240px;
     padding-left: 8px;
     border-left: 1px solid var(--border-subtle);
+    cursor: pointer;
+}
+
+.brand-sub:hover {
+    color: var(--text-primary);
+}
+
+.rename-inline-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border-radius: 5px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 12px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.rename-inline-btn:hover {
+    color: var(--accent);
+    border-color: rgba(56, 189, 248, 0.45);
+    background: var(--bg-hover);
 }
 
 /* Buttons & Pills */

@@ -962,6 +962,37 @@ export class StudioMailboxDO extends DurableObject {
         this._setSetting("dispatch_state", { requestedAt: Number(ts) || 0 });
     }
 
+    _getProjectOverrides() {
+        const stored = this._getSetting("project_overrides", null);
+        if (stored && typeof stored === "object" && !Array.isArray(stored)) {
+            return stored;
+        }
+        return {};
+    }
+
+    _renameProject(rawAppId, rawTitle) {
+        const appId = cleanStr(rawAppId, 64);
+        const title = cleanStr(rawTitle, 80);
+        if (!appId || !/^[a-z0-9][a-z0-9-_]{0,63}$/i.test(appId)) {
+            return { ok: false, status: 400, error: "invalid_app_id" };
+        }
+        if (!title) {
+            return { ok: false, status: 400, error: "empty_title" };
+        }
+        const overrides = { ...this._getProjectOverrides() };
+        overrides[appId] = {
+            title,
+            updatedAt: Date.now()
+        };
+        this._setSetting("project_overrides", overrides);
+        this.ctx.storage.sql.exec(
+            `UPDATE client_messages SET app_title = ? WHERE app_id = ?`,
+            title,
+            appId
+        );
+        return { ok: true, appId, title, projectOverrides: overrides };
+    }
+
     _buildWatcherSnapshot() {
         const { messages, replies } = this._readAll();
         const pendingMessages = messages.filter((m) => !m.status || m.status === "pending");
@@ -970,6 +1001,7 @@ export class StudioMailboxDO extends DurableObject {
         const presence = this._getPresenceSummary();
         const guard = this._getGuardState();
         const dispatchRequestedAt = this._getDispatchRequestedAt();
+        const projectOverrides = this._getProjectOverrides();
         return {
             pendingCount: pendingMessages.length,
             dispatchedCount,
@@ -980,6 +1012,7 @@ export class StudioMailboxDO extends DurableObject {
             totalReplies: replies.length,
             presence,
             guard,
+            projectOverrides,
             accessCodeRequired: Boolean(this._getEffectiveAccessCode()),
             serverTime: Date.now()
         };
@@ -1033,6 +1066,10 @@ export class StudioMailboxDO extends DurableObject {
         try {
             // Internal Worker -> DO RPC endpoints
             if (url.hostname === "do.internal") {
+                if (request.method === "GET" && pathname === "/internal/project-overrides") {
+                    return jsonResponse({ ok: true, projectOverrides: this._getProjectOverrides() });
+                }
+
                 if (request.method === "POST" && pathname === "/internal/check-access") {
                     const body = await request.json().catch(() => ({}));
                     return jsonResponse(this._verifyAccessCode(body.accessCode));
@@ -1271,10 +1308,53 @@ export class StudioMailboxDO extends DurableObject {
                 return jsonResponse({ ok: true, presence, serverTime: Date.now() }, 200, cors);
             }
 
+            // Project rename & runtime overrides endpoints
+            if (request.method === "GET" && pathname === "/api/mailbox/projects") {
+                return jsonResponse({
+                    ok: true,
+                    projectOverrides: this._getProjectOverrides(),
+                    serverTime: Date.now()
+                }, 200, cors);
+            }
+
+            if (request.method === "POST" && pathname === "/api/mailbox/projects/rename") {
+                if (!checkRateLimit(this.rateLimits, `rename:${clientIp}`, 35)) {
+                    return jsonResponse({ ok: false, error: "rate_limited" }, 429, cors);
+                }
+                const parsed = await readJsonBounded(request);
+                if (!parsed.ok) return jsonResponse({ ok: false, error: parsed.error }, parsed.status, cors);
+                const body = parsed.body;
+                const access = this._checkRequestInteractiveAuth(request, url, body);
+                if (!access.allowed) {
+                    return jsonResponse({ ok: false, error: access.error, accessCodeRequired: true }, access.status || 401, cors);
+                }
+                const res = this._renameProject(body.appId, body.title);
+                if (!res.ok) {
+                    return jsonResponse({ ok: false, error: res.error }, res.status || 400, cors);
+                }
+                this._broadcastToWatchers({
+                    type: "project_renamed",
+                    appId: res.appId,
+                    title: res.title,
+                    ...this._buildWatcherSnapshot()
+                });
+                const { messages, replies } = this._readAll();
+                return jsonResponse({
+                    ok: true,
+                    appId: res.appId,
+                    title: res.title,
+                    projectOverrides: res.projectOverrides,
+                    messages,
+                    replies,
+                    serverTime: Date.now()
+                }, 200, cors);
+            }
+
             // Lightweight summary OR full mailbox state fetch
             if (request.method === "GET" && (pathname === "/api/mailbox" || pathname === "/api/mailbox/")) {
                 const presence = this._getPresenceSummary();
                 const guard = this._getGuardState();
+                const projectOverrides = this._getProjectOverrides();
                 if (url.searchParams.get("summary") === "1") {
                     const cntRow = this.ctx.storage.sql.exec(
                         `SELECT COUNT(*) AS cnt FROM client_messages WHERE (status IS NULL OR status = 'pending') AND dispatched = 0`
@@ -1289,6 +1369,7 @@ export class StudioMailboxDO extends DurableObject {
                         replyTimestamps: replyRows.map((r) => Number(r.createdAt) || 0),
                         presence,
                         guard,
+                        projectOverrides,
                         accessCodeRequired: Boolean(this._getEffectiveAccessCode()),
                         dispatchRequestedAt: this._getDispatchRequestedAt(),
                         serverTime: Date.now()
@@ -1301,6 +1382,7 @@ export class StudioMailboxDO extends DurableObject {
                     replies,
                     presence,
                     guard,
+                    projectOverrides,
                     accessCodeRequired: Boolean(this._getEffectiveAccessCode()),
                     dispatchRequestedAt: this._getDispatchRequestedAt(),
                     serverTime: Date.now()
@@ -1326,8 +1408,11 @@ export class StudioMailboxDO extends DurableObject {
                     return jsonResponse({ ok: false, error: "empty_message" }, 400, cors);
                 }
 
-                const appTitle = cleanStr(body.appTitle, 80);
+                const appId = cleanStr(body.appId, 64);
+                const overrides = this._getProjectOverrides();
+                const appTitle = cleanStr(overrides[appId]?.title || body.appTitle, 80);
                 const prevData = this._readAll();
+                const scopedPrevTurns = prevData.messages.filter((m) => (m.appId || "") === appId);
 
                 let aiAckText = "";
                 let aiGenerated = false;
@@ -1338,7 +1423,7 @@ export class StudioMailboxDO extends DurableObject {
                         appTitle,
                         text: rawText,
                         attachments,
-                        recentTurns: prevData.messages.slice(-4)
+                        recentTurns: scopedPrevTurns.slice(-4)
                     });
                     if (aiRes && aiRes.text) {
                         aiAckText = aiRes.text;
@@ -1352,6 +1437,8 @@ export class StudioMailboxDO extends DurableObject {
 
                 const saved = this._insertMessage({
                     ...body,
+                    appId,
+                    appTitle,
                     text: rawText,
                     attachments,
                     aiAckText,
@@ -1359,7 +1446,11 @@ export class StudioMailboxDO extends DurableObject {
                 });
 
                 if (body.dispatchNow) {
-                    this.ctx.storage.sql.exec(`UPDATE client_messages SET dispatched = 1 WHERE status = 'pending'`);
+                    if (appId) {
+                        this.ctx.storage.sql.exec(`UPDATE client_messages SET dispatched = 1 WHERE status = 'pending' AND app_id = ?`, appId);
+                    } else {
+                        this.ctx.storage.sql.exec(`UPDATE client_messages SET dispatched = 1 WHERE status = 'pending'`);
+                    }
                     this._setDispatchRequestedAt(Date.now());
                 }
 
@@ -1369,7 +1460,7 @@ export class StudioMailboxDO extends DurableObject {
                 this._upsertPresence({
                     sessionId: body.sessionId || "collaborator",
                     active: true,
-                    appId: body.appId || "",
+                    appId,
                     view: "collaborator",
                     uploading: false
                 });
@@ -1388,6 +1479,7 @@ export class StudioMailboxDO extends DurableObject {
                     aiModel,
                     aiAckText,
                     guard: snap.guard,
+                    projectOverrides: snap.projectOverrides,
                     dispatchRequestedAt: snap.dispatchRequestedAt,
                     messages,
                     replies,
@@ -1409,7 +1501,12 @@ export class StudioMailboxDO extends DurableObject {
                 }
 
                 const now = Date.now();
-                this.ctx.storage.sql.exec(`UPDATE client_messages SET dispatched = 1 WHERE status = 'pending'`);
+                const scopedAppId = cleanStr(body.appId, 64);
+                if (scopedAppId) {
+                    this.ctx.storage.sql.exec(`UPDATE client_messages SET dispatched = 1 WHERE status = 'pending' AND app_id = ?`, scopedAppId);
+                } else {
+                    this.ctx.storage.sql.exec(`UPDATE client_messages SET dispatched = 1 WHERE status = 'pending'`);
+                }
                 this._setDispatchRequestedAt(now);
                 if (!this._getGuardState().enabled) {
                     this._setGuardState(true, "dispatch_auto");
@@ -1425,6 +1522,7 @@ export class StudioMailboxDO extends DurableObject {
                     dispatchRequestedAt: now,
                     pendingCount: snap.pendingCount,
                     guard: snap.guard,
+                    projectOverrides: snap.projectOverrides,
                     messages,
                     replies,
                     serverTime: now
@@ -2140,6 +2238,26 @@ export default {
                 if (loc) {
                     assetResp = await env.ASSETS.fetch(new Request(new URL(loc, url.origin).toString(), request));
                 }
+            }
+            if (url.pathname === "/apps/manifest.json" && request.method === "GET" && assetResp.status === 200) {
+                try {
+                    const manifestObj = await assetResp.clone().json();
+                    const stub = getMailboxStub(env);
+                    if (stub && Array.isArray(manifestObj?.apps)) {
+                        const ovResp = await stub.fetch("https://do.internal/internal/project-overrides");
+                        const ovData = await ovResp.json().catch(() => null);
+                        const overrides = ovData?.projectOverrides;
+                        if (overrides && typeof overrides === "object") {
+                            for (const app of manifestObj.apps) {
+                                const customTitle = overrides[app.id]?.title;
+                                if (typeof customTitle === "string" && customTitle.trim()) {
+                                    app.title = customTitle.trim();
+                                }
+                            }
+                        }
+                    }
+                    return jsonResponse(manifestObj, 200, cors);
+                } catch (_) {}
             }
             if (url.pathname === "/version.json" || url.pathname === "/apps/manifest.json" || url.pathname.endsWith(".json")) {
                 const headers = new Headers(assetResp.headers);

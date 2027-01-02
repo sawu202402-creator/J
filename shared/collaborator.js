@@ -13,6 +13,7 @@ const CHUNK_RETRY_DELAYS_MS = [1200, 2400, 4500, 7000];
 const STORAGE_CODE_KEY = "j_studio_access_code";
 const STORAGE_SESSION_KEY = "j_studio_session_id";
 const STORAGE_SEEN_REPLY_KEY = "j_studio_seen_reply_at";
+const SCOPE_ALL = "__all__";
 
 function getOrCreateSessionId() {
     try {
@@ -140,10 +141,12 @@ function xhrUploadBinary({ url, method = "POST", headers = {}, body, timeoutMs =
 }
 
 export class CollaboratorController {
-    constructor({ getApps, getActiveContext, onOpenApp }) {
+    constructor({ getApps, getActiveContext, onOpenApp, onOpenRenameModal, onProjectOverridesSynced }) {
         this.getApps = getApps;
         this.getActiveContext = getActiveContext;
         this.onOpenApp = onOpenApp;
+        this.onOpenRenameModal = onOpenRenameModal;
+        this.onProjectOverridesSynced = onProjectOverridesSynced;
 
         this.sessionId = getOrCreateSessionId();
         this.isOpen = false;
@@ -164,6 +167,7 @@ export class CollaboratorController {
         this._hasFullHistory = false;
         this._timelineWindowSize = 30;
         this._lastTimelineSig = "";
+        this._lastSyncedCtxAppId = undefined;
         this._summaryPendingUndispatched = -1;
         this._summaryReplyTimestamps = [];
 
@@ -185,6 +189,7 @@ export class CollaboratorController {
         this.passcodeBtn = document.getElementById("passcodeBtn");
 
         this.targetSelect = document.getElementById("targetScopeSelect");
+        this.renameSelectedBtn = document.getElementById("renameSelectedProjectBtn");
         this.dispatchBanner = document.getElementById("dispatchBanner");
         this.dispatchText = document.getElementById("dispatchPendingText");
         this.dispatchBtn = document.getElementById("dispatchNowBtn");
@@ -226,6 +231,26 @@ export class CollaboratorController {
 
         this.guardBtn.addEventListener("click", () => this.toggleGuard());
         this.passcodeBtn.addEventListener("click", () => this.promptPasscodeDialog({ forceOpen: true }).catch(() => {}));
+
+        this.targetSelect.addEventListener("change", () => {
+            this._syncScopeControls();
+            this._timelineWindowSize = 30;
+            this._renderDispatchBanner();
+            if (this.isOpen) {
+                this._renderTimeline({ force: true });
+            } else {
+                this._lastTimelineSig = "";
+            }
+        });
+
+        if (this.renameSelectedBtn) {
+            this.renameSelectedBtn.addEventListener("click", () => {
+                const pid = this.getSelectedProjectId();
+                if (pid && typeof this.onOpenRenameModal === "function") {
+                    this.onOpenRenameModal(pid);
+                }
+            });
+        }
 
         this.attachBtn.addEventListener("click", () => this.fileInput.click());
         this.fileInput.addEventListener("change", () => {
@@ -470,13 +495,40 @@ export class CollaboratorController {
         return res;
     }
 
-    open({ focusInput = true, triggerUpload = false } = {}) {
+    getSelectedScope() {
+        return this.targetSelect ? (this.targetSelect.value || "") : "";
+    }
+
+    getSelectedProjectId() {
+        const val = this.getSelectedScope();
+        return (val && val !== SCOPE_ALL) ? val : "";
+    }
+
+    _syncScopeControls() {
+        const apps = typeof this.getApps === "function" ? this.getApps() : [];
+        const pid = this.getSelectedProjectId();
+        const selectedApp = pid ? apps.find((a) => a.id === pid) : null;
+        if (this.renameSelectedBtn) {
+            this.renameSelectedBtn.classList.toggle("is-hidden", !selectedApp);
+        }
+        if (this.chatInput) {
+            if (selectedApp) {
+                this.chatInput.placeholder = `针对「${selectedApp.title || selectedApp.id}」输入修改需求（支持粘贴截图、上传图片与视频）...`;
+            } else if (this.getSelectedScope() === SCOPE_ALL) {
+                this.chatInput.placeholder = "当前正在浏览全部项目汇总记录（如需针对单个项目提需求，请在上方选择该项目）...";
+            } else {
+                this.chatInput.placeholder = "描述你想新建的项目需求（支持粘贴截图、拖拽上传图片与视频）...";
+            }
+        }
+    }
+
+    open({ focusInput = true, triggerUpload = false, forceScope = null } = {}) {
         this.isOpen = true;
         this.panel.classList.remove("is-hidden");
         this.appRoot.dataset.collab = "open";
-        this.refreshTargetOptions();
+        this.refreshTargetOptions({ forceScope });
         if (this._hasFullHistory) {
-            this._renderTimeline();
+            this._renderTimeline({ force: true });
             this._markRepliesSeen();
         }
         this.syncNow({ forceFull: true });
@@ -496,30 +548,59 @@ export class CollaboratorController {
         this._refreshBackgroundTimers();
     }
 
-    refreshTargetOptions() {
+    refreshTargetOptions({ forceScope = null } = {}) {
         const apps = typeof this.getApps === "function" ? this.getApps() : [];
         const ctx = typeof this.getActiveContext === "function" ? this.getActiveContext() : { appId: "" };
         const prevVal = this.targetSelect.value;
+        const ctxChanged = this._lastSyncedCtxAppId !== ctx.appId;
+        this._lastSyncedCtxAppId = ctx.appId;
 
         this.targetSelect.innerHTML = "";
         const globalOpt = document.createElement("option");
         globalOpt.value = "";
-        globalOpt.textContent = "新建项目 / 工作台全局";
+        globalOpt.textContent = "✨ 新建项目（独立新对话）";
         this.targetSelect.appendChild(globalOpt);
 
         for (const app of apps) {
             const opt = document.createElement("option");
             opt.value = app.id;
-            opt.textContent = `修改项目：${app.title || app.id}`;
+            opt.textContent = `📁 项目：${app.title || app.id}`;
             this.targetSelect.appendChild(opt);
         }
 
-        if (ctx.appId && apps.some((a) => a.id === ctx.appId)) {
-            this.targetSelect.value = ctx.appId;
+        if (apps.length > 0) {
+            const allOpt = document.createElement("option");
+            allOpt.value = SCOPE_ALL;
+            allOpt.textContent = "🗂 全部项目记录汇总";
+            this.targetSelect.appendChild(allOpt);
+        }
+
+        let nextVal = "";
+        if (forceScope !== null && forceScope !== undefined) {
+            nextVal = (forceScope === SCOPE_ALL && apps.length > 0) || apps.some((a) => a.id === forceScope)
+                ? forceScope
+                : "";
+        } else if (ctxChanged && ctx.appId && apps.some((a) => a.id === ctx.appId)) {
+            nextVal = ctx.appId;
+        } else if (prevVal === SCOPE_ALL && apps.length > 0) {
+            nextVal = SCOPE_ALL;
         } else if (prevVal && apps.some((a) => a.id === prevVal)) {
-            this.targetSelect.value = prevVal;
-        } else {
-            this.targetSelect.value = "";
+            nextVal = prevVal;
+        } else if (ctx.appId && apps.some((a) => a.id === ctx.appId)) {
+            nextVal = ctx.appId;
+        }
+
+        this.targetSelect.value = nextVal;
+        this._syncScopeControls();
+
+        if (nextVal !== prevVal) {
+            this._timelineWindowSize = 30;
+            this._renderDispatchBanner();
+            if (this.isOpen && this._hasFullHistory) {
+                this._renderTimeline({ force: true });
+            } else {
+                this._lastTimelineSig = "";
+            }
         }
     }
 
@@ -593,6 +674,9 @@ export class CollaboratorController {
             this._hasFullHistory = true;
             this._summaryPendingUndispatched = -1;
         }
+        if (data.projectOverrides && typeof data.projectOverrides === "object" && typeof this.onProjectOverridesSynced === "function") {
+            this.onProjectOverridesSynced(data.projectOverrides);
+        }
         if (data.guard) {
             const prevGuard = this.guard.enabled;
             this.guard = data.guard;
@@ -648,15 +732,99 @@ export class CollaboratorController {
         } catch (_) {}
     }
 
+    _buildEffectiveScopeMaps() {
+        const apps = typeof this.getApps === "function" ? this.getApps() : [];
+        const titleToId = new Map();
+        for (const a of apps) {
+            if (a.title) titleToId.set(String(a.title).trim(), a.id);
+        }
+        const msgAppMap = new Map();
+        for (const m of this.messages) {
+            let aid = String(m.appId || "").trim();
+            if (!aid && m.appTitle) {
+                aid = titleToId.get(String(m.appTitle).trim()) || "";
+            }
+            msgAppMap.set(m.id, aid);
+        }
+        for (const r of this.replies) {
+            const rAppId = String(r.appId || "").trim();
+            if (!rAppId || !r.replyToId) continue;
+            const ids = String(r.replyToId).split(",").map((s) => s.trim()).filter(Boolean);
+            for (const mid of ids) {
+                if (!msgAppMap.get(mid)) {
+                    msgAppMap.set(mid, rAppId);
+                }
+            }
+        }
+        const replyAppMap = new Map();
+        for (const r of this.replies) {
+            let aid = String(r.appId || "").trim();
+            if (!aid && r.replyToId) {
+                const ids = String(r.replyToId).split(",").map((s) => s.trim()).filter(Boolean);
+                for (const mid of ids) {
+                    const inferred = msgAppMap.get(mid);
+                    if (inferred) {
+                        aid = inferred;
+                        break;
+                    }
+                }
+            }
+            replyAppMap.set(r.id, aid);
+        }
+        return { msgAppMap, replyAppMap };
+    }
+
+    _getFilteredMessagesAndReplies() {
+        const scope = this.getSelectedScope();
+        if (scope === SCOPE_ALL) {
+            return { scope, messages: this.messages, replies: this.replies };
+        }
+        const { msgAppMap, replyAppMap } = this._buildEffectiveScopeMaps();
+        const messages = this.messages.filter((m) => (msgAppMap.get(m.id) || "") === scope);
+        const replies = this.replies.filter((r) => (replyAppMap.get(r.id) || "") === scope);
+        return { scope, messages, replies };
+    }
+
+    async renameProject(appId, title) {
+        try {
+            const res = await this._fetchWithAccessRetry("/api/mailbox/projects/rename", (code) => ({
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    ...(code ? { "X-Access-Code": code } : {})
+                },
+                body: JSON.stringify({ appId, title })
+            }));
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data?.ok) {
+                return { ok: false, error: data?.error || "rename_failed", message: "项目名称保存失败，请重试" };
+            }
+            this._applyMailboxData(data);
+            this._renderTimeline({ force: true });
+            return { ok: true, appId: data.appId || appId, title: data.title || title };
+        } catch (err) {
+            if (err?.message === "passcode_cancelled") {
+                return { ok: false, error: "passcode_cancelled" };
+            }
+            return { ok: false, error: "network_error", message: "网络连接异常，请稍后重试" };
+        }
+    }
+
     _renderDispatchBanner() {
-        const count = this._summaryPendingUndispatched >= 0
-            ? this._summaryPendingUndispatched
-            : this.messages.filter((m) => (!m.status || m.status === "pending") && !m.dispatched).length;
+        const pid = this.getSelectedProjectId();
+        let count = 0;
+        if (this._summaryPendingUndispatched >= 0 && !this._hasFullHistory) {
+            count = this._summaryPendingUndispatched;
+        } else {
+            const scoped = this._getFilteredMessagesAndReplies().messages;
+            count = scoped.filter((m) => (!m.status || m.status === "pending") && !m.dispatched).length;
+        }
         if (count === 0) {
             this.dispatchBanner.classList.add("is-hidden");
             return;
         }
-        this.dispatchText.textContent = `已暂存 ${count} 条需求，可继续补充图文视频，确认后点右侧立即执行`;
+        const prefix = pid ? "当前选定项目已暂存" : "已暂存";
+        this.dispatchText.textContent = `${prefix} ${count} 条需求，可继续补充图文视频，确认后点右侧立即执行`;
         this.dispatchBanner.classList.remove("is-hidden");
     }
 
@@ -1171,7 +1339,7 @@ export class CollaboratorController {
         }
 
         const apps = typeof this.getApps === "function" ? this.getApps() : [];
-        const selectedAppId = this.targetSelect.value || "";
+        const selectedAppId = this.getSelectedProjectId();
         const selectedApp = apps.find((a) => a.id === selectedAppId);
         const ctx = typeof this.getActiveContext === "function" ? this.getActiveContext() : { view: "workspace" };
 
@@ -1198,6 +1366,10 @@ export class CollaboratorController {
             if (!res.ok || !data?.ok) {
                 return;
             }
+            if (this.getSelectedScope() === SCOPE_ALL) {
+                this.targetSelect.value = "";
+                this._syncScopeControls();
+            }
             this.chatInput.value = "";
             for (const item of this.stagedItems) {
                 if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
@@ -1215,6 +1387,7 @@ export class CollaboratorController {
     async handleDispatch() {
         this.dispatchBtn.disabled = true;
         this.dispatchBtn.textContent = "提交中...";
+        const scopedAppId = this.getSelectedProjectId();
         try {
             const res = await this._fetchWithAccessRetry("/api/mailbox/dispatch", (code) => ({
                 method: "POST",
@@ -1222,7 +1395,10 @@ export class CollaboratorController {
                     "Content-Type": "application/json",
                     ...(code ? { "X-Access-Code": code } : {})
                 },
-                body: JSON.stringify({ sessionId: this.sessionId })
+                body: JSON.stringify({
+                    sessionId: this.sessionId,
+                    appId: scopedAppId
+                })
             }));
             const data = await res.json();
             if (res.ok && data?.ok) {
@@ -1302,13 +1478,17 @@ export class CollaboratorController {
     }
 
     _renderTimeline({ force = false, preserveScroll = false } = {}) {
-        const lastM = this.messages[this.messages.length - 1];
-        const lastR = this.replies[this.replies.length - 1];
-        const recentStateSig = this.messages
+        const { scope, messages: scopedMessages, replies: scopedReplies } = this._getFilteredMessagesAndReplies();
+        const apps = typeof this.getApps === "function" ? this.getApps() : [];
+        const selectedApp = (scope && scope !== SCOPE_ALL) ? apps.find((a) => a.id === scope) : null;
+
+        const lastM = scopedMessages[scopedMessages.length - 1];
+        const lastR = scopedReplies[scopedReplies.length - 1];
+        const recentStateSig = scopedMessages
             .slice(-16)
-            .map((m) => `${m.id}:${m.status || "p"}:${m.dispatched ? 1 : 0}:${(m.aiAckText || "").length}`)
+            .map((m) => `${m.id}:${m.status || "p"}:${m.dispatched ? 1 : 0}:${(m.aiAckText || "").length}:${m.appTitle || ""}`)
             .join("|");
-        const sig = `${this.messages.length}:${lastM?.id || ""}:${recentStateSig}::${this.replies.length}:${lastR?.id || ""}:${this._timelineWindowSize}`;
+        const sig = `${scope}:${selectedApp?.title || ""}::${scopedMessages.length}:${lastM?.id || ""}:${recentStateSig}::${scopedReplies.length}:${lastR?.id || ""}:${this._timelineWindowSize}`;
         if (!force && sig === this._lastTimelineSig) {
             return;
         }
@@ -1318,10 +1498,10 @@ export class CollaboratorController {
         const prevScrollTop = this.timeline.scrollTop;
 
         const events = [];
-        for (const m of this.messages) {
+        for (const m of scopedMessages) {
             events.push({ kind: "message", ts: Number(m.createdAt) || 0, item: m });
         }
-        for (const r of this.replies) {
+        for (const r of scopedReplies) {
             events.push({ kind: "reply", ts: Number(r.createdAt) || 0, item: r });
         }
         events.sort((a, b) => a.ts - b.ts);
@@ -1332,9 +1512,19 @@ export class CollaboratorController {
             const empty = document.createElement("div");
             empty.className = "chat-empty-hint";
             const strong = document.createElement("strong");
-            strong.textContent = "随时开始你的第一个需求";
             const p = document.createElement("div");
-            p.textContent = "支持文字描述、粘贴截图、上传参考图片与操作录屏视频。你可以分多条补充细节，说完整后点击「提交执行」。";
+            if (selectedApp) {
+                strong.textContent = `当前仅显示「${selectedApp.title || selectedApp.id}」的提示记录`;
+                p.textContent = "该项目暂无历史提示或修改记录。直接在下方输入说明、粘贴截图或上传视频，即可针对此项目发起修改。";
+            } else if (scope === "") {
+                strong.textContent = "新建项目专属空白对话";
+                p.textContent = apps.length > 0
+                    ? "当前为新建项目的独立对话（不混入其他项目的历史提示）。如需查看或修改某个已有项目，请在上方「当前项目」下拉框中选择它。"
+                    : "支持文字描述、粘贴截图、上传参考图片与操作录屏视频。你可以分多条补充细节，说完整后点击「提交执行」。";
+            } else {
+                strong.textContent = "暂无任何协作记录";
+                p.textContent = "支持文字描述、粘贴截图、上传参考图片与操作录屏视频。";
+            }
             empty.append(strong, p);
             this.timeline.appendChild(empty);
             return;
@@ -1350,7 +1540,9 @@ export class CollaboratorController {
             moreBtn.type = "button";
             moreBtn.className = "ghost-btn btn-sm";
             moreBtn.style.cssText = "display:block;margin:4px auto 10px;font-size:12px;opacity:0.85;";
-            moreBtn.textContent = `查看更早的 ${hiddenCount} 条协作记录`;
+            moreBtn.textContent = selectedApp
+                ? `查看本项目更早的 ${hiddenCount} 条协作记录`
+                : `查看更早的 ${hiddenCount} 条协作记录`;
             moreBtn.addEventListener("click", () => {
                 this._timelineWindowSize = (this._timelineWindowSize || 30) + 40;
                 this._renderTimeline({ force: true, preserveScroll: true });
@@ -1361,7 +1553,7 @@ export class CollaboratorController {
         for (let i = startIdx; i < events.length; i++) {
             const ev = events[i];
             if (ev.kind === "message") {
-                frag.appendChild(this._createMessageDom(ev.item));
+                frag.appendChild(this._createMessageDom(ev.item, apps));
             } else {
                 frag.appendChild(this._createReplyDom(ev.item));
             }
@@ -1375,7 +1567,7 @@ export class CollaboratorController {
         }
     }
 
-    _createMessageDom(m) {
+    _createMessageDom(m, apps = []) {
         const group = document.createElement("div");
         group.className = "msg-group";
 
@@ -1386,9 +1578,11 @@ export class CollaboratorController {
         meta.className = "msg-meta";
 
         const leftSpan = document.createElement("span");
-        if (m.appTitle || m.appId) {
+        const liveApp = m.appId ? apps.find((a) => a.id === m.appId) : null;
+        const displayTitle = liveApp?.title || m.appTitle || m.appId;
+        if (displayTitle) {
             leftSpan.className = "msg-scope-tag";
-            leftSpan.textContent = m.appTitle || m.appId;
+            leftSpan.textContent = displayTitle;
         } else {
             leftSpan.textContent = m.createdStr || "";
         }

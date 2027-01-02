@@ -75,6 +75,26 @@ function nowIsoLocal() {
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}${sign}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
 }
 
+function fetchCloudProjectOverrides() {
+    let remoteUrl = "https://j.52shuxue.cc";
+    try {
+        const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, ".mailbox-config.json"), "utf8"));
+        if (cfg?.remoteUrl) remoteUrl = String(cfg.remoteUrl).replace(/\/+$/, "");
+    } catch (_) {}
+    try {
+        const out = execFileSync("curl", ["-fsSL", "--max-time", "3", `${remoteUrl}/api/mailbox/projects`], {
+            cwd: ROOT,
+            encoding: "utf8",
+            stdio: ["ignore", "pipe", "ignore"]
+        });
+        const data = JSON.parse(out);
+        if (data?.ok && data?.projectOverrides && typeof data.projectOverrides === "object") {
+            return data.projectOverrides;
+        }
+    } catch (_) {}
+    return {};
+}
+
 function main() {
     const args = parseArgs(process.argv.slice(2));
     const appId = String(args.app || "").trim();
@@ -93,6 +113,7 @@ function main() {
     const silent = Boolean(args.silent);
     const announcement = silent ? "" : String(args.announcement || "").trim();
     const ts = nowIsoLocal();
+    const cloudOverrides = fetchCloudProjectOverrides();
 
     // Snapshot local manifest entry for appId if already edited locally
     let localAppEntry = null;
@@ -109,6 +130,12 @@ function main() {
         const remoteMf = JSON.parse(git(["show", "origin/main:apps/manifest.json"]));
 
         const remoteApps = Array.isArray(remoteMf.apps) ? remoteMf.apps : [];
+        for (const item of remoteApps) {
+            const ovTitle = cloudOverrides[item.id]?.title;
+            if (typeof ovTitle === "string" && ovTitle.trim()) {
+                item.title = ovTitle.trim();
+            }
+        }
         const existingIdx = remoteApps.findIndex((a) => a.id === appId);
         const isNewApp = existingIdx === -1;
 
@@ -117,10 +144,15 @@ function main() {
             ? `/apps/${appId}/assets/cover.webp`
             : (baseEntry.cover || undefined);
 
+        const cloudCustomTitle = cloudOverrides[appId]?.title;
+        const resolvedTitle = (!args["force-title"] && typeof cloudCustomTitle === "string" && cloudCustomTitle.trim())
+            ? cloudCustomTitle.trim()
+            : String(args.title || localAppEntry?.title || baseEntry.title || appId);
+
         const mergedEntry = {
             ...baseEntry,
             id: appId,
-            title: String(args.title || localAppEntry?.title || baseEntry.title || appId),
+            title: resolvedTitle,
             description: String(args.desc || localAppEntry?.description || baseEntry.description || summary),
             category: String(args.category || localAppEntry?.category || baseEntry.category || "tools"),
             categoryLabel: String(args["category-label"] || localAppEntry?.categoryLabel || baseEntry.categoryLabel || "AI 应用"),

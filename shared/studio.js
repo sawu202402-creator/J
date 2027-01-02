@@ -7,7 +7,7 @@
  * 3. 管理版本交付历史抽屉与项目历史快照时光机预览；
  * 4. 协同 CollaboratorController 提供当前上下文锚点。
  */
-import { CollaboratorController } from "/shared/collaborator.js?v=1.9.2";
+import { CollaboratorController } from "/shared/collaborator.js?v=1.10.0";
 
 (function detectIosStandaloneSafeArea() {
     try {
@@ -25,6 +25,8 @@ class JStudioApp {
         this.versionData = null;
         this.currentBuildKey = null;
         this.apps = [];
+        this.projectOverrides = {};
+        this.renamingAppId = "";
         this.activeAppId = "";
         this.activeSnapshotVer = "";
         this.selectedCategory = "all";
@@ -39,7 +41,9 @@ class JStudioApp {
                 appId: this.activeAppId,
                 view: this.activeAppId ? "stage" : "workspace"
             }),
-            onOpenApp: (appId) => this.openApp(appId)
+            onOpenApp: (appId) => this.openApp(appId),
+            onOpenRenameModal: (appId) => this.openRenameModal(appId),
+            onProjectOverridesSynced: (overrides) => this.applyProjectOverrides(overrides)
         });
         this._bindEvents();
     }
@@ -48,6 +52,7 @@ class JStudioApp {
         this.appRoot = document.getElementById("studioApp");
         this.backBtn = document.getElementById("backToWorkspaceBtn");
         this.activeSub = document.getElementById("activeAppSubtitle");
+        this.renameActiveAppBtn = document.getElementById("renameActiveAppBtn");
         this.stageToolbar = document.getElementById("stageToolbar");
         this.vpDesktopBtn = document.getElementById("vpDesktopBtn");
         this.vpMobileBtn = document.getElementById("vpMobileBtn");
@@ -89,10 +94,26 @@ class JStudioApp {
         this.snapshotsSection = document.getElementById("snapshotsSection");
         this.snapshotList = document.getElementById("snapshotList");
         this.historyList = document.getElementById("historyList");
+
+        this.renameModal = document.getElementById("renameProjectModal");
+        this.renameForm = document.getElementById("renameProjectForm");
+        this.renameInput = document.getElementById("renameProjectInput");
+        this.renameError = document.getElementById("renameProjectErrorMsg");
+        this.closeRenameBtn = document.getElementById("closeRenameModalBtn");
+        this.cancelRenameBtn = document.getElementById("cancelRenameBtn");
+        this.submitRenameBtn = document.getElementById("submitRenameBtn");
     }
 
     _bindEvents() {
         this.backBtn.addEventListener("click", () => this.showWorkspaceHome());
+
+        const triggerActiveRename = () => {
+            if (this.activeAppId) this.openRenameModal(this.activeAppId);
+        };
+        this.activeSub.addEventListener("click", triggerActiveRename);
+        if (this.renameActiveAppBtn) {
+            this.renameActiveAppBtn.addEventListener("click", triggerActiveRename);
+        }
 
         this.heroStartChatBtn.addEventListener("click", () => {
             this.collaborator.open({ focusInput: true });
@@ -101,9 +122,26 @@ class JStudioApp {
             this.collaborator.open({ focusInput: false, triggerUpload: true });
         });
         this.newProjectReqBtn.addEventListener("click", () => {
-            this.collaborator.open({ focusInput: true });
-            this.collaborator.targetSelect.value = "";
+            this.collaborator.open({ focusInput: true, forceScope: "" });
         });
+
+        if (this.renameForm) {
+            this.renameForm.addEventListener("submit", (ev) => {
+                ev.preventDefault();
+                this._submitRenameModal();
+            });
+            const closeRename = () => this.closeRenameModal();
+            this.closeRenameBtn?.addEventListener("click", closeRename);
+            this.cancelRenameBtn?.addEventListener("click", closeRename);
+            this.renameModal?.addEventListener("click", (ev) => {
+                if (ev.target === this.renameModal) this.closeRenameModal();
+            });
+            document.addEventListener("keydown", (ev) => {
+                if (ev.key === "Escape" && this.renameModal && !this.renameModal.classList.contains("is-hidden")) {
+                    this.closeRenameModal();
+                }
+            });
+        }
 
         this.vpDesktopBtn.addEventListener("click", () => this.setViewport("desktop"));
         this.vpMobileBtn.addEventListener("click", () => this.setViewport("mobile"));
@@ -150,10 +188,95 @@ class JStudioApp {
             const res = await fetch(`/apps/manifest.json?t=${Date.now()}`, { cache: "no-store" });
             if (!res.ok) return;
             const data = await res.json();
-            this.apps = Array.isArray(data?.apps) ? data.apps : [];
+            const rawApps = Array.isArray(data?.apps) ? data.apps : [];
+            this.apps = rawApps.map((app) => {
+                const ovTitle = this.projectOverrides?.[app.id]?.title;
+                return (typeof ovTitle === "string" && ovTitle.trim())
+                    ? { ...app, title: ovTitle.trim() }
+                    : app;
+            });
             this._renderWorkspaceHome();
             this.collaborator.refreshTargetOptions();
         } catch (_) {}
+    }
+
+    applyProjectOverrides(overrides) {
+        if (!overrides || typeof overrides !== "object") return;
+        this.projectOverrides = { ...this.projectOverrides, ...overrides };
+        let changed = false;
+        this.apps = this.apps.map((app) => {
+            const ovTitle = this.projectOverrides?.[app.id]?.title;
+            if (typeof ovTitle === "string" && ovTitle.trim() && ovTitle.trim() !== app.title) {
+                changed = true;
+                return { ...app, title: ovTitle.trim() };
+            }
+            return app;
+        });
+        if (changed) {
+            if (this.activeAppId) {
+                const active = this.apps.find((a) => a.id === this.activeAppId);
+                if (active) this.activeSub.textContent = active.title || active.id;
+            }
+            this._renderWorkspaceHome();
+            this.collaborator.refreshTargetOptions();
+        }
+    }
+
+    openRenameModal(appId) {
+        const app = this.apps.find((a) => a.id === appId);
+        if (!app || !this.renameModal) return;
+        this.renamingAppId = app.id;
+        this.renameError.classList.add("is-hidden");
+        this.renameInput.value = app.title || app.id;
+        this.renameModal.classList.remove("is-hidden");
+        setTimeout(() => {
+            this.renameInput.focus();
+            this.renameInput.select();
+        }, 30);
+    }
+
+    closeRenameModal() {
+        if (!this.renameModal) return;
+        this.renameModal.classList.add("is-hidden");
+        this.renamingAppId = "";
+    }
+
+    async _submitRenameModal() {
+        const appId = this.renamingAppId;
+        const app = this.apps.find((a) => a.id === appId);
+        if (!app) {
+            this.closeRenameModal();
+            return;
+        }
+        const nextTitle = (this.renameInput.value || "").trim();
+        if (!nextTitle) {
+            this.renameError.textContent = "项目名称不能为空";
+            this.renameError.classList.remove("is-hidden");
+            this.renameInput.focus();
+            return;
+        }
+        if (nextTitle === app.title) {
+            this.closeRenameModal();
+            return;
+        }
+        this.submitRenameBtn.disabled = true;
+        this.submitRenameBtn.textContent = "保存中...";
+        this.renameError.classList.add("is-hidden");
+        try {
+            const res = await this.collaborator.renameProject(appId, nextTitle);
+            if (!res?.ok) {
+                if (res?.error !== "passcode_cancelled") {
+                    this.renameError.textContent = res?.message || "保存失败，请稍后重试";
+                    this.renameError.classList.remove("is-hidden");
+                }
+                return;
+            }
+            this.applyProjectOverrides({ [appId]: { title: res.title || nextTitle } });
+            this.closeRenameModal();
+        } finally {
+            this.submitRenameBtn.disabled = false;
+            this.submitRenameBtn.textContent = "保存名称";
+        }
     }
 
     _startVersionWatcher() {
@@ -356,6 +479,13 @@ class JStudioApp {
             openBtn.textContent = "打开项目";
             openBtn.addEventListener("click", () => this.openApp(app.id));
 
+            const renameBtn = document.createElement("button");
+            renameBtn.type = "button";
+            renameBtn.className = "ghost-btn btn-sm app-rename-btn";
+            renameBtn.title = "重命名此项目";
+            renameBtn.textContent = "重命名";
+            renameBtn.addEventListener("click", () => this.openRenameModal(app.id));
+
             const extLink = document.createElement("a");
             extLink.className = "icon-btn";
             extLink.href = app.entry || `/apps/${app.id}/`;
@@ -364,7 +494,7 @@ class JStudioApp {
             extLink.title = "独立链接打开（可分享）";
             extLink.textContent = "↗";
 
-            actions.append(openBtn, extLink);
+            actions.append(openBtn, renameBtn, extLink);
             body.appendChild(actions);
             card.appendChild(body);
             this.appsGrid.appendChild(card);
@@ -385,6 +515,7 @@ class JStudioApp {
         this.stageToolbar.classList.remove("is-hidden");
         this.activeSub.textContent = app.title || app.id;
         this.activeSub.classList.remove("is-hidden");
+        this.renameActiveAppBtn?.classList.remove("is-hidden");
 
         let entryUrl = app.entry || `/apps/${app.id}/index.html`;
         if (this.activeSnapshotVer) {
@@ -422,6 +553,7 @@ class JStudioApp {
         this.backBtn.classList.add("is-hidden");
         this.stageToolbar.classList.add("is-hidden");
         this.activeSub.classList.add("is-hidden");
+        this.renameActiveAppBtn?.classList.add("is-hidden");
         this.workspaceHomeView.classList.remove("is-hidden");
         this.appFrame.src = "about:blank";
 

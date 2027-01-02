@@ -349,6 +349,50 @@ def run_e2e_browser_checks(registered_apps):
                 page.wait_for_selector(".msg-card.is-reply")
                 reply_txt = page.text_content(".msg-card.is-reply .msg-text")
                 assert "看板原型第一版已部署完成" in reply_txt
+
+                # 3. Verify Project Rename & Per-Project Scoped AI Collaborator Timeline Filtering
+                if len(registered_apps) >= 1:
+                    first_app_id = registered_apps[0]["id"]
+                    renamed_title = "重命名验证·专属项目A"
+
+                    # Click rename button on first workspace project card
+                    page.click(".app-card .app-rename-btn")
+                    page.wait_for_selector("#renameProjectModal:not(.is-hidden)")
+                    page.fill("#renameProjectInput", renamed_title)
+                    page.click("#submitRenameBtn")
+                    page.wait_for_selector("#renameProjectModal", state="hidden")
+
+                    first_card_title = page.text_content(".app-card .app-card-title")
+                    assert first_card_title == renamed_title, f"卡片标题未即时更新: {first_card_title}"
+
+                    # Switch AI Collaborator target scope to first_app_id -> global messages must NOT mix in!
+                    page.select_option("#targetScopeSelect", first_app_id)
+                    assert page.locator(".msg-card.is-user").count() == 0, "选定项目后不应混入全局或其他项目的历史提示"
+                    assert renamed_title in (page.text_content(".chat-empty-hint") or ""), "选定项目空白提示未显示重命名后的项目名"
+
+                    # Send a prompt scoped strictly to first_app_id
+                    scoped_prompt = "仅针对项目A的独立修改提示9527"
+                    page.fill("#chatInput", scoped_prompt)
+                    page.click("#sendMsgBtn")
+                    page.wait_for_selector(".msg-card.is-user")
+                    assert page.locator(".msg-card.is-user").count() == 1
+                    assert scoped_prompt in (page.text_content(".msg-card.is-user .msg-text") or "")
+
+                    # Switch to second project (or back to new-project scope "") -> first_app_id prompt must be hidden!
+                    if len(registered_apps) >= 2:
+                        second_app_id = registered_apps[1]["id"]
+                        page.select_option("#targetScopeSelect", second_app_id)
+                        assert page.locator(".msg-card.is-user").count() == 0, "切换到第二个项目后不应显示项目A的提示"
+
+                    page.select_option("#targetScopeSelect", "")
+                    visible_texts = " ".join(page.locator(".msg-card.is-user .msg-text").all_text_contents())
+                    assert scoped_prompt not in visible_texts, "切回新建项目对话后不应混入项目A的提示"
+
+                    # Reload page and confirm renamed title persists via /apps/manifest.json dynamic overlay
+                    page.reload(wait_until="networkidle")
+                    persisted_title = page.text_content(".app-card .app-card-title")
+                    assert persisted_title == renamed_title, f"刷新页面后重命名未持久化: {persisted_title}"
+
                 assert not page_errors, f"交互流程出现未捕获异常: {page_errors}"
 
                 context.close()
