@@ -1,194 +1,196 @@
+const ASSET_VER = "?v=1.1.0";
+
 const SCENES = [
     {
         id: "bridge",
-        tag: "画面一 · 长江大桥与嘉陵摩托（4K）",
+        tag: "图一 · 长江大桥与嘉陵摩托（4K）",
         name: "《夫妻骑嘉陵过武汉长江大桥》",
-        meta: "校正左右对称双桥头堡结构 + 夫妻换脸年轻化",
+        meta: "原图视角&摩托比例 · 宽阔双向4车道 · 男士清瘦年轻化",
         beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc5_bridge.webp",
         refs: [
-            { file: "/apps/jinming-vintage-portraits/assets/ref_bridge_pair.webp", label: "桥头堡结构参考 · 左右对称分列车道两侧" },
-            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "骑车男士 · 真实样貌还原" },
-            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "后座女士 · 25岁年轻化还原" }
+            { file: "/apps/jinming-vintage-portraits/assets/ref_bridge_pair.webp", label: "桥头堡与双向4车道宽桥面参考" },
+            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "骑车男士 · 80年代初清瘦年轻样貌" },
+            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "后座女士 · 24岁年轻化还原" }
         ],
         zooms: [
             { id: "full", label: "4K 完整长江大桥全景", origin: "50% 50%", scale: 1 },
-            { id: "towers", label: "放大：校正后对称桥头堡与贯通桥面", origin: "68% 36%", scale: 2.15 },
-            { id: "couple", label: "放大：嘉陵摩托夫妻五官（80年代初）", origin: "74% 50%", scale: 2.85 }
+            { id: "towers", label: "放大：左侧外移桥头堡与双向4车道宽桥面", origin: "55% 38%", scale: 2.0 },
+            { id: "couple", label: "放大：嘉陵摩托夫妻原图朝向与清瘦五官", origin: "76% 43%", scale: 2.75 }
         ],
         editions: [
             {
                 id: "sc5_soft",
                 tabLabel: "01 · 80年代柔焦胶片主推版（4K）",
-                badge: "长江大桥 · 桥头堡结构校正 & 80年代柔焦胶片主推版（3840×2160）",
-                title: "《夫妻骑嘉陵过武汉长江大桥》对称桥头堡结构校正 & 夫妻换脸（80年代胶片版）",
-                file: "/apps/jinming-vintage-portraits/assets/sc5_bridge_01_80s_film_4k.jpg",
-                downloadName: "金鸣_01_夫妻骑嘉陵过武汉长江大桥_桥头堡校正_80年代柔焦胶片版_4K.jpg",
+                badge: "图一 · 原图视角 + 双向4车道宽桥面 + 清瘦年轻夫妻（3840×2160）",
+                title: "《夫妻骑嘉陵过武汉长江大桥》原图结构角度保留 · 双向4车道宽桥面 & 清瘦年轻换脸",
+                file: `/apps/jinming-vintage-portraits/assets/sc5_bridge_01_80s_film_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_01_夫妻骑嘉陵过武汉长江大桥_双向4车道宽桥面_80年代柔焦胶片版_4K.jpg",
                 shortName: "01 长江大桥 · 柔焦胶片主推",
-                desc: "严格对照您提供的武汉长江大桥实景参考图重构桥头堡与桥面几何关系：纠正原图单座桥头堡堵在步道中央且车道断头的错误，还原笔直贯通的双向柏油机动车道与左右两侧人行道外缘对称矗立的一对重檐四角攒尖顶桥头堡（含外挑临江半圆观景台与两侧路缘对称路灯）；同时将骑嘉陵摩托夫妻替换为先生原照样貌与 25 岁年轻版女士样貌，并注入 80 年代初夕阳胶片颗粒与微柔焦真实感。"
+                desc: "按导演反馈全面校准：① 100% 保留原图镜头视角、前景红嘉陵摩托位置比例及夫妻迎风向左前欢笑的原图朝向与神态；② 左侧重檐四角攒尖顶桥头堡外移至左侧临江人行道（含外挑半圆临江观景台），右侧打开宽阔通畅的双向 4 车道柏油桥面；③ 男士按 80 年代初 23 岁真迹清瘦骨相瘦脸年轻化，女士还原 24 岁年轻笑颜。"
             },
             {
                 id: "sc5_crisp",
                 tabLabel: "02 · 精细胶片颗粒备选版（4K）",
-                badge: "长江大桥 · 精细胶片颗粒版（3840×2160）",
+                badge: "图一 · 精细胶片颗粒版（3840×2160）",
                 title: "《夫妻骑嘉陵过武汉长江大桥》精细胶片颗粒版",
-                file: "/apps/jinming-vintage-portraits/assets/sc5_bridge_02_crisp_grain_4k.jpg",
-                downloadName: "金鸣_01_夫妻骑嘉陵过武汉长江大桥_桥头堡校正_精细胶片颗粒版_4K.jpg",
+                file: `/apps/jinming-vintage-portraits/assets/sc5_bridge_02_crisp_grain_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_01_夫妻骑嘉陵过武汉长江大桥_双向4车道宽桥面_精细胶片颗粒版_4K.jpg",
                 shortName: "02 长江大桥 · 精细颗粒版",
-                desc: "保留更清晰的桥头堡重檐建筑线脚、雕花栏杆与嘉陵摩托夫妻眉眼细节，配以适度 80 年代胶片颗粒。"
+                desc: "保留更清晰的桥头堡重檐线脚、宽阔双向 4 车道标线、雕花栏杆与嘉陵摩托夫妻眉眼细节，配以适度 80 年代胶片颗粒。"
             }
         ]
     },
     {
         id: "snow",
-        tag: "画面二 · 雪夜街角夫妻（4K）",
-        name: "《雪夜裁衣》夫妻换脸 · 女士年轻化",
-        meta: "80年代初柔焦颗粒感 · 保留案下孩童与落雪",
+        tag: "图二 · 雪夜街角夫妻（4K）",
+        name: "《雪夜裁衣》原图低头朝向 · 路灯光影校准",
+        meta: "严格保持原图低头看布料朝向 · 男士清瘦 · 女士左亮右暗路灯受光",
         beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc1_snow.webp",
         refs: [
-            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "男士原照 · 直接还原真实样貌" },
-            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "女士参考 · 年轻化至80年代初25岁" }
+            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "男士 · 80年代初清瘦年轻样貌" },
+            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "女士 · 24岁年轻化与雪夜路灯受光" }
         ],
         zooms: [
             { id: "full", label: "4K 完整雪夜全景", origin: "50% 50%", scale: 1 },
-            { id: "couple", label: "放大：夫妻双人 80 年代面容", origin: "54% 26%", scale: 2.35 },
-            { id: "leftman", label: "放大：左一男士（原照样貌）", origin: "49% 23%", scale: 3.0 },
-            { id: "rightwoman", label: "放大：右一女士（25岁年轻版）", origin: "63% 28%", scale: 3.0 }
+            { id: "couple", label: "放大：夫妻原图低头朝向与光影", origin: "54% 26%", scale: 2.35 },
+            { id: "leftman", label: "放大：左一男士（清瘦低头裁衣神态）", origin: "49% 23%", scale: 3.0 },
+            { id: "rightwoman", label: "放大：右一女士（低头朝向 & 左暖光右夜影）", origin: "63% 28%", scale: 3.0 }
         ],
         editions: [
             {
                 id: "sc1_soft",
                 tabLabel: "01 · 80年代柔焦胶片主推版（4K）",
-                badge: "雪夜裁衣 · 80年代老胶片柔焦颗粒主推版（3840×2160）",
-                title: "《雪夜裁衣》夫妻换脸精修（80年代初柔焦颗粒版 · 女士25岁年轻化）",
-                file: "/apps/jinming-vintage-portraits/assets/sc1_snow_01_80s_film_4k.jpg",
-                downloadName: "金鸣_01_雪夜裁衣_80年代柔焦胶片主推版_4K.jpg",
-                shortName: "01 雪夜裁衣 · 柔焦胶片主推",
-                desc: "左一男士直接还原参考照真实骨相与左分厚发；右一女士按参考照骨相年轻化至 80 年代初 25 岁清丽光滑面容与蓬松微卷发；整图注入 80 年代初 35mm 胶片颗粒与老镜头微柔焦真实感。"
+                badge: "图二 · 原图低头朝向 + 女士雪夜路灯光影校准版（3840×2160）",
+                title: "《雪夜裁衣》保持原图低头裁衣朝向 · 男士清瘦化 & 女士左暖光右暗影校准",
+                file: `/apps/jinming-vintage-portraits/assets/sc1_snow_01_80s_film_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_02_雪夜裁衣_原图朝向与光影校准_80年代柔焦胶片版_4K.jpg",
+                shortName: "03 雪夜裁衣 · 柔焦胶片主推",
+                desc: "按导演意见精准修正：① 夫妻双人严格保持原图低头注视桌面剪刀与布料的头部朝向和专注微笑神态（不再抬头看镜头）；② 左一男士收窄脸颊更显清瘦年轻；③ 右一女士严格匹配左上方暖黄路灯单一主光源——仅左侧脸颊受暖琥珀色路灯照亮，右侧半脸自然融入冬夜深暖暗影。"
             },
             {
                 id: "sc1_crisp",
                 tabLabel: "02 · 精细胶片颗粒备选版（4K）",
-                badge: "雪夜裁衣 · 精细胶片颗粒版（3840×2160）",
-                title: "《雪夜裁衣》夫妻换脸精修（精细胶片颗粒版）",
-                file: "/apps/jinming-vintage-portraits/assets/sc1_snow_02_crisp_grain_4k.jpg",
-                downloadName: "金鸣_01_雪夜裁衣_精细胶片颗粒版_4K.jpg",
-                shortName: "02 雪夜裁衣 · 精细颗粒版",
-                desc: "保留更清晰的眉眼毛发细节并叠加适度 80 年代银盐胶片颗粒，方便不同清晰度偏好的剪辑镜头选用。"
+                badge: "图二 · 精细胶片颗粒版（3840×2160）",
+                title: "《雪夜裁衣》精细胶片颗粒版",
+                file: `/apps/jinming-vintage-portraits/assets/sc1_snow_02_crisp_grain_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_02_雪夜裁衣_原图朝向与光影校准_精细胶片颗粒版_4K.jpg",
+                shortName: "04 雪夜裁衣 · 精细颗粒版",
+                desc: "保留更清晰的雪花、毛呢纹理与低头眉眼细节，叠加适度 80 年代银盐胶片颗粒。"
             }
         ]
     },
     {
         id: "lamp",
-        tag: "画面三 · 灯下画版缝衣（双版 4K）",
-        name: "《灯下裁衣的夫妻》双图同步换脸",
-        meta: "对应 4K-2 柔焦胶片版 & 4K 精细颗粒版",
+        tag: "图三 · 灯下画版缝衣（双版 4K）",
+        name: "《灯下裁衣的夫妻》双人彻底换脸重塑",
+        meta: "彻底抹除旧演员五官重塑 · 男士清瘦年轻 · 女士蓬松短卷发",
         beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc2_lamp.webp",
         refs: [
-            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "左一画版男士 · 真实样貌还原" },
-            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "右一缝衣女士 · 25岁年轻化还原" }
+            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "左一画版男士 · 清瘦年轻骨相重塑" },
+            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "右一缝衣女士 · 24岁年轻骨相重塑" }
         ],
         zooms: [
             { id: "full", label: "4K 完整台灯工坊全景", origin: "50% 50%", scale: 1 },
-            { id: "man", label: "放大：左一画版男士（原照样貌）", origin: "44% 26%", scale: 2.5 },
-            { id: "woman", label: "放大：右一穿针女士（25岁年轻版）", origin: "82% 33%", scale: 2.5 }
+            { id: "man", label: "放大：左一画版男士（彻底换脸 · 清瘦年轻）", origin: "44% 26%", scale: 2.5 },
+            { id: "woman", label: "放大：右一穿针女士（彻底换脸 · 24岁微卷发）", origin: "82% 33%", scale: 2.5 }
         ],
         editions: [
             {
                 id: "sc2_soft",
                 tabLabel: "01 · 对应 4K-2 复古柔焦胶片版（主推）",
-                badge: "灯下裁衣 · 80年代柔焦胶片版（对应 4K-2 · 3840×2160）",
-                title: "《灯下裁衣的夫妻》80年代初柔焦胶片版（对应 4K-2）",
-                file: "/apps/jinming-vintage-portraits/assets/sc2_lamp_01_80s_soft_4k.jpg",
-                downloadName: "金鸣_02_灯下裁衣的夫妻_4K-2_80年代柔焦胶片版.jpg",
-                shortName: "03 灯下夫妻 · 4K-2 柔焦胶片版",
-                desc: "对应您上传的《灯下裁衣的夫妻_4K-2》复古柔焦质感：将左一毛衣画版男士替换为先生原照样貌，将右一飞针引线女士替换为 25 岁年轻版女士样貌（丝毫不碰捏针右手与丝线），叠加温润黄铜台灯柔晕与 80 年代胶片颗粒。"
+                badge: "图三 · 双人彻底换脸重塑 & 80年代柔焦胶片版（对应 4K-2 · 3840×2160）",
+                title: "《灯下裁衣的夫妻》夫妻双人彻底换脸重塑（对应 4K-2 柔焦胶片版）",
+                file: `/apps/jinming-vintage-portraits/assets/sc2_lamp_01_80s_soft_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_03_灯下裁衣的夫妻_4K-2_彻底换脸_80年代柔焦胶片版.jpg",
+                shortName: "05 灯下夫妻 · 4K-2 柔焦胶片版",
+                desc: "彻底清空原图旧 AI 演员五官与麻花辫残影后从零重塑：① 左一画版男士精准还原 80 年代初 24 岁清瘦利落骨相，保持原图低头看纸版的角度与专注微笑；② 右一缝衣女士精准还原 24 岁秀美鹅蛋脸、高挺鼻梁与 80 年代蓬松齐肩微卷发，保持原图低头穿针侧颜与捏针右手丝毫不动。"
             },
             {
                 id: "sc2_crisp",
                 tabLabel: "02 · 对应 4K 精细胶片颗粒版",
-                badge: "灯下裁衣 · 精细胶片颗粒版（对应 4K · 3840×2160）",
-                title: "《灯下裁衣的夫妻》精细胶片颗粒版（对应 4K）",
-                file: "/apps/jinming-vintage-portraits/assets/sc2_lamp_02_fine_grain_4k.jpg",
-                downloadName: "金鸣_02_灯下裁衣的夫妻_4K_精细胶片颗粒版.jpg",
-                shortName: "04 灯下夫妻 · 4K 精细颗粒版",
-                desc: "对应您上传的第二张《灯下裁衣的夫妻_4K》：夫妻双人样貌完整替换并年轻化，保留更高锐度同时注入真实 80 年代初胶片颗粒。"
+                badge: "图三 · 双人彻底换脸重塑 & 精细胶片颗粒版（对应 4K · 3840×2160）",
+                title: "《灯下裁衣的夫妻》夫妻双人彻底换脸重塑（对应 4K 精细颗粒版）",
+                file: `/apps/jinming-vintage-portraits/assets/sc2_lamp_02_fine_grain_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_03_灯下裁衣的夫妻_4K_彻底换脸_精细胶片颗粒版.jpg",
+                shortName: "06 灯下夫妻 · 4K 精细颗粒版",
+                desc: "对应《灯下裁衣的夫妻_4K》：双人五官彻底替换且男士清瘦年轻化，保留更高锐度与真实 80 年代胶片颗粒。"
             }
         ]
     },
     {
         id: "alley",
-        tag: "画面四 · 雪巷一家三口（4K）",
-        name: "《雪巷边的裁缝一家》换脸+孩童新衣补光",
-        meta: "夫妻换脸 · 孩童换整洁新棉袄并修正受光方向",
+        tag: "图四 · 雪巷一家三口（4K）",
+        name: "《雪巷边的裁缝一家》双人彻底换脸+孩童补光",
+        meta: "蹲姿夫妻彻底换脸（男士清瘦）· 保留原图俯身逗娃神态",
         beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc3_alley.webp",
         refs: [
-            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "右侧蹲姿男士 · 真实样貌还原" },
-            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "中间蹲姿女士 · 25岁年轻化还原" }
+            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "右侧蹲姿男士 · 清瘦年轻样貌重塑" },
+            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "中间蹲姿女士 · 24岁年轻样貌重塑" }
         ],
         zooms: [
             { id: "full", label: "4K 完整雪巷全景", origin: "50% 50%", scale: 1 },
-            { id: "boy", label: "放大：案下孩童（新冬衣 & 正确受光）", origin: "23% 82%", scale: 2.75 },
-            { id: "couple", label: "放大：蹲姿夫妻双人五官", origin: "58% 50%", scale: 2.85 }
+            { id: "couple", label: "放大：蹲姿夫妻彻底换脸（清瘦年轻）", origin: "58% 50%", scale: 2.85 },
+            { id: "boy", label: "放大：案下孩童（新冬衣 & 右侧受光）", origin: "23% 82%", scale: 2.75 }
         ],
         editions: [
             {
                 id: "sc3_soft",
                 tabLabel: "01 · 80年代柔焦胶片主推版（4K）",
-                badge: "雪巷一家 · 夫妻换脸 & 孩童新衣补光主推版（3840×2160）",
-                title: "《雪巷边的裁缝一家》夫妻换脸 + 孩童整洁新冬衣与真实受光修正",
-                file: "/apps/jinming-vintage-portraits/assets/sc3_alley_01_80s_film_4k.jpg",
-                downloadName: "金鸣_03_雪巷边的裁缝一家_80年代柔焦胶片主推版_4K.jpg",
-                shortName: "05 雪巷一家 · 柔焦胶片主推",
-                desc: "已完成三处核心精修：① 蹲姿男士与女士分别替换为先生原照样貌及 25 岁年轻版女士样貌；② 案板下孩童褪去原本破旧脏污棉袄，换上干净体面的 80 年代初枣红灯芯绒/细呢新夹棉冬衣；③ 彻底纠正孩童面部反常左亮右暗假光，改为符合右上方路灯与雪地漫反射的右脸温暖受光、左脸柔和入影，并注入 80 年代初胶片颗粒与微柔焦感。"
+                badge: "图四 · 蹲姿夫妻彻底换脸 + 孩童新衣补光主推版（3840×2160）",
+                title: "《雪巷边的裁缝一家》蹲姿夫妻彻底换脸（男士清瘦）+ 孩童新冬衣受光修正",
+                file: `/apps/jinming-vintage-portraits/assets/sc3_alley_01_80s_film_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_04_雪巷边的裁缝一家_彻底换脸_80年代柔焦胶片版_4K.jpg",
+                shortName: "07 雪巷一家 · 柔焦胶片主推",
+                desc: "彻底抹除原图旧五官与旧发辫后 1:1 原位重塑：① 右侧蹲姿男士替换为 24 岁清瘦利落真迹面容，中间蹲姿女士替换为 24 岁年轻蓬松微卷发真迹面容，100% 保持原图俯身向左下方看着孩子的慈爱欢笑角度；② 案下孩童换整洁枣红新冬衣并保持右脸温暖受光、左脸入影。"
             },
             {
                 id: "sc3_crisp",
                 tabLabel: "02 · 精细胶片颗粒备选版（4K）",
-                badge: "雪巷一家 · 精细胶片颗粒版（3840×2160）",
+                badge: "图四 · 精细胶片颗粒版（3840×2160）",
                 title: "《雪巷边的裁缝一家》精细胶片颗粒版",
-                file: "/apps/jinming-vintage-portraits/assets/sc3_alley_02_crisp_grain_4k.jpg",
-                downloadName: "金鸣_03_雪巷边的裁缝一家_精细胶片颗粒版_4K.jpg",
-                shortName: "06 雪巷一家 · 精细颗粒版",
-                desc: "保留更清晰的石板雪巷、老摩托与一家三口五官细节，配以适度 80 年代胶片颗粒。"
+                file: `/apps/jinming-vintage-portraits/assets/sc3_alley_02_crisp_grain_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_04_雪巷边的裁缝一家_彻底换脸_精细胶片颗粒版_4K.jpg",
+                shortName: "08 雪巷一家 · 精细颗粒版",
+                desc: "保留更清晰的雪巷砖墙、老摩托与一家三口五官细节，配以适度 80 年代胶片颗粒。"
             }
         ]
     },
     {
         id: "father",
-        tag: "画面五 · 父子裁衣老胶片（4K）",
-        name: "《父子裁衣的老胶片时光》左一换脸",
-        meta: "80年代银盐粗颗粒微柔焦（附赠暖金彩版）",
+        tag: "图五 · 父子裁衣老胶片（4K）",
+        name: "《父子裁衣的老胶片时光》21岁年轻小伙版",
+        meta: "左一儿子年轻化至21岁清瘦小伙 · 零中年皱纹 · 保持低头学艺神态",
         beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc4_father.webp",
         refs: [
-            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "左一男士 · 真实样貌还原" }
+            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "左一儿子 · 年轻化至21岁清瘦小伙" }
         ],
         zooms: [
             { id: "full", label: "4K 完整老胶片全景", origin: "50% 50%", scale: 1 },
-            { id: "leftman", label: "放大：左一男士（原照样貌 & 胶片颗粒）", origin: "53% 20%", scale: 2.85 },
-            { id: "pair", label: "放大：父子双人同框", origin: "58% 28%", scale: 2.15 }
+            { id: "leftman", label: "放大：左一儿子（21岁清瘦年轻小伙）", origin: "53% 20%", scale: 2.85 },
+            { id: "pair", label: "放大：老父亲与20岁出头儿子同框", origin: "58% 28%", scale: 2.15 }
         ],
         editions: [
             {
                 id: "sc4_sepia",
                 tabLabel: "01 · 老胶片银盐柔焦颗粒主推版（4K）",
-                badge: "父子裁衣老胶片 · 80年代银盐主推版（3840×2160）",
-                title: "《父子裁衣的老胶片时光》左一换脸（80年代银盐柔焦颗粒版）",
-                file: "/apps/jinming-vintage-portraits/assets/sc4_father_01_sepia_80s_4k.jpg",
+                badge: "图五 · 21岁清瘦年轻小伙换脸 & 80年代银盐主推版（3840×2160）",
+                title: "《父子裁衣的老胶片时光》左一儿子年轻化至 21 岁清瘦小伙（80年代银盐胶片版）",
+                file: `/apps/jinming-vintage-portraits/assets/sc4_father_01_sepia_80s_4k.jpg${ASSET_VER}`,
                 beforeOverride: "/apps/jinming-vintage-portraits/assets/before_sc4_father.webp",
-                downloadName: "金鸣_04_父子裁衣的老胶片时光_80年代银盐胶片主推版_4K.jpg",
-                shortName: "07 父子老胶片 · 银盐柔焦主推",
-                desc: "按更新后的《父子裁衣的老胶片时光》底图将左一男士精准替换为图二先生真实样貌，并叠加 80 年代初老镜头微柔焦与复古银盐粗颗粒质感。"
+                downloadName: "金鸣_05_父子裁衣的老胶片时光_21岁年轻小伙版_80年代银盐胶片_4K.jpg",
+                shortName: "09 父子老胶片 · 21岁小伙银盐版",
+                desc: "按导演意见彻底消除中年沧桑感：结合先生 1983 年 20 岁出头真迹照片与五官骨相，将左一学艺儿子塑造为 21～22 岁清瘦紧致、无眼袋无皱纹的年轻小伙面容，100% 保持原图安静垂眸注视老父亲剪裁丝绸的谦逊神态与银盐老胶片颗粒质感。"
             },
             {
                 id: "sc4_color",
-                tabLabel: "02 · 附赠：牡丹丝绸 80 年代暖金彩胶片版（4K）",
-                badge: "父子裁衣 · 80年代彩色胶片附赠版（3840×2160）",
-                title: "《剪刀下的深褐牡丹丝绸》80年代暖金彩色胶片换脸版",
-                file: "/apps/jinming-vintage-portraits/assets/sc4_father_02_color_80s_4k.jpg",
+                tabLabel: "02 · 附赠：牡丹丝绸 21 岁小伙暖金彩胶片版（4K）",
+                badge: "图五 · 21岁清瘦年轻小伙暖金彩色胶片版（3840×2160）",
+                title: "《剪刀下的深褐牡丹丝绸》21岁清瘦年轻小伙暖金彩胶片版",
+                file: `/apps/jinming-vintage-portraits/assets/sc4_father_02_color_80s_4k.jpg${ASSET_VER}`,
                 beforeOverride: "/apps/jinming-vintage-portraits/assets/before_sc4_color.webp",
-                downloadName: "金鸣_04_剪刀下的深褐牡丹丝绸_80年代暖金彩胶片版_4K.jpg",
-                shortName: "08 父子裁衣 · 80年代暖金彩版",
-                desc: "同步将初传彩图《剪刀下的深褐牡丹丝绸》左一人物换脸并调校为 80 年代初暖金彩色胶片柔焦颗粒质感。"
+                downloadName: "金鸣_05_剪刀下的深褐牡丹丝绸_21岁年轻小伙版_暖金彩胶片_4K.jpg",
+                shortName: "10 父子裁衣 · 21岁小伙暖金彩版",
+                desc: "同步将彩版《剪刀下的深褐牡丹丝绸》左一儿子重塑为 21～22 岁清瘦年轻小伙面容，配以 80 年代初暖金彩色胶片柔焦颗粒质感。"
             }
         ]
     }
