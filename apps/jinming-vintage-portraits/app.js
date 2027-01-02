@@ -1,4 +1,4 @@
-const ASSET_VER = "?v=1.1.0";
+const ASSET_VER = "?v=1.2.0";
 
 const SCENES = [
     {
@@ -191,6 +191,119 @@ const SCENES = [
                 downloadName: "金鸣_05_剪刀下的深褐牡丹丝绸_21岁年轻小伙版_暖金彩胶片_4K.jpg",
                 shortName: "10 父子裁衣 · 21岁小伙暖金彩版",
                 desc: "同步将彩版《剪刀下的深褐牡丹丝绸》左一儿子重塑为 21～22 岁清瘦年轻小伙面容，配以 80 年代初暖金彩色胶片柔焦颗粒质感。"
+            }
+        ]
+    },
+    {
+        id: "street",
+        tag: "图六【新增】· 老街店前量布（4K）",
+        name: "《老街店前量布的夫妻》原图朝向换脸",
+        meta: "双人彻底换脸 · 男士清瘦年轻 · 100%保持原图低头量布朝向",
+        beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc8_street.webp",
+        refs: [
+            { file: "/apps/jinming-vintage-portraits/assets/ref_man_0844.webp", label: "男士 · 80年代初清瘦年轻样貌" },
+            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_4746.webp", label: "女士 · 24岁年轻化还原" }
+        ],
+        zooms: [
+            { id: "full", label: "4K 完整老街店铺全景", origin: "50% 50%", scale: 1 },
+            { id: "couple", label: "放大：量布夫妻双人原图朝向与五官", origin: "65% 44%", scale: 2.55 },
+            { id: "man", label: "放大：左一画粉男士（清瘦年轻侧俯）", origin: "60% 44%", scale: 3.1 },
+            { id: "woman", label: "放大：右一按尺女士（24岁年轻低头）", origin: "71% 44%", scale: 3.1 }
+        ],
+        editions: [
+            {
+                id: "sc8_soft",
+                tabLabel: "01 · 80年代柔焦胶片主推版（4K）",
+                badge: "图六 · 老街店前量布夫妻换脸 & 80年代柔焦胶片主推版（3840×2160）",
+                title: "《老街店前量布的夫妻》男士女士换脸 · 严格保持原图低头画粉量布朝向",
+                file: `/apps/jinming-vintage-portraits/assets/sc8_street_01_80s_film_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_06_老街店前量布的夫妻_原图朝向换脸_80年代柔焦胶片版_4K.jpg",
+                shortName: "11 老街量布 · 柔焦胶片主推",
+                desc: "按您上传的《老街店前量布的夫妻_4K》原位精修：① 左侧深蓝夹克男士替换为 80 年代初 24 岁清瘦利落真迹面容，100% 保持原图俯身向右下看画粉的侧俯角度；② 右侧枣红西装蝴蝶结衬衫女士替换为 24 岁年轻真迹鹅蛋脸面容，100% 保持原图低头按木尺看布料的温柔微笑朝向；③ 注入 80 年代初午后暖阳胶片颗粒与微柔焦质感。"
+            },
+            {
+                id: "sc8_crisp",
+                tabLabel: "02 · 精细胶片颗粒备选版（4K）",
+                badge: "图六 · 精细胶片颗粒版（3840×2160）",
+                title: "《老街店前量布的夫妻》精细胶片颗粒版",
+                file: `/apps/jinming-vintage-portraits/assets/sc8_street_02_crisp_grain_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_06_老街店前量布的夫妻_原图朝向换脸_精细胶片颗粒版_4K.jpg",
+                shortName: "12 老街量布 · 精细颗粒版",
+                desc: "保留更清晰的老街青砖铺门、缝纫机与夫妻眉眼细节，配以适度 80 年代胶片颗粒。"
+            }
+        ]
+    },
+    {
+        id: "paris",
+        tag: "图七【新增】· 留法女孩携样册（4K）",
+        name: "《留法女孩携巴黎样册》右侧换脸低头看面料",
+        meta: "右侧人物换成丁总现貌参考图 · 视线低头注视手下面料",
+        beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc6_paris.webp",
+        refs: [
+            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_present.webp", label: "丁总现貌参考图（蓬松微卷短发 & 无框眼镜）" }
+        ],
+        zooms: [
+            { id: "full", label: "4K 完整工坊看样全景", origin: "50% 50%", scale: 1 },
+            { id: "rightwoman", label: "放大：右侧人物（现貌换脸 & 低头看手下面料）", origin: "62% 36%", scale: 2.75 },
+            { id: "pair", label: "放大：双人共同低头审看巴黎面料样册", origin: "54% 45%", scale: 2.0 }
+        ],
+        editions: [
+            {
+                id: "sc6_main",
+                tabLabel: "01 · 纪实电影质感主推版（4K）",
+                badge: "图七 · 右侧人物换现貌并调整为低头看手下面料（3840×2160）",
+                title: "《十余年后留法女孩携巴黎样册重逢》右侧人物换图二真貌 · 俯首注视手下面料",
+                file: `/apps/jinming-vintage-portraits/assets/sc6_paris_01_main_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_07_留法女孩携巴黎样册_右侧换脸低头看面料_4K.jpg",
+                shortName: "13 巴黎样册 · 纪实主推版",
+                desc: "按您的要求精准重塑：① 将原图右侧直视镜头的红框眼镜人物彻底擦除，替换为上传图二丁总真实近照样貌（标志性蓬松微卷深棕短发、秀气细银半框/无框眼镜与温婉端庄骨相）；② 将头部角度与视线自然调整为俯首向左下方注视双手按着的桌面面料小样，与身旁年轻设计师视线默契呼应。"
+            },
+            {
+                id: "sc6_soft",
+                tabLabel: "02 · 柔和胶片颗粒备选版（4K）",
+                badge: "图七 · 柔和胶片颗粒版（3840×2160）",
+                title: "《十余年后留法女孩携巴黎样册重逢》柔和胶片颗粒版",
+                file: `/apps/jinming-vintage-portraits/assets/sc6_paris_02_film_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_07_留法女孩携巴黎样册_右侧换脸低头看面料_柔焦胶片版_4K.jpg",
+                shortName: "14 巴黎样册 · 柔和胶片版",
+                desc: "叠加更温润的 35mm 电影胶片柔焦与细腻颗粒，方便与纪录片前后镜头影调统一。"
+            }
+        ]
+    },
+    {
+        id: "tea",
+        tag: "图八【新增】· 茶室闺蜜茶叙（4K）",
+        name: "《阳光茶室闺蜜茶叙》左侧换人+换同款华服",
+        meta: "左侧女士人脸与衣服全套换成图二（酒红立领+翡翠吊坠+浅粉披肩）",
+        beforeFile: "/apps/jinming-vintage-portraits/assets/before_sc7_tea.webp",
+        refs: [
+            { file: "/apps/jinming-vintage-portraits/assets/ref_woman_present.webp", label: "图二人物与服装参考（酒红立领+绿绳翡翠+浅粉丝巾披肩）" }
+        ],
+        zooms: [
+            { id: "full", label: "4K 完整阳光茶室全景", origin: "50% 50%", scale: 1 },
+            { id: "leftwoman", label: "放大：左侧女士（真貌+酒红华服翡翠披肩全套替换）", origin: "36% 45%", scale: 2.35 },
+            { id: "face", label: "放大：面部神态与细框眼镜细节", origin: "38% 28%", scale: 3.1 }
+        ],
+        editions: [
+            {
+                id: "sc7_main",
+                tabLabel: "01 · 纪实电影质感主推版（4K）",
+                badge: "图八 · 左侧女士人脸+服装全套替换为图二人物（3840×2160）",
+                title: "《阳光茶室新中式华服闺蜜茶叙》左侧女士换图二真貌 + 同款酒红中式立领/翡翠吊坠/浅粉披肩",
+                file: `/apps/jinming-vintage-portraits/assets/sc7_tea_01_main_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_08_茶室闺蜜茶叙_左侧女士换脸换同款酒红华服披肩_4K.jpg",
+                shortName: "15 茶室茶叙 · 换人换衣主推",
+                desc: "严格落实「衣服换，人脸也换！」：① 面部与发型完整还原图二丁总真貌（蓬松微卷深棕短发、细银无框眼镜与晨光下亲切谈笑神态）；② 服装与配饰彻底替换原蓝色上衣与白珍珠项链，1:1 还原图二同款深酒红褐紫丝绸中式立领上衣（含领口圆钻扣）、墨绿绳翠绿翡翠吊坠及优雅垂搭双肩的浅粉藕色丝巾披肩，自然融入茶室晨光竹影与青花盖碗桌面。"
+            },
+            {
+                id: "sc7_soft",
+                tabLabel: "02 · 柔和胶片颗粒备选版（4K）",
+                badge: "图八 · 柔和胶片颗粒版（3840×2160）",
+                title: "《阳光茶室新中式华服闺蜜茶叙》柔和胶片颗粒版",
+                file: `/apps/jinming-vintage-portraits/assets/sc7_tea_02_film_4k.jpg${ASSET_VER}`,
+                downloadName: "金鸣_08_茶室闺蜜茶叙_左侧女士换脸换同款酒红华服披肩_柔焦胶片版_4K.jpg",
+                shortName: "16 茶室茶叙 · 柔和胶片版",
+                desc: "叠加温暖晨光电影柔晕与细腻胶片颗粒。"
             }
         ]
     }

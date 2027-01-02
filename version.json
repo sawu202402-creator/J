@@ -1,12 +1,19 @@
 {
-  "version": "1.16.1",
-  "build": 84,
+  "version": "1.16.2",
+  "build": 85,
   "activeAppId": "jinming-vintage-portraits",
   "silent": false,
-  "announcement": "「金鸣岁月 · 80年代初老胶片人物精修集」v1.1.0 已更新：全部5组10张4K大图按6条意见完成原图朝向、男士瘦脸、双向4车道宽桥面、雪夜路灯光影及21岁年轻小伙精修。",
-  "summary": "feat(jinming-vintage-portraits): v1.1.0 按6条导演意见全量升级全部5组10张4K老胶片人物精修",
-  "updatedAt": "2027-01-02T09:22:56+05:30",
+  "announcement": "「金鸣岁月 · 老胶片与纪实人物精修集」v1.2.0 已上线：新增老街量布夫妻、留法样册低头看面料及茶室换脸换同款酒红华服共3组6张4K成片（累计8组16张4K）。",
+  "summary": "feat(jinming-vintage-portraits): v1.2.0 新增老街店前量布夫妻换脸、留法样册右侧换现貌低头看面料、茶室左侧换现貌+酒红华服翡翠披肩共3组6张4K",
+  "updatedAt": "2027-01-02T09:34:54+05:30",
   "history": [
+    {
+      "version": "1.16.2",
+      "build": 85,
+      "appId": "jinming-vintage-portraits",
+      "summary": "feat(jinming-vintage-portraits): v1.2.0 新增老街店前量布夫妻换脸、留法样册右侧换现貌低头看面料、茶室左侧换现貌+酒红华服翡翠披肩共3组6张4K",
+      "updatedAt": "2027-01-02T09:34:54+05:30"
+    },
     {
       "version": "1.16.1",
       "build": 84,
@@ -174,13 +181,6 @@
       "appId": "planet-lumina-doc",
       "summary": "升级金鸣《心回家的路》v2.8.1：第十一段升级为 3840×2160 真 4K UHD 超清高码率横屏成片（5.5K母版光流细节融合）",
       "updatedAt": "2026-12-17T16:08:12+05:30"
-    },
-    {
-      "version": "1.9.2",
-      "build": 60,
-      "appId": "planet-lumina-doc",
-      "summary": "上线金鸣《心回家的路》v2.8.0：新增第十一段 10 秒横屏（2.7K超清锁脸修复、迪奥工坊风缓慢书写上移叠化拉远与丁天惠百年传承画外音）",
-      "updatedAt": "2026-12-17T14:21:25+05:30"
     }
   ]
 }
